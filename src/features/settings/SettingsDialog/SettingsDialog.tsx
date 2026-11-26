@@ -20,24 +20,29 @@ import { ProfileRow } from '../ProfileRow/ProfileRow.tsx';
 import { StorageSection } from '../StorageSection/StorageSection.tsx';
 import { ProtectionPicker } from '../../setup/ProtectionPicker/ProtectionPicker.tsx';
 import { SegmentedControl } from '../../../ui/SegmentedControl/SegmentedControl.tsx';
-import { MODE_LABELS } from './MODE_LABELS.ts';
+import { MODE_KEYS } from './MODE_KEYS.ts';
 import styles from './SettingsDialog.module.css';
 import { type ProtectionChoice, ProtectionMode } from '../../../core/identity/types.ts';
 import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
+import { LanguageSelect } from '../../../ui/LanguageSelect/LanguageSelect.tsx';
+import { useT } from '../../../hooks/useT.ts';
+import { setLanguage } from '../../../store/thunks/app/setLanguage.ts';
+import type { PlainKey } from '../../../core/i18n/types.ts';
 
 type Props = {
   onClose: () => void;
 };
 
-const ECHO_GUARD_OPTIONS: { value: EchoGuardSetting; label: string }[] = [
-  { value: EchoGuardSetting.Auto, label: 'Auto' },
-  { value: EchoGuardSetting.On, label: 'On' },
-  { value: EchoGuardSetting.Off, label: 'Off' },
+const ECHO_GUARD_OPTIONS: { value: EchoGuardSetting; key: PlainKey }[] = [
+  { value: EchoGuardSetting.Auto, key: 'settings.echoGuard.auto' },
+  { value: EchoGuardSetting.On, key: 'settings.echoGuard.on' },
+  { value: EchoGuardSetting.Off, key: 'settings.echoGuard.off' },
 ];
 
 export const SettingsDialog = ({ onClose }: Props) => {
   const dispatch = useAppDispatch();
-  const { mode, busy, error } = useAppSelector(state => state.app);
+  const t = useT();
+  const { mode, busy, error, chosenLanguage } = useAppSelector(state => state.app);
   const echoGuard = useAppSelector(state => state.settings.echoGuard);
   const [changing, setChanging] = useState(false);
   const [legal, setLegal] = useState(false);
@@ -93,13 +98,13 @@ export const SettingsDialog = ({ onClose }: Props) => {
   if (resetting) {
     return (
       <ConfirmDialog
-        title="Delete everything?"
-        confirmLabel="Delete"
+        title={t('settings.deleteAll.title')}
+        confirmLabel={t('settings.deleteAll.confirm')}
         danger
         onConfirm={() => void resetApp()}
         onCancel={() => setResetting(false)}
       >
-        Your identity, contacts and chats will be deleted from this device. This can&apos;t be undone.
+        {t('settings.deleteAll.text')}
       </ConfirmDialog>
     );
   }
@@ -113,9 +118,9 @@ export const SettingsDialog = ({ onClose }: Props) => {
 
     return (
       <>
-        <Dialog title="Change protection" onBack={() => setChanging(false)} onClose={onClose}>
+        <Dialog title={t('settings.protection.change')} onBack={() => setChanging(false)} onClose={onClose}>
           <ProtectionPicker
-            submitLabel="Switch"
+            submitLabel={t('settings.protection.switch')}
             busy={busy}
             error={error}
             current={mode}
@@ -130,8 +135,8 @@ export const SettingsDialog = ({ onClose }: Props) => {
         </Dialog>
         {toTemporary && (
           <ConfirmDialog
-            title="Switch to temporary?"
-            confirmLabel="Switch"
+            title={t('settings.toTemporary.title')}
+            confirmLabel={t('settings.toTemporary.confirm')}
             danger
             onConfirm={() => {
               setToTemporary(null);
@@ -139,8 +144,7 @@ export const SettingsDialog = ({ onClose }: Props) => {
             }}
             onCancel={() => setToTemporary(null)}
           >
-            Your identity, contacts and chats will be deleted from this device. They stay only in this tab and
-            disappear when it closes. Make a backup first to keep them.
+            {t('settings.toTemporary.text')}
           </ConfirmDialog>
         )}
       </>
@@ -148,16 +152,27 @@ export const SettingsDialog = ({ onClose }: Props) => {
   }
 
   return (
-    <Dialog title="Settings" onClose={onClose}>
+    <Dialog title={t('settings.title')} onClose={onClose}>
       <ProfileRow onOpen={() => void openProfile()} />
-      {profileError && <p className={styles.loadError}>Couldn&apos;t load it. Check the connection and try again.</p>}
+      {profileError && <p className={styles.loadError}>{t('settings.profileLoadError')}</p>}
 
       <section className={styles.section}>
-        <h3>Protection</h3>
-        <p>{mode ? MODE_LABELS[mode] : ''}</p>
-        <Button variant={ButtonVariant.Secondary} onClick={() => setChanging(true)}>Change protection</Button>
+        <div className={styles.titleRow}>
+          <h3>{t('language.label')}</h3>
+          <LanguageSelect value={chosenLanguage} onChange={code => void dispatch(setLanguage(code))} />
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <h3>{t('settings.protection.title')}</h3>
+        <p>{mode ? t(MODE_KEYS[mode]) : ''}</p>
+        <Button variant={ButtonVariant.Secondary} onClick={() => setChanging(true)}>
+          {t('settings.protection.change')}
+        </Button>
         {(mode === ProtectionMode.Passkey || mode === ProtectionMode.Passphrase) && (
-          <Button variant={ButtonVariant.Secondary} onClick={() => window.location.reload()}>Lock now</Button>
+          <Button variant={ButtonVariant.Secondary} onClick={() => window.location.reload()}>
+            {t('settings.protection.lockNow')}
+          </Button>
         )}
       </section>
 
@@ -165,32 +180,29 @@ export const SettingsDialog = ({ onClose }: Props) => {
 
       <section className={styles.section}>
         <div className={styles.titleRow}>
-          <h3 id="echo-guard-title">Echo guard</h3>
+          <h3 id="echo-guard-title">{t('settings.echoGuard.title')}</h3>
           <SegmentedControl
             labelledBy="echo-guard-title"
-            options={ECHO_GUARD_OPTIONS}
+            options={ECHO_GUARD_OPTIONS.map(option => ({ value: option.value, label: t(option.key) }))}
             value={echoGuard}
             onChange={value => dispatch(echoGuardChosen(value))}
           />
         </div>
-        <p>
-          If the other person hears their own voice back, your microphone is picking up your speaker. Echo guard
-          turns your microphone down while only they are talking.
-        </p>
+        <p>{t('settings.echoGuard.text')}</p>
       </section>
 
       <section className={styles.section}>
-        <h3>Relays</h3>
+        <h3>{t('settings.relays.title')}</h3>
         <p>
           {relays.connected
-            ? `${relays.connected} of ${relays.total} relays connected. They only pass on connection requests.`
-            : 'Not connected right now. Relays are only used while you have contacts or an open invite.'}
+            ? t('settings.relays.connected', { connected: relays.connected, count: relays.total })
+            : t('settings.relays.none')}
         </p>
       </section>
 
       <section className={styles.section}>
-        <h3>Connect manually</h3>
-        <p>Copy codes by hand, without contacts or relays. Nothing is saved.</p>
+        <h3>{t('settings.manual.title')}</h3>
+        <p>{t('settings.manual.text')}</p>
         <Button
           variant={ButtonVariant.Secondary}
           onClick={() => {
@@ -198,20 +210,20 @@ export const SettingsDialog = ({ onClose }: Props) => {
             onClose();
           }}
         >
-          Connect manually
+          {t('settings.manual.button')}
         </Button>
       </section>
 
       <section className={styles.section}>
-        <h3>Legal</h3>
-        <p>Disclaimer, privacy notice and donations.</p>
-        <Button variant={ButtonVariant.Secondary} onClick={() => setLegal(true)}>Legal</Button>
+        <h3>{t('settings.legal.title')}</h3>
+        <p>{t('settings.legal.text')}</p>
+        <Button variant={ButtonVariant.Secondary} onClick={() => setLegal(true)}>{t('settings.legal.button')}</Button>
       </section>
 
       <section className={styles.section}>
-        <h3>This device</h3>
+        <h3>{t('settings.device.title')}</h3>
         <Button variant={ButtonVariant.Danger} onClick={() => setResetting(true)}>
-          Delete identity, contacts and chats
+          {t('settings.device.delete')}
         </Button>
       </section>
     </Dialog>

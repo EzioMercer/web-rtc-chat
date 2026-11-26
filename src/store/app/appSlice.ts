@@ -1,5 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { ProtectionMode, StoredMode } from '../../core/identity/types.ts';
+import { ENGLISH } from '../../core/i18n/languageFiles.ts';
 import { type AppState, AppPhase } from './types.ts';
 
 const initialState: AppState = {
@@ -10,6 +11,8 @@ const initialState: AppState = {
   error: null,
   paused: false,
   online: navigator.onLine,
+  chosenLanguage: null,
+  language: ENGLISH,
 };
 
 const appSlice = createSlice({
@@ -51,6 +54,10 @@ const appSlice = createSlice({
     onlineChanged: (state, { payload }: PayloadAction<boolean>) => {
       state.online = payload;
     },
+    languageChanged: (state, { payload }: PayloadAction<{ chosen: string | null; shown: string }>) => {
+      state.chosenLanguage = payload.chosen;
+      state.language = payload.shown;
+    },
   },
 });
 
@@ -64,6 +71,7 @@ export const {
   errorCleared,
   pausedChanged,
   onlineChanged,
+  languageChanged,
 } = appSlice.actions;
 
 export const appReducer = appSlice.reducer;

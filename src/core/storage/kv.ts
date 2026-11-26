@@ -1,5 +1,5 @@
 // The only place that touches browser storage. Everything in it is encrypted with the vault key, except the
-// protection settings needed to unlock it (meta) and the device key.
+// protection settings needed to unlock it (meta), the device key and the app's language.
 const DB_NAME = 'web-rtc-chat';
 const STORE = 'kv';
 

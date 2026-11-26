@@ -4,19 +4,27 @@ import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { ImportDialog } from '../../backup/ImportDialog/ImportDialog.tsx';
 import { LegalDialog } from '../../settings/LegalDialog/LegalDialog.tsx';
+import { Icon } from '../../../ui/Icon/Icon.tsx';
+import { LanguageSelect } from '../../../ui/LanguageSelect/LanguageSelect.tsx';
 import { Logo } from '../../../ui/Logo/Logo.tsx';
+import { setLanguage } from '../../../store/thunks/app/setLanguage.ts';
 import { ProtectionPicker } from '../ProtectionPicker/ProtectionPicker.tsx';
 import styles from './SetupScreen.module.css';
 
 // First launch: no account, just choose how this device protects your new identity.
 export const SetupScreen = () => {
   const dispatch = useAppDispatch();
-  const { busy, error } = useAppSelector(state => state.app);
+  const { busy, error, chosenLanguage } = useAppSelector(state => state.app);
   const [legal, setLegal] = useState(false);
   const [restoring, setRestoring] = useState(false);
 
   return (
     <section className={styles.screen}>
+      {/* First, for someone who can't read the language shown. */}
+      <div className={styles.language}>
+        <Icon name="globe" size={18} />
+        <LanguageSelect value={chosenLanguage} onChange={code => void dispatch(setLanguage(code))} />
+      </div>
       <h1 className={styles.title}>
         <Logo size={56} />
         P2P Chat

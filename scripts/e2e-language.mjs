@@ -1,0 +1,249 @@
+// The app's languages. First, in one page, the engine: texts with {placeholders} and plural forms (English, Russian,
+// Japanese, Arabic), numbers written the language's way, English for a text a language lacks, a missing value left
+// visible, the device's language picked from the browser's list, and a language's file loaded only when chosen.
+// Then in Chromium, Firefox and WebKit: the setup screen in the device's language and its picker, the choice shown
+// at once without a reload, kept after one, <html lang>, the Settings dialog's own picker, back to the device's
+// language, and in Chromium a change of the browser's languages followed while following the device. It reaches into
+// the app's modules, which only the dev server serves, so run it against that:
+//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-language.mjs [screenshot folder]
+import { mkdirSync } from 'node:fs';
+import { chromium, devices, firefox, webkit } from 'playwright';
+
+const URL = 'http://localhost:5173/web-rtc-chat/';
+const SHOTS = process.argv[2];
+const failures = [];
+
+const log = message => console.log(`${new Date().toISOString().slice(11, 19)} ${message}`);
+
+const check = (ok, what) => {
+  log(`${ok ? 'PASS' : 'FAIL'} ${what}`);
+
+  if (!ok) {
+    failures.push(what);
+  }
+};
+
+const same = (got, want, what) => check(
+  JSON.stringify(got) === JSON.stringify(want),
+  `${what}: ${JSON.stringify(got)}`,
+);
+
+// The engine, in a page of the app (the dev server serves its modules).
+const engine = async () => {
+  log('--- engine');
+
+  const browser = await chromium.launch();
+  const page = await (await browser.newContext({ locale: 'en-GB' })).newPage();
+  const asked = [];
+
+  page.on('request', (request) => {
+    if (request.url().includes('/src/locales/')) {
+      asked.push(new globalThis.URL(request.url()).pathname);
+    }
+  });
+  await page.goto(URL);
+  await page.getByText('No protection', { exact: true }).waitFor();
+
+  same(asked.filter(path => !path.endsWith('/en.json')), [], 'no other language file is loaded for an English device');
+
+  const result = await page.evaluate(async () => {
+    const { translate } = await import('/web-rtc-chat/src/core/i18n/translate.ts');
+    const { loadedTexts } = await import('/web-rtc-chat/src/core/i18n/state.ts');
+    const { loadLanguage } = await import('/web-rtc-chat/src/core/i18n/loadLanguage.ts');
+    const { pickLanguage } = await import('/web-rtc-chat/src/core/i18n/pickLanguage.ts');
+
+    const relays = (language, count) => translate(language, 'settings.relays.connected', { connected: 2, count });
+
+    const out = {};
+
+    out.plain = translate('en', 'settings.title');
+    out.placeholder = translate('en', 'language.device', { language: 'English' });
+    out.missingValue = translate('en', 'language.device');
+    out.enOne = relays('en', 1);
+    out.enOther = relays('en', 5);
+    out.unknownLanguage = translate('xx', 'settings.title');
+
+    await loadLanguage('ru');
+    out.ru = translate('ru', 'settings.title');
+    out.ruRelays = relays('ru', 21);
+
+    // Made-up texts to check that each language's plural form is picked.
+    const forms = { one: 'one {count}', two: 'two {count}', few: 'few {count}', many: 'many {count}', zero: 'zero' };
+
+    for (const language of ['ru', 'ja', 'ar']) {
+      const texts = { ...loadedTexts.get(language) };
+
+      texts['settings.relays.connected'] = { ...forms, other: 'other {count}' };
+      loadedTexts.set(language, texts);
+    }
+
+    const counts = [0, 1, 2, 3, 5, 11, 21, 22, 100, 1000, 1.5];
+
+    out.forms = Object.fromEntries(['ru', 'ja', 'ar'].map(language => [
+      language,
+      counts.map(count => translate(language, 'settings.relays.connected', { count })),
+    ]));
+    loadedTexts.delete('ja');
+    loadedTexts.delete('ar');
+    // A text the file lacks is English.
+    loadedTexts.set('de', {});
+    out.fallback = translate('de', 'settings.title');
+    loadedTexts.delete('de');
+    // Numbers the language's way.
+    out.number = translate('ru', 'language.device', { language: 12345.5 });
+
+    out.pick = [
+      ['ru-RU'],
+      ['RU'],
+      ['az', 'ru'],
+      ['az'],
+      ['en-GB'],
+      ['en-US', 'ru'],
+      ['zh-TW', 'ru'],
+      ['x-bad', 'ru'],
+      [],
+    ].map(list => pickLanguage(list));
+
+    return out;
+  });
+
+  same(result.plain, 'Settings', 'a plain text');
+  same(result.placeholder, 'Same as device (English)', 'a placeholder filled');
+  same(result.missingValue, 'Same as device ({language})', 'a placeholder without a value stays visible');
+  same(result.enOne, '2 of 1 relay connected. Relays only pass on connection requests.', 'English "one"');
+  same(result.enOther, '2 of 5 relays connected. They only pass on connection requests.', 'English "other"');
+  same(result.unknownLanguage, 'Settings', 'a language without a file shows English');
+  same(result.ru, 'Настройки', 'Russian loaded');
+  same(result.ruRelays, 'Подключено 2 из 21 реле. Реле только передают запросы на подключение.', 'Russian count');
+  same(
+    result.forms.ru,
+    'many 0|one 1|few 2|few 3|many 5|many 11|one 21|few 22|many 100|many 1\u00a0000|other 1,5'.split('|'),
+    'Russian plural forms (and its digits, separators)',
+  );
+  same(
+    result.forms.ja,
+    ['0', '1', '2', '3', '5', '11', '21', '22', '100', '1,000', '1.5'].map(number => `other ${number}`),
+    'Japanese: one form',
+  );
+  same(
+    result.forms.ar.map(text => text.split(' ')[0]),
+    ['zero', 'one', 'two', 'few', 'few', 'many', 'many', 'many', 'other', 'other', 'other'],
+    'Arabic plural forms',
+  );
+  same(result.fallback, 'Settings', 'a text a language lacks is English');
+  same(result.number, 'Как на устройстве (12\u00a0345,5)', 'numbers in Russian');
+  same(result.pick, ['ru', 'ru', 'ru', 'en', 'en', 'en', 'ru', 'ru', 'en'], 'the device\'s language picked');
+  same(asked.filter(path => !path.endsWith('/en.json')).length, 1, 'Russian\'s file loaded once, when asked');
+
+  await browser.close();
+};
+
+const html = page => page.evaluate(() => ({ lang: document.documentElement.lang, dir: document.documentElement.dir }));
+
+const shoot = async (page, name) => {
+  if (SHOTS) {
+    mkdirSync(SHOTS, { recursive: true });
+    await page.screenshot({ path: `${SHOTS}/${name}.png` });
+  }
+};
+
+const run = async (type, name) => {
+  log(`--- ${name}`);
+
+  const browser = await type.launch();
+  const context = await browser.newContext({ locale: 'en-GB', viewport: { width: 1000, height: 800 } });
+  const page = await context.newPage();
+
+  page.on('pageerror', err => log(`[${name} error] ${err.message}`));
+  await page.goto(URL);
+  await page.getByText('No protection', { exact: true }).waitFor();
+  same(await html(page), { lang: 'en', dir: 'ltr' }, `${name}: an English device starts in English`);
+
+  // The setup screen's picker.
+  const picker = page.getByRole('combobox', { name: 'Language' });
+
+  same(
+    await picker.locator('option').allTextContents(),
+    ['Same as device (English)', 'English', 'Русский (Russian)'],
+    `${name}: the setup screen's choices`,
+  );
+  await picker.selectOption('ru');
+  await page.getByRole('combobox', { name: 'Язык' }).waitFor();
+  same(await html(page), { lang: 'ru', dir: 'ltr' }, `${name}: Russian chosen on the setup screen, no reload`);
+  same(
+    await page.getByRole('combobox', { name: 'Язык' }).locator('option').allTextContents(),
+    ['Как на устройстве (English)', 'English (Английский)', 'Русский'],
+    `${name}: the choices named in Russian`,
+  );
+
+  // Kept for after the setup.
+  await page.getByText('No protection', { exact: true }).click();
+  await page.getByRole('button', { name: 'Create my identity' }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('heading', { name: 'Настройки' }).waitFor();
+  check(await page.getByRole('heading', { name: 'Защита от эха' }).isVisible(), `${name}: Settings is in Russian`);
+  await shoot(page, `${name}-settings-ru`);
+
+  // Kept after a reload, before the first screen.
+  await page.reload();
+  await page.getByRole('button', { name: 'Settings' }).waitFor();
+  same(await html(page), { lang: 'ru', dir: 'ltr' }, `${name}: Russian kept after a reload`);
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('heading', { name: 'Настройки' }).waitFor();
+
+  // Back to the device's language from Settings.
+  await page.getByRole('combobox', { name: 'Язык' }).selectOption('device');
+  await page.getByRole('heading', { name: 'Settings' }).waitFor();
+  same(await html(page), { lang: 'en', dir: 'ltr' }, `${name}: back to the device's language`);
+  await page.reload();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  check(await page.getByRole('heading', { name: 'Settings' }).isVisible(), `${name}: the device's language kept`);
+
+  // A Russian device starts in Russian.
+  const ruContext = await browser.newContext({ locale: 'ru-RU' });
+  const ruPage = await ruContext.newPage();
+
+  await ruPage.goto(URL);
+  await ruPage.getByRole('combobox', { name: 'Язык' }).waitFor();
+  same(await html(ruPage), { lang: 'ru', dir: 'ltr' }, `${name}: a Russian device starts in Russian`);
+  same(
+    (await ruPage.getByRole('combobox', { name: 'Язык' }).locator('option').first().textContent()),
+    'Как на устройстве (Русский)',
+    `${name}: "same as device" names the device's language`,
+  );
+
+  if (type === chromium) {
+    // The browser's languages change while following the device.
+    await ruPage.evaluate(() => {
+      Object.defineProperty(navigator, 'languages', { get: () => ['en-US'], configurable: true });
+      window.dispatchEvent(new Event('languagechange'));
+    });
+    await ruPage.getByRole('combobox', { name: 'Language' }).waitFor();
+    same(await html(ruPage), { lang: 'en', dir: 'ltr' }, `${name}: a change of the browser's languages is followed`);
+  }
+
+  // A phone.
+  if (SHOTS && type !== firefox) {
+    const phone = await browser.newContext({ ...devices[type === webkit ? 'iPhone 13' : 'Pixel 7'], locale: 'ru-RU' });
+    const phonePage = await phone.newPage();
+
+    await phonePage.goto(URL);
+    await phonePage.getByText('No protection', { exact: true }).click();
+    await shoot(phonePage, `${name}-setup-phone-ru`);
+    await phonePage.getByRole('button', { name: 'Create my identity' }).click();
+    await phonePage.getByRole('button', { name: 'Settings' }).click();
+    await phonePage.getByRole('heading', { name: 'Настройки' }).waitFor();
+    await shoot(phonePage, `${name}-settings-phone-ru`);
+  }
+
+  await browser.close();
+};
+
+await engine();
+
+for (const [type, name] of [[chromium, 'Chromium'], [firefox, 'Firefox'], [webkit, 'WebKit']]) {
+  await run(type, name);
+}
+
+log(failures.length ? `${failures.length} failed:\n  ${failures.join('\n  ')}` : 'All passed.');
+process.exit(failures.length ? 1 : 0);

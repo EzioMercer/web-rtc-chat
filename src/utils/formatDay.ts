@@ -1,11 +1,10 @@
+import { capitalize } from './capitalize.ts';
 import { startOfDay } from './startOfDay.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // The days before today that are named by their weekday; older ones get a date.
 const WEEKDAY_DAYS = 6;
-
-const capitalize = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
 
 // The day a message was written, in the device's own language and time zone, as other messengers show it above that
 // day's messages: "Today", "Yesterday", the weekday within the last week, then "25 November" (with the year if it

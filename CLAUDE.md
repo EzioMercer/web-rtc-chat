@@ -17,7 +17,8 @@ src/
                 TextField, Select (the browser's own list, drawn like our fields), CodeField, CopyButton,
                 SegmentedControl (radio or tabs), Checkbox,
                 MediaVideo (plays a MediaStream), QrCode, QrScanner, Logo, Avatar (a picture, letter or icon),
-                MessageMeta (a message's time and DeliveryMark, in the bubble's corner)
+                MessageMeta (a message's time and DeliveryMark, in the bubble's corner), LanguageSelect (the app's
+                languages by their own names, first "Same as device")
   features/   Screens, one folder per feature, with the hooks and helpers only that feature uses.
                 app/        Messenger (main layout), Sidebar, EmptyPane, UpdateNotice, OtherTabScreen
                 setup/      SetupScreen, UnlockScreen, ProtectionPicker
@@ -49,6 +50,10 @@ src/
                 worker/     registerWorker: public/sw.js keeps the app's own files (the page network-first, the rest
                             by hashed name; vite.config.ts writes the file list into it at build) and streams backups
                 crypto/     small WebCrypto helpers
+                i18n/       the app's languages: translate (placeholders, plural forms by Intl.PluralRules, numbers),
+                            languageFiles (src/locales/*.json, each loaded only when chosen; the worker keeps them all),
+                            loadLanguage, pickLanguage (the device's: navigator.languages, same language and script),
+                            read/saveLanguage (saved unencrypted: needed before unlock), textDirection
                 storage/    kv.ts: the ONLY module allowed to touch browser storage (lint enforces it), with batch
                             (all-or-nothing) writes and prefix reads/deletes
                 turn/, update/  the only modules allowed to fetch (lint enforces it)
@@ -65,16 +70,20 @@ src/
   store/      Redux: one folder per slice (app, contacts, sessions, chat, call, invites, manual, ui, settings,
               profile, backup), thunks/<area>/ for everything with side effects, persistence.ts saves contacts, settings,
               chats, files and what is unread as they change.
-  hooks/      Generic hooks (useElapsed, useFullScreen, useDragSort, useToday). Feature hooks live in their feature.
-  utils/      Generic helpers (cx, formatBytes, formatClock, formatDay, startOfDay, formatDuration, hasKeyboard,
-              trackWindowHeight).
+  locales/    The app's text: en.json (built in, the keys' source) and one file per language, named by its code
+              (ru.json, pt-BR.json), checked against English at build (scripts/check-locales.mjs).
+  hooks/      Generic hooks (useT, useElapsed, useFullScreen, useDragSort, useToday). Feature hooks live in their
+              feature.
+  utils/      Generic helpers (cx, capitalize, formatBytes, formatClock, formatDay, startOfDay, formatDuration,
+              hasKeyboard, trackWindowHeight).
 ```
 
 Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 
 ## How the main flows work
 
-- **Start:** `App` → `initApp` thunk → `claimTab` (a second tab waits) → setup, unlock or (no protection) straight
+- **Start:** `App` → `initApp` thunk → `startLanguage` (the saved language or the device's, its file loaded before
+  the first screen) → `claimTab` (a second tab waits) → setup, unlock or (no protection) straight
   in → `loadSavedChats` → `afterUnlock` starts listening on the Nostr mailboxes.
 - **Connecting to a contact:** `connectContact` creates a session (`core/webrtc/createSession.ts`), sends a sealed,
   signed offer to the contact's daily mailbox (`core/signaling`, `core/nostr`); `receiveOffer` / `receiveAnswer`
@@ -158,6 +167,12 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - **Keys:** there is no single identity key. Every contact gets its own key pair (`contactKeys`, private halves
   never in Redux): we sign relay notes to them with it, and `Contact.myKey` is its public half.
 
+- **Languages** (`core/i18n`, `src/locales`): every text is a key of `en.json` (words grouped by screen,
+  `settings.echoGuard.title`), shown with `const t = useT()` and `t(key, values)`. Whole sentences only; a text with
+  a number has the plural forms its language has (`{ "one": …, "other": … }`, picked by `count`); counts with units
+  ("3 days ago", "1.5 MB") come from Intl instead. The language is `app.language` (the shown one, its file loaded)
+  and `app.chosenLanguage` (null: the device's); `setLanguage` switches without a reload and sets `<html lang dir>`.
+
 ## Code style (lint enforces most of it: run `npx eslint .` and `npx tsc --noEmit`)
 
 - Arrow functions only, one exported function or component per file, named like the file.
@@ -210,6 +225,10 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - `scripts/e2e-last-connected.mjs` (same dev server): the words for every distance (calendar months, a clock change),
   the backup check, then "online", the route icon, the time renewed, set on close and kept after a reload, Chromium
   with Chromium and with WebKit; pass a folder to get screenshots.
+- `scripts/e2e-language.mjs` (same dev server): `t`, plural forms, the device's language picked, files loaded only
+  when chosen, then the pickers on the setup screen and in Settings, kept after a reload, in Chromium, Firefox and
+  WebKit; pass a folder to get screenshots. `scripts/check-locales.mjs` (in `npm run build`): every language file
+  against `en.json`.
 - `scripts/check-turn.mjs`, `scripts/check-relays.mjs`.
 - Scripts import `playwright`. In the cloud container it is preinstalled outside the project: link it with
   `ln -sfn /opt/node-tools/node_modules/playwright node_modules/playwright` (never run `playwright install`).

@@ -136,6 +136,8 @@ hand, without contacts or relays.
   - All of it is encrypted (AES-GCM) with a random data key. The data key is encrypted with your passkey or
     passphrase key; changing the protection only encrypts the data key again. With "no protection" the key that
     opens it is saved right next to it, so anyone with a copy of the browser's files can read everything.
+  - Only the app's language, if you chose one, is saved unencrypted, because the first screen needs it before
+    unlocking. It is the app's setting, nothing you wrote.
   - Each saved piece is bound to its place, so pieces can't be swapped around. Files are saved in 1 MB pieces, and
     a saved file is decrypted only when it scrolls into view.
   - Browsers may delete a site's data when the device runs low on space. The app asks the browser to keep it

@@ -23,4 +23,8 @@ export type AppState = {
   // The browser says this device has a network. It is sure only when it says no: "online" may still mean a Wi-Fi
   // without internet, so then we just try.
   online: boolean;
+  // The language picked in the app (a code like "ru"), or null to follow the device.
+  chosenLanguage: string | null;
+  // The language shown, its file loaded: the chosen one, else the device's (see pickLanguage).
+  language: string;
 };

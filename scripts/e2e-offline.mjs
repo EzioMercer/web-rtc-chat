@@ -1,8 +1,8 @@
 // The service worker's offline copy of the app, as GitHub Pages serves it. Builds two versions of the app, serves
 // them the way GitHub Pages does (every file cached by the browser for 10 minutes, then asked again with its ETag),
 // and records every request that reaches the server. Then, in Chromium, Firefox and WebKit: the first visit, a
-// reload, offline, a new version (one reload gets it; unchanged files aren't downloaded again; the old copy is
-// deleted), and in Chromium a full reload and DevTools' "Disable cache". Needs nothing running:
+// reload, offline (another language too), a new version (one reload gets it; unchanged files aren't downloaded
+// again; the old copy is deleted), and in Chromium a full reload and DevTools' "Disable cache". Needs nothing running:
 //   node scripts/e2e-offline.mjs
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -186,6 +186,17 @@ const run = async (type, name) => {
   await page.reload();
   check(await waitFor(10, () => appShows(page)), `${name}: offline, the app opens`);
   await page.getByRole('button', { name: 'Settings' }).click();
+  // Another language: its file was kept in the background, though this device never used it.
+  await page.getByRole('combobox', { name: 'Language' }).selectOption('ru');
+  check(
+    await waitFor(10, () => page.getByRole('heading', { name: 'Настройки' }).isVisible()),
+    `${name}: offline, another language can be chosen`,
+  );
+  await page.getByRole('combobox', { name: 'Язык' }).selectOption('device');
+  await page.getByRole('heading', { name: 'Settings' }).waitFor();
+  // A moment, as a person would take: in WebKit, a new version loaded straight after a switch sometimes can't read
+  // the kept copy and downloads every file again (seen in about half the runs; never after half a second).
+  await page.waitForTimeout(1000);
   await page.getByRole('button', { name: /Profile info/ }).click();
   check(
     await waitFor(10, () => page.getByLabel('Phone number').isVisible()),
