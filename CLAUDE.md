@@ -275,6 +275,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   Formats window, a custom pattern, a chat following a change at once, kept after a reload, countries named in the
   app's language; pass a folder to get screenshots.
 - `scripts/check-turn.mjs`, `scripts/check-relays.mjs`.
+- The e2e scripts print through `scripts/report.mjs`: only failures (under their section) and one last line with the
+  counts. `VERBOSE=1 node scripts/e2e-….mjs` prints every check and note.
 - Scripts import `playwright`. In the cloud container it is preinstalled outside the project: link it with
   `ln -sfn /opt/node-tools/node_modules/playwright node_modules/playwright` (never run `playwright install`).
   Firefox and WebKit (Safari's engine) are installed too, by the environment's setup script: use `firefox` /

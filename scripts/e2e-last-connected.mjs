@@ -8,20 +8,12 @@
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-last-connected.mjs [screenshot folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, webkit } from 'playwright';
+import { report } from './report.mjs';
 
 const URL = 'http://localhost:5173/web-rtc-chat/';
 const SHOTS = process.argv[2];
-const failures = [];
 
-const log = message => console.log(`${new Date().toISOString().slice(11, 19)} ${message}`);
-
-const check = (ok, what) => {
-  log(`${ok ? 'PASS' : 'FAIL'} ${what}`);
-
-  if (!ok) {
-    failures.push(what);
-  }
-};
+const { check, finish, note, problem, section } = report;
 
 const waitFor = async (what, seconds, test) => {
   for (let i = 0; i < seconds * 4; i += 1) {
@@ -32,7 +24,7 @@ const waitFor = async (what, seconds, test) => {
     await new Promise(resolve => setTimeout(resolve, 250));
   }
 
-  log(`timed out: ${what}`);
+  problem(`timed out: ${what}`);
 
   return false;
 };
@@ -58,7 +50,7 @@ const user = async (type, name, options = {}) => {
   });
   const page = await context.newPage();
 
-  page.on('pageerror', err => log(`[${name} error] ${err.message}`));
+  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
 
   return { browser, context, page };
 };
@@ -175,7 +167,7 @@ const shotWithBar = async (page, name) => {
 
 // The words for each distance, in Berlin's time zone (a clock change on 29 March 2026).
 const words = async () => {
-  log('--- words');
+  section('words');
 
   const { browser, page } = await user(chromium, 'W', { timezoneId: 'Europe/Berlin' });
 
@@ -253,7 +245,7 @@ const words = async () => {
 };
 
 const flow = async (type, name) => {
-  log(`--- Chromium with ${name}`);
+  section(`Chromium with ${name}`);
 
   const a = await user(chromium, 'A');
   const b = await user(type, 'B');
@@ -364,5 +356,4 @@ await words();
 await flow(chromium, 'chromium');
 await flow(webkit, 'webkit');
 
-log(failures.length ? `${failures.length} FAILED:\n  ${failures.join('\n  ')}` : 'ALL PASSED');
-process.exit(failures.length ? 1 : 0);
+finish();

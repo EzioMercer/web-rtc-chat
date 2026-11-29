@@ -10,20 +10,12 @@
 // into the app's modules, which only the dev server serves, so run it against that:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-delete.mjs
 import { chromium, webkit } from 'playwright';
+import { report } from './report.mjs';
 
 const URL = 'http://localhost:5173/web-rtc-chat/';
 const KEY = 'manual';
-const failures = [];
 
-const log = message => console.log(`${new Date().toISOString().slice(11, 19)} ${message}`);
-
-const check = (ok, what) => {
-  log(`${ok ? 'PASS' : 'FAIL'} ${what}`);
-
-  if (!ok) {
-    failures.push(what);
-  }
-};
+const { check, finish, note, problem, section } = report;
 
 const waitFor = async (what, seconds, test) => {
   for (let i = 0; i < seconds * 4; i += 1) {
@@ -34,7 +26,7 @@ const waitFor = async (what, seconds, test) => {
     await new Promise(resolve => setTimeout(resolve, 250));
   }
 
-  log(`timed out: ${what}`);
+  problem(`timed out: ${what}`);
 
   return false;
 };
@@ -53,7 +45,7 @@ const user = async (type, name) => {
   });
   const page = await context.newPage();
 
-  page.on('pageerror', err => log(`[${name} error] ${err.message}`));
+  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
   await page.goto(URL);
   await page.getByText('No protection', { exact: true }).click();
   await page.getByRole('button', { name: 'Create my identity' }).click();
@@ -254,7 +246,7 @@ const markOf = (page, text) => page.getByText(text).locator('span[aria-label], s
   .evaluate(el => el.getAttribute('aria-label') ?? el.textContent);
 
 const run = async (typeB, nameB) => {
-  log(`--- Chromium and ${nameB}`);
+  section(`Chromium and ${nameB}`);
 
   const a = await user(chromium, 'A');
   const b = await user(typeB, nameB);
@@ -701,5 +693,4 @@ const run = async (typeB, nameB) => {
 await run(chromium, 'Chromium');
 await run(webkit, 'WebKit');
 
-log(failures.length ? `${failures.length} failed:\n  ${failures.join('\n  ')}` : 'All passed.');
-process.exit(failures.length ? 1 : 0);
+finish();

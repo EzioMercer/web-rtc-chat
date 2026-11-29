@@ -4,19 +4,11 @@
 // which only the dev server serves, so run it against that:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-camera.mjs
 import { chromium } from 'playwright';
+import { report } from './report.mjs';
 
 const URL = 'http://localhost:5173/web-rtc-chat/';
-const failures = [];
 
-const log = message => console.log(`${new Date().toISOString().slice(11, 19)} ${message}`);
-
-const check = (ok, what) => {
-  log(`${ok ? 'PASS' : 'FAIL'} ${what}`);
-
-  if (!ok) {
-    failures.push(what);
-  }
-};
+const { check, fail, finish, note, problem } = report;
 
 const user = async (name) => {
   const browser = await chromium.launch({
@@ -33,7 +25,7 @@ const user = async (name) => {
   });
   const page = await context.newPage();
 
-  page.on('pageerror', err => log(`[${name} error] ${err.message}`));
+  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
   await page.goto(URL);
   await page.getByText('No protection', { exact: true }).click();
   await page.getByRole('button', { name: 'Create my identity' }).click();
@@ -77,7 +69,7 @@ const waitFor = async (what, seconds, test) => {
     await new Promise(resolve => setTimeout(resolve, 250));
   }
 
-  log(`timed out: ${what}`);
+  problem(`timed out: ${what}`);
 
   return false;
 };
@@ -175,14 +167,13 @@ const B = await user('B');
 
 try {
   await connect(A.page, B.page);
-  log('connected');
+  note('connected');
   await testRoute(A.page, B.page);
   await testAudioAnswer(A.page, B.page);
   await testSwitch(A.page, B.page);
   await testSwitch(B.page, A.page);
 } catch (err) {
-  failures.push(String(err));
-  log(`ERROR ${err}`);
+  fail(`crashed: ${err.stack ?? err}`);
 } finally {
   for (const page of [A.page, B.page]) {
     const lines = await page.evaluate(async () => {
@@ -191,12 +182,13 @@ try {
       return store.getState().sessions.log.manual?.map(line => line.text ?? line) ?? [];
     }).catch(() => []);
 
-    console.log(lines.slice(-25).join('\n'));
+    if (report.verbose || report.failures.length) {
+      console.log(lines.slice(-25).join('\n'));
+    }
   }
 
   await A.browser.close();
   await B.browser.close();
 }
 
-log(failures.length ? `${failures.length} FAILED` : 'ALL PASSED');
-process.exit(failures.length ? 1 : 0);
+finish();

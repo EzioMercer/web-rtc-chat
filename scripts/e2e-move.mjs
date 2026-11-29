@@ -5,19 +5,11 @@
 // the app's modules, which only the dev server serves, so run it against that:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-move.mjs
 import { chromium } from 'playwright';
+import { report } from './report.mjs';
 
 const URL = 'http://localhost:5173/web-rtc-chat/';
-const failures = [];
 
-const log = message => console.log(`${new Date().toISOString().slice(11, 19)} ${message}`);
-
-const check = (ok, what) => {
-  log(`${ok ? 'PASS' : 'FAIL'} ${what}`);
-
-  if (!ok) {
-    failures.push(what);
-  }
-};
+const { check, fail, finish, note, problem } = report;
 
 const user = async (name) => {
   const browser = await chromium.launch({
@@ -33,7 +25,7 @@ const user = async (name) => {
   });
   const page = await context.newPage();
 
-  page.on('pageerror', err => log(`[${name} error] ${err.message}`));
+  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
   await page.goto(URL);
   await page.getByText('No protection', { exact: true }).click();
   await page.getByRole('button', { name: 'Create my identity' }).click();
@@ -86,7 +78,7 @@ const waitFor = async (what, seconds, test) => {
     await new Promise(resolve => setTimeout(resolve, 250));
   }
 
-  log(`timed out: ${what}`);
+  problem(`timed out: ${what}`);
 
   return false;
 };
@@ -152,7 +144,7 @@ const testMove = async (a, b) => {
 
   check(await moved(a) && await moved(b), 'both sides use the new connection and show a direct path');
   await a.waitForTimeout(2000);
-  log(`longest gap in audio: A ${await stopAudio(a)} ms, B ${await stopAudio(b)} ms`);
+  note(`longest gap in audio: A ${await stopAudio(a)} ms, B ${await stopAudio(b)} ms`);
   check(await videoPlays(a) && await videoPlays(b), 'both see the other\'s video after the move');
 
   await b.getByPlaceholder('Type a message…').fill('after the move');
@@ -180,7 +172,7 @@ const testBack = async (a, b) => {
 
   check(await back(a) && await back(b), 'both sides are back on the old connection');
   await a.waitForTimeout(3000);
-  log(`longest gap in audio at A: ${await stopAudio(a)} ms`);
+  note(`longest gap in audio at A: ${await stopAudio(a)} ms`);
   check(await videoPlays(a) && await videoPlays(b), 'both see the other\'s video again');
 };
 
@@ -207,7 +199,7 @@ const B = await user('B');
 
 try {
   await connect(A.page, B.page);
-  log('connected');
+  note('connected');
   await A.page.getByRole('button', { name: 'Video call' }).click();
   await B.page.getByRole('button', { name: 'Accept', exact: true }).click();
   await A.page.getByRole('button', { name: 'Hang up' }).waitFor();
@@ -217,8 +209,7 @@ try {
   await testBack(A.page, B.page);
   await testFailed(A.page, B.page);
 } catch (err) {
-  failures.push(String(err));
-  log(`ERROR ${err}`);
+  fail(`crashed: ${err.stack ?? err}`);
 } finally {
   for (const page of [A.page, B.page]) {
     const lines = await page.evaluate(async () => {
@@ -227,12 +218,13 @@ try {
       return store.getState().sessions.log.manual?.map(line => line.text ?? line) ?? [];
     }).catch(() => []);
 
-    console.log(lines.slice(-40).join('\n'));
+    if (report.verbose || report.failures.length) {
+      console.log(lines.slice(-40).join('\n'));
+    }
   }
 
   await A.browser.close();
   await B.browser.close();
 }
 
-log(failures.length ? `${failures.length} FAILED` : 'ALL PASSED');
-process.exit(failures.length ? 1 : 0);
+finish();

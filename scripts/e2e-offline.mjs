@@ -12,21 +12,13 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 import { chromium, firefox, webkit } from 'playwright';
+import { report } from './report.mjs';
 
 const BASE = '/web-rtc-chat/';
 const PORT = 4174;
 const APP_URL = `http://127.0.0.1:${PORT}${BASE}`;
-const failures = [];
 
-const log = message => console.log(`${new Date().toISOString().slice(11, 19)} ${message}`);
-
-const check = (ok, what) => {
-  log(`${ok ? 'PASS' : 'FAIL'} ${what}`);
-
-  if (!ok) {
-    failures.push(what);
-  }
-};
+const { check, finish, note, section } = report;
 
 const waitFor = async (seconds, test) => {
   for (let i = 0; i < seconds * 4; i += 1) {
@@ -164,7 +156,7 @@ const kept = page => page.evaluate(async () => Promise.all((await caches.keys())
 const appShows = page => page.getByRole('button', { name: 'Settings' }).isVisible().catch(() => false);
 
 const run = async (type, name) => {
-  log(`--- ${name}`);
+  section(`${name}`);
   served = builds.v1;
   network();
 
@@ -184,7 +176,7 @@ const run = async (type, name) => {
     ))),
     `${name}: the first visit keeps all ${keptCount('v1')} files (${JSON.stringify(await kept(page))})`,
   );
-  log(`${name}: first visit asked for: ${describe(network())}`);
+  note(`${name}: first visit asked for: ${describe(network())}`);
 
   // A reload: only the page (and the worker and version checks) are asked.
   await page.reload();
@@ -192,7 +184,7 @@ const run = async (type, name) => {
 
   const reload = network();
 
-  log(`${name}: reload asked for: ${describe(reload)}`);
+  note(`${name}: reload asked for: ${describe(reload)}`);
   check(reload.every(r => !r.path.startsWith('assets/')), `${name}: a reload asks for no app files`);
   check((await state(page)).controlled, `${name}: the worker serves the page`);
 
@@ -254,7 +246,7 @@ const run = async (type, name) => {
 
   const update = network();
 
-  log(`${name}: new version asked for: ${describe(update)}`);
+  note(`${name}: new version asked for: ${describe(update)}`);
 
   // Changed: the main file and those that import from it by name. The libraries keep their names.
   const assets = update.filter(r => r.path.startsWith('assets/') && r.status === 200).map(r => r.path).sort();
@@ -310,14 +302,14 @@ const run = async (type, name) => {
 
     const full = network();
 
-    log(`${name}: full reload asked for: ${describe(full)}`);
+    note(`${name}: full reload asked for: ${describe(full)}`);
     check(!(await state(page)).controlled, `${name}: a full reload isn't served by the worker`);
 
     // The next ordinary reload is the worker's again.
     await page.reload();
     await page.getByRole('button', { name: 'Settings' }).waitFor();
     check((await state(page)).controlled, `${name}: the next reload is the worker's again`);
-    log(`${name}: reload after it asked for: ${describe(network())}`);
+    note(`${name}: reload after it asked for: ${describe(network())}`);
 
     // DevTools' "Disable cache" turns off the browser's cache only: the worker still serves the files.
     await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
@@ -326,7 +318,7 @@ const run = async (type, name) => {
 
     const disabled = network();
 
-    log(`${name}: reload with "Disable cache" asked for: ${describe(disabled)}`);
+    note(`${name}: reload with "Disable cache" asked for: ${describe(disabled)}`);
     check(disabled.every(r => !r.path.startsWith('assets/')), `${name}: with "Disable cache", no app files are asked`);
     await cdp.send('Network.setCacheDisabled', { cacheDisabled: false });
   }
@@ -343,5 +335,4 @@ try {
   rmSync(dir, { recursive: true, force: true });
 }
 
-log(failures.length ? `${failures.length} failed:\n  ${failures.join('\n  ')}` : 'All passed.');
-process.exit(failures.length ? 1 : 0);
+finish();

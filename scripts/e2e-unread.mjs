@@ -9,21 +9,13 @@
 // modules, which only the dev server serves, so run it against that:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-unread.mjs [screenshot folder]
 import { chromium, webkit } from 'playwright';
+import { report } from './report.mjs';
 
 const URL = 'http://localhost:5173/web-rtc-chat/';
 const KEY = 'manual';
 const SHOTS = process.argv[2];
-const failures = [];
 
-const log = message => console.log(`${new Date().toISOString().slice(11, 19)} ${message}`);
-
-const check = (ok, what) => {
-  log(`${ok ? 'PASS' : 'FAIL'} ${what}`);
-
-  if (!ok) {
-    failures.push(what);
-  }
-};
+const { check, finish, note, problem, section } = report;
 
 const waitFor = async (what, seconds, test) => {
   for (let i = 0; i < seconds * 4; i += 1) {
@@ -34,7 +26,7 @@ const waitFor = async (what, seconds, test) => {
     await new Promise(resolve => setTimeout(resolve, 250));
   }
 
-  log(`timed out: ${what}`);
+  problem(`timed out: ${what}`);
 
   return false;
 };
@@ -56,7 +48,7 @@ const user = async (type, name, options = {}) => {
   const context = await browser.newContext({ viewport: { width: 1000, height: 800 }, locale: 'en-GB', ...options });
   const page = await context.newPage();
 
-  page.on('pageerror', err => log(`[${name} error] ${err.message}`));
+  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
 
   return { browser, context, page };
 };
@@ -183,7 +175,7 @@ const setHidden = (page, hidden) => page.evaluate((h) => {
 }, hidden);
 
 const unread = async (type, name) => {
-  log(`--- unread: Chromium with ${name}`);
+  section(`unread: Chromium with ${name}`);
 
   const a = await user(chromium, 'A');
   const b = await user(type, 'B');
@@ -403,7 +395,7 @@ const DAY = 24 * 60 * 60 * 1000;
 
 // Day labels in one browser, with its clock set to `now` (local time in `timezoneId`).
 const days = async (type, name) => {
-  log(`--- day labels: ${name}`);
+  section(`day labels: ${name}`);
 
   // UTC+14: the start of a local day is still the day before in UTC.
   const timezoneId = 'Pacific/Kiritimati';
@@ -475,5 +467,4 @@ await unread(webkit, 'WebKit');
 await days(chromium, 'Chromium');
 await days(webkit, 'WebKit');
 
-log(failures.length ? `${failures.length} failed:\n  ${failures.join('\n  ')}` : 'All passed.');
-process.exit(failures.length ? 1 : 0);
+finish();

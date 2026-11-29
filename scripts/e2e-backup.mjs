@@ -9,24 +9,16 @@ import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, firefox, webkit } from 'playwright';
+import { report } from './report.mjs';
 
 const URL = 'http://localhost:5173/web-rtc-chat/';
 const ENGINES = { chromium, firefox, webkit };
 const engines = (process.env.ENGINES ?? 'chromium,firefox,webkit').split(',');
 const BIG_MB = Number(process.env.BIG_MB ?? 1024);
 const dir = mkdtempSync(join(tmpdir(), 'e2e-backup-'));
-const failures = [];
 const browsers = [];
 
-const log = message => console.log(`${new Date().toISOString().slice(11, 19)} ${message}`);
-
-const check = (ok, what) => {
-  log(`${ok ? 'PASS' : 'FAIL'} ${what}`);
-
-  if (!ok) {
-    failures.push(what);
-  }
-};
+const { check, fail, finish, note, section } = report;
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -44,7 +36,7 @@ const device = async (engine) => {
   const context = await browser.newContext({ acceptDownloads: true });
   const page = await context.newPage();
 
-  page.on('pageerror', err => log(`[${engine}] page error: ${err.message}`));
+  page.on('pageerror', err => note(`[${engine}] page error: ${err.message}`));
   await page.goto(URL);
   await page.getByRole('button', { name: 'Create my identity' }).waitFor();
 
@@ -749,7 +741,7 @@ const big = async () => {
   const seconds = (Date.now() - started) / 1000;
 
   check(statSync(made.result).size > BIG_MB * 1024 * 1024, `[chromium] ${BIG_MB} MB backup made in ${seconds} s`);
-  log(`memory grew by at most ${Math.round(made.growth / 1024 / 1024)} MB while making it`);
+  note(`memory grew by at most ${Math.round(made.growth / 1024 / 1024)} MB while making it`);
   check(made.growth < BIG_MB * 1024 * 1024 / 2, '[chromium] the backup streams to disk, not memory');
 
   const b = await diskDevice();
@@ -759,7 +751,7 @@ const big = async () => {
   }));
 
   check(restored.result === null, '[chromium] the big backup restores');
-  log(`memory grew by at most ${Math.round(restored.growth / 1024 / 1024)} MB while restoring it`);
+  note(`memory grew by at most ${Math.round(restored.growth / 1024 / 1024)} MB while restoring it`);
   check(restored.growth < BIG_MB * 1024 * 1024 / 2, '[chromium] the restore reads the file piece by piece');
   check(same((await snapshot(b.page)).chats, (await snapshot(a.page)).chats), '[chromium] big files restored exactly');
 };
@@ -768,7 +760,7 @@ try {
   const runs = {};
 
   for (const engine of engines) {
-    log(`--- ${engine}`);
+    section(`${engine}`);
     runs[engine] = await roundTrip(engine);
     await errors(runs[engine]);
     await clashes({ engine, ...runs[engine] });
@@ -817,11 +809,9 @@ try {
     await big();
   }
 } catch (err) {
-  failures.push(`crashed: ${err.stack}`);
-  log(err.stack);
+  fail(`crashed: ${err.stack ?? err}`);
 } finally {
   await Promise.all(browsers.map(browser => browser.close().catch(() => undefined)));
 }
 
-log(failures.length ? `FAILED:\n${failures.join('\n')}` : 'ALL PASSED');
-process.exit(failures.length ? 1 : 0);
+finish();

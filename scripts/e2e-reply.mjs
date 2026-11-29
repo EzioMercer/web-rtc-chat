@@ -10,21 +10,13 @@
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-reply.mjs [folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, devices, firefox, webkit } from 'playwright';
+import { report } from './report.mjs';
 
 const URL = 'http://localhost:5173/web-rtc-chat/';
 const KEY = 'manual';
 const SHOTS = process.argv[2] ?? null;
-const failures = [];
 
-const log = message => console.log(`${new Date().toISOString().slice(11, 19)} ${message}`);
-
-const check = (ok, what) => {
-  log(`${ok ? 'PASS' : 'FAIL'} ${what}`);
-
-  if (!ok) {
-    failures.push(what);
-  }
-};
+const { check, finish, note, problem, section } = report;
 
 const waitFor = async (what, seconds, test) => {
   for (let i = 0; i < seconds * 4; i += 1) {
@@ -35,7 +27,7 @@ const waitFor = async (what, seconds, test) => {
     await new Promise(resolve => setTimeout(resolve, 250));
   }
 
-  log(`timed out: ${what}`);
+  problem(`timed out: ${what}`);
 
   return false;
 };
@@ -62,7 +54,7 @@ const user = async (type, name, device = { width: 1000, height: 800 }) => {
   });
   const page = await context.newPage();
 
-  page.on('pageerror', err => log(`[${name} error] ${err.message}`));
+  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
   await page.goto(URL);
   await page.getByText('No protection', { exact: true }).click();
   await page.getByRole('button', { name: 'Create my identity' }).click();
@@ -226,7 +218,7 @@ const deleteForMe = async (page, id) => {
 };
 
 const pair = async (typeB, nameB) => {
-  log(`--- Chromium and ${nameB}`);
+  section(`Chromium and ${nameB}`);
 
   const a = await user(chromium, 'A');
   const b = await user(typeB, nameB);
@@ -633,7 +625,7 @@ const replyingTo = page => run(page, `
 `);
 
 const drawn = async (label, engine, device) => {
-  log(`--- ${label}`);
+  section(`${label}`);
 
   const a = await user(engine, 'A', device);
   const { page } = a;
@@ -815,5 +807,4 @@ await drawn('chromium-desktop', chromium, { width: 1280, height: 800 });
 await drawn('firefox-desktop', firefox, { width: 1280, height: 800 });
 await drawn('mac-desktop', webkit, { width: 1280, height: 800 });
 
-log(failures.length ? `${failures.length} FAILED:\n${failures.join('\n')}` : 'All passed');
-process.exit(failures.length ? 1 : 0);
+finish();

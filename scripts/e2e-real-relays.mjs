@@ -4,16 +4,18 @@
 // Run after `npm run build && npx vite preview --port 4173`: node scripts/e2e-real-relays.mjs
 // B=chromium C=chromium picks other browsers.
 import { chromium, firefox, webkit } from 'playwright';
+import { report } from './report.mjs';
 
 // Firefox's WebRTC fails on pages opened as localhost in the cloud container; 127.0.0.1 works.
 const URL = 'http://127.0.0.1:4173/web-rtc-chat/';
 const BROWSERS = { chromium, firefox, webkit };
 
-const log = message => console.log(`${new Date().toISOString().slice(11, 19)} ${message}`);
+const { check, note, finish } = report;
 
+// Each step needs the one before, so the first failure ends the run.
 const fail = (message) => {
-  log(`FAILED: ${message}`);
-  process.exit(1);
+  report.fail(message);
+  finish();
 };
 
 const user = async (type, name) => {
@@ -25,7 +27,7 @@ const user = async (type, name) => {
     : { proxy, firefoxUserPrefs: { 'media.peerconnection.ice.obfuscate_host_addresses': false } });
   const page = await (await browser.newContext({ ignoreHTTPSErrors: type !== chromium })).newPage();
 
-  page.on('pageerror', err => log(`[${name} error] ${err.message}`));
+  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
   await page.goto(URL);
   await page.getByText('No protection', { exact: true }).click();
   await page.getByRole('button', { name: 'Create my identity' }).click();
@@ -39,7 +41,7 @@ const safetyCode = async page => (await page.getByRole('list', { name: 'Safety c
 const showLogs = async (pages) => {
   for (const [page, name] of pages) {
     await page.getByRole('button', { name: 'Connection log' }).click();
-    log(`${name} log:\n${await page.getByLabel('Connection log', { exact: true }).last().innerText()}`);
+    note(`${name} log:\n${await page.getByLabel('Connection log', { exact: true }).last().innerText()}`);
   }
 };
 
@@ -70,7 +72,7 @@ const add = async ([a, aName], [b, bName]) => {
 
   const [codeA, codeB] = [await safetyCode(a), await safetyCode(b)];
 
-  log(`${aName} and ${bName} connected through real relays. Safety code: ${codeA} | ${codeB}`);
+  check(true, `${aName} and ${bName} connected through real relays. Safety code: ${codeA} | ${codeB}`);
 
   if (codeA !== codeB) {
     fail('the safety codes differ');
@@ -108,7 +110,7 @@ await a.getByRole('button', { name: /Bob/ }).first().click();
 await a.getByPlaceholder('Type a message…').fill('hello Bob');
 await a.keyboard.press('Enter');
 await b.getByText('hello Bob').waitFor({ timeout: 15000 });
-log('a text arrived');
+check(true, 'a text arrived');
 
 await a.reload();
 await a.getByRole('button', { name: /Carol/ }).first().click();
@@ -116,6 +118,5 @@ await a.getByText('online', { exact: true }).waitFor({ timeout: 60000 });
 await a.getByPlaceholder('Type a message…').fill('after reload');
 await a.keyboard.press('Enter');
 await c.getByText('after reload').waitFor({ timeout: 15000 });
-log('after a reload, Alice reconnected with her saved key');
-log('ALL PASSED');
-process.exit(0);
+check(true, 'after a reload, Alice reconnected with her saved key');
+finish();

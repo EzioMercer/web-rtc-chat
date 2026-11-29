@@ -9,21 +9,13 @@
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-formats.mjs [screenshot folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright';
+import { report } from './report.mjs';
 
 const URL = 'http://localhost:5173/web-rtc-chat/';
 const SHOTS = process.argv[2];
 const NOW = new Date(2026, 1, 9, 13, 5);
-const failures = [];
 
-const log = message => console.log(`${new Date().toISOString().slice(11, 19)} ${message}`);
-
-const check = (ok, what) => {
-  log(`${ok ? 'PASS' : 'FAIL'} ${what}`);
-
-  if (!ok) {
-    failures.push(what);
-  }
-};
+const { check, finish, note, section } = report;
 
 // Compared without the invisible marks and the kinds of space Intl puts in (no-break, narrow, direction marks).
 const plain = value => JSON.stringify(value).replace(/[\u00a0\u202f]/g, ' ').replace(/[\u200e\u200f\u061c]/g, '');
@@ -176,7 +168,7 @@ const engine = async (type, name) => {
 
 // The Formats window and a chat following it.
 const run = async (type, name) => {
-  log(`--- ${name}`);
+  section(`${name}`);
 
   const browser = await type.launch();
   const context = await browser.newContext({
@@ -186,7 +178,7 @@ const run = async (type, name) => {
   });
   const page = await context.newPage();
 
-  page.on('pageerror', err => log(`[${name} error] ${err.message}`));
+  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
   await page.clock.install({ time: NOW });
   await page.goto(URL);
   await page.getByText('No protection', { exact: true }).click();
@@ -354,7 +346,7 @@ const run = async (type, name) => {
 };
 
 for (const [type, name] of [[chromium, 'Chromium'], [firefox, 'Firefox'], [webkit, 'WebKit']]) {
-  log(`--- engine: ${name}`);
+  section(`engine: ${name}`);
   await engine(type, name);
 }
 
@@ -362,5 +354,4 @@ for (const [type, name] of [[chromium, 'Chromium'], [firefox, 'Firefox'], [webki
   await run(type, name);
 }
 
-log(failures.length ? `${failures.length} failed:\n  ${failures.join('\n  ')}` : 'All passed.');
-process.exit(failures.length ? 1 : 0);
+finish();

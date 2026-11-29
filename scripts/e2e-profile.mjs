@@ -6,19 +6,11 @@
 // serves, so run it against that:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-profile.mjs
 import { chromium, firefox, webkit } from 'playwright';
+import { report } from './report.mjs';
 
 const URL = 'http://localhost:5173/web-rtc-chat/';
-const failures = [];
 
-const log = message => console.log(`${new Date().toISOString().slice(11, 19)} ${message}`);
-
-const check = (ok, what) => {
-  log(`${ok ? 'PASS' : 'FAIL'} ${what}`);
-
-  if (!ok) {
-    failures.push(what);
-  }
-};
+const { check, finish, note, problem } = report;
 
 const waitFor = async (what, seconds, test) => {
   for (let i = 0; i < seconds * 4; i += 1) {
@@ -29,7 +21,7 @@ const waitFor = async (what, seconds, test) => {
     await new Promise(resolve => setTimeout(resolve, 250));
   }
 
-  log(`timed out: ${what}`);
+  problem(`timed out: ${what}`);
 
   return false;
 };
@@ -40,7 +32,7 @@ const user = async (type, name, place = { timezoneId: 'Asia/Baku', locale: 'en-U
   const browser = await type.launch();
   const page = await browser.newPage({ viewport: { width: 1000, height: 800 }, ...place });
 
-  page.on('pageerror', err => log(`[${name} error] ${err.message}`));
+  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
   await page.goto(URL);
   await page.getByText('No protection', { exact: true }).click();
   await page.getByRole('button', { name: 'Create my identity' }).click();
@@ -633,5 +625,4 @@ for (const [type, name] of [[chromium, 'Chromium'], [firefox, 'Firefox'], [webki
 await testGuess();
 await testSwap();
 
-log(failures.length ? `${failures.length} failed:\n  ${failures.join('\n  ')}` : 'All passed.');
-process.exit(failures.length ? 1 : 0);
+finish();

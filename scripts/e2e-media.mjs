@@ -8,20 +8,12 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { report } from './report.mjs';
 
 const URL = 'http://localhost:5173/web-rtc-chat/';
 const dir = mkdtempSync(join(tmpdir(), 'e2e-media-'));
-const failures = [];
 
-const log = message => console.log(`${new Date().toISOString().slice(11, 19)} ${message}`);
-
-const check = (ok, what) => {
-  log(`${ok ? 'PASS' : 'FAIL'} ${what}`);
-
-  if (!ok) {
-    failures.push(what);
-  }
-};
+const { check, fail, finish, note } = report;
 
 // 60 s of "syllables" (tone bursts of random pitch and length) and pauses: speech-like, and different per seed, so
 // two people don't look alike to the echo detector the way two identical beeps would.
@@ -99,7 +91,7 @@ const user = async (name, wav) => {
   });
   const page = await context.newPage();
 
-  page.on('pageerror', err => log(`[${name} error] ${err.message}`));
+  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
   await page.goto(URL);
   await page.getByText('No protection', { exact: true }).click();
   await page.getByRole('button', { name: 'Create my identity' }).click();
@@ -321,18 +313,16 @@ const B = await user('B', speechWav(2));
 
 try {
   await connect(A.page, B.page);
-  log('connected');
+  note('connected');
   await testMessages(A.page, B.page);
   await testRelayLimit(A.page, B.page);
   await testZippedFiles(A.page, B.page);
   await testEcho(A.page, B.page);
 } catch (err) {
-  failures.push(String(err));
-  log(`ERROR ${err}`);
+  fail(`crashed: ${err.stack ?? err}`);
 } finally {
   await A.browser.close();
   await B.browser.close();
 }
 
-log(failures.length ? `${failures.length} FAILED` : 'ALL PASSED');
-process.exit(failures.length ? 1 : 0);
+finish();

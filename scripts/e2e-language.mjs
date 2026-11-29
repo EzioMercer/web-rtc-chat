@@ -11,10 +11,10 @@
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-language.mjs [screenshot folder]
 import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { chromium, devices, firefox, webkit } from 'playwright';
+import { report } from './report.mjs';
 
 const URL = 'http://localhost:5173/web-rtc-chat/';
 const SHOTS = process.argv[2];
-const failures = [];
 // Every language file, by code, to know what each should show.
 const LOCALES = Object.fromEntries(readdirSync(new globalThis.URL('../src/locales/', import.meta.url))
   .filter(file => file.endsWith('.json'))
@@ -24,15 +24,7 @@ const LOCALES = Object.fromEntries(readdirSync(new globalThis.URL('../src/locale
   ]));
 const RIGHT_TO_LEFT = ['ar'];
 
-const log = message => console.log(`${new Date().toISOString().slice(11, 19)} ${message}`);
-
-const check = (ok, what) => {
-  log(`${ok ? 'PASS' : 'FAIL'} ${what}`);
-
-  if (!ok) {
-    failures.push(what);
-  }
-};
+const { check, finish, note, section } = report;
 
 const same = (got, want, what) => check(
   JSON.stringify(got) === JSON.stringify(want),
@@ -41,7 +33,7 @@ const same = (got, want, what) => check(
 
 // The engine, in a page of the app (the dev server serves its modules).
 const engine = async () => {
-  log('--- engine');
+  section('engine');
 
   const browser = await chromium.launch();
   const page = await (await browser.newContext({ locale: 'en-GB' })).newPage();
@@ -198,13 +190,13 @@ const shoot = async (page, name) => {
 };
 
 const run = async (type, name) => {
-  log(`--- ${name}`);
+  section(`${name}`);
 
   const browser = await type.launch();
   const context = await browser.newContext({ locale: 'en-GB', viewport: { width: 1000, height: 800 } });
   const page = await context.newPage();
 
-  page.on('pageerror', err => log(`[${name} error] ${err.message}`));
+  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
   await page.goto(URL);
   await page.getByText('No protection', { exact: true }).waitFor();
   same(await html(page), { lang: 'en', dir: 'ltr' }, `${name}: an English device starts in English`);
@@ -484,5 +476,4 @@ for (const [type, name] of [[chromium, 'Chromium'], [firefox, 'Firefox'], [webki
   await run(type, name);
 }
 
-log(failures.length ? `${failures.length} failed:\n  ${failures.join('\n  ')}` : 'All passed.');
-process.exit(failures.length ? 1 : 0);
+finish();
