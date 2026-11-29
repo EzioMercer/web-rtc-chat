@@ -19,8 +19,8 @@ type Props = {
   sortProps: Record<string, unknown>;
 };
 
-// One contact in the list: picture, name, status and unread count, or a dot when marked as unread (never a message
-// preview).
+// One contact in the list: picture, name with their mood, status and unread count, or a dot when marked as unread
+// (never a message preview).
 // The status dot's colour (grey otherwise).
 const DOT_CLASSES: Partial<Record<SessionStatus, string>> = {
   [SessionStatus.Connecting]: styles.connecting,
@@ -50,7 +50,10 @@ export const ContactRow = ({ contact, selected, dragging, onOpen, sortProps }: P
         <Avatar picture={contact.picture} name={contact.name} size={40} className={styles.avatar}>
           <span className={cx(styles.dot, DOT_CLASSES[status])} />
         </Avatar>
-        <span className={styles.name}>{contact.name}</span>
+        <span className={styles.title}>
+          <span className={styles.name}>{contact.name}</span>
+          {contact.mood && <span className={styles.mood}>{contact.mood}</span>}
+        </span>
         {contact.favourite && (
           <span className={styles.star} title={t('contact.isFavourite')}><Icon name="star" size={14} /></span>
         )}

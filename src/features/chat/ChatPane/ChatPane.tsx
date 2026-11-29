@@ -59,6 +59,7 @@ export const ChatPane = ({ id }: Props) => {
     <ChatHeader
       convKey={id}
       title={contact.name}
+      mood={contact.mood}
       subtitle={t(statusText)}
       connected={connected}
       avatar={<Avatar picture={contact.picture} name={contact.name} size={36} />}

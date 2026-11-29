@@ -75,7 +75,8 @@ src/
                 turn/, update/  the only modules allowed to fetch (lint enforces it)
                 media/      recording engine (MediaRecorder, format choice, square crop, waveform)
                 compression/  zip/unzip (deflate-raw) for files, relay notes and manual codes
-                profile/    our profile: makePicture (photo -> 256 px JPEG data URL), isPicture, isPhone, isAbout,
+                profile/    our profile: makePicture (photo -> 256 px JPEG data URL), isPicture, isMood (one emoji:
+                            the browser's \p{RGI_Emoji}) and fitMood (as typed), isPhone, isAbout,
                             profileHash / infoHash; phone/ (only in ProfileDialog's chunk): libphonenumber-js/mobile
                             checks and spacing, country-flag-icons flags, guessCountry (time zone, then language;
                             TIMEZONE_COUNTRIES is made by scripts/make-timezones.mjs)
@@ -93,7 +94,8 @@ src/
               (also src/core/i18n/ownNames.ts): run it after adding a language; never edit them by hand.
   hooks/      Generic hooks (useT, useFormat, useRtl, useElapsed, useFullScreen, useDragSort, useToday). Feature hooks
               live in their feature.
-  utils/      Generic helpers (cx, capitalize, startOfDay, formatLastConnected, hasKeyboard, trackWindowHeight).
+  utils/      Generic helpers (cx, capitalize, startOfDay, formatLastConnected, hasKeyboard, emojiPanelKeys,
+              trackWindowHeight).
 ```
 
 Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
@@ -130,11 +132,12 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   closes, and every `LAST_CONNECTED_EVERY_MS` while open (from `watchPaths`' minute check), saved with the contacts.
   The header shows "online" or `formatLastConnected` (calendar days, weeks, months, years). Only what this device
   saw: nothing is sent for it.
-- **Profile** (`store/thunks/profile`): ours (picture, phone as "+994501234567", description, birthday as
-  "2001-02-28" or "--02-28" without the year) is in the `profile` slice, saved like the settings but put in backups
-  (Info record). When a contact's connection opens, or we change ours, we send two hashes (`ControlType.Profile`): the
-  picture's, and the phone, description and birthday's together. For each that differs they ask by that hash
-  (`ProfileAsk`) and we send that part. Theirs is `Contact.picture` / `phone` / `about` / `birthday`.
+- **Profile** (`store/thunks/profile`): ours (picture, mood as one emoji, phone as "+994501234567", description,
+  birthday as "2001-02-28" or "--02-28" without the year) is in the `profile` slice, saved like the settings but put
+  in backups (Info record). When a contact's connection opens, or we change ours, we send two hashes
+  (`ControlType.Profile`): the picture's, and the mood, phone, description and birthday's together. For each that
+  differs they ask by that hash (`ProfileAsk`) and we send that part. Theirs is `Contact.picture` / `mood` / `phone` /
+  `about` / `birthday`; the mood is shown after their name in the contact list and the chat header.
 - **Locations** (`store/thunks/location`): a `Location` message, sent like a text (`ControlType.Location`, acked,
   resent by `sendPending`). A live one keeps its id: each move, stop or heartbeat sends its whole latest state with
   a higher `rev` and the time left (`live`, ms, so clocks needn't agree); the ack carries the `rev`. Ours follows
@@ -246,7 +249,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   switching between two (fake) cameras; the route shown from the other side's word about its end of the path.
 - `scripts/e2e-move.mjs` (same dev server): a call moves to a new connection, goes back when it breaks, and stays when
   the test fails.
-- `scripts/e2e-profile.mjs` (same dev server): in Chromium, Firefox and WebKit pictures made, phone numbers checked
+- `scripts/e2e-profile.mjs` (same dev server): in Chromium, Firefox and WebKit pictures made, moods checked (one
+  emoji, the emoji form added, the emoji panel's keys per system), phone numbers checked
   (mobile only, cut at their country's length), saved and spaced, birthdays checked (with or without the year), the
   country guessed and searched, backups; two browsers swap, change and remove profiles, and keep them after a reload.
 - `scripts/e2e-real-relays.mjs` (built app, `npx vite preview --port 4173`, real relays): Chromium adds Firefox and

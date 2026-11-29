@@ -11,6 +11,8 @@ import { useT } from '../../../hooks/useT.ts';
 type Props = {
   convKey: string;
   title: string;
+  // The contact's mood (one emoji), after the title.
+  mood?: string;
   subtitle: string;
   connected: boolean;
   // The contact's picture, before the title.
@@ -19,7 +21,7 @@ type Props = {
   actions?: ReactNode;
 };
 
-export const ChatHeader = ({ convKey, title, subtitle, connected, avatar, actions }: Props) => {
+export const ChatHeader = ({ convKey, title, mood, subtitle, connected, avatar, actions }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();
   const idle = useAppSelector(state => state.call.status === CallStatus.Idle);
@@ -32,7 +34,10 @@ export const ChatHeader = ({ convKey, title, subtitle, connected, avatar, action
       </span>
       {avatar && <span className={styles.avatar}>{avatar}</span>}
       <div className={styles.titles}>
-        <span className={styles.title}>{title}</span>
+        <span className={styles.titleRow}>
+          <span className={styles.title}>{title}</span>
+          {mood && <span className={styles.mood}>{mood}</span>}
+        </span>
         <span className={styles.subtitle}>{subtitle}</span>
       </div>
       <div className={styles.actions}>

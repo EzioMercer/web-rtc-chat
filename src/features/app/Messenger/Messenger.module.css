@@ -26,8 +26,9 @@
 
 /* Phones: the list, or the open chat, fills the screen. */
 @media (max-width: 720px) {
+  /* Never wider than the screen, whatever is in it: a long name is cut, not pushing the list out. */
   .layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .layout[data-open="true"] > aside,

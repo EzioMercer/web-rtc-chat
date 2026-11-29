@@ -85,8 +85,8 @@ export const importBackup = (
 
     dispatch(contactsLoaded(result.contacts));
 
-    // The backup's picture, and its phone, description and birthday, come back only if we have none: what was chosen on
-    // this device stays.
+    // The backup's picture, and its mood, phone, description and birthday, come back only if we have none: what was
+    // chosen on this device stays.
     const { profile } = getState();
 
     if (result.profile.picture && !profile.picture) {
@@ -95,9 +95,14 @@ export const importBackup = (
 
     const backupInfo = result.profile;
 
-    if ((backupInfo.phone || backupInfo.about || backupInfo.birthday)
-      && !profile.phone && !profile.about && !profile.birthday) {
-      dispatch(infoChosen({ phone: backupInfo.phone, about: backupInfo.about, birthday: backupInfo.birthday }));
+    if ((backupInfo.mood || backupInfo.phone || backupInfo.about || backupInfo.birthday)
+      && !profile.mood && !profile.phone && !profile.about && !profile.birthday) {
+      dispatch(infoChosen({
+        mood: backupInfo.mood,
+        phone: backupInfo.phone,
+        about: backupInfo.about,
+        birthday: backupInfo.birthday,
+      }));
     }
 
     if (isSaving()) {

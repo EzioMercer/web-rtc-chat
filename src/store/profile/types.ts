@@ -2,6 +2,9 @@
 export type ProfileState = {
   // Our picture as a JPEG data URL (see makePicture), sent to every contact over the direct connection.
   picture: string | null;
+  // One emoji (see isMood), shown next to our name in their contact list and chat, or '' for none. Sent like the
+  // picture.
+  mood: string;
   // Our mobile number in international format ("+994501234567"), or '' for none. Sent like the picture.
   phone: string;
   // A few words about ourselves (up to MAX_ABOUT_CHARS, new lines allowed), or '' for none. Sent like the picture.

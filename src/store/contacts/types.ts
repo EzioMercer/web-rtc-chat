@@ -18,7 +18,8 @@ export type Contact = {
   sendSecret: string;
   // The picture they sent us (see core/profile); none when missing.
   picture?: string;
-  // The phone number, description and birthday they sent us (see ProfileInfo); none when missing.
+  // The mood, phone number, description and birthday they sent us (see ProfileInfo); none when missing.
+  mood?: string;
   phone?: string;
   about?: string;
   birthday?: string;

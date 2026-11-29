@@ -82,6 +82,23 @@ const saveInfo = async (page, digits, about) => {
   return null;
 };
 
+// Types a mood and saves it. It is checked as it is typed: when it can't be saved, Save is off and this resolves with
+// the note shown.
+const saveMood = async (page, mood) => {
+  await page.getByLabel('Mood').fill(mood);
+
+  const note = page.locator('p', { hasText: /one emoji/ });
+
+  if (await note.isVisible()) {
+    return await page.getByRole('button', { name: 'Save' }).isDisabled() ? await note.textContent() : 'Save is on';
+  }
+
+  await page.getByRole('button', { name: 'Save' }).click();
+  await waitFor('saved', 5, () => page.getByText('Saved.').isVisible());
+
+  return null;
+};
+
 // Types and chooses a birthday (the day and year typed, the month's number chosen; '' for none) and saves it. It is
 // checked as it is entered: when it can't be saved, Save is off and this resolves with the note shown.
 const saveBirthday = async (page, day, month, year) => {
@@ -146,15 +163,16 @@ const theirProfile = page => page.evaluate(async () => {
 
   return {
     picture: contact?.picture ?? null,
+    mood: contact?.mood ?? '',
     phone: contact?.phone ?? '',
     about: contact?.about ?? '',
     birthday: contact?.birthday ?? '',
   };
 });
 
-// No picture, phone, description or birthday.
-const isEmpty = ({ picture, phone, about, birthday }) => (
-  picture === null && phone === '' && about === '' && birthday === ''
+// No picture, mood, phone, description or birthday.
+const isEmpty = ({ picture, mood, phone, about, birthday }) => (
+  picture === null && mood === '' && phone === '' && about === '' && birthday === ''
 );
 
 const theirPicture = async page => (await theirProfile(page)).picture;
@@ -363,6 +381,67 @@ const testMaking = async (type, name) => {
   );
   await closeProfile(page);
 
+  // The mood: exactly one emoji, as the browser's Unicode list has it.
+  const moods = await page.evaluate(async () => {
+    const { isMood } = await import('/web-rtc-chat/src/core/profile/isMood.ts');
+    const { fitMood } = await import('/web-rtc-chat/src/core/profile/fitMood.ts');
+
+    return {
+      good: ['😀', '👍🏽', '🇦🇿', '👨‍👩‍👧', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', '👩🏻‍❤️‍💋‍👨🏼', '❤️', '1️⃣'].every(isMood),
+      bad: ['', '❤', '😀😀', '😀 hi', ' 😀', 'a', '1', '#', '©', 'x'.repeat(40), 5, null].filter(isMood),
+      fitted: [fitMood(' 😀 '), fitMood('❤'), fitMood(''), fitMood('a'), fitMood('😀😀')],
+    };
+  });
+
+  check(moods.good, `${name}: one emoji of any kind is a mood (skin tones, flags, joined ones)`);
+  check(moods.bad.length === 0, `${name}: text, two emojis, a plain symbol or nothing isn't (${moods.bad})`);
+  check(
+    JSON.stringify(moods.fitted) === JSON.stringify(['😀', '❤️', '', null, null]),
+    `${name}: as typed: trimmed, the emoji form added, none, or refused (${moods.fitted})`,
+  );
+
+  const keys = await page.evaluate(async () => {
+    const { emojiPanelKeys } = await import('/web-rtc-chat/src/utils/emojiPanelKeys.ts');
+
+    const as = (agent, touch) => {
+      Object.defineProperty(navigator, 'userAgent', { get: () => agent, configurable: true });
+      Object.defineProperty(navigator, 'maxTouchPoints', { get: () => touch, configurable: true });
+
+      return emojiPanelKeys().join(' | ');
+    };
+
+    return {
+      windows: as('Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 0),
+      mac: as('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 0),
+      ipad: as('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 5),
+      linux: as('Mozilla/5.0 (X11; Linux x86_64)', 0),
+    };
+  });
+
+  check(keys.windows === 'Win + ; | Win + .', `${name}: Windows' emoji panel keys (${keys.windows})`);
+  check(keys.mac === 'Control + Command + Space', `${name}: a Mac's (${keys.mac})`);
+  check(keys.ipad === '' && keys.linux === '', `${name}: none for an iPad or Linux`);
+
+  await openProfile(page);
+  check(await page.getByText('opens the emoji panel').count() === 0, `${name}: no keys shown on Linux`);
+  check(
+    (await saveMood(page, '😀 hi'))?.includes('one emoji') ?? false,
+    `${name}: an emoji with text is refused, and Save is off`,
+  );
+  check((await saveMood(page, '😀😀'))?.includes('one emoji') ?? false, `${name}: two emojis are refused`);
+  check(await saveMood(page, '❤') === null, `${name}: ❤ is accepted`);
+  check((await ourProfile(page)).mood === '❤️', `${name}: and saved in its emoji form`);
+  check(await page.getByLabel('Mood').inputValue() === '❤️', `${name}: and shown so`);
+  check(await saveMood(page, '👨‍👩‍👧') === null, `${name}: a joined emoji is accepted`);
+  check((await ourProfile(page)).phone === '+994501234567', `${name}: the phone stays saved with the mood`);
+  await closeProfile(page);
+  await openProfile(page);
+  check(
+    await page.getByLabel('Mood').inputValue() === '👨‍👩‍👧',
+    `${name}: the saved mood is shown when the window opens again`,
+  );
+  await closeProfile(page);
+
   // Into a backup and out again: the backup's picture comes back only when the device has none.
   const restored = await page.evaluate(async () => {
     const { store } = await import('/web-rtc-chat/src/store/store.ts');
@@ -391,25 +470,26 @@ const testMaking = async (type, name) => {
     };
 
     store.dispatch(pictureChosen('data:image/png;base64,AAAA'));
-    store.dispatch(infoChosen({ phone: '+12025550123', about: '', birthday: '' }));
+    store.dispatch(infoChosen({ mood: '', phone: '+12025550123', about: '', birthday: '' }));
 
     const keptError = await restore();
     const now = store.getState().profile;
-    const kept = now.picture === 'data:image/png;base64,AAAA' && now.phone === '+12025550123' && now.about === ''
-      && now.birthday === '';
+    const kept = now.picture === 'data:image/png;base64,AAAA' && now.mood === '' && now.phone === '+12025550123'
+      && now.about === '' && now.birthday === '';
 
     store.dispatch(pictureChosen(null));
-    store.dispatch(infoChosen({ phone: '', about: '', birthday: '' }));
+    store.dispatch(infoChosen({ mood: '', phone: '', about: '', birthday: '' }));
 
     const backError = await restore();
     const after = store.getState().profile;
-    const back = after.picture === profile.picture && after.phone === profile.phone && after.about === profile.about
-      && after.birthday === profile.birthday && profile.birthday === '2000-02-29';
+    const back = after.picture === profile.picture && after.mood === profile.mood && after.phone === profile.phone
+      && after.about === profile.about && after.birthday === profile.birthday && profile.birthday === '2000-02-29'
+      && profile.mood === '👨‍👩‍👧';
 
     return { kept, back, errors: [keptError, backError] };
   });
 
-  check(restored.kept, `${name}: a restore keeps the device's own picture, phone and description`);
+  check(restored.kept, `${name}: a restore keeps the device's own picture, mood, phone and description`);
   check(restored.back, `${name}: a restore brings them back when the device has none`);
   check(restored.errors.every(error => error === null), `${name}: the restores worked (${restored.errors})`);
   await browser.close();
@@ -491,6 +571,7 @@ const testSwap = async () => {
   await openProfile(a.page);
   await saveInfo(a.page, '501234567', 'Hello from A');
   await saveBirthday(a.page, '7', '11', '');
+  await saveMood(a.page, '🏖️');
   await closeProfile(a.page);
   await connect(a.page, b.page);
   await pretendContact(a.page);
@@ -508,9 +589,14 @@ const testSwap = async () => {
     await waitFor('B gets the phone', 10, async () => {
       const theirs = await theirProfile(b.page);
 
-      return theirs.phone === '+994501234567' && theirs.about === 'Hello from A' && theirs.birthday === '--11-07';
+      return theirs.mood === '🏖️' && theirs.phone === '+994501234567' && theirs.about === 'Hello from A'
+        && theirs.birthday === '--11-07';
     }),
-    'B gets A\'s phone, description and birthday',
+    'B gets A\'s mood, phone, description and birthday',
+  );
+  check(
+    await waitFor('mood in the row', 5, async () => await b.page.getByRole('navigation').getByText('🏖️').count() > 0),
+    'B shows the mood after A\'s name in the contact list',
   );
   check(isEmpty(await theirProfile(a.page)), 'A gets nothing from B, who has nothing');
   check(
@@ -558,6 +644,13 @@ const testSwap = async () => {
     'B gets the new description right away',
   );
   await openProfile(a.page);
+  await saveMood(a.page, '😴');
+  await closeProfile(a.page);
+  check(
+    await waitFor('B gets the new mood', 10, async () => (await theirProfile(b.page)).mood === '😴'),
+    'B gets the new mood right away',
+  );
+  await openProfile(a.page);
   await saveBirthday(a.page, '7', '11', '1990');
   await closeProfile(a.page);
   check(
@@ -582,10 +675,10 @@ const testSwap = async () => {
     await waitFor('B keeps it', 10, async () => {
       const theirs = await theirProfile(b.page);
 
-      return theirs.picture === changed && theirs.phone === '+994501234567' && theirs.about === 'Changed'
-        && theirs.birthday === '1990-11-07';
+      return theirs.picture === changed && theirs.mood === '😴' && theirs.phone === '+994501234567'
+        && theirs.about === 'Changed' && theirs.birthday === '1990-11-07';
     }),
-    'B still has the picture, phone, description and birthday after a reload',
+    'B still has the picture, mood, phone, description and birthday after a reload',
   );
   await a.page.reload();
   await a.page.getByRole('button', { name: 'Settings' }).waitFor();
@@ -593,8 +686,8 @@ const testSwap = async () => {
     await waitFor('A keeps it', 10, async () => {
       const ours = await ourProfile(a.page);
 
-      return ours.picture === changed && ours.phone === '+994501234567' && ours.about === 'Changed'
-        && ours.birthday === '1990-11-07';
+      return ours.picture === changed && ours.mood === '😴' && ours.phone === '+994501234567'
+        && ours.about === 'Changed' && ours.birthday === '1990-11-07';
     }),
     'A still has its own',
   );
@@ -603,10 +696,11 @@ const testSwap = async () => {
   await connect(a.page, b.page);
   await openProfile(a.page);
   await a.page.getByRole('button', { name: 'Remove' }).click();
+  await a.page.getByLabel('Mood').fill('');
   await a.page.getByLabel('Phone number').fill('');
   await a.page.getByLabel('Description').fill('');
   await saveBirthday(a.page, '', '', '');
-  check(isEmpty(await ourProfile(a.page)), 'A removes the picture, phone, description and birthday');
+  check(isEmpty(await ourProfile(a.page)), 'A removes the picture, mood, phone, description and birthday');
   check(
     await waitFor('B loses it', 10, async () => (
       isEmpty(await theirProfile(b.page))

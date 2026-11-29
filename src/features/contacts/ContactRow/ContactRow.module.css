@@ -68,12 +68,25 @@
   background: var(--warn);
 }
 
-.name {
+/* The name with their mood after it: a long name is cut, never the mood. */
+.title {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.name {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.mood {
+  flex-shrink: 0;
+  line-height: 1;
 }
 
 .star {

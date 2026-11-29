@@ -31,11 +31,25 @@
   flex-direction: column;
 }
 
+/* The title with the mood after it: a long title is cut, never the mood. */
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
 .title {
+  min-width: 0;
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.mood {
+  flex-shrink: 0;
+  line-height: 1;
 }
 
 .subtitle {

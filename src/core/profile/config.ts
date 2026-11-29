@@ -21,3 +21,7 @@ export const MAX_PHONE_DIGITS = 15;
 
 // The earliest birth year the birthday field takes.
 export const MIN_BIRTH_YEAR = 1900;
+
+// The longest mood (in UTF-16 units): the longest single emojis, a kiss with two skin tones or a flag of a region,
+// take 15.
+export const MAX_MOOD_CHARS = 16;

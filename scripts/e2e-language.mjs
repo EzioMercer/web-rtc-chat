@@ -319,7 +319,9 @@ const run = async (type, name) => {
     `${name}: the device's language kept, the removed ones gone after a reload`,
   );
 
-  // Nothing on screen is lost when the language changes: a window, what was typed in it, where it was scrolled.
+  // Nothing on screen is lost when the language changes: a window, what was typed in it, where it was scrolled. The
+  // window is made short enough to scroll in every language.
+  await page.setViewportSize({ width: 1000, height: 500 });
   await page.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('button', { name: /^Profile info/ }).click();
   await page.getByRole('textbox', { name: 'Description' }).fill('Typed, not saved yet');
@@ -347,7 +349,9 @@ const run = async (type, name) => {
     ['Typed, not saved yet', before],
     `${name}: the window, its text and its scroll kept through Arabic, Russian and English`,
   );
+  check(before === 120, `${name}: the window was scrolled (${before})`);
   await page.getByRole('button', { name: 'Close' }).click();
+  await page.setViewportSize({ width: 1000, height: 800 });
 
   // A Russian device starts in Russian.
   const ruContext = await browser.newContext({ locale: 'ru-RU' });

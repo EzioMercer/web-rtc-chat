@@ -2,6 +2,7 @@ import type { Sealed } from '../crypto/types.ts';
 import { unsealJson } from '../crypto/unsealJson.ts';
 import { isAbout } from '../profile/isAbout.ts';
 import { isBirthday } from '../profile/isBirthday.ts';
+import { isMood } from '../profile/isMood.ts';
 import { isPhone } from '../profile/isPhone.ts';
 import { isPicture } from '../profile/isPicture.ts';
 import { EMPTY_PROFILE } from '../../store/profile/profileSlice.ts';
@@ -23,6 +24,7 @@ export const loadProfile = async (): Promise<ProfileState> => {
 
     return {
       picture: isPicture(saved.picture) ? saved.picture : null,
+      mood: isMood(saved.mood) ? saved.mood : '',
       phone: isPhone(saved.phone) ? saved.phone : '',
       about: isAbout(saved.about) ? saved.about : '',
       birthday: isBirthday(saved.birthday) ? saved.birthday : '',

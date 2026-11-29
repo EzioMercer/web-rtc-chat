@@ -2,7 +2,6 @@
 
 Only open items. Everything done is described in the README.
 
-- [ ] Mood in the profile: a short status shown under the name.
 - [ ] Blocking a contact without deleting them: their relay notes and connections are ignored until unblocked.
 - [ ] Archiving and unarchiving a contact: the chat is only hidden, messages still arrive, and unread counts show on
   an "Archived" entry.

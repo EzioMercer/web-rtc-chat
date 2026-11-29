@@ -21,8 +21,9 @@ export type BackupChat = {
 export type BackupInfo = {
   createdAt: number;
   chats: BackupChat[];
-  // Our picture, phone number, description and birthday (see ProfileState), those we had.
+  // Our picture, mood, phone number, description and birthday (see ProfileState), those we had.
   picture?: string;
+  mood?: string;
   phone?: string;
   about?: string;
   birthday?: string;

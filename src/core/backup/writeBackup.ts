@@ -69,6 +69,7 @@ export const writeBackup = async (
       };
     }),
     ...(source.profile.picture ? { picture: source.profile.picture } : {}),
+    ...(source.profile.mood ? { mood: source.profile.mood } : {}),
     ...(source.profile.phone ? { phone: source.profile.phone } : {}),
     ...(source.profile.about ? { about: source.profile.about } : {}),
     ...(source.profile.birthday ? { birthday: source.profile.birthday } : {}),
