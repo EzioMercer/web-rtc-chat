@@ -2,14 +2,15 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 8px 8px 8px 16px;
+  padding-block: 8px;
+  padding-inline: 16px 8px;
   border-bottom: 1px solid var(--border);
   min-height: 59px;
 }
 
 .back {
   display: none;
-  margin-left: -10px;
+  margin-inline-start: -10px;
 }
 
 @media (max-width: 720px) {
@@ -20,7 +21,7 @@
 
 .avatar {
   display: inline-flex;
-  margin-right: 6px;
+  margin-inline-end: 6px;
 }
 
 .titles {

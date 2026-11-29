@@ -30,6 +30,8 @@
 /* A message's own line breaks are kept. */
 .text {
   white-space: pre-wrap;
+  /* Each line reads in its own direction: an English line in an Arabic app still starts on the left. */
+  unicode-bidi: plaintext;
 }
 
 /* While the finger moves it the bubble follows at once; let go, it slides back. */
@@ -68,11 +70,11 @@
 }
 
 .me .replyButton {
-  right: 100%;
+  inset-inline-end: 100%;
 }
 
 .peer .replyButton {
-  left: 100%;
+  inset-inline-start: 100%;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -100,7 +102,7 @@
 .swipeArrow {
   position: absolute;
   top: 50%;
-  left: calc(100% + 18px);
+  inset-inline-start: calc(100% + 18px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -121,20 +123,20 @@
 .me {
   align-self: flex-end;
   background: var(--mine);
-  border-bottom-right-radius: 4px;
+  border-end-end-radius: 4px;
 }
 
 /* The time and mark in the bottom right corner (see metaPlace). */
 .corner {
   position: absolute;
-  right: 10px;
+  inset-inline-end: 10px;
   bottom: 5px;
 }
 
 /* Keeps the end of the text clear of the corner: on its last line if there's room, else on a line of its own. */
 .room {
   display: inline-block;
-  margin-left: 10px;
+  margin-inline-start: 10px;
   height: 12px;
   visibility: hidden;
 }
@@ -148,7 +150,7 @@
 .peer {
   align-self: flex-start;
   background: var(--theirs);
-  border-bottom-left-radius: 4px;
+  border-end-start-radius: 4px;
 }
 
 .system {

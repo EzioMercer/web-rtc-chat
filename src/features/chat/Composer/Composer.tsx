@@ -143,6 +143,7 @@ export const Composer = ({ convKey, connected }: Props) => {
             value={text}
             placeholder={connected ? t('composer.placeholder') : offlineText}
             autoComplete="off"
+            dir="auto"
             enterKeyHint={hasKeyboard() ? 'send' : 'enter'}
             autoFocus={hasKeyboard()}
             disabled={!canType}

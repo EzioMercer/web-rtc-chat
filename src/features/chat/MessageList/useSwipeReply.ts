@@ -1,4 +1,5 @@
 import { type PointerEvent, useRef, useState } from 'react';
+import { useRtl } from '../../../hooks/useRtl.ts';
 
 // A finger moved this far (px) decides between a swipe (sideways) and scrolling (up or down).
 const DECIDE_PX = 10;
@@ -11,10 +12,13 @@ const BUZZ_MS = 12;
 
 type Start = { id: string; x: number; y: number; pointer: number; swiping: boolean; offset: number };
 
-// Swiping a message to the left on a touch screen answers it, as in other messengers: the bubble follows the finger
-// and the reply arrow shows behind it. Up and down still scrolls the chat. `offset` is how far the swiped bubble is
-// moved (px, negative), `progress` how close it is to answering (0-1), and `ready` whether letting go now does.
+// Swiping a message to the left on a touch screen answers it, as in other messengers (to the right in a right-to-left
+// language): the bubble follows the finger and the reply arrow shows behind it. Up and down still scrolls the chat.
+// `offset` is how far the swiped bubble is moved (px, negative to the left), `progress` how close it is to answering
+// (0-1), and `ready` whether letting go now does.
 export const useSwipeReply = (onReply: (id: string) => void) => {
+  // Offsets are counted towards the start of the line (left, or right in a right-to-left language), then turned round.
+  const sign = useRtl() ? -1 : 1;
   const start = useRef<Start | null>(null);
   const [swipe, setSwipe] = useState<{ id: string; offset: number } | null>(null);
   // A swipe just ended: the click the browser may send afterwards isn't a tap.
@@ -35,7 +39,7 @@ export const useSwipeReply = (onReply: (id: string) => void) => {
       return false;
     }
 
-    const dx = e.clientX - from.x;
+    const dx = (e.clientX - from.x) * sign;
     const dy = e.clientY - from.y;
 
     if (!from.swiping) {
@@ -105,7 +109,12 @@ export const useSwipeReply = (onReply: (id: string) => void) => {
   };
 
   return {
-    swipe: swipe && { ...swipe, ready: swipe.offset <= -REPLY_PX, progress: Math.min(1, -swipe.offset / REPLY_PX) },
+    swipe: swipe && {
+      ...swipe,
+      offset: swipe.offset * sign,
+      ready: swipe.offset <= -REPLY_PX,
+      progress: Math.min(1, -swipe.offset / REPLY_PX),
+    },
     down,
     move,
     up,

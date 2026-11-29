@@ -3,15 +3,25 @@
 // visible, the device's language picked from the browser's list, and a language's file loaded only when chosen.
 // Then in Chromium, Firefox and WebKit: the setup screen in the device's language and its picker, the choice shown
 // at once without a reload, kept after one, <html lang>, the Settings dialog's own picker, back to the device's
-// language, and in Chromium a change of the browser's languages followed while following the device. It reaches into
+// language, every language in Settings on a phone-sized window (its text, <html dir>, nothing wider than the screen),
+// an Arabic device mirrored (contacts on the right, arrows turned round), and in Chromium a change of the browser's
+// languages followed while following the device. It reaches into
 // the app's modules, which only the dev server serves, so run it against that:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-language.mjs [screenshot folder]
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { chromium, devices, firefox, webkit } from 'playwright';
 
 const URL = 'http://localhost:5173/web-rtc-chat/';
 const SHOTS = process.argv[2];
 const failures = [];
+// Every language file, by code, to know what each should show.
+const LOCALES = Object.fromEntries(readdirSync(new globalThis.URL('../src/locales/', import.meta.url))
+  .filter(file => file.endsWith('.json'))
+  .map(file => [
+    file.slice(0, -5),
+    JSON.parse(readFileSync(new globalThis.URL(`../src/locales/${file}`, import.meta.url), 'utf8')),
+  ]));
+const RIGHT_TO_LEFT = ['ar'];
 
 const log = message => console.log(`${new Date().toISOString().slice(11, 19)} ${message}`);
 
@@ -95,13 +105,25 @@ const engine = async () => {
     out.pick = [
       ['ru-RU'],
       ['RU'],
-      ['az', 'ru'],
-      ['az'],
+      ['he', 'ru'],
+      ['he'],
       ['en-GB'],
       ['en-US', 'ru'],
       ['zh-TW', 'ru'],
       ['x-bad', 'ru'],
       [],
+      ['pt-PT'],
+      ['pt'],
+      ['zh-CN'],
+      ['zh-SG'],
+      ['zh'],
+      ['zh-Hant', 'ja'],
+      ['az-Latn-AZ'],
+      ['ar-EG'],
+      ['bn-IN'],
+      ['hi-Latn', 'uk'],
+      ['es-MX'],
+      ['de-AT'],
     ].map(list => pickLanguage(list));
 
     return out;
@@ -136,7 +158,11 @@ const engine = async () => {
   );
   same(result.fallback, 'Settings', 'a text a language lacks is English');
   same(result.number, 'Как на устройстве (12\u00a0345,5)', 'numbers in Russian');
-  same(result.pick, ['ru', 'ru', 'ru', 'en', 'en', 'en', 'ru', 'ru', 'en'], 'the device\'s language picked');
+  same(
+    result.pick,
+    'ru ru ru en en en ru ru en pt-BR pt-BR zh-Hans zh-Hans zh-Hans ja az ar bn uk es de'.split(' '),
+    'the device\'s language picked',
+  );
   same(asked.filter(path => !path.endsWith('/en.json')).length, 1, 'Russian\'s file loaded once, when asked');
 
   await browser.close();
@@ -168,15 +194,37 @@ const run = async (type, name) => {
 
   same(
     await picker.locator('option').allTextContents(),
-    ['Same as device (English)', 'English', 'Русский (Russian)'],
+    [
+      'Same as device (English)',
+      'العربية — Arabic',
+      'Azərbaycan — Azerbaijani',
+      'বাংলা — Bangla',
+      'Português (Brasil) — Brazilian Portuguese',
+      'English',
+      'Français — French',
+      'Deutsch — German',
+      'हिन्दी — Hindi',
+      'Italiano — Italian',
+      '日本語 — Japanese',
+      '한국어 — Korean',
+      'Polski — Polish',
+      'Русский — Russian',
+      '简体中文 — Simplified Chinese',
+      'Español — Spanish',
+      'Türkçe — Turkish',
+      'Українська — Ukrainian',
+    ],
     `${name}: the setup screen's choices`,
   );
   await picker.selectOption('ru');
   await page.getByRole('combobox', { name: 'Язык' }).waitFor();
   same(await html(page), { lang: 'ru', dir: 'ltr' }, `${name}: Russian chosen on the setup screen, no reload`);
+
+  const ruChoices = await page.getByRole('combobox', { name: 'Язык' }).locator('option').allTextContents();
+
   same(
-    await page.getByRole('combobox', { name: 'Язык' }).locator('option').allTextContents(),
-    ['Как на устройстве (English)', 'English (Английский)', 'Русский'],
+    [ruChoices.length, ruChoices[0], ruChoices.includes('English — Английский'), ruChoices.includes('Русский')],
+    [18, 'Как на устройстве (English)', true, true],
     `${name}: the choices named in Russian`,
   );
 
@@ -225,6 +273,73 @@ const run = async (type, name) => {
     await ruPage.getByRole('combobox', { name: 'Language' }).waitFor();
     same(await html(ruPage), { lang: 'en', dir: 'ltr' }, `${name}: a change of the browser's languages is followed`);
   }
+
+  // Every language, chosen in Settings on a phone-sized window: its own text, <html lang dir>, and nothing wider
+  // than the screen (long words pushing the layout out).
+  const small = await browser.newContext({ locale: 'en-GB', viewport: { width: 360, height: 740 } });
+  const smallPage = await small.newPage();
+
+  await smallPage.goto(URL);
+  await smallPage.getByText('No protection', { exact: true }).click();
+  await smallPage.getByRole('button', { name: 'Create my identity' }).click();
+  await smallPage.getByRole('button', { name: 'Settings' }).click();
+
+  for (const code of Object.keys(LOCALES).filter(code => code !== 'en')) {
+    await smallPage.locator('select').first().selectOption(code);
+    await smallPage.getByRole('heading', { name: LOCALES[code]['settings.title'], exact: true }).waitFor();
+
+    const shown = await smallPage.evaluate(() => {
+      const body = document.querySelector('[role="dialog"]');
+      const wide = [...body.querySelectorAll('*')].filter(el => el.scrollWidth > el.clientWidth + 1
+        && getComputedStyle(el).overflowX !== 'hidden' && getComputedStyle(el).overflowX !== 'clip'
+        && el.tagName !== 'SELECT' && el.tagName !== 'svg' && el.clientWidth > 0);
+
+      return {
+        lang: document.documentElement.lang,
+        dir: document.documentElement.dir,
+        page: document.documentElement.scrollWidth <= window.innerWidth,
+        wide: wide.map(el => el.className || el.tagName),
+      };
+    });
+
+    same(
+      shown,
+      { lang: code, dir: RIGHT_TO_LEFT.includes(code) ? 'rtl' : 'ltr', page: true, wide: [] },
+      `${name}: ${code} in Settings on a phone`,
+    );
+    await shoot(smallPage, `${name}-settings-${code}`);
+  }
+
+  await small.close();
+
+  // An Arabic device: the app starts in Arabic, mirrored.
+  const arContext = await browser.newContext({ locale: 'ar-EG', viewport: { width: 1000, height: 800 } });
+  const arPage = await arContext.newPage();
+  const ar = LOCALES.ar;
+
+  await arPage.goto(URL);
+  await arPage.getByText(ar['protection.device.title'], { exact: true }).click();
+  same(await html(arPage), { lang: 'ar', dir: 'rtl' }, `${name}: an Arabic device starts in Arabic, right to left`);
+  await shoot(arPage, `${name}-setup-ar`);
+  await arPage.getByRole('button', { name: ar['setup.create'] }).click();
+
+  const add = arPage.getByRole('button', { name: ar['sidebar.addContact'] });
+
+  await add.waitFor();
+
+  const box = await add.boundingBox();
+
+  check(box.x > 500, `${name}: Arabic: the contacts are on the right (${Math.round(box.x)})`);
+  await shoot(arPage, `${name}-messenger-ar`);
+  await arPage.getByRole('button', { name: ar['sidebar.settings'] }).click();
+
+  const flips = await arPage.evaluate(() => [...document.querySelectorAll('[role="dialog"] svg')]
+    .map(svg => getComputedStyle(svg).transform)
+    .filter(transform => transform.startsWith('matrix(-1')).length);
+
+  check(flips === 1, `${name}: Arabic: the profile row's arrow points left (${flips} turned round)`);
+  await shoot(arPage, `${name}-settings-desktop-ar`);
+  await arContext.close();
 
   // A phone.
   if (SHOTS && type !== firefox) {

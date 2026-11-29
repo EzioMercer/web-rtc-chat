@@ -31,6 +31,7 @@ export const TextField = (
           autoFocus={autoFocus}
           autoComplete="off"
           spellCheck={false}
+          dir="auto"
           onChange={e => onChange(e.target.value)}
         />
         {action}

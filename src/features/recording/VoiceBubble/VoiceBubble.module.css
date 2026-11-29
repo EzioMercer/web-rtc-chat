@@ -35,6 +35,8 @@
 }
 
 .wave {
+  /* Like any player's timeline, played from left to right in every language. */
+  direction: ltr;
   display: flex;
   align-items: center;
   gap: 2px;

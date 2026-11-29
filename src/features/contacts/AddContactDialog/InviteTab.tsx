@@ -50,6 +50,7 @@ export const InviteTab = () => {
           className={styles.link}
           value={mine.link}
           readOnly
+          dir="ltr"
           aria-label={t('invite.link')}
           onFocus={e => e.target.select()}
         />

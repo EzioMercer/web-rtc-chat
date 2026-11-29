@@ -1,0 +1,4 @@
+/* Arrows that point back or forward turn round in a right-to-left language, like the layout. */
+:global([dir='rtl']) .flip {
+  transform: scaleX(-1);
+}

@@ -31,7 +31,7 @@
   border: 1px dashed var(--border);
   border-radius: var(--radius);
   background: transparent;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 

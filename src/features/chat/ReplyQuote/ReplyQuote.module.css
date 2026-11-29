@@ -4,10 +4,10 @@
   min-width: 0;
   max-width: 100%;
   padding: 4px 8px;
-  border-left: 3px solid var(--accent);
+  border-inline-start: 3px solid var(--accent);
   border-radius: 6px;
   background: rgb(255 255 255 / 0.08);
-  text-align: left;
+  text-align: start;
   font-size: 13px;
   line-height: 1.35;
 }
@@ -16,7 +16,7 @@
   width: 100%;
   margin: 0 0 6px;
   border-top: none;
-  border-right: none;
+  border-inline-end: none;
   border-bottom: none;
   color: inherit;
   font: inherit;
@@ -42,7 +42,7 @@
 
 /* The accent doesn't stand out on our own (blue) bubbles. */
 .onMine {
-  border-left-color: rgb(255 255 255 / 0.85);
+  border-inline-start-color: rgb(255 255 255 / 0.85);
 }
 
 .onMine .author {

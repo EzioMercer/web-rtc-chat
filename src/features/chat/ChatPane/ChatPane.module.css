@@ -5,7 +5,7 @@
   background: rgb(245 179 66 / 0.1);
   color: var(--warn);
   font-size: 13px;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 

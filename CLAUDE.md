@@ -76,7 +76,7 @@ src/
   locales/    The app's text: en.json (built in, the keys' source) and one file per language, named by its code
               (ru.json, pt-BR.json), checked against English at build (scripts/check-locales.mjs). glossary.md: the
               fixed word for each of the app's ideas in each language.
-  hooks/      Generic hooks (useT, useElapsed, useFullScreen, useDragSort, useToday). Feature hooks live in their
+  hooks/      Generic hooks (useT, useRtl, useElapsed, useFullScreen, useDragSort, useToday). Feature hooks live in their
               feature.
   utils/      Generic helpers (cx, capitalize, formatBytes, formatClock, formatDay, startOfDay, formatDuration,
               hasKeyboard, trackWindowHeight).
@@ -196,6 +196,10 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   CSS class name or a browser/HTML value (ButtonVariant, IconButtonVariant, MessageAuthor, TrackKind, …). Never
   `const enum` (isolatedModules). Enum values in text (logs, file names) must be turned into words
   (e.g. `CallAction[action]`), and CSS classes picked through a lookup table, never `styles[numericEnum]`.
+- Right-to-left (Arabic): CSS says start and end, not left and right (`margin-inline-start`, `inset-inline-end`,
+  `text-align: start`, `padding-inline`), so the layout mirrors. Left and right stay only for what never turns:
+  centering, videos, a player's timeline. Icons that point a way are in Icon's `DIRECTIONAL`; sideways gestures
+  turn with `useRtl`. Text people type gets `dir="auto"`, codes, links and phone numbers `dir="ltr"`.
 - New UI: reuse `ui/` first. Something used by two features belongs in `ui/`, `hooks/` or `utils/`.
 - Git hooks run eslint --fix and tsc on commit.
 
@@ -236,8 +240,9 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   the backup check, then "online", the route icon, the time renewed, set on close and kept after a reload, Chromium
   with Chromium and with WebKit; pass a folder to get screenshots.
 - `scripts/e2e-language.mjs` (same dev server): `t`, plural forms, the device's language picked, files loaded only
-  when chosen, then the pickers on the setup screen and in Settings, kept after a reload, in Chromium, Firefox and
-  WebKit; pass a folder to get screenshots. `scripts/check-locales.mjs` (in `npm run build`): every language file
+  when chosen, then the pickers on the setup screen and in Settings, kept after a reload, every language in
+  Settings on a phone-sized window (nothing wider than the screen), an Arabic device mirrored, in Chromium, Firefox
+  and WebKit; pass a folder to get screenshots. `scripts/check-locales.mjs` (in `npm run build`): every language file
   against `en.json`.
 - `scripts/check-turn.mjs`, `scripts/check-relays.mjs`.
 - Scripts import `playwright`. In the cloud container it is preinstalled outside the project: link it with

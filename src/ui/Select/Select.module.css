@@ -9,7 +9,8 @@
 .select {
   flex: 1;
   min-width: 0;
-  padding: 10px 34px 10px 12px;
+  padding-block: 10px;
+  padding-inline: 12px 34px;
   /* Browsers give lists a smaller font of their own; ours match the other fields. */
   font: inherit;
   border: 1px solid var(--border);
@@ -41,7 +42,7 @@
 .chevron {
   position: absolute;
   top: 50%;
-  right: 10px;
+  inset-inline-end: 10px;
   display: flex;
   /* 1 px below the middle: level with the middle of the small letters (measured), which the eye goes by, rather than
      with the line's middle. */

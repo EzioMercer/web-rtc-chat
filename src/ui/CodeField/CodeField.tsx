@@ -26,6 +26,8 @@ export const CodeField = ({ label, value, placeholder, readOnly, onChange, actio
         placeholder={placeholder}
         readOnly={readOnly}
         spellCheck={false}
+        // Codes are Latin letters and digits: left to right in every language.
+        dir="ltr"
         onChange={e => onChange?.(e.target.value)}
       />
     </div>

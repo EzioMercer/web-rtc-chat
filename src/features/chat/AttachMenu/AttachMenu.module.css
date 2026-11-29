@@ -6,7 +6,7 @@
 .menu {
   position: absolute;
   bottom: calc(100% + 10px);
-  left: 0;
+  inset-inline-start: 0;
   z-index: 3;
   display: flex;
   flex-direction: column;
@@ -22,13 +22,14 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 9px 12px 9px 8px;
+  padding-block: 9px;
+  padding-inline: 8px 12px;
   border: none;
   border-radius: 6px;
   background: transparent;
   color: var(--text);
   font: inherit;
-  text-align: left;
+  text-align: start;
   white-space: nowrap;
   cursor: pointer;
 }

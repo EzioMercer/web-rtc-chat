@@ -8,11 +8,12 @@ import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
 import styles from './RecordingBar.module.css';
 import { RecordPhase } from '../RecordPhase.ts';
 import { useT } from '../../../hooks/useT.ts';
+import { useRtl } from '../../../hooks/useRtl.ts';
 
 type Props = {
   phase: RecordPhase;
   recorder: Recorder | null;
-  // How far the finger slid left (see useRecording).
+  // How far the finger slid towards the start of the line (see useRecording).
   slideX: number;
   onCancel: () => void;
 };
@@ -20,6 +21,7 @@ type Props = {
 // Covers the message field while recording: the time so far, and how to cancel.
 export const RecordingBar = ({ phase, recorder, slideX, onCancel }: Props) => {
   const t = useT();
+  const rtl = useRtl();
   const elapsed = useElapsed(recorder?.startedAt ?? null);
   const locked = phase === RecordPhase.Locked;
 
@@ -31,7 +33,7 @@ export const RecordingBar = ({ phase, recorder, slideX, onCancel }: Props) => {
       {!locked && (
         <span
           className={styles.slide}
-          style={{ transform: `translateX(${-slideX}px)`, opacity: 1 - slideX / CANCEL_PX }}
+          style={{ transform: `translateX(${rtl ? slideX : -slideX}px)`, opacity: 1 - slideX / CANCEL_PX }}
         >
           <Icon name="chevronLeft" size={16} />
           {t('record.slide')}

@@ -113,6 +113,7 @@ export const InfoSection = ({ busy }: Props) => {
           className={styles.about}
           value={about}
           rows={3}
+          dir="auto"
           maxLength={MAX_ABOUT_CHARS}
           placeholder={t('info.placeholder')}
           onChange={e => edit(() => setAbout(e.target.value))}

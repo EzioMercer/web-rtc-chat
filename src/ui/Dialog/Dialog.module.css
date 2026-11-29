@@ -25,14 +25,15 @@
   align-items: center;
   justify-content: space-between;
   min-height: 58px;
-  padding: 12px 8px 12px 20px;
+  padding-block: 12px;
+  padding-inline: 20px 8px;
   border-bottom: 1px solid var(--border);
 }
 
 /* The back button sits where the padding was, its arrow lined up under the body's left edge. */
 .withBack {
   gap: 4px;
-  padding-left: 10px;
+  padding-inline-start: 10px;
 }
 
 .title {

@@ -10,6 +10,7 @@ import { overRelayLimit } from '../../core/webrtc/overRelayLimit.ts';
 import { sessions } from '../../core/webrtc/state.ts';
 import { RecordPhase } from './RecordPhase.ts';
 import type { PlainKey } from '../../core/i18n/types.ts';
+import { useRtl } from '../../hooks/useRtl.ts';
 
 // The press on the button: the one that started recording, or (when locked) a new one that sends.
 enum Press {
@@ -21,7 +22,7 @@ enum Press {
 // A press shorter than this is a tap (it switches between voice and video); holding longer starts recording.
 const HOLD_MS = 250;
 
-// While holding: slide this far left to throw the recording away, or this far up to lock it.
+// While holding: slide this far towards the start of the line to throw the recording away, or this far up to lock it.
 export const CANCEL_PX = 110;
 export const LOCK_PX = 80;
 
@@ -42,10 +43,13 @@ type Live = {
 };
 
 // Voice and video messages, like popular chat apps: tap the button to switch between voice and video, hold it to
-// record, let go to send. While holding, slide left to cancel or up to keep recording without holding.
+// record, let go to send. While holding, slide left (right in a right-to-left language) to cancel or up to keep
+// recording without holding.
 // Works the same with a mouse; Escape cancels.
 export const useRecording = (convKey: string) => {
   const dispatch = useAppDispatch();
+  // The slide to cancel goes towards the start of the line.
+  const sign = useRtl() ? -1 : 1;
   const [mode, setMode] = useState(NoteType.Voice);
   const [phase, setPhaseState] = useState<RecordPhase>(RecordPhase.Idle);
   const [recorder, setRecorder] = useState<Recorder | null>(null);
@@ -197,7 +201,7 @@ export const useRecording = (convKey: string) => {
       return;
     }
 
-    const x = Math.max(0, state.startX - e.clientX);
+    const x = Math.max(0, (state.startX - e.clientX) * sign);
     const y = Math.max(0, state.startY - e.clientY);
 
     if (x > CANCEL_PX) {

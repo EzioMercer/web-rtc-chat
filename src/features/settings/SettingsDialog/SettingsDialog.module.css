@@ -22,8 +22,10 @@
   color: var(--muted);
 }
 
+/* A title with its control; the control goes under it when both don't fit (long words in some languages). */
 .titleRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;

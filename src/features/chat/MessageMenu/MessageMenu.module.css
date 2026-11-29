@@ -13,11 +13,11 @@
 }
 
 .right {
-  right: 0;
+  inset-inline-end: 0;
 }
 
 .left {
-  left: 0;
+  inset-inline-start: 0;
 }
 
 .item {
@@ -27,7 +27,7 @@
   background: transparent;
   color: var(--text);
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 

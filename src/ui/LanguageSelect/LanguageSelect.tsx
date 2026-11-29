@@ -21,8 +21,9 @@ const ownName = (code: string) => (
   capitalize(new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code, code)
 );
 
-// The app's languages, each by its own name and, when different, its name in the language shown ("Deutsch
-// (German)"), sorted by the latter; first, the device's language.
+// The app's languages, each by its own name and, when different, its name in the language shown ("Deutsch —
+// German": a dash, as some own names have brackets already, "Português (Brasil)"), sorted by the latter; first, the
+// device's language.
 export const LanguageSelect = ({ value, onChange, className }: Props) => {
   const t = useT();
   const shown = useAppSelector(state => state.app.language);
@@ -33,7 +34,7 @@ export const LanguageSelect = ({ value, onChange, className }: Props) => {
       const own = ownName(code);
       const here = capitalize(names.of(code) ?? code, shown);
 
-      return { value: code, sortBy: here, label: own === here ? own : `${own} (${here})` };
+      return { value: code, sortBy: here, label: own === here ? own : `${own} — ${here}` };
     }).sort((a, b) => collator.compare(a.sortBy, b.sortBy));
     const device = t('language.device', { language: ownName(pickLanguage(navigator.languages)) });
 

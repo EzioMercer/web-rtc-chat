@@ -102,6 +102,8 @@ export const PhoneField = ({ country, digits, onDigits, onCountry, onPickCountry
           className={styles.input}
           type="tel"
           inputMode="tel"
+          // Phone numbers read left to right in every language.
+          dir="ltr"
           autoComplete="tel-national"
           placeholder={t('phone.placeholder')}
           value={shown}
