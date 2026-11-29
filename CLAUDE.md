@@ -26,8 +26,9 @@ src/
                 setup/      SetupScreen, UnlockScreen, ProtectionPicker
                 settings/   SettingsDialog, SettingsLink (a row opening its own window: Profile info, Language,
                             Formats), FormatsDialog (time, date, digits: choices named by what they write, Custom's
-                            PatternField) -> ProfileDialog (loaded when opened: PictureSection, InfoSection
-                            with PhoneField, CountryDialog and BirthdayField), StorageSection, LegalDialog (LEGAL.ts:
+                            PatternField: only pattern letters and separators, typed or tapped) -> ProfileDialog
+                            (loaded when opened: PictureSection, InfoSection with PhoneField, CountryDialog and
+                            BirthdayField), StorageSection, LegalDialog (LEGAL.ts:
                             the keys of the disclaimer and privacy text, whose English in en.json is the one that
                             applies; other languages show a note and Show original)
                 backup/     ExportDialog, ImportDialog, BackupProgress (covers the app while one runs)

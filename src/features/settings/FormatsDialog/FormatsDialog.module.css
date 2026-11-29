@@ -42,32 +42,58 @@
   color: var(--error);
 }
 
-.letters {
+.pieces {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 4px 12px;
-  margin: 0;
-  font-size: 13px;
+  gap: 6px;
 }
 
-.letters div {
+.piece,
+.separator {
   display: flex;
+  align-items: center;
   gap: 8px;
   min-width: 0;
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: 13px;
+  text-align: start;
+  background: var(--field);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
 }
 
-.letters dt {
+.piece:hover,
+.separator:hover {
+  border-color: var(--accent);
+}
+
+.letters {
+  flex: none;
   min-width: 40px;
   font-family: var(--mono);
   color: var(--accent);
 }
 
-.letters dd {
+.sample {
   overflow: hidden;
-  margin: 0;
   color: var(--muted);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.separators {
+  display: flex;
+  gap: 6px;
+}
+
+.separator {
+  flex: 1;
+  justify-content: center;
+  max-width: 64px;
+  font-family: var(--mono);
+  font-size: 15px;
 }
 
 .note {

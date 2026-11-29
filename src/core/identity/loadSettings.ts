@@ -1,7 +1,8 @@
 import type { Sealed } from '../crypto/types.ts';
 import { unsealJson } from '../crypto/unsealJson.ts';
 import { DEFAULT_SETTINGS } from '../../store/settings/settingsSlice.ts';
-import { DEFAULT_FORMATS, MAX_PATTERN } from '../format/config.ts';
+import { checkPattern } from '../format/checkPattern.ts';
+import { DEFAULT_FORMATS } from '../format/config.ts';
 import {
   DateFormat,
   Digits,
@@ -25,15 +26,15 @@ const oneOf = <T>(values: object, value: unknown, fallback: T): T => (
   Object.values(values).includes(value) ? value as T : fallback
 );
 
-const toPattern = (value: unknown, fallback: string) => (
-  typeof value === 'string' && value.length <= MAX_PATTERN ? value : fallback
+const toPattern = (value: unknown, isTime: boolean, fallback: string) => (
+  typeof value === 'string' && !checkPattern(value, isTime) ? value : fallback
 );
 
 const toFormats = (saved: Partial<Formats> = {}): Formats => ({
   time: oneOf(TimeFormat, saved.time, DEFAULT_FORMATS.time),
-  timePattern: toPattern(saved.timePattern, DEFAULT_FORMATS.timePattern),
+  timePattern: toPattern(saved.timePattern, true, DEFAULT_FORMATS.timePattern),
   date: oneOf(DateFormat, saved.date, DEFAULT_FORMATS.date),
-  datePattern: toPattern(saved.datePattern, DEFAULT_FORMATS.datePattern),
+  datePattern: toPattern(saved.datePattern, false, DEFAULT_FORMATS.datePattern),
   digits: oneOf(Digits, saved.digits, DEFAULT_FORMATS.digits),
 });
 

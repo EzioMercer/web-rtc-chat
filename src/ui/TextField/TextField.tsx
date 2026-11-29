@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { type ReactNode, type Ref, useId } from 'react';
 import styles from './TextField.module.css';
 import { TextFieldType } from './TextFieldType.ts';
 
@@ -11,11 +11,25 @@ type Props = {
   autoFocus?: boolean;
   hint?: ReactNode;
   action?: ReactNode;
+  ref?: Ref<HTMLInputElement>;
+  maxLength?: number;
+  // Typed letter by letter, like a code or a pattern: left to right, and the phone adds no capitals or corrections.
+  code?: boolean;
 };
 
-export const TextField = (
-  { label, value, onChange, type = TextFieldType.Text, placeholder, autoFocus, hint, action }: Props,
-) => {
+export const TextField = ({
+  label,
+  value,
+  onChange,
+  type = TextFieldType.Text,
+  placeholder,
+  autoFocus,
+  hint,
+  action,
+  ref,
+  maxLength,
+  code,
+}: Props) => {
   const id = useId();
 
   return (
@@ -23,6 +37,7 @@ export const TextField = (
       <label className={styles.label} htmlFor={id}>{label}</label>
       <div className={styles.row}>
         <input
+          ref={ref}
           id={id}
           className={styles.input}
           type={type}
@@ -31,7 +46,10 @@ export const TextField = (
           autoFocus={autoFocus}
           autoComplete="off"
           spellCheck={false}
-          dir="auto"
+          maxLength={maxLength}
+          autoCapitalize={code ? 'off' : undefined}
+          autoCorrect={code ? 'off' : undefined}
+          dir={code ? 'ltr' : 'auto'}
           onChange={e => onChange(e.target.value)}
         />
         {action}

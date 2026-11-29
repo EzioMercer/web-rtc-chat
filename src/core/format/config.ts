@@ -30,5 +30,9 @@ export const NATIVE_DIGITS: Record<string, string> = {
   hi: 'deva',
 };
 
-// The longest custom pattern accepted.
-export const MAX_PATTERN = 40;
+// The longest custom patterns accepted: "hh:mm a" and "EEEE, DD. MMMM YYYY" fit with room to spare.
+export const MAX_TIME_PATTERN = 12;
+export const MAX_DATE_PATTERN = 24;
+
+// What a custom pattern may have between its letters (checkPattern): nothing that can spell a word.
+export const PATTERN_SEPARATORS = ' .,:-/';

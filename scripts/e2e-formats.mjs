@@ -69,7 +69,16 @@ const engine = async (type, name) => {
         ['mm', true],
         ['HH', true],
         ['h:mm a', true],
-        ['D'.repeat(41), false],
+        ['D'.repeat(25), false],
+        ['H'.repeat(13), true],
+        ['\'at\' HH:mm', true],
+        ['HH:mm ss', true],
+        ['and HH:mm', true],
+        ['DD.MM.DD', false],
+        ['HH:mm h', true],
+        ['DD.MM HH:mm', false],
+        ['EEEE, DD. MMMM YYYY', false],
+        ['hh:mm a', true],
       ].map(([p, isTime]) => checkPattern(p, isTime)),
       noYear: ['DD.MM.YYYY', 'MMMM D, YYYY', 'YYYY-MM-DD', 'D MMMM YY'].map(p => shape(withoutYear(readPattern(p)))),
       nextToDay: ['ru', 'uk', 'pl'].map(l => [custom(l, 'D MMMM YYYY').date(at, true), custom(l, 'MMMM YYYY')
@@ -120,6 +129,15 @@ const engine = async (type, name) => {
       'formats.needsMinutes',
       null,
       'formats.tooLong',
+      'formats.tooLong',
+      'formats.onlyLetters',
+      'formats.onlyLetters',
+      'formats.onlyLetters',
+      'formats.once',
+      'formats.once',
+      'formats.onlyLetters',
+      null,
+      null,
     ],
     `${name}: patterns checked`,
   );
@@ -280,7 +298,32 @@ const run = async (type, name) => {
   await field.fill('MMMM YYYY');
   await page.getByText('A date needs its day: D or DD.').waitFor();
   same((await chat()).days[0], '05.01.2025', `${name}: a wrong pattern changes nothing`);
-  await field.fill('EEEE, D. MMMM YYYY');
+  await field.fill('DD.MM.YYYY \'and more\'');
+  await page.getByText('Use only the letters below, spaces and . , : - /').waitFor();
+  await field.fill('DD.MM.DD');
+  await page.getByText('Each part (day, month, hour…) can be used only once.').waitFor();
+  same((await chat()).days[0], '05.01.2025', `${name}: words and repeats are refused`);
+  await field.fill('D'.repeat(30));
+  same((await field.inputValue()).length, 24, `${name}: no more than 24 letters can be typed`);
+
+  // Put together by tapping its pieces: each goes where the cursor is, and a focused field keeps its focus (a
+  // phone's keyboard stays open).
+  await field.fill('');
+
+  for (const piece of ['EEEE Monday', ',', 'Space', 'D 9', '.', 'Space', 'YYYY 2026']) {
+    await page.getByRole('button', { name: piece, exact: true }).click();
+  }
+
+  same(await field.inputValue(), 'EEEE, D. YYYY', `${name}: pieces tapped in order`);
+  await field.focus();
+  await field.evaluate(input => input.setSelectionRange(9, 9));
+  await page.getByRole('button', { name: 'MMMM February', exact: true }).click();
+  await page.getByRole('button', { name: 'Space', exact: true }).click();
+  same(
+    [await field.inputValue(), await field.evaluate(input => [document.activeElement === input, input.selectionStart])],
+    ['EEEE, D. MMMM YYYY', [true, 14]],
+    `${name}: a piece goes where the cursor is, and the field stays focused`,
+  );
   await page.getByText('Now: Monday, 9. February 2026').waitFor();
   same(
     (await chat()).days,
