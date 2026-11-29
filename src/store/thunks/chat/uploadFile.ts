@@ -2,20 +2,21 @@ import { packFile } from '../../../core/compression/packFile.ts';
 import { loadFileBlob } from '../../../core/history/loadFileBlob.ts';
 import { memoryFileKey } from '../../../core/history/memoryFileKey.ts';
 import { fileTransfers } from '../../../core/webrtc/fileTransfers.ts';
-import { overRelayLimit, RELAY_LIMIT_TEXT } from '../../../core/webrtc/overRelayLimit.ts';
+import { overRelayLimit } from '../../../core/webrtc/overRelayLimit.ts';
 import { sendFile } from '../../../core/webrtc/sendFile.ts';
 import { sessions } from '../../../core/webrtc/state.ts';
 import { fileCompleted, fileFailed, fileProgress, fileRestarted, fileWaiting } from '../../chat/chatSlice.ts';
-import { type FileMessage, FileStatus, MessageAuthor, MessageKind } from '../../chat/types.ts';
+import { FileError, type FileMessage, FileStatus, MessageAuthor, MessageKind } from '../../chat/types.ts';
 import type { AppThunk } from '../../store.ts';
 import { replyField } from '../../chat/replyField.ts';
 import { checkRoute } from '../session/checkRoute.ts';
+import { AppError } from '../../../core/i18n/AppError.ts';
 
 // Progress is reported to the store at most this often (as a fraction of the file).
 const PROGRESS_STEP = 0.01;
 
-const MOVED_TO_RELAY = `Stopped: the connection moved to the TURN relay, where files can be up to ${RELAY_LIMIT_TEXT}.`;
-const TOO_BIG = `Not sent: through the TURN relay, files can be up to ${RELAY_LIMIT_TEXT}.`;
+// Why sendFile stopped (see shouldStop).
+const MOVED_TO_RELAY = 'Moved to the relay';
 const DELETED = 'Deleted.';
 
 // The file and its zipped form, when the caller already has them (a file just chosen).
@@ -60,7 +61,11 @@ export const uploadFile = (key: string, id: string, prepared?: Prepared): AppThu
     const file = prepared?.file ?? await loadFileBlob(key, message)
       .then(blob => new File([blob], message.name, { type: message.mime }))
       .catch((err: unknown) => {
-        dispatch(fileFailed({ key, id, error: err instanceof Error ? err.message : undefined }));
+        dispatch(fileFailed({
+          key,
+          id,
+          error: err instanceof AppError ? FileError.MissingOnDevice : FileError.Unknown,
+        }));
 
         return null;
       });
@@ -79,7 +84,7 @@ export const uploadFile = (key: string, id: string, prepared?: Prepared): AppThu
     }
 
     if (overRelayLimit(session, wireSize)) {
-      dispatch(fileFailed({ key, id, error: TOO_BIG }));
+      dispatch(fileFailed({ key, id, error: FileError.TooBigForRelay }));
 
       return;
     }
@@ -120,7 +125,7 @@ export const uploadFile = (key: string, id: string, prepared?: Prepared): AppThu
 
     // Anything else broke the transfer (the connection, or the channel): it goes again with the next connection.
     if (err instanceof Error && err.message === MOVED_TO_RELAY) {
-      dispatch(fileFailed({ key, id, error: MOVED_TO_RELAY }));
+      dispatch(fileFailed({ key, id, error: FileError.MovedToRelay }));
     } else {
       dispatch(fileWaiting({ key, id }));
     }

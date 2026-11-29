@@ -363,7 +363,7 @@ const unread = async (type, name) => {
     store.dispatch(unreadArrived({ key: 'friend', id: 'p.f0' }));
   });
 
-  const many = await badgeOf(a.page.locator('nav[aria-label="Contacts"] button[aria-label="Peer, 1234 unread"]'));
+  const many = await badgeOf(a.page.locator('nav[aria-label="Contacts"] button[aria-label="Peer, 1,234 unread"]'));
 
   check(
     many?.text === '1234' && many.height === dot.height && many.width > 1.5 * dot.width,

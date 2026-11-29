@@ -1,10 +1,9 @@
 import { media, sessions } from '../../../core/webrtc/state.ts';
 import { screenChanged } from '../../call/callSlice.ts';
-import { addMessage } from '../../chat/chatSlice.ts';
+import { addNotice } from '../../chat/chatSlice.ts';
 import type { AppThunk } from '../../store.ts';
 import { sendCallState } from './sendCallState.ts';
 import { CallStatus } from '../../call/types.ts';
-import { MessageAuthor } from '../../chat/types.ts';
 
 // Phones' browsers can't share the screen; the button is shown only where this is true.
 export const canShareScreen = () => typeof navigator.mediaDevices?.getDisplayMedia === 'function';
@@ -77,7 +76,7 @@ export const toggleScreen = (): AppThunk<Promise<void>> => async (dispatch, getS
     media.screen = { stream, sender, before };
   } catch {
     stream.getTracks().forEach(t => t.stop());
-    dispatch(addMessage({ key, from: MessageAuthor.System, text: 'Could not share your screen.' }));
+    dispatch(addNotice({ key, notice: { key: 'notice.screenFailed' } }));
 
     return;
   }

@@ -81,7 +81,7 @@ export const wirePeer = (session: Session, peer: RTCPeerConnection, dispatch: Ap
     dispatch(sessionLogged({ key: session.key, text: `Network path: ${peer.iceConnectionState}` }));
 
     if (peer.iceConnectionState === 'checking' && !session.opened) {
-      dispatch(sessionDetail({ key: session.key, detail: 'Trying network paths between your devices…' }));
+      dispatch(sessionDetail({ key: session.key, detail: { key: 'connect.paths' } }));
     }
 
     const lost = peer.iceConnectionState === 'disconnected' || peer.iceConnectionState === 'failed';

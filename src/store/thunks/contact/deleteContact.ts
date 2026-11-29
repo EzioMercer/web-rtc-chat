@@ -13,7 +13,7 @@ export const deleteContact = (id: string): AppThunk => (dispatch, getState) => {
   const session = sessions.get(id);
 
   if (getState().call.key === id) {
-    dispatch(endCall('Call ended.'));
+    dispatch(endCall('notice.callEnded'));
   }
 
   if (session) {

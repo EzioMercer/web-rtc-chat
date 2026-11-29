@@ -1,6 +1,7 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { SafetyEmoji } from '../../core/crypto/types.ts';
 import { type ManualState, ManualStatus, ManualRole } from './types.ts';
+import type { TextRef } from '../../core/i18n/types.ts';
 
 const initialState: ManualState = {
   role: ManualRole.None,
@@ -37,10 +38,10 @@ const manualSlice = createSlice({
     },
     connectionFailed: (state) => {
       state.status = ManualStatus.Failed;
-      state.error = 'No network path found yet. Still trying; if nothing happens, start over.';
+      state.error = { key: 'manual.noPath' };
     },
     // A step failed (e.g. a wrong code was pasted): show why and go back to the last stable status.
-    stepFailed: (state, { payload }: PayloadAction<string>) => {
+    stepFailed: (state, { payload }: PayloadAction<TextRef>) => {
       state.status = state.role === ManualRole.None ? ManualStatus.Idle : ManualStatus.Waiting;
       state.error = payload;
     },

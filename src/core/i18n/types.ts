@@ -18,11 +18,18 @@ export type PlainKey = Exclude<TextKey, PluralKey>;
 // A language file: the same keys as English (checked at build, see scripts/check-locales.mjs).
 export type Texts = Partial<Record<TextKey, string | PluralForms>>;
 
-// What fills a text's {placeholders}. Numbers are written the language's way; `count` also picks the plural form.
-export type TextValues = Record<string, string | number>;
+// What fills a text's {placeholders}. Numbers are written the language's way; `count` also picks the plural form;
+// a TextRef is translated too (a part that has words of its own).
+export type TextValues = { [name: string]: string | number | TextRef };
+
+// A text to show later, kept as its key and values (in Redux, in errors): it is turned into words where it is shown,
+// so it follows the language.
+export type TextRef = { key: PlainKey; values?: TextValues }
+  | { key: PluralKey; values: TextValues & { count: number } };
 
 // Turns a key into text in the language in use (see useT).
 export type Translate = {
   (key: PlainKey, values?: TextValues): string;
   (key: PluralKey, values: TextValues & { count: number }): string;
+  (text: TextRef): string;
 };

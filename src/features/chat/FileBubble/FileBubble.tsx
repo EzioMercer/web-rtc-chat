@@ -5,6 +5,8 @@ import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { VideoNoteBubble } from '../../recording/VideoNoteBubble/VideoNoteBubble.tsx';
 import { VoiceBubble } from '../../recording/VoiceBubble/VoiceBubble.tsx';
 import styles from './FileBubble.module.css';
+import { useT } from '../../../hooks/useT.ts';
+import { fileErrorText } from '../fileErrorText.ts';
 
 type Props = {
   chat: string;
@@ -14,15 +16,15 @@ type Props = {
 // Voice and video messages have their own player; files get an inline preview for images, video and audio, and a
 // download card. A saved file is opened from storage once it comes into view (see useFileUrl).
 export const FileBubble = ({ chat, file: message }: Props) => {
+  const t = useT();
   const { ref, url: openedUrl, error: openError } = useFileUrl(chat, message);
-  const file: FileMessage = openError
+  const file: FileMessage = openError !== null
     ? { ...message, url: null, status: FileStatus.Failed, error: openError }
     : { ...message, url: openedUrl };
   const { name, size, mime, url, transferred, status, from, error, note, packed } = file;
   // `transferred` counts what travels: the zipped bytes when it was sent zipped.
   const total = packed ?? size;
   const percent = total ? Math.round((transferred / total) * 100) : 100;
-  const verb = from === 'me' ? 'Sending' : 'Receiving';
 
   const preview = () => {
     if (!url) {
@@ -60,22 +62,30 @@ export const FileBubble = ({ chat, file: message }: Props) => {
         <div className={styles.info}>
           <span className={styles.name} title={name}>{name}</span>
           <span className={styles.meta}>
-            {status === FileStatus.Transferring && `${verb}… ${percent}% · `}
-            {status === FileStatus.Waiting && (file.tried ? 'Will be sent again · ' : 'Waiting to send · ')}
+            {status === FileStatus.Transferring
+              && `${t(from === 'me' ? 'file.sending' : 'file.receiving', { percent })} · `}
+            {status === FileStatus.Waiting && `${t(file.tried ? 'file.again' : 'file.waiting')} · `}
             {status === FileStatus.Failed && (
               <span className={styles.failed}>
-                {error ?? 'Failed'}
+                {fileErrorText(t, error)}
                 {' '}
                 ·
                 {' '}
               </span>
             )}
             {formatBytes(size)}
-            {packed !== undefined && status !== FileStatus.Waiting && ` · sent zipped, ${formatBytes(packed)}`}
+            {packed !== undefined && status !== FileStatus.Waiting
+              && ` · ${t('file.sentZipped', { size: formatBytes(packed) })}`}
           </span>
         </div>
         {status === FileStatus.Done && url && (
-          <a className={styles.download} href={url} download={name} title="Download" aria-label="Download">
+          <a
+            className={styles.download}
+            href={url}
+            download={name}
+            title={t('file.download')}
+            aria-label={t('file.download')}
+          >
             <Icon name="download" />
           </a>
         )}

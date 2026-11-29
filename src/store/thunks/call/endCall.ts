@@ -1,12 +1,12 @@
 import { releaseMedia } from '../../../core/webrtc/releaseMedia.ts';
 import { callEnded } from '../../call/callSlice.ts';
-import { addMessage } from '../../chat/chatSlice.ts';
+import { addNotice } from '../../chat/chatSlice.ts';
 import type { AppThunk } from '../../store.ts';
 import { CallStatus } from '../../call/types.ts';
-import { MessageAuthor } from '../../chat/types.ts';
+import type { PlainKey } from '../../../core/i18n/types.ts';
 
 // Tears the call down on this side and notes `reason` in the conversation.
-export const endCall = (reason: string): AppThunk => (dispatch, getState) => {
+export const endCall = (reason: PlainKey): AppThunk => (dispatch, getState) => {
   const { status, key } = getState().call;
 
   if (status === CallStatus.Idle) {
@@ -17,6 +17,6 @@ export const endCall = (reason: string): AppThunk => (dispatch, getState) => {
   dispatch(callEnded());
 
   if (key) {
-    dispatch(addMessage({ key, from: MessageAuthor.System, text: reason }));
+    dispatch(addNotice({ key, notice: { key: reason } }));
   }
 };

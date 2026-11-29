@@ -15,6 +15,7 @@ import type { AppThunk } from '../../store.ts';
 import { selectConversation } from '../chat/selectConversation.ts';
 import { refreshMailboxes } from '../signal/refreshMailboxes.ts';
 import { saveContact } from './saveContact.ts';
+import { errorMessage } from '../app/errorMessage.ts';
 
 // We used someone's invite: send them, signed with a new key just for them, that key and the secret for our
 // mailboxes, then wait for them to reveal their key (it must match the link) and save them as a contact. They
@@ -30,7 +31,7 @@ export const acceptReceivedInvite = (name: string, replaceId: string | null): Ap
   }
 
   if (invite.expiresAt < Date.now()) {
-    dispatch(inviteError('This invite has expired. Ask for a new one.'));
+    dispatch(inviteError({ key: 'invite.expired' }));
 
     return;
   }
@@ -71,7 +72,7 @@ export const acceptReceivedInvite = (name: string, replaceId: string | null): Ap
   } catch (err) {
     contactKeys.delete(id);
     await finish();
-    dispatch(inviteError(err instanceof Error ? err.message : 'Could not send the request.'));
+    dispatch(inviteError(errorMessage(err, 'connect.notSent')));
 
     return;
   }
@@ -82,9 +83,7 @@ export const acceptReceivedInvite = (name: string, replaceId: string | null): Ap
 
   if (!identity) {
     contactKeys.delete(id);
-    dispatch(inviteError(
-      'Their app didn\'t answer. Ask them to keep the app open and send you a new invite (each one works once).',
-    ));
+    dispatch(inviteError({ key: 'invite.noAnswer' }));
 
     return;
   }

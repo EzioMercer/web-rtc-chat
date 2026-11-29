@@ -48,7 +48,7 @@ export const receiveOffer = (id: string, offer: Offer): AppThunk<Promise<void>> 
     dispatch(sessionLogged({ key: id, text: 'They started a new attempt; dropping the previous one.' }));
 
     if (getState().call.key === id) {
-      dispatch(endCall('Call ended.'));
+      dispatch(endCall('notice.callEnded'));
     }
 
     closeSession(existing);
@@ -58,7 +58,7 @@ export const receiveOffer = (id: string, offer: Offer): AppThunk<Promise<void>> 
   const session = createSession({ key: id, sid: offer.sid, outgoing: false, polite }, dispatch);
 
   dispatch(sessionStatusChanged({ key: id, status: SessionStatus.Connecting }));
-  dispatch(sessionDetail({ key: id, detail: 'They are asking to connect. Answering…' }));
+  dispatch(sessionDetail({ key: id, detail: { key: 'connect.asking' } }));
   dispatch(sessionLogged({ key: id, text: `Their addresses: ${describeCandidates(offer.sdp)}` }));
 
   try {
@@ -75,7 +75,7 @@ export const receiveOffer = (id: string, offer: Offer): AppThunk<Promise<void>> 
 
     session.signaled = true;
     await sendSignal(contact, { t: SignalType.Answer, sid: offer.sid, sdp });
-    dispatch(sessionDetail({ key: id, detail: 'Answered. Opening the direct connection…' }));
+    dispatch(sessionDetail({ key: id, detail: { key: 'connect.answering' } }));
   } catch (err) {
     console.error('Could not answer contact', err);
     closeSession(session);

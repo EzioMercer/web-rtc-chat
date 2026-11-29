@@ -1,5 +1,6 @@
 import { kv } from '../storage/kv.ts';
 import { STORAGE_KEYS } from './storageKeys.ts';
+import { AppError } from '../i18n/AppError.ts';
 
 // "No protection": a non-extractable AES key kept in browser storage. Anyone with the device's files can use it.
 export const getDeviceKey = async (create: boolean): Promise<CryptoKey> => {
@@ -10,7 +11,7 @@ export const getDeviceKey = async (create: boolean): Promise<CryptoKey> => {
   }
 
   if (!create) {
-    throw new Error('The device key is missing.');
+    throw new AppError('errors.deviceKeyMissing');
   }
 
   const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);

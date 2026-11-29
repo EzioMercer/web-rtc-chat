@@ -11,7 +11,7 @@ export const startOver = (): AppThunk => (dispatch, getState) => {
   const session = sessions.get(MANUAL_KEY);
 
   if (getState().call.key === MANUAL_KEY) {
-    dispatch(endCall('Call ended.'));
+    dispatch(endCall('notice.callEnded'));
   }
 
   if (session) {

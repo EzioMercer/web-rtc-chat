@@ -1,5 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { ContactRequest, InvitesState, ReceivedInvite } from './types.ts';
+import type { TextRef } from '../../core/i18n/types.ts';
 
 const initialState: InvitesState = {
   mine: null,
@@ -31,7 +32,7 @@ const invitesSlice = createSlice({
     requestDone: (state, { payload }: PayloadAction<string>) => {
       state.requests = state.requests.filter(request => request.id !== payload);
     },
-    inviteError: (state, { payload }: PayloadAction<string | null>) => {
+    inviteError: (state, { payload }: PayloadAction<TextRef | null>) => {
       state.error = payload;
     },
   },

@@ -18,13 +18,15 @@ src/
                 SegmentedControl (radio or tabs), Checkbox,
                 MediaVideo (plays a MediaStream), QrCode, QrScanner, Logo, Avatar (a picture, letter or icon),
                 MessageMeta (a message's time and DeliveryMark, in the bubble's corner), LanguageSelect (the app's
-                languages by their own names, first "Same as device")
+                languages by their own names, first "Same as device"), Rich (a translated sentence with a link, button
+                or bold word inside it, put where each language's {placeholder} is)
   features/   Screens, one folder per feature, with the hooks and helpers only that feature uses.
                 app/        Messenger (main layout), Sidebar, EmptyPane, UpdateNotice, OtherTabScreen
                 setup/      SetupScreen, UnlockScreen, ProtectionPicker
                 settings/   SettingsDialog, ProfileRow -> ProfileDialog (loaded when opened: PictureSection, InfoSection
                             with PhoneField, CountryDialog and BirthdayField), StorageSection, LegalDialog (LEGAL.ts:
-                            disclaimer and privacy text)
+                            the keys of the disclaimer and privacy text, whose English in en.json is the one that
+                            applies; other languages show a note and Show original)
                 backup/     ExportDialog, ImportDialog, BackupProgress (covers the app while one runs)
                 contacts/   AddContactDialog (invite / join), ContactList, ContactRow, SafetyPanel, dialogs
                 chat/       ChatPane, Conversation, ChatHeader, MessageList, Composer, FileBubble
@@ -51,6 +53,7 @@ src/
                             by hashed name; vite.config.ts writes the file list into it at build) and streams backups
                 crypto/     small WebCrypto helpers
                 i18n/       the app's languages: translate (placeholders, plural forms by Intl.PluralRules, numbers),
+                            AppError (an error meant for the user, carrying a text key),
                             languageFiles (src/locales/*.json, each loaded only when chosen; the worker keeps them all),
                             loadLanguage, pickLanguage (the device's: navigator.languages, same language and script),
                             read/saveLanguage (saved unencrypted: needed before unlock), textDirection
@@ -71,7 +74,8 @@ src/
               profile, backup), thunks/<area>/ for everything with side effects, persistence.ts saves contacts, settings,
               chats, files and what is unread as they change.
   locales/    The app's text: en.json (built in, the keys' source) and one file per language, named by its code
-              (ru.json, pt-BR.json), checked against English at build (scripts/check-locales.mjs).
+              (ru.json, pt-BR.json), checked against English at build (scripts/check-locales.mjs). glossary.md: the
+              fixed word for each of the app's ideas in each language.
   hooks/      Generic hooks (useT, useElapsed, useFullScreen, useDragSort, useToday). Feature hooks live in their
               feature.
   utils/      Generic helpers (cx, capitalize, formatBytes, formatClock, formatDay, startOfDay, formatDuration,
@@ -172,6 +176,12 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   a number has the plural forms its language has (`{ "one": …, "other": … }`, picked by `count`); counts with units
   ("3 days ago", "1.5 MB") come from Intl instead. The language is `app.language` (the shown one, its file loaded)
   and `app.chosenLanguage` (null: the device's); `setLanguage` switches without a reload and sets `<html lang dir>`.
+  Lint stops text written straight into JSX. Text made outside components is a `TextRef` (key and values, which may
+  be TextRefs too), turned into words where it is shown (`t(ref)`): errors (`AppError`, `errorMessage`), Redux state
+  (`app.error`, `sessions.detail`, invites' and the manual connection's errors), the app's notes in a chat
+  (`addNotice`, saved as `TextMessage.notice`) and backup results. Why a file failed is a saved enum (`FileError`,
+  put into words by `fileErrorText`). The connection log stays in English: it is for bug reports. A sentence with a
+  link or bold word inside goes through `ui/Rich`.
 
 ## Code style (lint enforces most of it: run `npx eslint .` and `npx tsc --noEmit`)
 

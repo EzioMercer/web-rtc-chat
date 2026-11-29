@@ -7,6 +7,8 @@ import { SegmentedControl } from '../../../ui/SegmentedControl/SegmentedControl.
 import { SegmentKind } from '../../../ui/SegmentedControl/SegmentKind.ts';
 import { InviteTab } from './InviteTab.tsx';
 import { JoinTab } from './JoinTab.tsx';
+import { useT } from '../../../hooks/useT.ts';
+import type { PlainKey } from '../../../core/i18n/types.ts';
 
 type Props = {
   onClose: () => void;
@@ -17,13 +19,14 @@ enum Tab {
   Join,
 }
 
-const TABS: { value: Tab; label: string }[] = [
-  { value: Tab.Invite, label: 'Show my invite' },
-  { value: Tab.Join, label: 'I have an invite' },
+const TABS: { value: Tab; key: PlainKey }[] = [
+  { value: Tab.Invite, key: 'add.showInvite' },
+  { value: Tab.Join, key: 'add.haveInvite' },
 ];
 
 export const AddContactDialog = ({ onClose }: Props) => {
   const dispatch = useAppDispatch();
+  const t = useT();
   const [tab, setTab] = useState(Tab.Invite);
   // Someone used our invite, or we opened theirs: the naming dialog takes over, so this one closes.
   const handedOver = useAppSelector(state => state.invites.requests.length > 0 || state.invites.received !== null);
@@ -40,11 +43,11 @@ export const AddContactDialog = ({ onClose }: Props) => {
   }, [handedOver, onClose]);
 
   return (
-    <Dialog title="Add contact" onClose={close}>
+    <Dialog title={t('add.title')} onClose={close}>
       <SegmentedControl
         kind={SegmentKind.Tabs}
         wide
-        options={TABS}
+        options={TABS.map(tab => ({ value: tab.value, label: t(tab.key) }))}
         value={tab}
         onChange={setTab}
       />

@@ -4,6 +4,7 @@ import type { createByteReader } from './createByteReader.ts';
 import { recordContext } from './recordContext.ts';
 import { RecordType } from './RecordType.ts';
 import { unzipBytes } from './unzipBytes.ts';
+import { AppError } from '../i18n/AppError.ts';
 
 // Reads the records after the header, one by one, decrypted. Anything changed, missing or out of place throws.
 export const createRecordReader = (bytes: ReturnType<typeof createByteReader>, key: CryptoKey) => {
@@ -13,7 +14,7 @@ export const createRecordReader = (bytes: ReturnType<typeof createByteReader>, k
     const head = await bytes.read(5);
 
     if (!head) {
-      throw new Error(DAMAGED);
+      throw new AppError(DAMAGED);
     }
 
     const type = head[0] as RecordType;
@@ -21,7 +22,7 @@ export const createRecordReader = (bytes: ReturnType<typeof createByteReader>, k
     const sealed = length <= MAX_RECORD_BYTES && RecordType[type] !== undefined ? await bytes.read(length) : null;
 
     if (!sealed) {
-      throw new Error(DAMAGED);
+      throw new AppError(DAMAGED);
     }
 
     try {
@@ -31,7 +32,7 @@ export const createRecordReader = (bytes: ReturnType<typeof createByteReader>, k
 
       return { type, plain };
     } catch {
-      throw new Error(DAMAGED);
+      throw new AppError(DAMAGED);
     }
   };
 
@@ -42,7 +43,7 @@ export const createRecordReader = (bytes: ReturnType<typeof createByteReader>, k
       try {
         return JSON.parse(new TextDecoder().decode(await unzipBytes(plain))) as T;
       } catch {
-        throw new Error(DAMAGED);
+        throw new AppError(DAMAGED);
       }
     },
     count: () => seq,

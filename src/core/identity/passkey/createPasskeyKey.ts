@@ -2,6 +2,7 @@ import { bytesToB64 } from '../../crypto/bytesToB64.ts';
 import { randomBytes } from '../../crypto/randomBytes.ts';
 import { getPasskeyKey } from './getPasskeyKey.ts';
 import { prfToKey } from './prfToKey.ts';
+import { AppError } from '../../i18n/AppError.ts';
 
 // Creates a passkey for this app and returns the key it unlocks.
 export const createPasskeyKey = async (): Promise<{ key: CryptoKey; credentialId: string; prfSalt: string }> => {
@@ -18,13 +19,13 @@ export const createPasskeyKey = async (): Promise<{ key: CryptoKey; credentialId
   }) as PublicKeyCredential | null;
 
   if (!credential) {
-    throw new Error('No passkey was created.');
+    throw new AppError('errors.noPasskey');
   }
 
   const prf = credential.getClientExtensionResults().prf;
 
   if (!prf?.enabled) {
-    throw new Error('This device\'s passkeys can\'t encrypt data. Choose a passphrase instead.');
+    throw new AppError('errors.passkeysCantEncrypt');
   }
 
   const credentialId = bytesToB64(new Uint8Array(credential.rawId));

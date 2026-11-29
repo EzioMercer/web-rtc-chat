@@ -54,6 +54,9 @@ const banProperties = (allowed = []) => [
 
 const vars = ['const', 'let', 'var'];
 
+// Props that hold text a person sees or hears.
+const TEXT_PROPS = 'title|subtitle|label|aria-label|placeholder|alt|hint|confirmLabel|submitLabel|cancelLabel';
+
 export default tseslint.config(
   { ignores: ['dist', 'node_modules'] },
   js.configs.recommended,
@@ -102,6 +105,24 @@ export default tseslint.config(
       'no-console': ['error', { allow: ['error', 'warn'] }],
       // The browser's own popups look foreign and stop the page until answered: use ui/ConfirmDialog.
       'no-alert': 'error',
+    },
+  },
+  {
+    // Every text shown goes through t() (src/locales), so it can be translated. Names that stay as they are (the
+    // app's and other products') are allowed.
+    files: ['src/**/*.tsx'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'JSXText[value=/[A-Za-z]/]:not([value=/^\\s*(P2P Chat|Apple Maps|Google Maps)\\s*$/])',
+          message: 'Text in JSX must come from t() (see src/locales/en.json).',
+        },
+        {
+          selector: `JSXAttribute[name.name=/^(${TEXT_PROPS})$/] > Literal[value=/[A-Za-z]/]`,
+          message: 'Text in JSX must come from t() (see src/locales/en.json).',
+        },
+      ],
     },
   },
   {

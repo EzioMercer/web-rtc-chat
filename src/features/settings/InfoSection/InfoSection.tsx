@@ -17,6 +17,7 @@ import settingsStyles from '../SettingsDialog/SettingsDialog.module.css';
 import { checkBirthday } from './checkBirthday.ts';
 import { checkPhoneField } from './checkPhoneField.ts';
 import styles from './InfoSection.module.css';
+import { useT } from '../../../hooks/useT.ts';
 
 // A saved birthday as the form shows it: day, month and year as text, '' where there is none.
 const splitBirthday = (birthday: string) => {
@@ -34,6 +35,7 @@ type Props = {
 // as it is typed, and Save is off until all of them can be saved.
 export const InfoSection = ({ busy }: Props) => {
   const dispatch = useAppDispatch();
+  const t = useT();
   const saved = useAppSelector(state => state.profile);
   const languages = navigator.languages;
   const options = useMemo(() => countryOptions(languages), [languages]);
@@ -102,17 +104,17 @@ export const InfoSection = ({ busy }: Props) => {
         onCountry={value => edit(() => setCountry(value))}
         onPickCountry={() => setPicking(true)}
       />
-      {'missing' in phone && <p>{phone.missing}</p>}
-      {'error' in phone && <p className={settingsStyles.warn}>{phone.error}</p>}
+      {'missing' in phone && <p>{t(phone.missing)}</p>}
+      {'error' in phone && <p className={settingsStyles.warn}>{t(phone.error)}</p>}
       <div className={styles.field}>
-        <label className={styles.label} htmlFor={aboutId}>Description</label>
+        <label className={styles.label} htmlFor={aboutId}>{t('info.description')}</label>
         <textarea
           id={aboutId}
           className={styles.about}
           value={about}
           rows={3}
           maxLength={MAX_ABOUT_CHARS}
-          placeholder="A few words about you"
+          placeholder={t('info.placeholder')}
           onChange={e => edit(() => setAbout(e.target.value))}
         />
         <span className={cx(styles.count, tooLong && styles.over)}>{`${about.length}/${MAX_ABOUT_CHARS}`}</span>
@@ -125,11 +127,11 @@ export const InfoSection = ({ busy }: Props) => {
         onMonth={value => edit(() => setMonth(value))}
         onYear={value => edit(() => setYear(value))}
       />
-      {'missing' in birthday && <p>{birthday.missing}</p>}
-      {'error' in birthday && <p className={settingsStyles.warn}>{birthday.error}</p>}
-      {done && !changed && <p>Saved.</p>}
+      {'missing' in birthday && <p>{t(birthday.missing)}</p>}
+      {'error' in birthday && <p className={settingsStyles.warn}>{t(birthday.error)}</p>}
+      {done && !changed && <p>{t('info.saved')}</p>}
       <div className={settingsStyles.buttons}>
-        <Button disabled={!ready} onClick={() => void save()}>Save</Button>
+        <Button disabled={!ready} onClick={() => void save()}>{t('info.save')}</Button>
       </div>
       {picking && (
         <CountryDialog

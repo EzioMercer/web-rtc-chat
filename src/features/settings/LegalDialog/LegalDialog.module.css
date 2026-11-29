@@ -19,5 +19,28 @@
 }
 
 .section ul {
-  padding-left: 18px;
+  padding-inline-start: 18px;
+}
+
+.text {
+  display: contents;
+}
+
+.translated {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--field);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.toggle {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }

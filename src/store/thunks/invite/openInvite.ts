@@ -8,19 +8,19 @@ export const openInvite = (text: string): AppThunk<boolean> => (dispatch) => {
   const payload = parseInviteLink(text);
 
   if (!payload) {
-    dispatch(inviteError('That is not an invite link.'));
+    dispatch(inviteError({ key: 'invite.notLink' }));
 
     return false;
   }
 
   if ([...activeInvites.values()].some(invite => invite.commitment === payload.c)) {
-    dispatch(inviteError('That is your own invite. Send it to the person you want to add.'));
+    dispatch(inviteError({ key: 'invite.own' }));
 
     return false;
   }
 
   if (payload.e * 1000 < Date.now()) {
-    dispatch(inviteError('This invite has expired. Ask for a new one.'));
+    dispatch(inviteError({ key: 'invite.expired' }));
 
     return false;
   }

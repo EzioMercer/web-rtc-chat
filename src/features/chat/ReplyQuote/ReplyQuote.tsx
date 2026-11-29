@@ -2,6 +2,7 @@ import { type Message, MessageAuthor } from '../../../store/chat/types.ts';
 import { cx } from '../../../utils/cx.ts';
 import { quotePreview } from './quotePreview.ts';
 import styles from './ReplyQuote.module.css';
+import { useT } from '../../../hooks/useT.ts';
 
 type Props = {
   // The message answered, as it is now.
@@ -15,10 +16,11 @@ type Props = {
 
 // Who wrote the message answered and what it says, in one line each.
 export const ReplyQuote = ({ message, peerName, onMine, onOpen }: Props) => {
+  const t = useT();
   const body = (
     <>
-      <span className={styles.author}>{message.from === MessageAuthor.Me ? 'You' : peerName}</span>
-      <span className={styles.preview}>{quotePreview(message)}</span>
+      <span className={styles.author}>{message.from === MessageAuthor.Me ? t('quote.you') : peerName}</span>
+      <span className={styles.preview}>{quotePreview(t, message)}</span>
     </>
   );
 

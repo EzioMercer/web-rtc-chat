@@ -25,13 +25,7 @@ import { EchoPrompt } from '../EchoPrompt/EchoPrompt.tsx';
 import styles from './CallPanel.module.css';
 import { CallStatus, EchoPromptState } from '../../../store/call/types.ts';
 import { IconButtonVariant } from '../../../ui/IconButton/IconButtonVariant.ts';
-
-const TITLES = {
-  incoming: 'Incoming',
-  outgoing: 'Calling…',
-  active: '',
-  idle: '',
-};
+import { useT } from '../../../hooks/useT.ts';
 
 // Show a warning when this share of their audio is lost on the way.
 const AUDIO_LOSS_WARNING = 0.03;
@@ -47,6 +41,7 @@ const MOVE_THROTTLE_MS = 300;
 
 export const CallPanel = () => {
   const dispatch = useAppDispatch();
+  const t = useT();
   const panelRef = useRef<HTMLDivElement>(null);
   const { full, toggleFull } = useFullScreen(panelRef);
   const call = useAppSelector(state => state.call);
@@ -86,7 +81,6 @@ export const CallPanel = () => {
   const showLocalVideo = screen || (ownVideo && cam && status !== CallStatus.Incoming);
   const videoStage = video || screen || remoteScreen;
   const hidden = full && !controlsShown;
-  const kind = video ? 'video' : 'audio';
   const nothing = stats?.received === 0;
   const lossy = (stats?.audioLoss ?? 0) >= AUDIO_LOSS_WARNING;
 
@@ -119,17 +113,17 @@ export const CallPanel = () => {
         {!showRemoteVideo && (
           <div className={styles.placeholder}>
             <Avatar picture={contact?.picture} size={72} />
-            {status === CallStatus.Incoming && <span>{`${TITLES.incoming} ${kind} call`}</span>}
-            {status === CallStatus.Outgoing && <span>{TITLES.outgoing}</span>}
+            {status === CallStatus.Incoming && <span>{t(video ? 'call.incomingVideo' : 'call.incomingAudio')}</span>}
+            {status === CallStatus.Outgoing && <span>{t('call.calling')}</span>}
           </div>
         )}
         {active && !remoteMic && (
           <span className={styles.badge}>
             <Icon name="micOff" size={14} />
-            Peer is muted
+            {t('call.peerMuted')}
           </span>
         )}
-        {screen && <span className={cx(styles.badge, styles.sharing)}>You are sharing your screen</span>}
+        {screen && <span className={cx(styles.badge, styles.sharing)}>{t('call.sharing')}</span>}
         {/* In full screen, a tap on the video shows or hides the buttons (the small picture is above it). A mouse
             shows them by moving instead. */}
         {full && (
@@ -153,10 +147,10 @@ export const CallPanel = () => {
 
       <div className={cx(styles.bottom, hidden && styles.bottomHidden)} onPointerDown={showControls}>
         {stats && (
-          <span className={cx(styles.stats, (nothing || lossy) && styles.statsBad)} aria-label="Call traffic">
-            {`Sending ${formatBytes(stats.sent)}/s · receiving ${formatBytes(stats.received)}/s`}
-            {nothing && stats.sent > 0 && ' · nothing is arriving from them'}
-            {lossy && ` · ${Math.round(stats.audioLoss * 100)}% of their audio lost (bad network)`}
+          <span className={cx(styles.stats, (nothing || lossy) && styles.statsBad)} aria-label={t('call.traffic')}>
+            {t('call.stats', { sent: formatBytes(stats.sent), received: formatBytes(stats.received) })}
+            {nothing && stats.sent > 0 && ` · ${t('call.nothingArriving')}`}
+            {lossy && ` · ${t('call.audioLost', { percent: Math.round(stats.audioLoss * 100) })}`}
           </span>
         )}
         <div className={styles.controls}>
@@ -165,21 +159,21 @@ export const CallPanel = () => {
                 <>
                   <IconButton
                     icon="hangUp"
-                    label="Decline"
+                    label={t('call.decline')}
                     variant={IconButtonVariant.Danger}
                     onClick={() => dispatch(declineCall())}
                   />
                   {video && (
                     <IconButton
                       icon="phone"
-                      label="Accept with audio only"
+                      label={t('call.acceptAudio')}
                       variant={IconButtonVariant.Success}
                       onClick={() => dispatch(acceptCall(true))}
                     />
                   )}
                   <IconButton
                     icon={video ? 'video' : 'phone'}
-                    label="Accept"
+                    label={t('call.accept')}
                     variant={IconButtonVariant.Success}
                     onClick={() => dispatch(acceptCall())}
                   />
@@ -189,13 +183,13 @@ export const CallPanel = () => {
                 <>
                   <IconButton
                     icon={mic ? 'mic' : 'micOff'}
-                    label={mic ? 'Mute' : 'Unmute'}
+                    label={t(mic ? 'call.mute' : 'call.unmute')}
                     variant={mic ? IconButtonVariant.Neutral : IconButtonVariant.Off}
                     onClick={() => dispatch(toggleMic())}
                   />
                   <IconButton
                     icon="echo"
-                    label={echoGuard ? 'Turn echo guard off' : 'Turn echo guard on'}
+                    label={t(echoGuard ? 'call.echoOff' : 'call.echoOn')}
                     variant={echoGuard ? IconButtonVariant.Success : IconButtonVariant.Neutral}
                     onClick={() => dispatch(echoGuardToggled())}
                   />
@@ -203,7 +197,7 @@ export const CallPanel = () => {
                   {video && (
                     <IconButton
                       icon={cam ? 'video' : 'videoOff'}
-                      label={cam ? 'Turn camera off' : 'Turn camera on'}
+                      label={t(cam ? 'call.camOff' : 'call.camOn')}
                       variant={cam ? IconButtonVariant.Neutral : IconButtonVariant.Off}
                       onClick={() => dispatch(toggleCam())}
                     />
@@ -211,7 +205,7 @@ export const CallPanel = () => {
                   {canSwitch && cameras > 1 && (
                     <IconButton
                       icon="switchCamera"
-                      label="Switch camera"
+                      label={t('call.switchCamera')}
                       variant={IconButtonVariant.Neutral}
                       onClick={() => void dispatch(switchCamera())}
                     />
@@ -219,7 +213,7 @@ export const CallPanel = () => {
                   {canShareScreen() && (
                     <IconButton
                       icon="screen"
-                      label={screen ? 'Stop sharing your screen' : 'Share your screen'}
+                      label={t(screen ? 'call.stopScreen' : 'call.shareScreen')}
                       variant={screen ? IconButtonVariant.Success : IconButtonVariant.Neutral}
                       onClick={() => void dispatch(toggleScreen())}
                     />
@@ -227,14 +221,14 @@ export const CallPanel = () => {
                   {videoStage && (
                     <IconButton
                       icon={full ? 'minimize' : 'maximize'}
-                      label={full ? 'Exit full screen' : 'Full screen'}
+                      label={t(full ? 'call.exitFull' : 'call.full')}
                       variant={IconButtonVariant.Neutral}
                       onClick={toggleFull}
                     />
                   )}
                   <IconButton
                     icon="hangUp"
-                    label="Hang up"
+                    label={t('call.hangUp')}
                     variant={IconButtonVariant.Danger}
                     onClick={() => dispatch(hangUp())}
                   />

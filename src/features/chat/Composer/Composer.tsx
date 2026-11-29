@@ -27,6 +27,7 @@ import { canReply } from '../../../store/chat/canReply.ts';
 import { replyEnded } from '../../../store/ui/uiSlice.ts';
 import { ReplyBar } from '../ReplyBar/ReplyBar.tsx';
 import { usePeerName } from '../usePeerName.ts';
+import { useT } from '../../../hooks/useT.ts';
 
 type Props = {
   convKey: string;
@@ -35,6 +36,7 @@ type Props = {
 
 export const Composer = ({ convKey, connected }: Props) => {
   const dispatch = useAppDispatch();
+  const t = useT();
   const [text, setText] = useState('');
   // Which location window is open: a one-time place, or a live one.
   const [locating, setLocating] = useState<'once' | 'live' | null>(null);
@@ -54,7 +56,7 @@ export const Composer = ({ convKey, connected }: Props) => {
   // A contact's messages, files and recordings wait while offline and go out when the connection opens (see
   // sendPending); the manual connection can't come back, so there nothing waits.
   const canType = connected || convKey !== MANUAL_KEY;
-  const offlineText = canType ? 'Offline: sent when they\'re online' : 'Not connected';
+  const offlineText = t(canType ? 'composer.offline' : 'composer.notConnected');
   // Like chat apps: the Send button while there's text, the record button otherwise.
   const showSend = text.trim() !== '' && phase === RecordPhase.Idle;
 
@@ -127,9 +129,9 @@ export const Composer = ({ convKey, connected }: Props) => {
           <AttachMenu
             disabled={!canType}
             items={[
-              { icon: 'file', label: 'File(s)', onPick: () => fileInputRef.current?.click() },
-              { icon: 'pin', label: 'Location', onPick: () => setLocating('once') },
-              { icon: 'live', label: 'Live location', onPick: () => setLocating('live') },
+              { icon: 'file', label: t('attach.files'), onPick: () => fileInputRef.current?.click() },
+              { icon: 'pin', label: t('attach.location'), onPick: () => setLocating('once') },
+              { icon: 'live', label: t('attach.liveLocation'), onPick: () => setLocating('live') },
             ]}
           />
           {/* A textarea, not an input: it takes several lines, and Chrome on Android doesn't put its password, card
@@ -139,7 +141,7 @@ export const Composer = ({ convKey, connected }: Props) => {
             className={styles.input}
             rows={1}
             value={text}
-            placeholder={connected ? 'Type a message…' : offlineText}
+            placeholder={connected ? t('composer.placeholder') : offlineText}
             autoComplete="off"
             enterKeyHint={hasKeyboard() ? 'send' : 'enter'}
             autoFocus={hasKeyboard()}
@@ -161,7 +163,7 @@ export const Composer = ({ convKey, connected }: Props) => {
                 // Keep the focus (and the phone keyboard) in the message field, like messaging apps do.
                 onPointerDown={e => e.preventDefault()}
               >
-                Send
+                {t('composer.send')}
               </button>
             )
           : (

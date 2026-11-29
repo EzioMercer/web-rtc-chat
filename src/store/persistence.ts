@@ -9,7 +9,7 @@ import { saveContacts } from '../core/identity/saveContacts.ts';
 import { saveProfile } from '../core/identity/saveProfile.ts';
 import { saveSettings } from '../core/identity/saveSettings.ts';
 import {
-  addMessage,
+  addNotice,
   conversationCleared,
   conversationRead,
   fileAdded,
@@ -110,7 +110,7 @@ persistence.startListening({
 // progress doesn't change what is saved, so it doesn't count.
 persistence.startListening({
   matcher: isAnyOf(
-    addMessage,
+    addNotice,
     peerTextReceived,
     messageQueued,
     messageDelivered,

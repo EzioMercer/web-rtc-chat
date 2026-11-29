@@ -1,5 +1,6 @@
 import { cx } from '../../utils/cx.ts';
 import styles from './DeliveryMark.module.css';
+import { useT } from '../../hooks/useT.ts';
 
 type Props = {
   // Not confirmed by the other side yet.
@@ -27,20 +28,22 @@ const SHAPES = {
 // Where one of our messages is: a clock (never left), an arrow round (went out before and goes again), ✓ sent, ✓✓
 // delivered, or "Not sent" (given up).
 export const DeliveryMark = ({ pending, sent, tried, unsent, className }: Props) => {
+  const t = useT();
+
   if (pending && unsent) {
-    return <span className={cx(styles.mark, styles.unsent, className)}>Not sent</span>;
+    return <span className={cx(styles.mark, styles.unsent, className)}>{t('delivery.notSent')}</span>;
   }
 
   const shape = (): [string, string] => {
     if (!pending) {
-      return [SHAPES.delivered, 'Delivered'];
+      return [SHAPES.delivered, t('delivery.delivered')];
     }
 
     if (sent) {
-      return [SHAPES.sent, 'Sent'];
+      return [SHAPES.sent, t('delivery.sent')];
     }
 
-    return tried ? [SHAPES.again, 'Will be sent again'] : [SHAPES.waiting, 'Not sent yet'];
+    return tried ? [SHAPES.again, t('delivery.again')] : [SHAPES.waiting, t('delivery.waiting')];
   };
 
   const [path, label] = shape();

@@ -7,8 +7,7 @@ import { TextField } from '../../../ui/TextField/TextField.tsx';
 import styles from '../backup.module.css';
 import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
 import { TextFieldType } from '../../../ui/TextField/TextFieldType.ts';
-
-const WEAK_TEXT = 'This looks weak. Anyone with the file could guess it: use 5 or more random words.';
+import { useT } from '../../../hooks/useT.ts';
 
 type Props = {
   password: string;
@@ -18,6 +17,7 @@ type Props = {
 
 // The backup's own password, typed twice (or a suggested one), with a warning when it looks weak.
 export const NewPasswordFields = ({ password, repeat, onChange }: Props) => {
+  const t = useT();
   const [visible, setVisible] = useState(false);
   const weak = password.length > 0 && estimateBits(password) < WEAK_BITS;
   const mismatch = repeat.length > 0 && repeat !== password;
@@ -32,28 +32,28 @@ export const NewPasswordFields = ({ password, repeat, onChange }: Props) => {
   return (
     <>
       <TextField
-        label="Backup password"
+        label={t('password.label')}
         type={visible ? TextFieldType.Text : TextFieldType.Password}
         value={password}
         onChange={value => onChange(value, repeat)}
         hint={weak
-          ? <span className={styles.warn}>{WEAK_TEXT}</span>
-          : 'Only this password opens the file. If you forget it, the backup is lost.'}
+          ? <span className={styles.warn}>{t('password.weak')}</span>
+          : t('password.hint')}
         action={(
           <>
             <Button variant={ButtonVariant.Secondary} onClick={() => setVisible(!visible)}>
-              {visible ? 'Hide' : 'Show'}
+              {t(visible ? 'password.hide' : 'password.show')}
             </Button>
-            <Button variant={ButtonVariant.Secondary} onClick={suggest}>Suggest</Button>
+            <Button variant={ButtonVariant.Secondary} onClick={suggest}>{t('password.suggest')}</Button>
           </>
         )}
       />
       <TextField
-        label="Repeat the password"
+        label={t('password.repeat')}
         type={visible ? TextFieldType.Text : TextFieldType.Password}
         value={repeat}
         onChange={value => onChange(password, value)}
-        hint={mismatch ? <span className={styles.warn}>The two passwords differ.</span> : undefined}
+        hint={mismatch ? <span className={styles.warn}>{t('password.differ')}</span> : undefined}
       />
     </>
   );

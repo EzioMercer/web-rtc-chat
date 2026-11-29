@@ -14,6 +14,7 @@ import { getStatusText } from './getStatusText.ts';
 import { SessionRoute, SessionStatus } from '../../../store/sessions/types.ts';
 import { useToday } from '../../../hooks/useToday.ts';
 import { IconButtonVariant } from '../../../ui/IconButton/IconButtonVariant.ts';
+import { useT } from '../../../hooks/useT.ts';
 
 // While a contact's chat is open and they are offline, check again this often.
 const RETRY_MS = 20_000;
@@ -24,9 +25,10 @@ type Props = {
 
 export const ChatPane = ({ id }: Props) => {
   const dispatch = useAppDispatch();
+  const t = useT();
   const contact = useAppSelector(state => state.contacts.list.find(c => c.id === id));
   const status = useAppSelector(state => state.sessions.status[id] ?? SessionStatus.Idle);
-  const detail = useAppSelector(state => state.sessions.detail[id] ?? '');
+  const detail = useAppSelector(state => state.sessions.detail[id] ?? null);
   const log = useAppSelector(state => state.sessions.log[id]);
   const route = useAppSelector(state => state.sessions.route[id]);
   const [showLog, setShowLog] = useState(false);
@@ -52,11 +54,12 @@ export const ChatPane = ({ id }: Props) => {
     return null;
   }
 
+  const statusText = getStatusText(status, contact.lastConnected, today);
   const header = (
     <ChatHeader
       convKey={id}
       title={contact.name}
-      subtitle={getStatusText(status, contact.lastConnected, today)}
+      subtitle={t(statusText)}
       connected={connected}
       avatar={<Avatar picture={contact.picture} name={contact.name} size={36} />}
       actions={(
@@ -64,15 +67,13 @@ export const ChatPane = ({ id }: Props) => {
           {/* Its icon shows how the open connection travels: straight between the devices, or through the relay. */}
           <IconButton
             icon={relay ? 'cloud' : 'link'}
-            label={connected
-              ? `Connection log (${relay ? 'through TURN relay' : 'direct connection'})`
-              : 'Connection log'}
+            label={t(connected ? (relay ? 'chat.logRelay' : 'chat.logDirect') : 'chat.log')}
             variant={showLog ? IconButtonVariant.Neutral : IconButtonVariant.Plain}
             onClick={() => setShowLog(!showLog)}
           />
           <IconButton
             icon={contact.verified ? 'shieldCheck' : 'shield'}
-            label="Safety code"
+            label={t('chat.safetyCode')}
             variant={showSafety ? IconButtonVariant.Neutral : IconButtonVariant.Plain}
             onClick={() => setShowSafety(!showSafety)}
           />
@@ -96,28 +97,32 @@ export const ChatPane = ({ id }: Props) => {
       )}
       {!showSafety && !contact.verified && (
         <button className={styles.bar} type="button" onClick={() => setShowSafety(true)}>
-          Not verified yet. Tap to compare the safety code.
+          {t('chat.notVerified')}
         </button>
       )}
       {status === SessionStatus.Connecting && (
         <div className={styles.offline}>
-          <span>{detail || 'Connecting…'}</span>
-          <button className={styles.retry} type="button" onClick={() => setShowLog(!showLog)}>Details</button>
+          <span>{detail ? t(detail) : t('connect.connecting')}</span>
+          <button className={styles.retry} type="button" onClick={() => setShowLog(!showLog)}>
+            {t('connect.details')}
+          </button>
         </div>
       )}
       {status === SessionStatus.Offline && (
         <div className={styles.offline}>
-          <span>{detail || 'They aren\'t reachable. They need to have the app open.'}</span>
+          <span>{detail ? t(detail) : t('connect.unreachable')}</span>
           <span className={styles.buttons}>
-            <button className={styles.retry} type="button" onClick={() => setShowLog(!showLog)}>Details</button>
+            <button className={styles.retry} type="button" onClick={() => setShowLog(!showLog)}>
+              {t('connect.details')}
+            </button>
             <button className={styles.retry} type="button" onClick={() => void dispatch(connectContact(id))}>
-              Try again
+              {t('connect.tryAgain')}
             </button>
           </span>
         </div>
       )}
       {showLog && (
-        <pre className={styles.log} aria-label="Connection log">{(log ?? ['Nothing yet.']).join('\n')}</pre>
+        <pre className={styles.log} aria-label={t('chat.log')}>{(log ?? [t('connect.logEmpty')]).join('\n')}</pre>
       )}
     </Conversation>
   );

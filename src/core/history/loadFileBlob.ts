@@ -2,6 +2,7 @@ import { FILE_CHUNK } from './config.ts';
 import { memoryFileKey } from './memoryFileKey.ts';
 import { memoryFiles } from './memoryFiles.ts';
 import { readFileChunk } from './readFileChunk.ts';
+import { AppError } from '../i18n/AppError.ts';
 
 // A file's whole content: from this session's memory, or decrypted from storage piece by piece.
 export const loadFileBlob = async (chat: string, file: { id: string; size: number; mime: string }): Promise<Blob> => {
@@ -21,7 +22,7 @@ export const loadFileBlob = async (chat: string, file: { id: string; size: numbe
   const blob = new Blob(parts, { type: file.mime });
 
   if (blob.size !== file.size) {
-    throw new Error('This file is missing on this device.');
+    throw new AppError('file.missing');
   }
 
   return blob;

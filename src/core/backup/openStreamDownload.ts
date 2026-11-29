@@ -1,6 +1,7 @@
 import { bytesToB64 } from '../crypto/bytesToB64.ts';
 import { randomBytes } from '../crypto/randomBytes.ts';
 import type { ByteSink } from './ByteSink.ts';
+import { AppError } from '../i18n/AppError.ts';
 
 // How long to wait for the service worker to take the download before building it in memory instead.
 const START_MS = 5000;
@@ -88,7 +89,7 @@ export const openStreamDownload = async (name: string): Promise<ByteSink | null>
       }
 
       if (cancelled) {
-        throw new Error('The download was cancelled.');
+        throw new AppError('errors.downloadCancelled');
       }
 
       credit -= 1;

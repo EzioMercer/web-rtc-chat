@@ -1,5 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { ProtectionMode, StoredMode } from '../../core/identity/types.ts';
+import type { TextRef } from '../../core/i18n/types.ts';
 import { ENGLISH } from '../../core/i18n/languageFiles.ts';
 import { type AppState, AppPhase } from './types.ts';
 
@@ -41,7 +42,7 @@ const appSlice = createSlice({
       state.busy = true;
       state.error = null;
     },
-    failed: (state, { payload }: PayloadAction<string>) => {
+    failed: (state, { payload }: PayloadAction<TextRef | null>) => {
       state.busy = false;
       state.error = payload;
     },

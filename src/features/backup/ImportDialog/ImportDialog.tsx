@@ -24,6 +24,9 @@ import { ButtonType } from '../../../ui/Button/ButtonType.ts';
 import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
 import { CallStatus } from '../../../store/call/types.ts';
 import { TextFieldType } from '../../../ui/TextField/TextFieldType.ts';
+import { useT } from '../../../hooks/useT.ts';
+import { Rich } from '../../../ui/Rich/Rich.tsx';
+import type { PlainKey, TextRef } from '../../../core/i18n/types.ts';
 
 type Props = {
   // On the setup screen: the backup becomes a new identity, protected as chosen here.
@@ -42,10 +45,10 @@ enum Clash {
   KeepBoth,
 }
 
-const CLASH_OPTIONS = [
-  { value: Clash.KeepDevice, label: 'This device\'s' },
-  { value: Clash.KeepBackup, label: 'Backup\'s' },
-  { value: Clash.KeepBoth, label: 'Both' },
+const CLASH_OPTIONS: { value: Clash; key: PlainKey }[] = [
+  { value: Clash.KeepDevice, key: 'import.keepDevice' },
+  { value: Clash.KeepBackup, key: 'import.keepBackup' },
+  { value: Clash.KeepBoth, key: 'import.keepBoth' },
 ];
 
 // Above this, a temporary identity is warned that everything restored has to fit in memory.
@@ -60,6 +63,8 @@ const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().t
 // chats on this device stay.
 export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
   const dispatch = useAppDispatch();
+  const t = useT();
+  const clashOptions = CLASH_OPTIONS.map(option => ({ value: option.value, label: t(option.key) }));
   const contacts = useAppSelector(state => state.contacts.list);
   const device = fresh ? NONE : contacts;
   const temporary = useAppSelector(state => state.app.mode === ProtectionMode.Temporary);
@@ -76,7 +81,7 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
   const [busy, setBusy] = useState(false);
   // Asking first, when a call would end; holds the protection chosen for the restore.
   const [asking, setAsking] = useState<{ choice: ProtectionChoice | null } | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<TextRef | null>(null);
   // Restored; on the setup screen, with this protection.
   const [done, setDone] = useState<{ mode: ProtectionMode | null } | null>(null);
 
@@ -193,17 +198,14 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
 
   const chooseFile = (
     <>
-      <p className={styles.text}>
-        Choose a backup file (.p2pchat).
-        {fresh
-          ? ' Its chats and contacts become your identity on this device.'
-          : ' Its chats are added here; a chat that is already here is replaced by the backup\'s.'}
-      </p>
+      <p className={styles.text}>{t(fresh ? 'import.chooseFresh' : 'import.choose')}</p>
       <input ref={inputRef} type="file" hidden onChange={e => void pick(e)} />
       <Button variant={ButtonVariant.Secondary} onClick={() => inputRef.current?.click()}>
-        {file ? 'Choose another file' : 'Choose file'}
+        {t(file ? 'import.chooseAnother' : 'import.chooseFile')}
       </Button>
-      {file && <p className={styles.muted}>{`${file.name} · ${formatBytes(file.size)}`}</p>}
+      {file && (
+        <p className={styles.muted}>{t('import.fileInfo', { name: file.name, size: formatBytes(file.size) })}</p>
+      )}
     </>
   );
 
@@ -211,14 +213,11 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
     if (done) {
       return (
         <>
-          <p className={styles.text}>The backup is restored.</p>
+          <p className={styles.text}>{t('import.restored')}</p>
           <p className={styles.notice}>
-            <b>Use one device at a time.</b>
-            {' '}
-            The device the backup came from has the same keys: if both are open, both answer your contacts and the
-            chats split between them.
+            <Rich text={t('import.oneDevice')} parts={{ bold: <b>{t('import.oneDeviceBold')}</b> }} />
           </p>
-          <Button wide onClick={finish}>Done</Button>
+          <Button wide onClick={finish}>{t('import.done')}</Button>
         </>
       );
     }
@@ -229,17 +228,17 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
           {chooseFile}
           {file && (
             <TextField
-              label="Backup password"
+              label={t('import.password')}
               type={TextFieldType.Password}
               value={password}
               autoFocus
               onChange={setPassword}
             />
           )}
-          {error && <p className={styles.error}>{error}</p>}
+          {error && <p className={styles.error}>{t(error)}</p>}
           {file && (
             <Button type={ButtonType.Submit} wide disabled={busy || !password}>
-              {busy ? 'Opening…' : 'Open'}
+              {t(busy ? 'import.opening' : 'import.open')}
             </Button>
           )}
         </form>
@@ -251,7 +250,7 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
     return (
       <>
         <p className={styles.text}>
-          {`${chats.length} ${chats.length === 1 ? 'chat' : 'chats'} · ${formatBytes(file?.size ?? 0)} · ${wait}`}
+          {t('import.summary', { count: chats.length, size: formatBytes(file?.size ?? 0), time: wait })}
         </p>
         <div className={styles.chats}>
           {chats.map(chat => (
@@ -262,34 +261,39 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
                 </Checkbox>
               </span>
               <span className={styles.chatSize}>
-                {`${chat.messages} msg${chat.media && chat.mediaBytes ? ` · ${formatBytes(chat.mediaBytes)}` : ''}`}
+                {chat.media && chat.mediaBytes
+                  ? t('import.chatMedia', {
+                      messages: { key: 'import.chatMessages', values: { count: chat.messages } },
+                      size: formatBytes(chat.mediaBytes),
+                    })
+                  : t('import.chatMessages', { count: chat.messages })}
               </span>
               {device.some(contact => contact.id === chat.id) && (
-                <span className={styles.muted}>Replaces this chat on this device.</span>
+                <span className={styles.muted}>{t('import.replaces')}</span>
               )}
             </div>
           ))}
         </div>
         {hasMedia && (
-          <Checkbox checked={media} onChange={setMedia}>Restore files, voice and video messages</Checkbox>
+          <Checkbox checked={media} onChange={setMedia}>{t('import.media')}</Checkbox>
         )}
         {clashes.length > 0 && (
           <div className={styles.question}>
             <p>
               {clashes.length === 1
-                ? `You already have a different contact called "${clashes[0].chat.name}". Which one to keep?`
-                : `${clashes.length} contacts in the backup have the names of different contacts here. Which to keep?`}
+                ? t('import.clashOne', { name: clashes[0].chat.name })
+                : t('import.clashMany', { count: clashes.length })}
             </p>
             {clashes.length > 1 && (
-              <Checkbox checked={sameForAll} onChange={setSameForAll}>Do the same for all</Checkbox>
+              <Checkbox checked={sameForAll} onChange={setSameForAll}>{t('import.sameForAll')}</Checkbox>
             )}
             {oneAnswer
-              ? <SegmentedControl options={CLASH_OPTIONS} value={allAnswer} wide onChange={setAllAnswer} />
+              ? <SegmentedControl options={clashOptions} value={allAnswer} wide onChange={setAllAnswer} />
               : clashes.map(({ chat }) => (
                   <div key={chat.id} className={styles.chat}>
                     <span className={styles.chatName}>{chat.name}</span>
                     <SegmentedControl
-                      options={CLASH_OPTIONS}
+                      options={clashOptions}
                       value={answerFor(chat.id)}
                       onChange={value => setAnswers(current => ({ ...current, [chat.id]: value }))}
                     />
@@ -299,25 +303,23 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
         )}
         {(temporary || fresh) && media && mediaBytes > MEMORY_WARNING_BYTES && (
           <p className={styles.notice}>
-            {fresh ? 'With Temporary protection, everything' : 'This identity is temporary: everything'}
-            {' restored has to fit in this tab\'s memory. With this much media it may not: choose fewer chats or '}
-            leave media out.
+            {t(fresh ? 'import.memoryFresh' : 'import.memory')}
           </p>
         )}
         {!fresh && (
           <p className={styles.notice}>
-            <b>The app goes offline while restoring.</b>
-            {' '}
-            {inCall ? 'Your call ends and files' : 'Files'}
-            {' on their way stop. Keep this tab open and the screen on.'}
+            <Rich
+              text={t(inCall ? 'import.offlineCall' : 'import.offline')}
+              parts={{ bold: <b>{t('import.offlineBold')}</b> }}
+            />
           </p>
         )}
         {fresh
           ? (
               <>
-                <p className={styles.text}>Choose how this device protects the restored identity:</p>
+                <p className={styles.text}>{t('import.protect')}</p>
                 <ProtectionPicker
-                  submitLabel="Restore"
+                  submitLabel={t('import.restore')}
                   busy={busy}
                   error={error}
                   onSubmit={askRestore}
@@ -326,8 +328,10 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
             )
           : (
               <>
-                {error && <p className={styles.error}>{error}</p>}
-                <Button wide disabled={busy || !included.length} onClick={() => askRestore(null)}>Restore</Button>
+                {error && <p className={styles.error}>{t(error)}</p>}
+                <Button wide disabled={busy || !included.length} onClick={() => askRestore(null)}>
+                  {t('import.restore')}
+                </Button>
               </>
             )}
       </>
@@ -336,17 +340,17 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
 
   return (
     <>
-      <Dialog title="Restore a backup" onClose={onClose} onBack={busy ? undefined : onBack} dismissible={!busy}>
+      <Dialog title={t('import.title')} onClose={onClose} onBack={busy ? undefined : onBack} dismissible={!busy}>
         <div className={styles.form}>{body()}</div>
       </Dialog>
       {asking && (
         <ConfirmDialog
-          title="End your call?"
-          confirmLabel="Restore"
+          title={t('import.endCall.title')}
+          confirmLabel={t('import.endCall.confirm')}
           onConfirm={() => void restore(asking.choice)}
           onCancel={() => setAsking(null)}
         >
-          Restoring ends your call and connections.
+          {t('import.endCall.text')}
         </ConfirmDialog>
       )}
     </>

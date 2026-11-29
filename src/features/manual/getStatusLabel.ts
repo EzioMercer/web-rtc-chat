@@ -1,20 +1,21 @@
 import { type ManualState, ManualStatus, ManualRole } from '../../store/manual/types.ts';
+import type { PlainKey } from '../../core/i18n/types.ts';
 
-export const getStatusLabel = ({ role, status }: ManualState): string => {
+export const getStatusLabel = ({ role, status }: ManualState): PlainKey => {
   switch (status) {
     case ManualStatus.Generating:
-      return 'Generating code…';
+      return 'manual.status.generating';
     case ManualStatus.Waiting:
-      return role === ManualRole.Host ? 'Waiting for reply' : 'Waiting for host';
+      return role === ManualRole.Host ? 'manual.status.waitingReply' : 'manual.status.waitingHost';
     case ManualStatus.Connecting:
-      return 'Connecting…';
+      return 'manual.status.connecting';
     case ManualStatus.Connected:
-      return 'Connected';
+      return 'manual.status.connected';
     case ManualStatus.Disconnected:
-      return 'Disconnected';
+      return 'manual.status.disconnected';
     case ManualStatus.Failed:
-      return 'Connection failed';
+      return 'manual.status.failed';
     default:
-      return 'Not connected';
+      return 'manual.status.idle';
   }
 };

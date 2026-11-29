@@ -6,6 +6,7 @@ import { Button } from '../../../ui/Button/Button.tsx';
 import { Dialog } from '../../../ui/Dialog/Dialog.tsx';
 import { TextField } from '../../../ui/TextField/TextField.tsx';
 import { ButtonType } from '../../../ui/Button/ButtonType.ts';
+import { useT } from '../../../hooks/useT.ts';
 
 type Props = {
   contact: Contact;
@@ -14,6 +15,7 @@ type Props = {
 
 export const RenameDialog = ({ contact, onClose }: Props) => {
   const dispatch = useAppDispatch();
+  const t = useT();
   const [name, setName] = useState(contact.name);
 
   const submit = (e: FormEvent) => {
@@ -23,10 +25,16 @@ export const RenameDialog = ({ contact, onClose }: Props) => {
   };
 
   return (
-    <Dialog title="Rename contact" onClose={onClose}>
+    <Dialog title={t('rename.title')} onClose={onClose}>
       <form onSubmit={submit} style={{ display: 'contents' }}>
-        <TextField label="Name" value={name} autoFocus onChange={setName} hint="Only you see this name." />
-        <Button type={ButtonType.Submit} disabled={!name.trim()}>Save</Button>
+        <TextField
+          label={t('rename.name')}
+          value={name}
+          autoFocus
+          onChange={setName}
+          hint={t('rename.hint')}
+        />
+        <Button type={ButtonType.Submit} disabled={!name.trim()}>{t('rename.save')}</Button>
       </form>
     </Dialog>
   );

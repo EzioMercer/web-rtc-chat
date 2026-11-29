@@ -1,3 +1,4 @@
+import type { TextRef } from '../../core/i18n/types.ts';
 // An invite someone gave us (from a link or QR), waiting for us to name the contact.
 export type ReceivedInvite = {
   // Stands for the inviter's key until they reveal it (see inviteCommitment).
@@ -21,5 +22,5 @@ export type InvitesState = {
   mine: { link: string; expiresAt: number } | null;
   received: ReceivedInvite | null;
   requests: ContactRequest[];
-  error: string | null;
+  error: TextRef | null;
 };

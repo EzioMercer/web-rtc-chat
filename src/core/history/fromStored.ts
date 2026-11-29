@@ -1,8 +1,5 @@
-import { FileStatus, type Message, MessageAuthor, MessageKind } from '../../store/chat/types.ts';
+import { FileError, FileStatus, type Message, MessageAuthor, MessageKind } from '../../store/chat/types.ts';
 import type { StoredMessage } from './types.ts';
-
-// The app was closed in the middle of the transfer: it can't go on.
-const INTERRUPTED = 'Stopped: the app was closed.';
 
 // A saved message, back in the chat. Files are opened from storage when they are shown (see loadFileBlob).
 export const fromStored = (message: StoredMessage): Message => {
@@ -32,7 +29,7 @@ export const fromStored = (message: StoredMessage): Message => {
   // Ours goes again from the start when the connection opens; theirs comes again if they send it again.
   const broken = message.from === MessageAuthor.Me
     ? { status: FileStatus.Waiting, tried: true }
-    : { status: FileStatus.Failed, error: INTERRUPTED };
+    : { status: FileStatus.Failed, error: FileError.Interrupted };
 
   return {
     ...message,

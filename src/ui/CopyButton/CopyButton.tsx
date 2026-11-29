@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import styles from './CopyButton.module.css';
+import { useT } from '../../hooks/useT.ts';
 
 const COPIED_MS = 1500;
 
@@ -8,6 +9,7 @@ type Props = {
 };
 
 export const CopyButton = ({ text }: Props) => {
+  const t = useT();
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -27,7 +29,7 @@ export const CopyButton = ({ text }: Props) => {
 
   return (
     <button className={styles.button} type="button" disabled={!text} onClick={copy}>
-      {copied ? 'Copied!' : 'Copy'}
+      {copied ? t('common.copied') : t('common.copy')}
     </button>
   );
 };

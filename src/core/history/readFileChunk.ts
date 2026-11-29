@@ -5,6 +5,7 @@ import { memoryFileKey } from './memoryFileKey.ts';
 import { memoryFiles } from './memoryFiles.ts';
 import { openRecord } from './openRecord.ts';
 import { slots } from './slots.ts';
+import { AppError } from '../i18n/AppError.ts';
 
 // Piece `n` (of FILE_CHUNK bytes) of a file: from memory, or decrypted from storage. Reading a big file this way
 // never holds it whole. Throws if the piece is missing.
@@ -20,7 +21,7 @@ export const readFileChunk = async (chat: string, id: string, n: number): Promis
   const sealed = slot ? await kv.get<Uint8Array<ArrayBuffer>>(key) : undefined;
 
   if (!sealed) {
-    throw new Error('A file is missing on this device.');
+    throw new AppError('file.missing');
   }
 
   return openRecord(key, sealed);

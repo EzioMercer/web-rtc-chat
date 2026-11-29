@@ -13,10 +13,11 @@ import { backupRun } from './backupRun.ts';
 import { goOffline } from './goOffline.ts';
 import { goOnline } from './goOnline.ts';
 import { progressReporter } from './progressReporter.ts';
+import type { TextRef } from '../../../core/i18n/types.ts';
 
 // Makes a backup of the chosen chats, locked with `password`, and downloads it. The app is offline meanwhile.
-// Resolves with an error message, or null when it worked.
-export const exportBackup = (choices: ChatChoice[], password: string): AppThunk<Promise<string | null>> => async (
+// Resolves with what went wrong, or null when it worked.
+export const exportBackup = (choices: ChatChoice[], password: string): AppThunk<Promise<TextRef | null>> => async (
   dispatch,
   getState,
 ) => {
@@ -25,7 +26,7 @@ export const exportBackup = (choices: ChatChoice[], password: string): AppThunk<
   let sink: ByteSink | null = null;
 
   backupRun.controller = controller;
-  dispatch(backupStarted({ title: 'Making a backup', total: 0 }));
+  dispatch(backupStarted({ title: 'backup.making', total: 0 }));
 
   try {
     await dispatch(goOffline());
@@ -34,7 +35,7 @@ export const exportBackup = (choices: ChatChoice[], password: string): AppThunk<
     const source = { contacts: contacts.list, conversations: chat.conversations, choices, profile };
     const name = backupFileName();
 
-    dispatch(backupStarted({ title: 'Making a backup', total: backupWork(source) }));
+    dispatch(backupStarted({ title: 'backup.making', total: backupWork(source) }));
     sink = await openStreamDownload(name) ?? openMemoryDownload(name);
     await writeBackup(sink, password, source, progressReporter(dispatch), controller.signal);
 
@@ -42,7 +43,7 @@ export const exportBackup = (choices: ChatChoice[], password: string): AppThunk<
   } catch (err) {
     sink?.abort();
 
-    return controller.signal.aborted ? 'Backup stopped. The file it started is incomplete.' : errorMessage(err);
+    return controller.signal.aborted ? { key: 'backup.stopped' } : errorMessage(err);
   } finally {
     backupRun.controller = null;
     release();

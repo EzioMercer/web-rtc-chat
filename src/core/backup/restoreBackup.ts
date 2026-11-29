@@ -26,8 +26,8 @@ import { kv, type KvWrite } from '../storage/kv.ts';
 import type { Contact } from '../../store/contacts/types.ts';
 import { EMPTY_PROFILE } from '../../store/profile/profileSlice.ts';
 import type { ProfileState } from '../../store/profile/types.ts';
-import { type Message, FileStatus, MessageKind, type Unread } from '../../store/chat/types.ts';
-import { DAMAGED, LEFT_OUT, MAX_RECORD_BYTES } from './config.ts';
+import { FileError, type Message, FileStatus, MessageKind, type Unread } from '../../store/chat/types.ts';
+import { DAMAGED, MAX_RECORD_BYTES } from './config.ts';
 import { createRecordReader } from './createRecordReader.ts';
 import { openBackup } from './openBackup.ts';
 import { RecordType } from './RecordType.ts';
@@ -35,6 +35,7 @@ import type { BackupInfo, ContactRecord, FileRecord, PageRecord } from './types.
 import { unzipBytes } from './unzipBytes.ts';
 import { validContact } from './validContact.ts';
 import { validMessages } from './validMessages.ts';
+import { AppError } from '../i18n/AppError.ts';
 
 export type RestorePlan = {
   // Backup chats to restore. A contact on this device with the same id is replaced by the backup's.
@@ -172,7 +173,7 @@ export const restoreBackup = async (
     incoming = null;
 
     if (done.received !== done.size) {
-      throw new Error(DAMAGED);
+      throw new AppError(DAMAGED);
     }
 
     if (!done.keep) {
@@ -190,7 +191,7 @@ export const restoreBackup = async (
 
   const readContact = async (record: ContactRecord) => {
     if (!validContact(record.contact)) {
-      throw new Error(DAMAGED);
+      throw new AppError(DAMAGED);
     }
 
     const { contact } = record;
@@ -219,7 +220,7 @@ export const restoreBackup = async (
     const { chat, id, size } = record;
 
     if (typeof id !== 'string' || !/^[\w.-]{1,70}$/.test(id) || !Number.isSafeInteger(size) || size < 0) {
-      throw new Error(DAMAGED);
+      throw new AppError(DAMAGED);
     }
 
     incoming = {
@@ -239,13 +240,13 @@ export const restoreBackup = async (
 
   const addPiece = async (piece: Uint8Array<ArrayBuffer>) => {
     if (!incoming) {
-      throw new Error(DAMAGED);
+      throw new AppError(DAMAGED);
     }
 
     incoming.received += piece.length;
 
     if (incoming.received > incoming.size) {
-      throw new Error(DAMAGED);
+      throw new AppError(DAMAGED);
     }
 
     if (!incoming.keep) {
@@ -270,7 +271,7 @@ export const restoreBackup = async (
 
       // The Info record comes first, and only there.
       if ((records.count() === 1) !== (type === RecordType.Info)) {
-        throw new Error(DAMAGED);
+        throw new AppError(DAMAGED);
       }
 
       if (type !== RecordType.Chunk && type !== RecordType.ZippedChunk) {
@@ -310,13 +311,13 @@ export const restoreBackup = async (
         case RecordType.End:
           // Nothing may follow the end.
           if (await reader.read(1)) {
-            throw new Error(DAMAGED);
+            throw new AppError(DAMAGED);
           }
 
           ended = true;
           break;
         default:
-          throw new Error(DAMAGED);
+          throw new AppError(DAMAGED);
       }
     }
   } catch (err) {
@@ -337,7 +338,7 @@ export const restoreBackup = async (
     const missing = message.kind === MessageKind.File && message.status === FileStatus.Done
       && !restoredFiles.has(memoryFileKey(chat, message.id));
 
-    return missing ? { ...message, status: FileStatus.Failed, error: LEFT_OUT } : message;
+    return missing ? { ...message, status: FileStatus.Failed, error: FileError.LeftOut } : message;
   })]));
 
   // Commit: our keys, the contact list and the chats' slots switch over together.

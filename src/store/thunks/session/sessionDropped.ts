@@ -2,7 +2,7 @@ import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
 import { closeSession } from '../../../core/webrtc/closeSession.ts';
 import { sessions } from '../../../core/webrtc/state.ts';
 import type { Session } from '../../../core/webrtc/types.ts';
-import { addMessage, connectionLost } from '../../chat/chatSlice.ts';
+import { addNotice, connectionLost } from '../../chat/chatSlice.ts';
 import { connectionFailed, disconnected } from '../../manual/manualSlice.ts';
 import { failureDetail } from '../../../core/webrtc/failureDetail.ts';
 import { sessionDetail, sessionLogged, sessionStatusChanged } from '../../sessions/sessionsSlice.ts';
@@ -11,7 +11,6 @@ import { endCall } from '../call/endCall.ts';
 import { noteConnected } from '../contact/noteConnected.ts';
 import { scheduleReconnect } from '../contact/scheduleReconnect.ts';
 import { SessionStatus } from '../../sessions/types.ts';
-import { MessageAuthor } from '../../chat/types.ts';
 
 const handled = new WeakSet<Session>();
 
@@ -28,7 +27,7 @@ export const sessionDropped = (session: Session): AppThunk => (dispatch, getStat
 
   const unexpected = !session.closing;
   const { key } = session;
-  const detail = session.opened ? 'The direct connection closed.' : failureDetail(session);
+  const detail = session.opened ? { key: 'connect.closed' as const } : failureDetail(session);
 
   closeSession(session);
   dispatch(connectionLost(key));
@@ -38,7 +37,7 @@ export const sessionDropped = (session: Session): AppThunk => (dispatch, getStat
   }
 
   if (getState().call.key === key) {
-    dispatch(endCall('Call ended.'));
+    dispatch(endCall('notice.callEnded'));
   }
 
   if (key === MANUAL_KEY) {
@@ -48,7 +47,7 @@ export const sessionDropped = (session: Session): AppThunk => (dispatch, getStat
     }
 
     dispatch(session.opened ? disconnected() : connectionFailed());
-    dispatch(addMessage({ key, from: MessageAuthor.System, text: 'Connection closed.' }));
+    dispatch(addNotice({ key, notice: { key: 'notice.connectionClosed' } }));
 
     return;
   }

@@ -6,13 +6,14 @@ import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
 import { formatBytes } from '../../../utils/formatBytes.ts';
 import { overRelayLimit, RELAY_LIMIT_TEXT } from '../../../core/webrtc/overRelayLimit.ts';
 import { sessions } from '../../../core/webrtc/state.ts';
-import { addMessage, fileAdded } from '../../chat/chatSlice.ts';
+import { addNotice, fileAdded } from '../../chat/chatSlice.ts';
 import { type MediaNote, NoteType, MessageAuthor, FileStatus } from '../../chat/types.ts';
 import type { AppThunk } from '../../store.ts';
 import { connectContact } from '../contact/connectContact.ts';
 import { checkRoute } from '../session/checkRoute.ts';
 import { takeReply } from './takeReply.ts';
 import { uploadFile } from './uploadFile.ts';
+import type { TextRef } from '../../../core/i18n/types.ts';
 
 // Adds each file to the chat and sends it over its own data channel, in parallel (see uploadFile). `note` marks a
 // recorded voice or video message. Without a connection they wait and go when one opens, like texts (see
@@ -24,11 +25,12 @@ export const sendFiles = (key: string, files: File[], note?: MediaNote): AppThun
 ) => {
   const session = sessions.get(key);
   const open = session?.channel?.readyState === 'open';
-  const what = note ? `${note.type === NoteType.Voice ? 'Voice' : 'Video'} message` : null;
 
   if (!open && key === MANUAL_KEY) {
-    if (what) {
-      dispatch(addMessage({ key, from: MessageAuthor.System, text: `${what} not sent: not connected.` }));
+    if (note) {
+      const notice = note.type === NoteType.Voice ? 'notice.voiceNotConnected' : 'notice.videoNotConnected';
+
+      dispatch(addNotice({ key, notice: { key: notice } }));
     }
 
     return;
@@ -47,11 +49,14 @@ export const sendFiles = (key: string, files: File[], note?: MediaNote): AppThun
     const wireSize = zipped?.size ?? file.size;
 
     if (open && overRelayLimit(session, wireSize)) {
-      const size = zipped ? `${formatBytes(wireSize)} zipped` : formatBytes(file.size);
-      const text = `${what ?? `"${file.name}"`} (${size}) not sent: through the TURN relay, `
-        + `files can be up to ${RELAY_LIMIT_TEXT}. Bigger ones need a direct connection.`;
+      const size: TextRef = zipped
+        ? { key: 'notice.sizeZipped', values: { size: formatBytes(wireSize) } }
+        : { key: 'common.text', values: { text: formatBytes(file.size) } };
+      const notice = note
+        ? (note.type === NoteType.Voice ? 'notice.voiceTooBig' : 'notice.videoTooBig')
+        : 'notice.fileTooBig';
 
-      dispatch(addMessage({ key, from: MessageAuthor.System, text }));
+      dispatch(addNotice({ key, notice: { key: notice, values: { name: file.name, size, limit: RELAY_LIMIT_TEXT } } }));
 
       return;
     }

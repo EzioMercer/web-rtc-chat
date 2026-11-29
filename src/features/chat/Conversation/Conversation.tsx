@@ -8,6 +8,7 @@ import { Composer } from '../Composer/Composer.tsx';
 import { MessageList } from '../MessageList/MessageList.tsx';
 import styles from './Conversation.module.css';
 import { CallStatus } from '../../../store/call/types.ts';
+import { useT } from '../../../hooks/useT.ts';
 
 type Props = {
   convKey: string;
@@ -22,6 +23,7 @@ const hasFiles = (e: DragEvent) => e.dataTransfer.types.includes('Files');
 // One conversation: header, call, messages and the composer. Files can be dropped anywhere on it.
 export const Conversation = ({ convKey, connected, header, children }: Props) => {
   const dispatch = useAppDispatch();
+  const t = useT();
   const inCall = useAppSelector(state => state.call.key === convKey && state.call.status !== CallStatus.Idle);
   const [dragging, setDragging] = useState(false);
 
@@ -52,7 +54,7 @@ export const Conversation = ({ convKey, connected, header, children }: Props) =>
       {inCall && <CallPanel />}
       <MessageList convKey={convKey} />
       <Composer convKey={convKey} connected={connected} />
-      {dragging && <div className={styles.dropZone}>Drop files to send</div>}
+      {dragging && <div className={styles.dropZone}>{t('chat.drop')}</div>}
     </section>
   );
 };

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import styles from './QrScanner.module.css';
+import { useT } from '../../hooks/useT.ts';
 
 type Props = {
   onResult: (text: string) => void;
@@ -9,8 +10,9 @@ const SCAN_MS = 250;
 
 // Reads a QR code with the camera. Everything happens on this device.
 export const QrScanner = ({ onResult }: Props) => {
+  const t = useT();
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     let stream: MediaStream | null = null;
@@ -61,7 +63,7 @@ export const QrScanner = ({ onResult }: Props) => {
 
         timer = window.setInterval(scan, SCAN_MS);
       })
-      .catch(() => setError('Could not open the camera.'));
+      .catch(() => setError(true));
 
     return () => {
       stopped = true;
@@ -71,6 +73,6 @@ export const QrScanner = ({ onResult }: Props) => {
   }, [onResult]);
 
   return error
-    ? <p className={styles.error}>{error}</p>
+    ? <p className={styles.error}>{t('qr.cameraError')}</p>
     : <video ref={videoRef} className={styles.video} autoPlay playsInline muted />;
 };

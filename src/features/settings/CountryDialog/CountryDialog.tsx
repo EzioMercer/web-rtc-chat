@@ -7,6 +7,7 @@ import { cx } from '../../../utils/cx.ts';
 import { Dialog } from '../../../ui/Dialog/Dialog.tsx';
 import { TextField } from '../../../ui/TextField/TextField.tsx';
 import styles from './CountryDialog.module.css';
+import { useT } from '../../../hooks/useT.ts';
 
 type Props = {
   options: CountryOption[];
@@ -17,6 +18,7 @@ type Props = {
 
 // The phone number's country: a list with a search over names, letters and codes.
 export const CountryDialog = ({ options, current, onChoose, onClose }: Props) => {
+  const t = useT();
   const [query, setQuery] = useState('');
   const currentRef = useRef<HTMLButtonElement>(null);
   const shown = options.filter(option => matchesCountry(option, query));
@@ -27,8 +29,14 @@ export const CountryDialog = ({ options, current, onChoose, onClose }: Props) =>
   }, []);
 
   return (
-    <Dialog title="Country" onClose={onClose}>
-      <TextField label="Search" value={query} onChange={setQuery} placeholder="Country or code (+994)" autoFocus />
+    <Dialog title={t('country.title')} onClose={onClose}>
+      <TextField
+        label={t('country.search')}
+        value={query}
+        onChange={setQuery}
+        placeholder={t('country.searchPlaceholder')}
+        autoFocus
+      />
       <ul className={styles.list}>
         {shown.map(option => (
           <li key={option.code}>
@@ -45,7 +53,7 @@ export const CountryDialog = ({ options, current, onChoose, onClose }: Props) =>
             </button>
           </li>
         ))}
-        {!shown.length && <li className={styles.none}>No country fits that.</li>}
+        {!shown.length && <li className={styles.none}>{t('country.none')}</li>}
       </ul>
     </Dialog>
   );

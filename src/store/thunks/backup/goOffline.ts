@@ -18,7 +18,7 @@ export const goOffline = (): AppThunk<Promise<void>> => async (dispatch, getStat
   dispatch(pausedChanged(true));
 
   if (getState().call.status !== CallStatus.Idle) {
-    dispatch(endCall('Call ended for a backup.'));
+    dispatch(endCall('notice.callEndedForBackup'));
   }
 
   if (sessions.has(MANUAL_KEY)) {

@@ -1,3 +1,4 @@
+import type { TextRef } from '../../core/i18n/types.ts';
 // idle: never tried. connecting: asking through relays / setting up. connected: direct link is open.
 // offline: no answer, or the link closed.
 export enum SessionStatus {
@@ -15,7 +16,7 @@ export enum SessionRoute {
 export type SessionsState = {
   status: Record<string, SessionStatus>;
   // What is happening, or why the last attempt failed, in words for the user.
-  detail: Record<string, string>;
+  detail: Record<string, TextRef | null>;
   // Recent connection steps, with times, for troubleshooting. Memory only.
   log: Record<string, string[]>;
   // How the open connection travels: straight between the devices, or through the TURN relay.

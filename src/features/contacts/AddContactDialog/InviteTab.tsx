@@ -8,10 +8,13 @@ import { QrCode } from '../../../ui/QrCode/QrCode.tsx';
 import { formatRemaining } from './formatRemaining.ts';
 import styles from './AddContactDialog.module.css';
 import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
+import { useT } from '../../../hooks/useT.ts';
+import { Rich } from '../../../ui/Rich/Rich.tsx';
 
 // Shows our single-use invite as a QR code and a link.
 export const InviteTab = () => {
   const dispatch = useAppDispatch();
+  const t = useT();
   const mine = useAppSelector(state => state.invites.mine);
   const [now, setNow] = useState(Date.now);
 
@@ -28,38 +31,37 @@ export const InviteTab = () => {
   }, []);
 
   if (!mine) {
-    return <p className={styles.muted}>Creating an invite…</p>;
+    return <p className={styles.muted}>{t('invite.creating')}</p>;
   }
 
-  const share = () => navigator.share?.({ title: 'P2P Chat invite', url: mine.link }).catch(() => undefined);
+  const share = () => navigator.share?.({ title: t('invite.shareTitle'), url: mine.link }).catch(() => undefined);
 
   return (
     <>
       <QrCode text={mine.link} />
       <p className={styles.muted}>
-        <b>In person:</b>
-        {' '}
-        let your friend scan this code with their camera.
-        <br />
-        <b>Remotely:</b>
-        {' '}
-        send them the link, then compare the safety code on an in-app voice call.
+        <Rich
+          text={t('invite.how')}
+          parts={{ inPerson: <b>{t('invite.inPerson')}</b>, br: <br />, remotely: <b>{t('invite.remotely')}</b> }}
+        />
       </p>
       <div className={styles.linkRow}>
         <input
           className={styles.link}
           value={mine.link}
           readOnly
-          aria-label="Invite link"
+          aria-label={t('invite.link')}
           onFocus={e => e.target.select()}
         />
         <CopyButton text={mine.link} />
       </div>
-      {'share' in navigator && <Button variant={ButtonVariant.Secondary} onClick={share}>Share link</Button>}
+      {'share' in navigator && <Button variant={ButtonVariant.Secondary} onClick={share}>{t('invite.share')}</Button>}
       <p className={styles.muted}>
-        {`Single use · expires in ${formatRemaining(mine.expiresAt - now)} · keep the app open until they use it.`}
+        {t('invite.single', { time: formatRemaining(mine.expiresAt - now) })}
       </p>
-      <Button variant={ButtonVariant.Ghost} onClick={() => void dispatch(createInvite())}>Make a new invite</Button>
+      <Button variant={ButtonVariant.Ghost} onClick={() => void dispatch(createInvite())}>
+        {t('invite.new')}
+      </Button>
     </>
   );
 };

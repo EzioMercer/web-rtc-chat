@@ -1,4 +1,5 @@
 import type { SafetyEmoji } from '../../core/crypto/types.ts';
+import type { TextRef } from '../../core/i18n/types.ts';
 
 export enum ManualRole {
   None,
@@ -21,7 +22,7 @@ export type ManualState = {
   role: ManualRole;
   status: ManualStatus;
   myCode: string;
-  error: string | null;
+  error: TextRef | null;
   // Safety code computed from both sides' certificate fingerprints, once connected.
   safetyCode: SafetyEmoji[] | null;
 };

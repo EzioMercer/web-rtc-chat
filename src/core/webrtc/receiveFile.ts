@@ -8,17 +8,14 @@ import { noteUnread } from '../../store/thunks/chat/noteUnread.ts';
 import { findMessage } from '../../store/thunks/chat/findMessage.ts';
 import { FILE_DONE, RESEND_MS } from './config.ts';
 import { fileTransfers } from './fileTransfers.ts';
-import { overRelayLimit, RELAY_LIMIT_TEXT } from './overRelayLimit.ts';
+import { overRelayLimit } from './overRelayLimit.ts';
 import { parseFileMeta } from './parseFileMeta.ts';
 import { sessions } from './state.ts';
 import type { FileMeta } from './types.ts';
-import { MessageAuthor, FileStatus, MessageKind } from '../../store/chat/types.ts';
+import { FileError, MessageAuthor, FileStatus, MessageKind } from '../../store/chat/types.ts';
 
 // Progress is reported to the store at most this often (as a fraction of the file).
 const PROGRESS_STEP = 0.01;
-
-const TOO_BIG = `Too big for the TURN relay (up to ${RELAY_LIMIT_TEXT}). It needs a direct connection.`;
-const DAMAGED = 'Arrived damaged (could not unzip it).';
 
 // Bytes that travel: the zipped size when it was sent zipped.
 const wireSize = (file: FileMeta) => file.packed ?? file.size;
@@ -41,7 +38,7 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
   let deleted = false;
   // A copy of a file we have: confirmed, and the rest of it ignored.
   let ignoring = false;
-  let error: string | undefined;
+  let error: FileError | undefined;
 
   const stop = () => {
     deleted = true;
@@ -59,7 +56,7 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
       const content = file.packed === undefined ? arrived : await inflateBlob(arrived, file.size, file.mime);
 
       if (content.size !== file.size) {
-        throw new Error(DAMAGED);
+        throw new Error('Wrong size after unzipping');
       }
 
       // Deleted while it was being unzipped.
@@ -71,7 +68,7 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
       dispatch(fileCompleted({ key, id, url: URL.createObjectURL(content) }));
       channel.send(FILE_DONE);
     } catch {
-      dispatch(fileFailed({ key, id, error: DAMAGED }));
+      dispatch(fileFailed({ key, id, error: FileError.Damaged }));
       channel.close();
     }
   };
@@ -81,7 +78,7 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
       return false;
     }
 
-    error = TOO_BIG;
+    error = FileError.TooBigToReceive;
     channel.close();
 
     return true;

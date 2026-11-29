@@ -1,23 +1,24 @@
+import type { Translate } from '../../../core/i18n/types.ts';
 import { type Message, MessageKind, NoteType } from '../../../store/chat/types.ts';
 
 // A message in a few words, for the quote of a reply to it.
-export const quotePreview = (message: Message): string => {
+export const quotePreview = (t: Translate, message: Message): string => {
   switch (message.kind) {
     case MessageKind.Text:
-      return message.text;
+      return message.notice ? t(message.notice) : message.text;
     case MessageKind.Location:
-      return message.liveUntil === undefined ? 'Location' : 'Live location';
+      return t(message.liveUntil === undefined ? 'quote.location' : 'quote.liveLocation');
     case MessageKind.File:
       if (message.note) {
-        return message.note.type === NoteType.Voice ? 'Voice message' : 'Video message';
+        return t(message.note.type === NoteType.Voice ? 'quote.voice' : 'quote.video');
       }
 
       if (message.mime.startsWith('image/')) {
-        return 'Photo';
+        return t('quote.photo');
       }
 
-      return message.mime.startsWith('video/') ? 'Video' : message.name;
+      return message.mime.startsWith('video/') ? t('quote.videoFile') : message.name;
     default:
-      return 'Message';
+      return t('quote.message');
   }
 };

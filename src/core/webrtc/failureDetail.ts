@@ -1,22 +1,23 @@
+import type { TextRef } from '../i18n/types.ts';
+import { candidateSummary } from './candidateSummary.ts';
 import { TURN_URL } from './config.ts';
-import { describeCandidates } from './describeCandidates.ts';
 import type { Session } from './types.ts';
 
-// Why a connection attempt failed, in words.
-export const failureDetail = (session: Session): string => {
+// Why a connection attempt failed.
+export const failureDetail = (session: Session): TextRef => {
   // Closed by us (going offline for a backup, say). Firefox then throws on reading its descriptions.
   if (session.peer.signalingState === 'closed') {
-    return 'The connection attempt was stopped.';
+    return { key: 'connect.stopped' };
   }
 
   const { localDescription, remoteDescription } = session.peer;
 
   if (!remoteDescription) {
-    return 'No answer. They may be offline, or the app is closed on their side.';
+    return { key: 'connect.noAnswer' };
   }
 
-  return 'Reached them through the relays, but no direct network path worked '
-    + `(your addresses: ${describeCandidates(localDescription?.sdp)}; `
-    + `theirs: ${describeCandidates(remoteDescription.sdp)}). `
-    + (TURN_URL ? 'Even the TURN relay didn\'t work.' : 'These networks need a TURN relay to connect.');
+  return {
+    key: TURN_URL ? 'connect.noPathEvenTurn' : 'connect.noPathNeedsTurn',
+    values: { yours: candidateSummary(localDescription?.sdp), theirs: candidateSummary(remoteDescription.sdp) },
+  };
 };

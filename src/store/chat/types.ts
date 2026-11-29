@@ -1,3 +1,5 @@
+import type { TextRef } from '../../core/i18n/types.ts';
+
 // Strings: they are also the CSS class names of the message bubbles.
 export enum MessageAuthor {
   Me = 'me',
@@ -29,6 +31,32 @@ export enum FileStatus {
   Waiting = 3,
 }
 
+// Why a file failed, put into words where it is shown. Saved as numbers: never change a value; add new ones at the end.
+export enum FileError {
+  // Something unexpected.
+  Unknown = 0,
+  // Theirs: the app was closed while it came.
+  Interrupted = 1,
+  // Restored from a backup made without media.
+  LeftOut = 2,
+  // Restored from a backup, which didn't have it: it was missing on the device that made it.
+  MissingInBackup = 3,
+  // Ours: too big for the TURN relay the connection goes through.
+  TooBigForRelay = 4,
+  // Ours: the connection moved to the TURN relay while it went, and it is too big for that.
+  MovedToRelay = 5,
+  // Theirs: too big to come through the TURN relay.
+  TooBigToReceive = 6,
+  // Theirs: it couldn't be unzipped.
+  Damaged = 7,
+  // Saved, but its content is missing on this device.
+  MissingOnDevice = 8,
+  // Saved, but it couldn't be opened.
+  NotOpened = 9,
+  // Ours: not sent within RESEND_MS.
+  NotSent = 10,
+}
+
 // How messages answer each other, kept on both ends: a reply has the id of the message it answers, and that message
 // has the ids of its replies. Both are ids in this chat (see toTheirId for the other side's). When either one is
 // deleted, the other forgets it: a reply whose message is gone is a normal message again. The quote is never a copy:
@@ -54,6 +82,9 @@ export type TextMessage = ReplyLinks & {
   tried?: boolean;
   // Ours: not confirmed within RESEND_MS, so it is no longer sent by itself (Send again sends it).
   unsent?: boolean;
+  // The app's own note (from System, `text` empty): saved as a text key and its values, put into words where it is
+  // shown, so it follows the language.
+  notice?: TextRef;
 };
 
 // A voice or video message recorded in the app. `duration` is in ms (recorded WebM files don't say how long they are);
@@ -75,8 +106,8 @@ export type FileMessage = ReplyLinks & {
   url: string | null;
   transferred: number;
   status: FileStatus;
-  // Why it failed, in words for the user.
-  error?: string;
+  // Why it failed.
+  error?: FileError;
   // Set for voice and video messages.
   note?: MediaNote;
   // Sent zipped: this many bytes travel (and count toward the TURN limit) instead of `size`.

@@ -1,19 +1,22 @@
-// Why recording couldn't start, in words for the user.
-export const recordErrorText = (err: unknown, video: boolean): string => {
-  const device = video ? 'camera and microphone' : 'microphone';
+import type { TextRef } from '../i18n/types.ts';
+
+// Why recording couldn't start, for the user.
+export const recordErrorText = (err: unknown, video: boolean): TextRef => {
   const name = err instanceof DOMException ? err.name : '';
 
   if (name === 'NotAllowedError' || name === 'SecurityError') {
-    return `Can't record: the ${device} is blocked. Allow it in the browser's settings for this site.`;
+    return { key: video ? 'record.cameraBlocked' : 'record.micBlocked' };
   }
 
   if (name === 'NotFoundError' || name === 'OverconstrainedError') {
-    return `Can't record: no ${device} found.`;
+    return { key: video ? 'record.noCamera' : 'record.noMic' };
   }
 
   if (name === 'NotReadableError' || name === 'AbortError') {
-    return `Can't record: another app is using the ${device}.`;
+    return { key: video ? 'record.cameraBusy' : 'record.micBusy' };
   }
 
-  return `Can't record: ${err instanceof Error ? err.message : 'something went wrong.'}`;
+  return err instanceof Error && err.message
+    ? { key: 'record.failed', values: { detail: err.message } }
+    : { key: 'record.failedUnknown' };
 };

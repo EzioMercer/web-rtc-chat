@@ -43,12 +43,12 @@ export const receiveCallSignal = (key: string, signal: CallSignal): AppThunk => 
       break;
     case CallAction.Decline:
       if (status === CallStatus.Outgoing) {
-        dispatch(endCall('Call declined.'));
+        dispatch(endCall('notice.callDeclined'));
       }
 
       break;
     case CallAction.End:
-      dispatch(endCall(status === CallStatus.Incoming ? 'Missed call.' : 'Call ended.'));
+      dispatch(endCall(status === CallStatus.Incoming ? 'notice.missedCall' : 'notice.callEnded'));
       break;
     case CallAction.State:
       dispatch(remoteMediaChanged({ mic: signal.mic, cam: signal.cam, screen: signal.screen === true }));

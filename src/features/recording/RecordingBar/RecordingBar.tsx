@@ -7,6 +7,7 @@ import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
 import styles from './RecordingBar.module.css';
 import { RecordPhase } from '../RecordPhase.ts';
+import { useT } from '../../../hooks/useT.ts';
 
 type Props = {
   phase: RecordPhase;
@@ -18,21 +19,22 @@ type Props = {
 
 // Covers the message field while recording: the time so far, and how to cancel.
 export const RecordingBar = ({ phase, recorder, slideX, onCancel }: Props) => {
+  const t = useT();
   const elapsed = useElapsed(recorder?.startedAt ?? null);
   const locked = phase === RecordPhase.Locked;
 
   return (
     <div className={styles.bar}>
-      {locked && <IconButton icon="trash" label="Delete recording" onClick={onCancel} />}
+      {locked && <IconButton icon="trash" label={t('record.delete')} onClick={onCancel} />}
       <span className={cx(styles.dot, recorder && styles.live)} aria-hidden="true" />
-      <span className={styles.time} aria-label="Recording time">{formatDuration(elapsed)}</span>
+      <span className={styles.time} aria-label={t('record.time')}>{formatDuration(elapsed)}</span>
       {!locked && (
         <span
           className={styles.slide}
           style={{ transform: `translateX(${-slideX}px)`, opacity: 1 - slideX / CANCEL_PX }}
         >
           <Icon name="chevronLeft" size={16} />
-          Slide to cancel
+          {t('record.slide')}
         </span>
       )}
     </div>

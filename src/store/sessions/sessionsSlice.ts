@@ -1,5 +1,8 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { SessionRoute, SessionsState, SessionStatus } from './types.ts';
+import { ENGLISH } from '../../core/i18n/languageFiles.ts';
+import { translate } from '../../core/i18n/translate.ts';
+import type { TextRef } from '../../core/i18n/types.ts';
 
 const initialState: SessionsState = {
   status: {},
@@ -19,11 +22,16 @@ const sessionsSlice = createSlice({
     sessionStatusChanged: (state, { payload }: PayloadAction<{ key: string; status: SessionStatus }>) => {
       state.status[payload.key] = payload.status;
     },
-    sessionDetail: (state, { payload }: PayloadAction<{ key: string; detail: string }>) => {
-      state.detail[payload.key] = payload.detail;
+    // What the bar under the chat's header says; the connection log gets it in English (it is for bug reports).
+    sessionDetail: (state, { payload }: PayloadAction<{ key: string; detail: TextRef | null }>) => {
+      const { key, detail } = payload;
 
-      if (payload.detail) {
-        state.log[payload.key] = [...(state.log[payload.key] ?? []), `${time()} ${payload.detail}`].slice(-LOG_LIMIT);
+      state.detail[key] = detail;
+
+      if (detail) {
+        const text = translate(ENGLISH, detail.key, detail.values);
+
+        state.log[key] = [...(state.log[key] ?? []), `${time()} ${text}`].slice(-LOG_LIMIT);
       }
     },
     sessionRouteChanged: (state, { payload }: PayloadAction<{ key: string; route: SessionRoute }>) => {

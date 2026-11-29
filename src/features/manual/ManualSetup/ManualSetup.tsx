@@ -12,50 +12,52 @@ import { CopyButton } from '../../../ui/CopyButton/CopyButton.tsx';
 import styles from './ManualSetup.module.css';
 import { ManualRole } from '../../../store/manual/types.ts';
 import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
+import { useT } from '../../../hooks/useT.ts';
+import { Rich } from '../../../ui/Rich/Rich.tsx';
+import type { PlainKey } from '../../../core/i18n/types.ts';
 
-const PLACEHOLDERS: Record<ManualRole, string> = {
-  [ManualRole.None]: 'Leave empty to host, or paste the code you received…',
-  [ManualRole.Host]: 'Paste the peer\'s reply code here…',
-  [ManualRole.Client]: '',
+const PLACEHOLDERS: Record<ManualRole, PlainKey | null> = {
+  [ManualRole.None]: 'manual.placeholder.none',
+  [ManualRole.Host]: 'manual.placeholder.host',
+  [ManualRole.Client]: null,
 };
 
 // Connecting without contacts or relays: the two sides copy codes to each other by hand.
 export const ManualSetup = () => {
   const dispatch = useAppDispatch();
+  const t = useT();
   const connection = useAppSelector(state => state.manual);
   const [peerCode, setPeerCode] = useState('');
   const action = getAction(connection, peerCode.trim() !== '');
   const { role, myCode, error } = connection;
   const started = role !== ManualRole.None;
+  const hint = getHint(connection);
 
   return (
     <section className={styles.card}>
       <ol className={styles.steps}>
         <li>
-          <b>To host:</b>
-          {' '}
-          leave the first field empty and press
-          {' '}
-          <i>Host</i>
-          . Send your code to the peer, then paste their reply into the first field and press
-          {' '}
-          <i>Connect</i>
-          .
+          <Rich
+            text={t('manual.stepHost')}
+            parts={{
+              toHost: <b>{t('manual.toHost')}</b>,
+              host: <i>{t('manual.host')}</i>,
+              connect: <i>{t('manual.connect')}</i>,
+            }}
+          />
         </li>
         <li>
-          <b>To join:</b>
-          {' '}
-          paste the host&apos;s code into the first field and press
-          {' '}
-          <i>Join</i>
-          . Send your code back to the host.
+          <Rich
+            text={t('manual.stepJoin')}
+            parts={{ toJoin: <b>{t('manual.toJoin')}</b>, join: <i>{t('manual.join')}</i> }}
+          />
         </li>
       </ol>
 
       <CodeField
-        label="Peer's code"
+        label={t('manual.peerCode')}
         value={peerCode}
-        placeholder={PLACEHOLDERS[role]}
+        placeholder={PLACEHOLDERS[role] ? t(PLACEHOLDERS[role]) : ''}
         readOnly={role === ManualRole.Client}
         onChange={setPeerCode}
       />
@@ -66,20 +68,22 @@ export const ManualSetup = () => {
         disabled={action.disabled}
         onClick={() => dispatch(submitPeerCode(peerCode))}
       >
-        {action.label}
+        {t(action.label)}
       </button>
 
       <CodeField
-        label="Your code"
+        label={t('manual.yourCode')}
         value={myCode}
-        placeholder="Your code will appear here…"
+        placeholder={t('manual.yourCodePlaceholder')}
         readOnly
         action={<CopyButton text={myCode} />}
       />
 
-      <p className={cx(styles.hint, error && styles.error)}>{error ?? getHint(connection)}</p>
+      <p className={cx(styles.hint, error && styles.error)}>{error ? t(error) : hint && t(hint)}</p>
 
-      {started && <Button variant={ButtonVariant.Ghost} onClick={() => dispatch(startOver())}>Start over</Button>}
+      {started && (
+        <Button variant={ButtonVariant.Ghost} onClick={() => dispatch(startOver())}>{t('manual.startOver')}</Button>
+      )}
     </section>
   );
 };

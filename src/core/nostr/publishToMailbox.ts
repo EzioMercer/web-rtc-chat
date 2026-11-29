@@ -2,6 +2,7 @@ import { encrypt, getConversationKey } from 'nostr-tools/nip44';
 import { finalizeEvent, generateSecretKey } from 'nostr-tools/pure';
 import { RELAYS, SIGNAL_KIND } from './config.ts';
 import { pool } from './pool.ts';
+import { AppError } from '../i18n/AppError.ts';
 
 // Sends `plaintext` to a mailbox, encrypted (NIP-44) from a throwaway key that is used once and forgotten.
 // Resolves with how many relays accepted it (at least one), once at least one did and the others answered or failed.
@@ -21,7 +22,7 @@ export const publishToMailbox = async (mailbox: string, plaintext: string): Prom
   const accepted = results.filter(result => result.status === 'fulfilled').length;
 
   if (!accepted) {
-    throw new Error('No relay is reachable. Check your internet connection.');
+    throw new AppError('errors.noRelay');
   }
 
   return accepted;

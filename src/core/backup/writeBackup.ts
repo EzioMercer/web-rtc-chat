@@ -9,10 +9,9 @@ import { contactKeys } from '../identity/contactKeys.ts';
 import { vault } from '../identity/vault.ts';
 import type { Contact } from '../../store/contacts/types.ts';
 import type { ProfileState } from '../../store/profile/types.ts';
-import { type Message, FileStatus, MessageKind } from '../../store/chat/types.ts';
+import { FileError, type Message, FileStatus, MessageKind } from '../../store/chat/types.ts';
 import type { ByteSink } from './ByteSink.ts';
 import { savedFiles } from './savedFiles.ts';
-import { LEFT_OUT } from './config.ts';
 import { createBackupWriter } from './createBackupWriter.ts';
 import { RecordType } from './RecordType.ts';
 import type { BackupInfo, ChatChoice, ContactRecord, FileRecord, PageRecord } from './types.ts';
@@ -26,8 +25,6 @@ export type BackupSource = {
   // What our contacts see of us.
   profile: ProfileState;
 };
-
-const MISSING = 'Not in the backup (it was missing on the device it came from).';
 
 const ourKey = async (id: string) => {
   const key = contactKeys.get(id);
@@ -133,7 +130,7 @@ export const writeBackup = async (
         return saved;
       }
 
-      return { ...saved, status: FileStatus.Failed, error: media ? MISSING : LEFT_OUT };
+      return { ...saved, status: FileStatus.Failed, error: media ? FileError.MissingInBackup : FileError.LeftOut };
     });
 
     for (let start = 0; start < stored.length; start += PAGE_SIZE) {

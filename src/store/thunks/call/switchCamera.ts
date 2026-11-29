@@ -3,11 +3,10 @@ import { openNextCamera } from '../../../core/webrtc/openNextCamera.ts';
 import { replaceCamera } from '../../../core/webrtc/replaceCamera.ts';
 import { media, sessions } from '../../../core/webrtc/state.ts';
 import { cameraChanged } from '../../call/callSlice.ts';
-import { addMessage } from '../../chat/chatSlice.ts';
+import { addNotice } from '../../chat/chatSlice.ts';
 import type { AppThunk } from '../../store.ts';
 import { toggleCam } from './toggleCam.ts';
 import { CallStatus } from '../../call/types.ts';
-import { MessageAuthor } from '../../chat/types.ts';
 
 let switching = false;
 
@@ -29,7 +28,7 @@ export const switchCamera = (): AppThunk<Promise<void>> => async (dispatch, getS
     now = await openNextCamera(was);
   } catch {
     // No camera works now: show it as off. Turning it on tries again (see startCamera).
-    dispatch(addMessage({ key, from: MessageAuthor.System, text: 'Could not switch the camera.' }));
+    dispatch(addNotice({ key, notice: { key: 'notice.switchCameraFailed' } }));
     dispatch(toggleCam());
 
     return;

@@ -5,11 +5,13 @@ import { TextField } from '../../../ui/TextField/TextField.tsx';
 import styles from './ContactNameForm.module.css';
 import { ButtonType } from '../../../ui/Button/ButtonType.ts';
 import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
+import { useT } from '../../../hooks/useT.ts';
+import type { TextRef } from '../../../core/i18n/types.ts';
 
 type Props = {
   submitLabel: string;
   busy?: boolean;
-  error?: string | null;
+  error?: TextRef | null;
   children?: ReactNode;
   onSubmit: (name: string, replaceId: string | null) => void;
   onCancel: () => void;
@@ -18,6 +20,7 @@ type Props = {
 
 // Names a new contact, and optionally marks it as an existing contact who has a new identity (e.g. a new phone).
 export const ContactNameForm = ({ submitLabel, busy, error, children, onSubmit, onCancel, cancelLabel }: Props) => {
+  const t = useT();
   const contacts = useAppSelector(state => state.contacts.list);
   const [name, setName] = useState('');
   const [replaceId, setReplaceId] = useState('');
@@ -32,34 +35,34 @@ export const ContactNameForm = ({ submitLabel, busy, error, children, onSubmit, 
     <form className={styles.form} onSubmit={submit}>
       {children}
       <TextField
-        label="Name"
+        label={t('nameForm.name')}
         value={name}
         autoFocus
-        placeholder="e.g. Alex"
-        hint="Only you see this name."
+        placeholder={t('nameForm.placeholder')}
+        hint={t('nameForm.hint')}
         onChange={setName}
       />
       {contacts.length > 0 && (
         <div className={styles.field}>
-          <label htmlFor={selectId}>This is</label>
+          <label htmlFor={selectId}>{t('nameForm.thisIs')}</label>
           <select
             id={selectId}
             className={styles.select}
             value={replaceId}
             onChange={e => setReplaceId(e.target.value)}
           >
-            <option value="">A new contact</option>
+            <option value="">{t('nameForm.new')}</option>
             {contacts.map(contact => (
-              <option key={contact.id} value={contact.id}>{`${contact.name}, with a new device`}</option>
+              <option key={contact.id} value={contact.id}>{t('nameForm.newDevice', { name: contact.name })}</option>
             ))}
           </select>
         </div>
       )}
-      {error && <p className={styles.error}>{error}</p>}
+      {error && <p className={styles.error}>{t(error)}</p>}
       <Button type={ButtonType.Submit} disabled={busy || (!name.trim() && !replaceId)}>
-        {busy ? 'Please wait…' : submitLabel}
+        {busy ? t('common.pleaseWait') : submitLabel}
       </Button>
-      <Button variant={ButtonVariant.Secondary} onClick={onCancel}>{cancelLabel ?? 'Cancel'}</Button>
+      <Button variant={ButtonVariant.Secondary} onClick={onCancel}>{cancelLabel ?? t('common.cancel')}</Button>
     </form>
   );
 };

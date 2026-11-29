@@ -7,6 +7,7 @@ import { openDataKey } from './openDataKey.ts';
 import { readMeta } from './readMeta.ts';
 import { STORAGE_KEYS } from './storageKeys.ts';
 import { vault } from './vault.ts';
+import { AppError } from '../i18n/AppError.ts';
 
 // Unlocks the vault and returns the decrypted contact list.
 export const unlockIdentity = async (passphrase?: string): Promise<Contact[]> => {
@@ -14,7 +15,7 @@ export const unlockIdentity = async (passphrase?: string): Promise<Contact[]> =>
   const sealedContacts = await kv.get<Sealed>(STORAGE_KEYS.contacts);
 
   if (!meta || !sealedContacts) {
-    throw new Error('No saved identity.');
+    throw new AppError('errors.noIdentity');
   }
 
   const { dataKey, wrapKey } = await openDataKey(meta, passphrase);
@@ -23,7 +24,7 @@ export const unlockIdentity = async (passphrase?: string): Promise<Contact[]> =>
   try {
     contacts = await unsealJson<Contact[]>(dataKey, sealedContacts);
   } catch {
-    throw new Error('The saved contacts are damaged.');
+    throw new AppError('errors.contactsDamaged');
   }
 
   await loadContactKeys(dataKey, contacts);

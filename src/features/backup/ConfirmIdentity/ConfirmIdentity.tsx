@@ -8,6 +8,8 @@ import { TextField } from '../../../ui/TextField/TextField.tsx';
 import styles from '../backup.module.css';
 import { ButtonType } from '../../../ui/Button/ButtonType.ts';
 import { TextFieldType } from '../../../ui/TextField/TextFieldType.ts';
+import { useT } from '../../../hooks/useT.ts';
+import type { TextRef } from '../../../core/i18n/types.ts';
 
 type Props = {
   onConfirmed: () => void;
@@ -16,10 +18,11 @@ type Props = {
 // Asks for the passkey or passphrase again before a backup: someone holding the unlocked device for a moment must
 // not be able to take every chat with them.
 export const ConfirmIdentity = ({ onConfirmed }: Props) => {
+  const t = useT();
   const mode = useAppSelector(state => state.app.mode);
   const [passphrase, setPassphrase] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<TextRef | null>(null);
   const withPassphrase = mode === ProtectionMode.Passphrase;
 
   const submit = async (e: FormEvent) => {
@@ -38,19 +41,19 @@ export const ConfirmIdentity = ({ onConfirmed }: Props) => {
 
   return (
     <form className={styles.form} onSubmit={e => void submit(e)}>
-      <p className={styles.text}>A backup holds all your chats, so confirm it&apos;s you first.</p>
+      <p className={styles.text}>{t('confirmId.text')}</p>
       {withPassphrase && (
         <TextField
-          label="Passphrase"
+          label={t('confirmId.passphrase')}
           type={TextFieldType.Password}
           value={passphrase}
           autoFocus
           onChange={setPassphrase}
         />
       )}
-      {error && <p className={styles.error}>{error}</p>}
+      {error && <p className={styles.error}>{t(error)}</p>}
       <Button type={ButtonType.Submit} wide disabled={busy || (withPassphrase && !passphrase)}>
-        {withPassphrase ? 'Confirm' : 'Confirm with passkey'}
+        {t(withPassphrase ? 'confirmId.confirm' : 'confirmId.withPasskey')}
       </Button>
     </form>
   );

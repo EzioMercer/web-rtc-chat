@@ -359,7 +359,8 @@ const closeDialogs = async (page) => {
 const withoutMedia = chats => Object.fromEntries(Object.entries(chats).map(([name, messages]) => [
   name,
   messages.map(m => (m.kind === 1 && m.status === 1
-    ? { ...m, status: 2, error: 'Not in the backup (it was made without media).', hash: undefined }
+    // FileError.LeftOut
+    ? { ...m, status: 2, error: 2, hash: undefined }
     : m)),
 ]));
 
@@ -641,7 +642,8 @@ const device2 = async (engine) => {
 
   const half = (await snapshot(second)).chats.Bob.at(-1);
 
-  check(half.status === 2 && half.error === 'Stopped: the app was closed.', `[${engine}] a cut-off transfer says so`);
+  // FileError.Interrupted
+  check(half.status === 2 && half.error === 1, `[${engine}] a cut-off transfer says so`);
 
   // A full device: the chat says once that it wasn't saved.
   const notes = await second.evaluate(async () => {
@@ -658,7 +660,9 @@ const device2 = async (engine) => {
     await new Promise(resolve => setTimeout(resolve, 1000));
     kv.batch = batch;
 
-    return store.getState().chat.conversations[key].filter(m => m.text?.startsWith('Not saved')).length;
+    const saveNotes = ['notice.storageFull', 'notice.saveFailed'];
+
+    return store.getState().chat.conversations[key].filter(m => saveNotes.includes(m.notice?.key)).length;
   });
 
   check(notes === 1, `[${engine}] a full device is reported once (${notes})`);

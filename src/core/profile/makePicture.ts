@@ -1,11 +1,12 @@
 import { MAX_PICTURE_CHARS, PICTURE_FIRST_STEP, PICTURE_QUALITIES, PICTURE_SIZE } from './config.ts';
+import { AppError } from '../i18n/AppError.ts';
 
-const NOT_A_PICTURE = 'This file isn\'t a picture this browser can open.';
+const NOT_A_PICTURE = 'errors.notPicture' as const;
 
 const toDataUrl = (canvas: HTMLCanvasElement, quality: number) => new Promise<string>((resolve, reject) => {
   canvas.toBlob((blob) => {
     if (!blob) {
-      reject(new Error(NOT_A_PICTURE));
+      reject(new AppError(NOT_A_PICTURE));
 
       return;
     }
@@ -13,7 +14,7 @@ const toDataUrl = (canvas: HTMLCanvasElement, quality: number) => new Promise<st
     const reader = new FileReader();
 
     reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error(NOT_A_PICTURE));
+    reader.onerror = () => reject(new AppError(NOT_A_PICTURE));
     reader.readAsDataURL(blob);
   }, 'image/jpeg', quality);
 });
@@ -37,13 +38,13 @@ export const makePicture = async (file: Blob): Promise<string> => {
   try {
     image.src = url;
     await image.decode().catch(() => {
-      throw new Error(NOT_A_PICTURE);
+      throw new AppError(NOT_A_PICTURE);
     });
 
     const side = Math.min(image.naturalWidth, image.naturalHeight);
 
     if (!side) {
-      throw new Error(NOT_A_PICTURE);
+      throw new AppError(NOT_A_PICTURE);
     }
 
     let size = Math.min(side, PICTURE_SIZE * PICTURE_FIRST_STEP);
@@ -85,7 +86,7 @@ export const makePicture = async (file: Blob): Promise<string> => {
       }
     }
 
-    throw new Error('This picture is too detailed to make small enough. Try another one.');
+    throw new AppError('errors.pictureTooDetailed');
   } finally {
     URL.revokeObjectURL(url);
   }

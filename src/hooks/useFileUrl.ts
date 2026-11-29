@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadFileBlob } from '../core/history/loadFileBlob.ts';
-import { type FileMessage, FileStatus, MessageAuthor } from '../store/chat/types.ts';
+import { FileError, type FileMessage, FileStatus, MessageAuthor } from '../store/chat/types.ts';
+import { AppError } from '../core/i18n/AppError.ts';
 
 // Start opening a saved file this far before it scrolls into view.
 const AHEAD = '600px';
@@ -10,7 +11,7 @@ const AHEAD = '600px';
 // Put `ref` on the element that shows the file.
 export const useFileUrl = (chat: string, file: FileMessage) => {
   const ref = useRef<HTMLDivElement>(null);
-  const [opened, setOpened] = useState<{ url: string | null; error: string | null }>({ url: null, error: null });
+  const [opened, setOpened] = useState<{ url: string | null; error: FileError | null }>({ url: null, error: null });
   // Ours is saved as soon as it is chosen (see persistence), so one still to be sent shows too.
   const saved = !file.url && (file.status === FileStatus.Done || file.from === MessageAuthor.Me);
   const { id, size, mime } = file;
@@ -40,7 +41,10 @@ export const useFileUrl = (chat: string, file: FileMessage) => {
         })
         .catch((err: unknown) => {
           if (!stopped) {
-            setOpened({ url: null, error: err instanceof Error ? err.message : 'Could not open it.' });
+            setOpened({
+              url: null,
+              error: err instanceof AppError ? FileError.MissingOnDevice : FileError.NotOpened,
+            });
           }
         });
     }, { rootMargin: AHEAD });

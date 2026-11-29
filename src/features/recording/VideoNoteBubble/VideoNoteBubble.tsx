@@ -4,6 +4,8 @@ import { type FileMessage, FileStatus } from '../../../store/chat/types.ts';
 import { formatDuration } from '../../../utils/formatDuration.ts';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import styles from './VideoNoteBubble.module.css';
+import { useT } from '../../../hooks/useT.ts';
+import { fileErrorText } from '../../chat/fileErrorText.ts';
 
 type Props = {
   file: FileMessage;
@@ -12,6 +14,7 @@ type Props = {
 // A round video message. Like chat apps, it plays silently on a loop while on screen; a tap plays it from the start
 // with sound (another tap pauses), and a ring shows how far it got.
 export const VideoNoteBubble = ({ file }: Props) => {
+  const t = useT();
   const { url, note, status, transferred, size, from, error } = file;
   const videoRef = useRef<HTMLVideoElement>(null);
   // Playing with sound (instead of the silent loop).
@@ -98,15 +101,15 @@ export const VideoNoteBubble = ({ file }: Props) => {
 
   const meta = () => {
     if (status === FileStatus.Transferring) {
-      return `${from === 'me' ? 'Sending' : 'Receiving'}… ${percent}%`;
+      return t(from === 'me' ? 'file.sending' : 'file.receiving', { percent });
     }
 
     if (status === FileStatus.Failed) {
-      return <span className={styles.failed}>{error ?? 'Failed'}</span>;
+      return <span className={styles.failed}>{fileErrorText(t, error)}</span>;
     }
 
     if (status === FileStatus.Waiting) {
-      return file.tried ? '↻ Will be sent again' : '◷ Waiting to send';
+      return file.tried ? `↻ ${t('file.again')}` : `◷ ${t('file.waiting')}`;
     }
 
     return formatDuration((active ? position : duration) * 1000);
@@ -118,7 +121,7 @@ export const VideoNoteBubble = ({ file }: Props) => {
         className={styles.circle}
         type="button"
         disabled={!url}
-        aria-label={active && playing ? 'Pause video message' : 'Play video message'}
+        aria-label={t(active && playing ? 'videoNote.pause' : 'videoNote.play')}
         onClick={tap}
       >
         {url

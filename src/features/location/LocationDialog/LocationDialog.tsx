@@ -14,6 +14,8 @@ import { SegmentedControl } from '../../../ui/SegmentedControl/SegmentedControl.
 import { formatLeft } from '../formatLeft.ts';
 import { LocationMap } from '../LocationMap/LocationMap.tsx';
 import styles from './LocationDialog.module.css';
+import { useT } from '../../../hooks/useT.ts';
+import type { PlainKey, TextRef } from '../../../core/i18n/types.ts';
 
 type Props = {
   convKey: string;
@@ -21,23 +23,24 @@ type Props = {
   onClose: () => void;
 };
 
-const DURATIONS = LIVE_DURATIONS_MS.map(value => ({
-  value,
-  label: value < 3_600_000 ? formatLeft(value) : `${value / 3_600_000} hour${value > 3_600_000 ? 's' : ''}`,
-}));
+// A choice of how long: "15 min", then whole hours in words ("1 hour", "8 hours").
+const durationText = (value: number): TextRef => (
+  value < 3_600_000 ? formatLeft(value) : { key: 'left.wholeHours', values: { count: value / 3_600_000 } }
+);
 
 // Finds where we are and sends it: once, or live for the chosen time.
 export const LocationDialog = ({ convKey, live, onClose }: Props) => {
   const dispatch = useAppDispatch();
+  const t = useT();
   const name = useAppSelector(state => state.contacts.list.find(c => c.id === convKey)?.name);
   const picture = useAppSelector(state => state.profile.picture);
   const [point, setPoint] = useState<GeoPoint | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<PlainKey | null>(null);
   const [duration, setDuration] = useState(LIVE_DURATIONS_MS[1]);
   // Counts the tries: "Try again" looks once more.
   const [attempt, setAttempt] = useState(0);
-  const who = name ?? 'the other person';
-  const chosen = DURATIONS.find(option => option.value === duration)?.label ?? '';
+  const durations = LIVE_DURATIONS_MS.map(value => ({ value, label: t(durationText(value)) }));
+  const chosen = t(durationText(duration));
 
   useEffect(() => {
     let alive = true;
@@ -73,38 +76,33 @@ export const LocationDialog = ({ convKey, live, onClose }: Props) => {
   };
 
   return (
-    <Dialog title={live ? 'Share live location' : 'Send location'} onClose={onClose}>
+    <Dialog title={t(live ? 'location.shareLive' : 'location.send')} onClose={onClose}>
       <LocationMap seed={`preview-${convKey}`} live={live ? { picture, running: Boolean(point) } : undefined}>
         {!point && (
-          <span className={styles.overlay}>{error ? 'Location not found' : 'Finding your location…'}</span>
+          <span className={styles.overlay}>{t(error ? 'location.notFound' : 'location.finding')}</span>
         )}
       </LocationMap>
       {point?.accuracy !== undefined && (
-        <p className={styles.place}>{`Accurate to ${Math.round(point.accuracy)} m`}</p>
+        <p className={styles.place}>{t('location.accuracy', { meters: Math.round(point.accuracy) })}</p>
       )}
-      {error && <p className={styles.error}>{error}</p>}
+      {error && <p className={styles.error}>{t(error)}</p>}
       {live && (
         <>
-          <SegmentedControl options={DURATIONS} value={duration} wide onChange={setDuration} />
+          <SegmentedControl options={durations} value={duration} wide onChange={setDuration} />
           <p className={styles.note}>
-            {`${name ? `${name} sees` : 'They see'} where you are as you move, for ${chosen}. `}
-            It updates while this app is open, and you can stop it any time.
+            {name
+              ? t('location.liveNoteNamed', { name, time: chosen })
+              : t('location.liveNote', { time: chosen })}
           </p>
         </>
       )}
-      <p className={styles.note}>
-        Only
-        {' '}
-        {who}
-        {' '}
-        gets it, end-to-end encrypted. No map service sees it unless someone opens it in a maps app.
-      </p>
+      <p className={styles.note}>{name ? t('location.onlyNamed', { name }) : t('location.only')}</p>
       <div className={styles.buttons}>
         {error
-          ? <Button variant={ButtonVariant.Secondary} wide onClick={retry}>Try again</Button>
+          ? <Button variant={ButtonVariant.Secondary} wide onClick={retry}>{t('location.tryAgain')}</Button>
           : (
               <Button wide disabled={!point} onClick={send}>
-                {live ? 'Share live location' : 'Send this location'}
+                {t(live ? 'location.shareLive' : 'location.sendThis')}
               </Button>
             )}
       </div>

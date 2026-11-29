@@ -11,6 +11,7 @@ import { RenameDialog } from '../RenameDialog/RenameDialog.tsx';
 import { useUnread } from '../useUnread.ts';
 import styles from './ContactMenu.module.css';
 import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
+import { useT } from '../../../hooks/useT.ts';
 
 type Props = {
   contact: Contact;
@@ -25,6 +26,7 @@ enum MenuDialog {
 
 export const ContactMenu = ({ contact, onClose }: Props) => {
   const dispatch = useAppDispatch();
+  const t = useT();
   const [dialog, setDialog] = useState<MenuDialog | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const { count, dot } = useUnread(contact.id);
@@ -53,10 +55,8 @@ export const ContactMenu = ({ contact, onClose }: Props) => {
 
   if (dialog === MenuDialog.Delete) {
     return (
-      <Dialog title={`Delete ${contact.name}?`} onClose={onClose}>
-        <p>
-          They will be removed from your contacts on this device. To talk again, one of you has to send a new invite.
-        </p>
+      <Dialog title={t('contact.delete.title', { name: contact.name })} onClose={onClose}>
+        <p>{t('contact.delete.text')}</p>
         <Button
           variant={ButtonVariant.Danger}
           onClick={() => {
@@ -64,9 +64,9 @@ export const ContactMenu = ({ contact, onClose }: Props) => {
             onClose();
           }}
         >
-          Delete
+          {t('contact.delete.confirm')}
         </Button>
-        <Button variant={ButtonVariant.Secondary} onClick={onClose}>Cancel</Button>
+        <Button variant={ButtonVariant.Secondary} onClick={onClose}>{t('common.cancel')}</Button>
       </Dialog>
     );
   }
@@ -88,10 +88,10 @@ export const ContactMenu = ({ contact, onClose }: Props) => {
           onClose();
         }}
       >
-        {unread ? 'Mark as read' : 'Mark as unread'}
+        {t(unread ? 'contact.markRead' : 'contact.markUnread')}
       </button>
       <button className={styles.item} type="button" role="menuitem" onClick={() => setDialog(MenuDialog.Rename)}>
-        Rename
+        {t('contact.rename')}
       </button>
       <button
         className={styles.item}
@@ -102,7 +102,7 @@ export const ContactMenu = ({ contact, onClose }: Props) => {
           onClose();
         }}
       >
-        {contact.favourite ? 'Remove from favourites' : 'Add to favourites'}
+        {t(contact.favourite ? 'contact.unfavourite' : 'contact.favourite')}
       </button>
       <button
         className={styles.item}
@@ -113,10 +113,10 @@ export const ContactMenu = ({ contact, onClose }: Props) => {
           onClose();
         }}
       >
-        Clear conversation
+        {t('contact.clear')}
       </button>
       <button className={styles.item} type="button" role="menuitem" onClick={() => setDialog(MenuDialog.Delete)}>
-        <span className={styles.danger}>Delete</span>
+        <span className={styles.danger}>{t('contact.delete')}</span>
       </button>
     </div>
   );

@@ -19,7 +19,5 @@ export const MAX_UNZIPPED_BYTES = 64 * 1024 * 1024;
 // How often progress is reported to the screen.
 export const PROGRESS_MS = 250;
 
-// What a file that wasn't put into the backup says after restoring it.
-export const LEFT_OUT = 'Not in the backup (it was made without media).';
-
-export const DAMAGED = 'The backup file is damaged or incomplete.';
+// The error for a damaged backup file (a text key, see AppError).
+export const DAMAGED = 'errors.backupDamaged' as const;

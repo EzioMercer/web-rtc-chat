@@ -3,6 +3,7 @@ import { MARKER_MARGIN_MS, RESEND_MS } from '../../core/webrtc/config.ts';
 import { countsAsUnread } from './countsAsUnread.ts';
 import {
   type ChatState,
+  FileError,
   type FileMessage,
   FileStatus,
   type LocationMessage,
@@ -11,6 +12,7 @@ import {
   MessageKind,
   type TextMessage,
 } from './types.ts';
+import type { TextRef } from '../../core/i18n/types.ts';
 
 const initialState: ChatState = {
   conversations: {},
@@ -110,9 +112,6 @@ const findLocation = (state: ChatState, key: string, id: string) => state.conver
 
 type Keyed<T> = { key: string } & T;
 
-// A file of ours that wasn't confirmed within RESEND_MS.
-const NOT_SENT = 'Not sent.';
-
 // Ours, still sent again when the connection opens (a live location has its own end).
 const resending = (message: Message, now: number) => message.from === MessageAuthor.Me
   && message.at + RESEND_MS > now;
@@ -133,12 +132,23 @@ const chatSlice = createSlice({
   name: 'chat',
   initialState,
   reducers: {
-    addMessage: {
+    // The app's own note in a chat ("Connection closed."), as a text key and values.
+    addNotice: {
       reducer: (state, { payload }: PayloadAction<Keyed<{ message: TextMessage }>>) => {
         push(state, payload.key, payload.message);
       },
-      prepare: ({ key, from, text }: Keyed<Pick<TextMessage, 'from' | 'text'>>) => ({
-        payload: { key, message: { kind: MessageKind.Text as const, id: nanoid(), from, text, at: Date.now() } },
+      prepare: ({ key, notice }: Keyed<{ notice: TextRef }>) => ({
+        payload: {
+          key,
+          message: {
+            kind: MessageKind.Text as const,
+            id: nanoid(),
+            from: MessageAuthor.System,
+            text: '',
+            notice,
+            at: Date.now(),
+          },
+        },
       }),
     },
     // Their text, written `at` (already converted to our clock). `id` is theirs (see peerMessageId); `replyTo` is
@@ -251,7 +261,7 @@ const chatSlice = createSlice({
             delete message.sent;
           } else if (givenUp && message.kind === MessageKind.File && message.status === FileStatus.Waiting) {
             message.status = FileStatus.Failed;
-            message.error = NOT_SENT;
+            message.error = FileError.NotSent;
           }
         }
       });
@@ -327,7 +337,7 @@ const chatSlice = createSlice({
         delete file.tried;
       }
     },
-    fileFailed: (state, { payload }: PayloadAction<Keyed<{ id: string; error?: string }>>) => {
+    fileFailed: (state, { payload }: PayloadAction<Keyed<{ id: string; error?: FileError }>>) => {
       const file = findFile(state, payload.key, payload.id);
 
       if (file) {
@@ -422,7 +432,7 @@ const chatSlice = createSlice({
 });
 
 export const {
-  addMessage,
+  addNotice,
   peerTextReceived,
   messageQueued,
   messagesSent,

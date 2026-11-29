@@ -7,6 +7,7 @@ import { splitPhone } from '../../../core/profile/phone/splitPhone.ts';
 import type { CountryOption } from '../../../core/profile/phone/types.ts';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import styles from './PhoneField.module.css';
+import { useT } from '../../../hooks/useT.ts';
 
 type Props = {
   country: CountryOption | null;
@@ -38,6 +39,7 @@ const afterDigits = (text: string, count: number) => {
 // A phone number: its country (a button that opens the list) and the rest, spaced as that country writes it while
 // typing. A number pasted with its "+" and code picks its country by itself.
 export const PhoneField = ({ country, digits, onDigits, onCountry, onPickCountry }: Props) => {
+  const t = useT();
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   // How many digits were before the caret, to put it back there once the spacing changes.
@@ -76,12 +78,12 @@ export const PhoneField = ({ country, digits, onDigits, onCountry, onPickCountry
 
   return (
     <div className={styles.field}>
-      <label className={styles.label} htmlFor={id}>Phone number</label>
+      <label className={styles.label} htmlFor={id}>{t('phone.label')}</label>
       <div className={styles.row}>
         <button
           className={styles.country}
           type="button"
-          aria-label={country ? `Country: ${country.name}` : 'Choose country'}
+          aria-label={country ? t('phone.country', { name: country.name }) : t('phone.chooseCountryButton')}
           onClick={onPickCountry}
         >
           {country
@@ -91,7 +93,7 @@ export const PhoneField = ({ country, digits, onDigits, onCountry, onPickCountry
                   <span>{country.callingCode}</span>
                 </>
               )
-            : <span>Country</span>}
+            : <span>{t('phone.countryShort')}</span>}
           <Icon name="chevronDown" size={16} />
         </button>
         <input
@@ -101,7 +103,7 @@ export const PhoneField = ({ country, digits, onDigits, onCountry, onPickCountry
           type="tel"
           inputMode="tel"
           autoComplete="tel-national"
-          placeholder="Mobile number"
+          placeholder={t('phone.placeholder')}
           value={shown}
           onChange={change}
         />

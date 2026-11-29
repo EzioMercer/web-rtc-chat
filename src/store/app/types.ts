@@ -1,3 +1,4 @@
+import type { TextRef } from '../../core/i18n/types.ts';
 import type { ProtectionMode, StoredMode } from '../../core/identity/types.ts';
 
 // loading: reading storage. setup: first launch. locked: waiting for the passkey or passphrase. ready: unlocked.
@@ -17,7 +18,8 @@ export type AppState = {
   // Protection of the saved identity, while locked.
   lockedMode: StoredMode | null;
   busy: boolean;
-  error: string | null;
+  // What went wrong, said where it is shown (see errorMessage).
+  error: TextRef | null;
   // Offline on purpose while a backup is made or restored: no relays, no connections (see goOffline).
   paused: boolean;
   // The browser says this device has a network. It is sure only when it says no: "online" may still mean a Wi-Fi

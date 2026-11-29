@@ -11,6 +11,7 @@ import { SettingsDialog } from '../../settings/SettingsDialog/SettingsDialog.tsx
 import { useAnyUnread } from '../../contacts/useAnyUnread.ts';
 import { UpdateNotice } from '../UpdateNotice/UpdateNotice.tsx';
 import styles from './Sidebar.module.css';
+import { useT } from '../../../hooks/useT.ts';
 
 enum SidebarDialog {
   Add,
@@ -19,6 +20,7 @@ enum SidebarDialog {
 
 export const Sidebar = () => {
   const dispatch = useAppDispatch();
+  const t = useT();
   const [dialog, setDialog] = useState<SidebarDialog | null>(null);
   const anyUnread = useAnyUnread();
 
@@ -31,15 +33,15 @@ export const Sidebar = () => {
         </h1>
         <div className={styles.actions}>
           {anyUnread && (
-            <IconButton icon="checkAll" label="Mark all as read" onClick={() => dispatch(markAllChatsRead())} />
+            <IconButton icon="checkAll" label={t('sidebar.markAllRead')} onClick={() => dispatch(markAllChatsRead())} />
           )}
-          <IconButton icon="settings" label="Settings" onClick={() => setDialog(SidebarDialog.Settings)} />
+          <IconButton icon="settings" label={t('sidebar.settings')} onClick={() => setDialog(SidebarDialog.Settings)} />
         </div>
       </div>
       <div className={styles.add}>
         <Button wide onClick={() => setDialog(SidebarDialog.Add)}>
           <Icon name="userPlus" size={18} />
-          Add contact
+          {t('sidebar.addContact')}
         </Button>
       </div>
       <ContactList />

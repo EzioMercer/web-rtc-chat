@@ -18,6 +18,7 @@ import { backupRun } from './backupRun.ts';
 import { goOffline } from './goOffline.ts';
 import { goOnline } from './goOnline.ts';
 import { progressReporter } from './progressReporter.ts';
+import type { TextRef } from '../../../core/i18n/types.ts';
 
 // Room to spare beyond the backup's size: storage needs a little more than the file.
 const SPACE_MARGIN = 1.1;
@@ -40,7 +41,7 @@ export const importBackup = (
   key: CryptoKey,
   plan: RestorePlan,
   fresh: ProtectionChoice | null,
-): AppThunk<Promise<string | null>> => async (dispatch, getState) => {
+): AppThunk<Promise<TextRef | null>> => async (dispatch, getState) => {
   if (fresh) {
     try {
       await createIdentity(fresh, false);
@@ -58,17 +59,15 @@ export const importBackup = (
       forgetIdentity();
     }
 
-    const missing = formatBytes(file.size * SPACE_MARGIN - space.free);
-
-    return `Not enough space on this device: about ${missing} more is needed.`;
+    return { key: 'restore.noSpace', values: { size: formatBytes(file.size * SPACE_MARGIN - space.free) } };
   }
 
   const controller = new AbortController();
   const release = await keepScreenOn();
-  let error: string | null = null;
+  let error: TextRef | null = null;
 
   backupRun.controller = controller;
-  dispatch(backupStarted({ title: 'Restoring a backup', total: file.size }));
+  dispatch(backupStarted({ title: 'backup.restoring', total: file.size }));
 
   try {
     if (!fresh) {
@@ -117,7 +116,7 @@ export const importBackup = (
       }));
     }
   } catch (err) {
-    error = controller.signal.aborted ? 'Restore stopped. Nothing was changed.' : errorMessage(err);
+    error = controller.signal.aborted ? { key: 'restore.stopped' } : errorMessage(err);
   } finally {
     backupRun.controller = null;
     release();

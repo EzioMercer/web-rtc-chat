@@ -5,6 +5,8 @@ import { cx } from '../../../utils/cx.ts';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import styles from './RecordButton.module.css';
 import { RecordPhase } from '../RecordPhase.ts';
+import { useT } from '../../../hooks/useT.ts';
+import type { PlainKey } from '../../../core/i18n/types.ts';
 
 type Handlers = {
   onPointerDown: (e: PointerEvent<HTMLButtonElement>) => void;
@@ -20,7 +22,7 @@ type Props = {
   phase: RecordPhase;
   recorder: Recorder | null;
   slide: { x: number; y: number };
-  hint: string | null;
+  hint: PlainKey | null;
   disabled: boolean;
   handlers: Handlers;
 };
@@ -28,6 +30,7 @@ type Props = {
 // The microphone/camera button next to the message field (see useRecording). While held it grows under the finger
 // and follows it; locked, it becomes the Send button.
 export const RecordButton = ({ mode, phase, recorder, slide, hint, disabled, handlers }: Props) => {
+  const t = useT();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const held = phase === RecordPhase.Starting || phase === RecordPhase.Recording;
   const locked = phase === RecordPhase.Locked;
@@ -55,10 +58,7 @@ export const RecordButton = ({ mode, phase, recorder, slide, hint, disabled, han
     };
   }, [recorder]);
 
-  const label = locked
-    ? 'Send'
-    : `${mode === NoteType.Video ? 'Video' : 'Voice'} message: hold to record, tap to switch to ${
-      mode === NoteType.Video ? 'voice' : 'video'}`;
+  const label = t(locked ? 'record.send' : (mode === NoteType.Video ? 'record.videoButton' : 'record.voiceButton'));
 
   return (
     <span className={styles.wrap}>
@@ -68,7 +68,7 @@ export const RecordButton = ({ mode, phase, recorder, slide, hint, disabled, han
           <Icon name="chevronUp" size={16} />
         </span>
       )}
-      {hint && <span className={styles.hint} role="status">{hint}</span>}
+      {hint && <span className={styles.hint} role="status">{t(hint)}</span>}
       <button
         ref={buttonRef}
         className={cx(styles.button, held && styles.held, locked && styles.locked)}

@@ -8,6 +8,8 @@ import { Button } from '../../../ui/Button/Button.tsx';
 import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
 import settingsStyles from '../SettingsDialog/SettingsDialog.module.css';
 import styles from './PictureSection.module.css';
+import { useT } from '../../../hooks/useT.ts';
+import type { TextRef } from '../../../core/i18n/types.ts';
 
 type Props = {
   // The picture is being made or sent (the profile's Save waits for it too).
@@ -18,13 +20,14 @@ type Props = {
 // Our picture, which every contact sees: choose, change or remove it.
 export const PictureSection = ({ busy, onBusy }: Props) => {
   const dispatch = useAppDispatch();
+  const t = useT();
   const picture = useAppSelector(state => state.profile.picture);
   const inputRef = useRef<HTMLInputElement>(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<TextRef | null>(null);
 
   const change = async (file: Blob | null) => {
     onBusy(true);
-    setError('');
+    setError(null);
 
     try {
       await dispatch(setPicture(file));
@@ -48,21 +51,21 @@ export const PictureSection = ({ busy, onBusy }: Props) => {
 
   return (
     <section className={settingsStyles.section}>
-      <h3>Picture</h3>
+      <h3>{t('picture.title')}</h3>
       <div className={styles.row}>
         <Avatar picture={picture} size={64} />
         <div className={settingsStyles.buttons}>
           <Button variant={ButtonVariant.Secondary} disabled={busy} onClick={() => inputRef.current?.click()}>
-            {picture ? 'Change' : 'Choose picture'}
+            {t(picture ? 'picture.change' : 'picture.choose')}
           </Button>
           {picture && (
             <Button variant={ButtonVariant.Secondary} disabled={busy} onClick={() => void change(null)}>
-              Remove
+              {t('picture.remove')}
             </Button>
           )}
         </div>
       </div>
-      {error && <p className={settingsStyles.warn}>{error}</p>}
+      {error && <p className={settingsStyles.warn}>{t(error)}</p>}
       <input ref={inputRef} type="file" accept="image/*" hidden onChange={pick} />
     </section>
   );

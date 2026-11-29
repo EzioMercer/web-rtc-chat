@@ -2,7 +2,7 @@ import { keySafetyCode } from '../../../core/signaling/keySafetyCode.ts';
 import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
 import { getFingerprints } from '../../../core/webrtc/getFingerprints.ts';
 import type { Session } from '../../../core/webrtc/types.ts';
-import { addMessage } from '../../chat/chatSlice.ts';
+import { addNotice } from '../../chat/chatSlice.ts';
 import { connected } from '../../manual/manualSlice.ts';
 import { sessionDetail, sessionStatusChanged } from '../../sessions/sessionsSlice.ts';
 import type { AppThunk } from '../../store.ts';
@@ -14,7 +14,6 @@ import { sendPending } from '../chat/sendPending.ts';
 import { checkRoute } from './checkRoute.ts';
 import { watchPaths } from './watchPaths.ts';
 import { SessionStatus } from '../../sessions/types.ts';
-import { MessageAuthor } from '../../chat/types.ts';
 
 // The direct connection is open.
 export const sessionOpened = (session: Session): AppThunk<Promise<void>> => async (dispatch) => {
@@ -37,14 +36,14 @@ export const sessionOpened = (session: Session): AppThunk<Promise<void>> => asyn
     const remote = getFingerprints(session.peer.remoteDescription?.sdp).join(',');
 
     dispatch(connected(await keySafetyCode(local, remote)));
-    dispatch(addMessage({ key: MANUAL_KEY, from: MessageAuthor.System, text: 'Connected. Say hi!' }));
+    dispatch(addNotice({ key: MANUAL_KEY, notice: { key: 'notice.connected' } }));
 
     return;
   }
 
   reconnectAttempts.delete(session.key);
   dispatch(sessionStatusChanged({ key: session.key, status: SessionStatus.Connected }));
-  dispatch(sessionDetail({ key: session.key, detail: '' }));
+  dispatch(sessionDetail({ key: session.key, detail: null }));
   dispatch(startRotation(session.key));
   void dispatch(offerProfile(session.key));
 };

@@ -12,9 +12,11 @@ import { ProtectionMode } from '../../../core/identity/types.ts';
 import { ButtonType } from '../../../ui/Button/ButtonType.ts';
 import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
 import { TextFieldType } from '../../../ui/TextField/TextFieldType.ts';
+import { useT } from '../../../hooks/useT.ts';
 
 export const UnlockScreen = () => {
   const dispatch = useAppDispatch();
+  const t = useT();
   const { busy, error, lockedMode } = useAppSelector(state => state.app);
   const [passphrase, setPassphrase] = useState('');
   const [resetting, setResetting] = useState(false);
@@ -52,34 +54,38 @@ export const UnlockScreen = () => {
   return (
     <form className={styles.screen} onSubmit={submit}>
       <span className={styles.icon}><Icon name="lock" size={32} /></span>
-      <h1 className={styles.title}>Unlock P2P Chat</h1>
+      <h1 className={styles.title}>{t('unlock.title')}</h1>
       {lockedMode === ProtectionMode.Passphrase && (
         <TextField
-          label="Passphrase"
+          label={t('unlock.passphrase')}
           type={TextFieldType.Password}
           value={passphrase}
           autoFocus
           onChange={setPassphrase}
         />
       )}
-      {error && <p className={styles.error}>{error}</p>}
+      {error && <p className={styles.error}>{t(error)}</p>}
       <Button
         type={ButtonType.Submit}
         wide
         disabled={busy || (lockedMode === ProtectionMode.Passphrase && !passphrase)}
       >
-        {busy ? 'Unlocking…' : lockedMode === ProtectionMode.Passkey ? 'Unlock with passkey' : 'Unlock'}
+        {busy
+          ? t('unlock.unlocking')
+          : t(lockedMode === ProtectionMode.Passkey ? 'unlock.withPasskey' : 'unlock.unlock')}
       </Button>
-      <Button variant={ButtonVariant.Ghost} onClick={() => setResetting(true)}>Start over with a new identity</Button>
+      <Button variant={ButtonVariant.Ghost} onClick={() => setResetting(true)}>
+        {t('unlock.startOver')}
+      </Button>
       {resetting && (
         <ConfirmDialog
-          title="Start over?"
-          confirmLabel="Delete"
+          title={t('unlock.startOver.title')}
+          confirmLabel={t('unlock.startOver.confirm')}
           danger
           onConfirm={() => void resetApp()}
           onCancel={() => setResetting(false)}
         >
-          Your identity, contacts and chats will be deleted from this device. This can&apos;t be undone.
+          {t('unlock.startOver.text')}
         </ConfirmDialog>
       )}
     </form>

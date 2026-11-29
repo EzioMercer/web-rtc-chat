@@ -2,13 +2,14 @@ import { useEffect, useEffectEvent, useRef, useState, type MouseEvent, type Poin
 import { MIN_NOTE_MS, RELAY_STOP_MARGIN, VIDEO_NOTE_MAX_MS } from '../../core/media/config.ts';
 import { recordErrorText } from '../../core/media/recordErrorText.ts';
 import { startRecorder, type Recorder } from '../../core/media/startRecorder.ts';
-import { addMessage } from '../../store/chat/chatSlice.ts';
-import { MessageAuthor, NoteType } from '../../store/chat/types.ts';
+import { addNotice } from '../../store/chat/chatSlice.ts';
+import { NoteType } from '../../store/chat/types.ts';
 import { sendNote } from '../../store/thunks/chat/sendNote.ts';
 import { useAppDispatch } from '../../store/useAppDispatch.ts';
 import { overRelayLimit } from '../../core/webrtc/overRelayLimit.ts';
 import { sessions } from '../../core/webrtc/state.ts';
 import { RecordPhase } from './RecordPhase.ts';
+import type { PlainKey } from '../../core/i18n/types.ts';
 
 // The press on the button: the one that started recording, or (when locked) a new one that sends.
 enum Press {
@@ -49,7 +50,7 @@ export const useRecording = (convKey: string) => {
   const [phase, setPhaseState] = useState<RecordPhase>(RecordPhase.Idle);
   const [recorder, setRecorder] = useState<Recorder | null>(null);
   const [slide, setSlide] = useState({ x: 0, y: 0 });
-  const [hint, setHint] = useState<string | null>(null);
+  const [hint, setHint] = useState<PlainKey | null>(null);
   const live = useRef<Live>({
     phase: RecordPhase.Idle,
     recorder: null,
@@ -67,7 +68,7 @@ export const useRecording = (convKey: string) => {
     setPhaseState(next);
   };
 
-  const showHint = (text: string | null) => {
+  const showHint = (text: PlainKey | null) => {
     window.clearTimeout(live.current.hintTimer);
     setHint(text);
 
@@ -105,7 +106,7 @@ export const useRecording = (convKey: string) => {
     const recording = await running.stop();
 
     if (recording.duration < MIN_NOTE_MS) {
-      showHint(`Hold to record a ${running.video ? 'video' : 'voice'} message`);
+      showHint(running.video ? 'record.holdVideo' : 'record.holdVoice');
 
       return;
     }
@@ -152,7 +153,7 @@ export const useRecording = (convKey: string) => {
     } catch (err) {
       if (attempt === state.attempt) {
         reset();
-        dispatch(addMessage({ key: convKey, from: MessageAuthor.System, text: recordErrorText(err, video) }));
+        dispatch(addNotice({ key: convKey, notice: recordErrorText(err, video) }));
       }
     }
   };
@@ -161,7 +162,7 @@ export const useRecording = (convKey: string) => {
     const next = mode === NoteType.Voice ? NoteType.Video : NoteType.Voice;
 
     setMode(next);
-    showHint(`Hold to record a ${next} message`);
+    showHint(next === NoteType.Video ? 'record.holdVideo' : 'record.holdVoice');
   };
 
   const onPointerDown = (e: PointerEvent<HTMLButtonElement>) => {

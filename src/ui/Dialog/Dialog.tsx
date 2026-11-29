@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { cx } from '../../utils/cx.ts';
 import { Icon } from '../Icon/Icon.tsx';
 import styles from './Dialog.module.css';
+import { useT } from '../../hooks/useT.ts';
 
 type Props = {
   title: string;
@@ -23,6 +24,7 @@ const open: object[] = [];
 // A modal over the whole app. Escape, the X or the backdrop closes it (only Escape when not `dismissible`).
 // In full screen (a call) it opens inside the full-screen element, otherwise it would be hidden behind it.
 export const Dialog = ({ title, children, onClose, onBack, dismissible = true }: Props) => {
+  const t = useT();
   const me = useRef({});
 
   useEffect(() => {
@@ -74,13 +76,13 @@ export const Dialog = ({ title, children, onClose, onBack, dismissible = true }:
       >
         <div className={cx(styles.header, onBack && styles.withBack)}>
           {onBack && (
-            <button className={styles.headerButton} type="button" aria-label="Back" onClick={onBack}>
+            <button className={styles.headerButton} type="button" aria-label={t('common.back')} onClick={onBack}>
               <Icon name="back" />
             </button>
           )}
           <h2 className={styles.title}>{title}</h2>
           {dismissible && (
-            <button className={styles.headerButton} type="button" aria-label="Close" onClick={onClose}>
+            <button className={styles.headerButton} type="button" aria-label={t('common.close')} onClick={onClose}>
               <Icon name="close" />
             </button>
           )}

@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 import { cx } from '../../../utils/cx.ts';
 import { MessageAction } from './MessageAction.ts';
 import styles from './MessageMenu.module.css';
+import { useT } from '../../../hooks/useT.ts';
+import type { PlainKey } from '../../../core/i18n/types.ts';
 
 type Props = {
   // What it offers, in order; Copy copies `text`.
@@ -14,16 +16,17 @@ type Props = {
   onAction: (action: MessageAction) => void;
 };
 
-const LABELS: Record<MessageAction, string> = {
-  [MessageAction.Reply]: 'Reply',
-  [MessageAction.Copy]: 'Copy text',
-  [MessageAction.DontSend]: 'Don\'t send',
-  [MessageAction.SendAgain]: 'Send again',
-  [MessageAction.DeleteForMe]: 'Delete for me',
+const LABELS: Record<MessageAction, PlainKey> = {
+  [MessageAction.Reply]: 'menu.reply',
+  [MessageAction.Copy]: 'menu.copy',
+  [MessageAction.DontSend]: 'menu.dontSend',
+  [MessageAction.SendAgain]: 'menu.sendAgain',
+  [MessageAction.DeleteForMe]: 'menu.deleteForMe',
 };
 
 // Actions for one message, opened by tapping it (holding it, for files and locations).
 export const MessageMenu = ({ actions, text, mine, onClose, onAction }: Props) => {
+  const t = useT();
   const ref = useRef<HTMLDivElement>(null);
 
   // Keep it in view when the message is at the bottom of the list.
@@ -80,7 +83,7 @@ export const MessageMenu = ({ actions, text, mine, onClose, onAction }: Props) =
           autoFocus={index === 0}
           onClick={() => void choose(action)}
         >
-          {LABELS[action]}
+          {t(LABELS[action])}
         </button>
       ))}
     </div>

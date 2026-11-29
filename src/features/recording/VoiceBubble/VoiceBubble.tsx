@@ -4,6 +4,8 @@ import { type FileMessage, FileStatus } from '../../../store/chat/types.ts';
 import { cx } from '../../../utils/cx.ts';
 import { formatDuration } from '../../../utils/formatDuration.ts';
 import styles from './VoiceBubble.module.css';
+import { useT } from '../../../hooks/useT.ts';
+import { fileErrorText } from '../../chat/fileErrorText.ts';
 
 type Props = {
   file: FileMessage;
@@ -14,6 +16,7 @@ const FLAT = Array.from({ length: 40 }, () => 4);
 
 // A voice message: play button, waveform (tap it to jump), and the time.
 export const VoiceBubble = ({ file }: Props) => {
+  const t = useT();
   const { url, note, status, transferred, size, from, error } = file;
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -74,15 +77,15 @@ export const VoiceBubble = ({ file }: Props) => {
 
   const meta = () => {
     if (status === FileStatus.Transferring) {
-      return `${from === 'me' ? 'Sending' : 'Receiving'}… ${percent}%`;
+      return t(from === 'me' ? 'file.sending' : 'file.receiving', { percent });
     }
 
     if (status === FileStatus.Failed) {
-      return <span className={styles.failed}>{error ?? 'Failed'}</span>;
+      return <span className={styles.failed}>{fileErrorText(t, error)}</span>;
     }
 
     if (status === FileStatus.Waiting) {
-      return file.tried ? '↻ Will be sent again' : '◷ Waiting to send';
+      return file.tried ? `↻ ${t('file.again')}` : `◷ ${t('file.waiting')}`;
     }
 
     return formatDuration((playing || position > 0 ? position : duration) * 1000);
@@ -104,7 +107,7 @@ export const VoiceBubble = ({ file }: Props) => {
         className={styles.play}
         type="button"
         disabled={!url}
-        aria-label={playing ? 'Pause' : 'Play voice message'}
+        aria-label={t(playing ? 'voice.pause' : 'voice.play')}
         onClick={toggle}
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

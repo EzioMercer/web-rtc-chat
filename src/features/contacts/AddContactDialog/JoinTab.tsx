@@ -8,6 +8,7 @@ import { TextField } from '../../../ui/TextField/TextField.tsx';
 import styles from './AddContactDialog.module.css';
 import { ButtonType } from '../../../ui/Button/ButtonType.ts';
 import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
+import { useT } from '../../../hooks/useT.ts';
 
 type Props = {
   onOpened: () => void;
@@ -16,6 +17,7 @@ type Props = {
 // Opens an invite someone gave us: scan their QR code or paste their link.
 export const JoinTab = ({ onOpened }: Props) => {
   const dispatch = useAppDispatch();
+  const t = useT();
   const error = useAppSelector(state => state.invites.error);
   const [scanning, setScanning] = useState(false);
   const [link, setLink] = useState('');
@@ -32,7 +34,7 @@ export const JoinTab = ({ onOpened }: Props) => {
     <>
       {scanning
         ? <QrScanner onResult={open} />
-        : <Button variant={ButtonVariant.Secondary} onClick={() => setScanning(true)}>Scan their QR code</Button>}
+        : <Button variant={ButtonVariant.Secondary} onClick={() => setScanning(true)}>{t('join.scan')}</Button>}
       <form
         className={styles.form}
         onSubmit={(e) => {
@@ -40,10 +42,15 @@ export const JoinTab = ({ onOpened }: Props) => {
           open(link);
         }}
       >
-        <TextField label="Or paste their invite link" value={link} placeholder="https://…#invite=…" onChange={setLink} />
-        <Button type={ButtonType.Submit} disabled={!link.trim()}>Open invite</Button>
+        <TextField
+          label={t('join.paste')}
+          value={link}
+          placeholder={t('join.placeholder')}
+          onChange={setLink}
+        />
+        <Button type={ButtonType.Submit} disabled={!link.trim()}>{t('join.open')}</Button>
       </form>
-      {error && <p className={styles.error}>{error}</p>}
+      {error && <p className={styles.error}>{t(error)}</p>}
     </>
   );
 };

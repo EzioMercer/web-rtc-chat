@@ -184,11 +184,16 @@ const words = async () => {
   const results = await page.evaluate(async () => {
     const { formatLastConnected } = await import('/web-rtc-chat/src/utils/formatLastConnected.ts');
     const { startOfDay } = await import('/web-rtc-chat/src/utils/startOfDay.ts');
+    const { translate } = await import('/web-rtc-chat/src/core/i18n/translate.ts');
     const { validContact } = await import('/web-rtc-chat/src/core/backup/validContact.ts');
 
     const day = (y, m, d, h = 12, min = 0) => new Date(y, m - 1, d, h, min).getTime();
 
-    const say = (at, today) => formatLastConnected(at, startOfDay(today));
+    const say = (at, today) => {
+      const text = formatLastConnected(at, startOfDay(today));
+
+      return translate('en', text.key, text.values);
+    };
 
     const contact = {
       id: 'a',

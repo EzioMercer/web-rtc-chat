@@ -12,5 +12,5 @@ export const hangUp = (): AppThunk => (dispatch, getState) => {
     sendControl(key, { t: ControlType.Call, action: CallAction.End });
   }
 
-  dispatch(endCall(status === CallStatus.Active ? 'Call ended.' : 'Call cancelled.'));
+  dispatch(endCall(status === CallStatus.Active ? 'notice.callEnded' : 'notice.callCancelled'));
 };

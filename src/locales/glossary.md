@@ -1,0 +1,53 @@
+# Glossary
+
+The words each language uses for the app's own ideas, so every screen says them the same way. Write a new text with
+these; change a word here and everywhere it is used. Names stay as they are: P2P Chat, TURN, Nostr, GitHub, Google,
+Cloudflare, Apple Maps, Google Maps, Safari, iPhone, iPad, Argon2id, .p2pchat.
+
+Passkey follows what Google calls it in that language (its Password Manager is where most people meet the word).
+
+| English | ru | uk | pl | de | fr | es | pt-BR | it |
+|---|---|---|---|---|---|---|---|---|
+| identity | учётная запись | обліковий запис | tożsamość | Identität | identité | identidad | identidade | identità |
+| contact | контакт | контакт | kontakt | Kontakt | contact | contacto | contato | contatto |
+| invite | приглашение | запрошення | zaproszenie | Einladung | invitation | invitación | convite | invito |
+| safety code | код безопасности | код безпеки | kod bezpieczeństwa | Sicherheitscode | code de sécurité | código de seguridad | código de segurança | codice di sicurezza |
+| verified | проверен | перевірено | zweryfikowany | verifiziert | vérifié | verificado | verificado | verificato |
+| passkey | ключ доступа | ключ доступу | klucz dostępu | Passkey | clé d'accès | llave de acceso | chave de acesso | passkey |
+| passphrase | парольная фраза | парольна фраза | fraza hasła | Passphrase | phrase secrète | frase de contraseña | frase secreta | passphrase |
+| relay (Nostr) | ретранслятор | ретранслятор | przekaźnik | Relay | relais | relé | relay | relay |
+| TURN relay | ретранслятор TURN | ретранслятор TURN | przekaźnik TURN | TURN-Relay | relais TURN | relé TURN | relay TURN | relay TURN |
+| direct connection | прямое соединение | пряме з'єднання | połączenie bezpośrednie | direkte Verbindung | connexion directe | conexión directa | conexão direta | connessione diretta |
+| backup | резервная копия | резервна копія | kopia zapasowa | Sicherung | sauvegarde | copia de seguridad | backup | backup |
+| restore | восстановить | відновити | przywróć | wiederherstellen | restaurer | restaurar | restaurar | ripristina |
+| echo guard | защита от эха | захист від луни | ochrona przed echem | Echoschutz | anti-écho | protección contra eco | proteção contra eco | protezione eco |
+| live location | трансляция геопозиции | трансляція геопозиції | lokalizacja na żywo | Live-Standort | position en direct | ubicación en tiempo real | localização em tempo real | posizione in tempo reale |
+| voice message | голосовое сообщение | голосове повідомлення | wiadomość głosowa | Sprachnachricht | message vocal | mensaje de voz | mensagem de voz | messaggio vocale |
+| video message | видеосообщение | відеоповідомлення | wiadomość wideo | Videonachricht | message vidéo | videomensaje | mensagem de vídeo | videomessaggio |
+| temporary | временный | тимчасовий | tymczasowy | temporär | temporaire | temporal | temporário | temporaneo |
+| manual connection | ручное подключение | ручне підключення | połączenie ręczne | manuelle Verbindung | connexion manuelle | conexión manual | conexão manual | connessione manuale |
+| Delete for me | Удалить у меня | Видалити в мене | Usuń u mnie | Für mich löschen | Supprimer pour moi | Eliminar para mí | Apagar para mim | Elimina per me |
+| Profile info | Профиль | Профіль | Profil | Profil | Profil | Perfil | Perfil | Profilo |
+
+| English | tr | az | ja | ko | zh-Hans | hi | bn | ar |
+|---|---|---|---|---|---|---|---|---|
+| identity | kimlik | hesab | アカウント | 계정 | 账号 | पहचान | পরিচয় | الهوية |
+| contact | kişi | kontakt | 連絡先 | 연락처 | 联系人 | संपर्क | পরিচিতি | جهة اتصال |
+| invite | davet | dəvət | 招待 | 초대 | 邀请 | आमंत्रण | আমন্ত্রণ | دعوة |
+| safety code | güvenlik kodu | təhlükəsizlik kodu | セキュリティコード | 보안 코드 | 安全码 | सुरक्षा कोड | নিরাপত্তা কোড | رمز الأمان |
+| verified | doğrulandı | təsdiqlənib | 確認済み | 인증됨 | 已验证 | सत्यापित | যাচাই করা | تم التحقق |
+| passkey | geçiş anahtarı | giriş açarı | パスキー | 패스키 | 通行密钥 | पासकी | পাসকী | مفتاح المرور |
+| passphrase | parola cümlesi | parol ifadəsi | パスフレーズ | 암호문구 | 密码短语 | पासफ़्रेज़ | পাসফ্রেজ | عبارة المرور |
+| relay (Nostr) | aktarıcı | ötürücü | リレー | 릴레이 | 中继 | रिले | রিলে | خادم الترحيل |
+| TURN relay | TURN aktarıcısı | TURN ötürücüsü | TURN リレー | TURN 릴레이 | TURN 中继 | TURN रिले | TURN রিলে | خادم الترحيل TURN |
+| direct connection | doğrudan bağlantı | birbaşa bağlantı | 直接接続 | 직접 연결 | 直接连接 | सीधा कनेक्शन | সরাসরি সংযোগ | اتصال مباشر |
+| backup | yedek | ehtiyat nüsxə | バックアップ | 백업 | 备份 | बैकअप | ব্যাকআপ | نسخة احتياطية |
+| restore | geri yükle | bərpa et | 復元 | 복원 | 恢复 | रीस्टोर | পুনরুদ্ধার | استعادة |
+| echo guard | yankı koruması | əks-səda qoruması | エコー防止 | 에코 방지 | 回声保护 | इको गार्ड | ইকো গার্ড | الحماية من الصدى |
+| live location | canlı konum | canlı məkan | ライブ位置情報 | 실시간 위치 | 实时位置 | लाइव लोकेशन | লাইভ লোকেশন | الموقع المباشر |
+| voice message | sesli mesaj | səsli mesaj | ボイスメッセージ | 음성 메시지 | 语音消息 | वॉइस मैसेज | ভয়েস মেসেজ | رسالة صوتية |
+| video message | görüntülü mesaj | video mesaj | ビデオメッセージ | 동영상 메시지 | 视频消息 | वीडियो मैसेज | ভিডিও মেসেজ | رسالة فيديو |
+| temporary | geçici | müvəqqəti | 一時的 | 임시 | 临时 | अस्थायी | অস্থায়ী | مؤقت |
+| manual connection | elle bağlantı | əl ilə bağlantı | 手動接続 | 수동 연결 | 手动连接 | मैन्युअल कनेक्शन | ম্যানুয়াল সংযোগ | اتصال يدوي |
+| Delete for me | Benden sil | Məndə sil | 自分のみ削除 | 나에게서 삭제 | 仅为我删除 | मेरे लिए मिटाएं | আমার জন্য মুছুন | حذف لدي |
+| Profile info | Profil | Profil | プロフィール | 프로필 | 个人资料 | प्रोफ़ाइल | প্রোফাইল | الملف الشخصي |

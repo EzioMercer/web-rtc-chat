@@ -5,6 +5,8 @@ import { connect } from './connect.ts';
 import { host } from './host.ts';
 import { join } from './join.ts';
 import { ManualRole } from '../../manual/types.ts';
+import { AppError } from '../../../core/i18n/AppError.ts';
+import { errorMessage } from '../app/errorMessage.ts';
 
 // The single action button: an empty field makes you the host, an invite makes you the client,
 // and a reply pasted by the host connects.
@@ -22,7 +24,7 @@ export const submitPeerCode = (raw: string): AppThunk<Promise<void>> => async (d
 
     if (role === ManualRole.Host) {
       if (desc.type !== 'answer') {
-        throw new Error('That\'s an invite code. Paste the peer\'s reply instead.');
+        throw new AppError('manual.isInvite');
       }
 
       await dispatch(connect(desc));
@@ -31,11 +33,11 @@ export const submitPeerCode = (raw: string): AppThunk<Promise<void>> => async (d
     }
 
     if (desc.type !== 'offer') {
-      throw new Error('That\'s a reply code. Paste the host\'s invite instead.');
+      throw new AppError('manual.isReply');
     }
 
     await dispatch(join(desc));
   } catch (err) {
-    dispatch(stepFailed(err instanceof Error ? err.message : 'Something went wrong'));
+    dispatch(stepFailed(errorMessage(err)));
   }
 };

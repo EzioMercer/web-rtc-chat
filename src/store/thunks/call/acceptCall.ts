@@ -21,7 +21,7 @@ export const acceptCall = (audioOnly = false): AppThunk<Promise<void>> => async 
     media.localStream = await getLocalMedia(video && !audioOnly);
   } catch {
     sendControl(key, { t: ControlType.Call, action: CallAction.Decline });
-    dispatch(endCall('Could not access your microphone or camera.'));
+    dispatch(endCall('notice.noMedia'));
 
     return;
   }

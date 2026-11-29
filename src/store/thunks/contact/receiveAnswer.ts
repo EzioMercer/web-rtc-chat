@@ -23,7 +23,7 @@ export const receiveAnswer = (id: string, answer: Answer): AppThunk<Promise<void
   try {
     await session.peer.setRemoteDescription({ type: 'answer', sdp: answer.sdp });
     await addRemoteCandidates(session, takeEarlyCandidates(id, answer.sid));
-    dispatch(sessionDetail({ key: id, detail: 'They answered. Opening the direct connection…' }));
+    dispatch(sessionDetail({ key: id, detail: { key: 'connect.answered' } }));
   } catch (err) {
     console.error('Could not apply answer', err);
   }

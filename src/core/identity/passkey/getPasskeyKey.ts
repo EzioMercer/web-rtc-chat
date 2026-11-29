@@ -1,6 +1,7 @@
 import { b64ToBytes } from '../../crypto/b64ToBytes.ts';
 import { randomBytes } from '../../crypto/randomBytes.ts';
 import { prfToKey } from './prfToKey.ts';
+import { AppError } from '../../i18n/AppError.ts';
 
 // Asks for the fingerprint, face or PIN, and gets the passkey's stable secret for `prfSalt`.
 export const getPasskeyKey = async (credentialId: string, prfSalt: string): Promise<CryptoKey> => {
@@ -16,7 +17,7 @@ export const getPasskeyKey = async (credentialId: string, prfSalt: string): Prom
   const first = credential?.getClientExtensionResults().prf?.results?.first;
 
   if (!first) {
-    throw new Error('This passkey can\'t be used for encryption on this device.');
+    throw new AppError('errors.passkeyCantEncrypt');
   }
 
   return prfToKey(first);

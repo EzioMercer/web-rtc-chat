@@ -17,6 +17,7 @@ import { formatLeft } from '../formatLeft.ts';
 import { LocationMap } from '../LocationMap/LocationMap.tsx';
 import { OpenWithDialog } from '../OpenWithDialog/OpenWithDialog.tsx';
 import styles from './LocationBubble.module.css';
+import { useT } from '../../../hooks/useT.ts';
 
 type Props = {
   chat: string;
@@ -29,6 +30,7 @@ type Props = {
 // pin, a LIVE badge, the time left and, under it, when it last moved; ours can be stopped.
 export const LocationBubble = ({ chat, location }: Props) => {
   const dispatch = useAppDispatch();
+  const t = useT();
   const [choosing, setChoosing] = useState(false);
   const mine = location.from === MessageAuthor.Me;
   const contact = useAppSelector(state => state.contacts.list.find(c => c.id === chat));
@@ -45,10 +47,12 @@ export const LocationBubble = ({ chat, location }: Props) => {
   // Only a live one has a line under the map: when it last moved (or, once ended, when it stopped).
   const status = () => {
     if (!running) {
-      return `Last updated at ${formatClock(updated)}`;
+      return t('location.lastUpdated', { time: formatClock(updated) });
     }
 
-    return <span className={cx(stale && styles.stale)}>{`Updated ${formatAgo(now - updated)}`}</span>;
+    return (
+      <span className={cx(stale && styles.stale)}>{t('location.updated', { ago: formatAgo(now - updated) })}</span>
+    );
   };
 
   // Anywhere else the link just opens, in a new tab.
@@ -88,7 +92,7 @@ export const LocationBubble = ({ chat, location }: Props) => {
         href={googleMapsUrl(location)}
         target="_blank"
         rel="noreferrer noopener"
-        aria-label="Open in a maps app"
+        aria-label={t('location.open')}
         onClick={open}
       >
         <span className={styles.frame}>
@@ -103,10 +107,10 @@ export const LocationBubble = ({ chat, location }: Props) => {
             {live && (
               <span className={cx(styles.badge, running && styles.on)}>
                 {running && <span className={styles.dot} />}
-                {running ? 'LIVE' : 'ENDED'}
+                {t(running ? 'location.live' : 'location.ended')}
               </span>
             )}
-            {running && <span className={styles.left}>{`${formatLeft(until - now)} left`}</span>}
+            {running && <span className={styles.left}>{t('location.left', { time: formatLeft(until - now) })}</span>}
             {!live && <span className={styles.onMap}>{meta(true)}</span>}
             {running && (
               <span className={styles.progress}>
@@ -124,7 +128,7 @@ export const LocationBubble = ({ chat, location }: Props) => {
       </a>
       {mine && running && (
         <button className={styles.stop} type="button" onClick={() => dispatch(stopLiveLocation(chat, location.id))}>
-          Stop sharing
+          {t('location.stop')}
         </button>
       )}
       {choosing && <OpenWithDialog point={location} onClose={() => setChoosing(false)} />}

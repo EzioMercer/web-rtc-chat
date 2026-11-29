@@ -14,6 +14,7 @@ import type { AppThunk } from '../../store.ts';
 import { armTimeout } from './armTimeout.ts';
 import { SessionStatus } from '../../sessions/types.ts';
 import { SignalType } from '../../../core/signaling/types.ts';
+import { errorMessage } from '../app/errorMessage.ts';
 
 // Contact id -> when our current attempt started preparing (before its connection exists).
 const preparing = new Map<string, number>();
@@ -49,7 +50,7 @@ export const connectContact = (id: string): AppThunk<Promise<void>> => async (di
 
   preparing.set(id, started);
   dispatch(sessionStatusChanged({ key: id, status: SessionStatus.Connecting }));
-  dispatch(sessionDetail({ key: id, detail: 'Preparing…' }));
+  dispatch(sessionDetail({ key: id, detail: { key: 'connect.preparing' } }));
 
   try {
     await ensureTurnServers();
@@ -92,14 +93,12 @@ export const connectContact = (id: string): AppThunk<Promise<void>> => async (di
       return;
     }
 
-    const detail = `Asked through ${relays} of ${RELAYS.length} relays. Waiting for an answer…`;
-
-    dispatch(sessionDetail({ key: id, detail }));
+    dispatch(sessionDetail({ key: id, detail: { key: 'connect.asked', values: { relays, total: RELAYS.length } } }));
   } catch (err) {
     console.error('Could not reach contact', err);
     closeSession(session);
     dispatch(sessionStatusChanged({ key: id, status: SessionStatus.Offline }));
-    dispatch(sessionDetail({ key: id, detail: err instanceof Error ? err.message : 'Could not send the request.' }));
+    dispatch(sessionDetail({ key: id, detail: errorMessage(err, 'connect.notSent') }));
 
     return;
   }

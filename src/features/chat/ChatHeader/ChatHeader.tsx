@@ -6,6 +6,7 @@ import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
 import styles from './ChatHeader.module.css';
 import { CallStatus } from '../../../store/call/types.ts';
+import { useT } from '../../../hooks/useT.ts';
 
 type Props = {
   convKey: string;
@@ -20,13 +21,14 @@ type Props = {
 
 export const ChatHeader = ({ convKey, title, subtitle, connected, avatar, actions }: Props) => {
   const dispatch = useAppDispatch();
+  const t = useT();
   const idle = useAppSelector(state => state.call.status === CallStatus.Idle);
   const disabled = !connected || !idle;
 
   return (
     <div className={styles.header}>
       <span className={styles.back}>
-        <IconButton icon="back" label="Back to contacts" onClick={() => dispatch(selectConversation(null))} />
+        <IconButton icon="back" label={t('chat.back')} onClick={() => dispatch(selectConversation(null))} />
       </span>
       {avatar && <span className={styles.avatar}>{avatar}</span>}
       <div className={styles.titles}>
@@ -37,13 +39,13 @@ export const ChatHeader = ({ convKey, title, subtitle, connected, avatar, action
         {actions}
         <IconButton
           icon="phone"
-          label="Audio call"
+          label={t('chat.audioCall')}
           disabled={disabled}
           onClick={() => dispatch(startCall(convKey, false))}
         />
         <IconButton
           icon="video"
-          label="Video call"
+          label={t('chat.videoCall')}
           disabled={disabled}
           onClick={() => dispatch(startCall(convKey, true))}
         />

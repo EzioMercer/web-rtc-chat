@@ -10,5 +10,5 @@ export const declineCall = (): AppThunk => (dispatch, getState) => {
     sendControl(key, { t: ControlType.Call, action: CallAction.Decline });
   }
 
-  dispatch(endCall('Call declined.'));
+  dispatch(endCall('notice.callDeclined'));
 };

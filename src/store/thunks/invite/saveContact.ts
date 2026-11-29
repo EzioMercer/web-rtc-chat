@@ -1,13 +1,14 @@
 import { contactKeys } from '../../../core/identity/contactKeys.ts';
 import { closeSession } from '../../../core/webrtc/closeSession.ts';
 import { sessions } from '../../../core/webrtc/state.ts';
-import { addMessage } from '../../chat/chatSlice.ts';
+import { addNotice } from '../../chat/chatSlice.ts';
 import { contactAdded, contactReplaced } from '../../contacts/contactsSlice.ts';
 import type { Contact } from '../../contacts/types.ts';
 import { sessionStatusChanged } from '../../sessions/sessionsSlice.ts';
 import type { AppThunk } from '../../store.ts';
 import { SessionStatus } from '../../sessions/types.ts';
-import { MessageAuthor } from '../../chat/types.ts';
+import { AppError } from '../../../core/i18n/AppError.ts';
+import { translate } from '../../../core/i18n/translate.ts';
 
 type NewContact = {
   // Where our new key for them is (contactKeys), and their id if they are new.
@@ -28,13 +29,13 @@ export const saveContact = ({ id, name, identity, secret, safety, replaceId }: N
   const key = contactKeys.get(id);
 
   if (!key) {
-    throw new Error('Our key for this contact is missing.');
+    throw new AppError('errors.keyMissing');
   }
 
   const old = getState().contacts.list.find(c => c.id === replaceId);
   const contact: Contact = {
     id: old?.id ?? id,
-    name: name.trim() || old?.name || 'New contact',
+    name: name.trim() || old?.name || translate(getState().app.language, 'contacts.defaultName'),
     favourite: old?.favourite ?? false,
     verified: false,
     identity,
@@ -64,12 +65,12 @@ export const saveContact = ({ id, name, identity, secret, safety, replaceId }: N
   }
 
   dispatch(contactReplaced({ id: old.id, contact }));
-  dispatch(addMessage({
+  dispatch(addNotice({
     key: old.id,
-    from: MessageAuthor.System,
-    text: old.verified
-      ? `⚠ ${contact.name}'s keys changed. Compare the safety code again before trusting this chat.`
-      : `${contact.name}'s keys changed. Compare the safety code.`,
+    notice: {
+      key: old.verified ? 'notice.keysChangedVerified' : 'notice.keysChanged',
+      values: { name: contact.name },
+    },
   }));
 
   return contact.id;

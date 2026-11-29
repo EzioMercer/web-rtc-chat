@@ -124,7 +124,7 @@ const SAMPLES = `
   }));
 
   store.dispatch(manual.connected([]));
-  store.dispatch(chat.addMessage({ key: MANUAL_KEY, from: 'peer', text: 'Where are you?' }));
+  store.dispatch(chat.peerTextReceived({ key: MANUAL_KEY, id: 'p.where', text: 'Where are you?', at: Date.now() }));
   add({ id: 'p.there', from: 'peer', at: now - 600000, lat: 40.3777, lng: 49.892, accuracy: 35 });
   add({ id: 'once', from: 'me', at: now - 500000 });
   add({ id: 'p.ended', from: 'peer', at: now - 4000000, liveUntil: now - 3100000, updatedAt: now - 3100000, rev: 9 });

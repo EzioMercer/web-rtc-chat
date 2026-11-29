@@ -19,6 +19,9 @@ import styles from '../backup.module.css';
 import { CallStatus } from '../../../store/call/types.ts';
 import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
 import { ManualStatus } from '../../../store/manual/types.ts';
+import { useT } from '../../../hooks/useT.ts';
+import { Rich } from '../../../ui/Rich/Rich.tsx';
+import type { TextRef } from '../../../core/i18n/types.ts';
 
 type Props = {
   onClose: () => void;
@@ -33,20 +36,11 @@ type Choice = { include: boolean; media: boolean };
 // Opening the file and making the password's key take about this long, whatever the size.
 const START_MS = 2000;
 
-const MEDIA_OPTIONS = [
-  { value: 0, label: 'Text only' },
-  { value: 1, label: 'Text and media' },
-];
-
-const CHAT_OPTIONS = [
-  { value: 0, label: 'Text' },
-  { value: 1, label: 'Media' },
-];
-
 // Chooses what goes into a backup and makes it: text only or with media (files, voice and video messages), for
 // all chats or each on its own, and the password that locks the file.
 export const ExportDialog = ({ onClose, onBack }: Props) => {
   const dispatch = useAppDispatch();
+  const t = useT();
   const mode = useAppSelector(state => state.app.mode);
   const contacts = useAppSelector(state => state.contacts.list);
   const conversations = useAppSelector(state => state.chat.conversations);
@@ -63,7 +57,7 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
   // Asking first, when a call or connection would end.
   const [asking, setAsking] = useState(false);
   // undefined: not made yet; null: made; text: what went wrong.
-  const [result, setResult] = useState<string | null | undefined>(undefined);
+  const [result, setResult] = useState<TextRef | null | undefined>(undefined);
 
   useEffect(() => {
     const chats = Object.fromEntries(contacts.map(contact => [contact.id, conversations[contact.id] ?? []]));
@@ -94,7 +88,9 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
     const bytes = ids.reduce((sum, id) => sum + sizeOf(id, Boolean(pick(id))), 0);
     const work = ids.reduce((sum, id) => sum + workOf(id, Boolean(pick(id))), 0);
 
-    return `${formatBytes(bytes)} · ${formatWait(START_MS + work / (estimate?.speed ?? 1))}`;
+    const time = formatWait(START_MS + work / (estimate?.speed ?? 1));
+
+    return t('export.estimate', { size: formatBytes(bytes), time });
   };
 
   const sizeLabel = (id: string, choice: Choice) => {
@@ -104,7 +100,7 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
 
     const shown = conversations[id]?.some(message => message.kind !== MessageKind.Deleted);
 
-    return shown ? formatBytes(sizeOf(id, choice.media)) : 'no messages';
+    return shown ? formatBytes(sizeOf(id, choice.media)) : t('export.noMessages');
   };
 
   // Changing the main choice applies it to every chat again.
@@ -135,39 +131,31 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
     if (result === null) {
       return (
         <>
-          <p className={styles.text}>
-            The backup is being saved to your downloads. Keep it somewhere safe: with its password, it opens every
-            chat in it.
-          </p>
+          <p className={styles.text}>{t('export.saving')}</p>
           <p className={styles.notice}>
-            <b>Use one device at a time.</b>
-            {' '}
-            A restored backup has the same keys as this device: if both are open, both answer your contacts and the
-            chats split between them.
+            <Rich text={t('export.oneDevice')} parts={{ bold: <b>{t('export.oneDeviceBold')}</b> }} />
           </p>
-          <Button wide onClick={onBack ?? onClose}>Done</Button>
+          <Button wide onClick={onBack ?? onClose}>{t('export.done')}</Button>
         </>
       );
     }
 
     return (
       <>
-        <p className={styles.text}>
-          Everything in the file is encrypted with a password you choose now. Settings stay on this device.
-        </p>
+        <p className={styles.text}>{t('export.intro')}</p>
         <SegmentedControl
-          options={MEDIA_OPTIONS}
+          options={[{ value: 0, label: t('export.textOnly') }, { value: 1, label: t('export.textMedia') }]}
           value={media ? 1 : 0}
           wide
           onChange={value => chooseMedia(value === 1)}
         />
         <dl className={styles.sizes}>
-          <dt>Text only</dt>
+          <dt>{t('export.textOnly')}</dt>
           <dd>{estimate ? total(() => false) : '…'}</dd>
-          <dt>Text and media</dt>
+          <dt>{t('export.textMedia')}</dt>
           <dd>{estimate ? total(() => true) : '…'}</dd>
         </dl>
-        <Checkbox checked={perChat} onChange={setPerChat}>Choose for each chat</Checkbox>
+        <Checkbox checked={perChat} onChange={setPerChat}>{t('export.perChat')}</Checkbox>
         {perChat && (
           <div className={styles.chats}>
             {contacts.map((contact) => {
@@ -181,7 +169,7 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
                     </Checkbox>
                   </span>
                   <SegmentedControl
-                    options={CHAT_OPTIONS}
+                    options={[{ value: 0, label: t('export.text') }, { value: 1, label: t('export.media') }]}
                     value={choice.media ? 1 : 0}
                     onChange={value => setChoice(contact.id, { media: value === 1 })}
                   />
@@ -195,7 +183,7 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
         )}
         {perChat && (
           <p className={styles.muted}>
-            {`Chosen: ${total(id => (choiceFor(id).include ? choiceFor(id).media : null))}`}
+            {t('export.chosen', { total: total(id => (choiceFor(id).include ? choiceFor(id).media : null)) })}
           </p>
         )}
         <NewPasswordFields
@@ -207,41 +195,39 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
           }}
         />
         <p className={styles.notice}>
-          <b>The app goes offline while the backup is made.</b>
-          {' '}
-          {inCall ? 'Your call ends, files' : 'Files'}
-          {' on their way stop and nothing new comes in until it is done. Keep this tab open and the screen on.'}
+          <Rich
+            text={t(inCall ? 'export.offlineCall' : 'export.offline')}
+            parts={{ bold: <b>{t('export.offlineBold')}</b> }}
+          />
         </p>
-        {result && <p className={styles.error}>{result}</p>}
+        {result && <p className={styles.error}>{t(result)}</p>}
         <Button
           wide
           disabled={busy || !estimate || !chosen.length || !password || password !== repeat}
           onClick={() => (inCall || manual ? setAsking(true) : void start())}
         >
-          Make backup
+          {t('export.make')}
         </Button>
-        {!contacts.length && <p className={styles.muted}>There are no chats to back up yet.</p>}
-        {conversations[MANUAL_KEY] && (
-          <p className={styles.muted}>The manual connection&apos;s chat is never saved, so it isn&apos;t backed up.</p>
-        )}
-        <Button variant={ButtonVariant.Ghost} onClick={onBack ?? onClose}>Cancel</Button>
+        {!contacts.length && <p className={styles.muted}>{t('export.nothing')}</p>}
+        {conversations[MANUAL_KEY] && <p className={styles.muted}>{t('export.manual')}</p>}
+        <Button variant={ButtonVariant.Ghost} onClick={onBack ?? onClose}>{t('common.cancel')}</Button>
       </>
     );
   };
 
   return (
     <>
-      <Dialog title="Back up chats" onClose={onClose} onBack={busy ? undefined : onBack} dismissible={!busy}>
+      <Dialog title={t('export.title')} onClose={onClose} onBack={busy ? undefined : onBack} dismissible={!busy}>
         <div className={styles.form}>{body()}</div>
       </Dialog>
       {asking && (
         <ConfirmDialog
-          title="End your call?"
-          confirmLabel="Make backup"
+          title={t('export.endCall.title')}
+          confirmLabel={t('export.endCall.confirm')}
           onConfirm={() => void start()}
           onCancel={() => setAsking(false)}
         >
-          Making a backup ends your call and connections.
+          {t('export.endCall.text')}
         </ConfirmDialog>
       )}
     </>

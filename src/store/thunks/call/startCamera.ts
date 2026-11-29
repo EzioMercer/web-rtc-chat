@@ -5,11 +5,10 @@ import { senderKind } from '../../../core/webrtc/senderKind.ts';
 import { media, sessions } from '../../../core/webrtc/state.ts';
 import { TrackKind } from '../../../core/webrtc/TrackKind.ts';
 import { cameraChanged } from '../../call/callSlice.ts';
-import { addMessage } from '../../chat/chatSlice.ts';
+import { addNotice } from '../../chat/chatSlice.ts';
 import type { AppThunk } from '../../store.ts';
 import { sendCallState } from './sendCallState.ts';
 import { CallStatus } from '../../call/types.ts';
-import { MessageAuthor } from '../../chat/types.ts';
 
 // Opens our camera in a call that has none working (answered with audio only, or the camera failed) and sends it.
 export const startCamera = (): AppThunk<Promise<void>> => async (dispatch, getState) => {
@@ -27,7 +26,7 @@ export const startCamera = (): AppThunk<Promise<void>> => async (dispatch, getSt
   try {
     track = await getCamera();
   } catch {
-    dispatch(addMessage({ key, from: MessageAuthor.System, text: 'Could not turn on your camera.' }));
+    dispatch(addNotice({ key, notice: { key: 'notice.cameraFailed' } }));
 
     return;
   }
@@ -61,7 +60,7 @@ export const startCamera = (): AppThunk<Promise<void>> => async (dispatch, getSt
   } catch {
     track.stop();
     stream.removeTrack(track);
-    dispatch(addMessage({ key, from: MessageAuthor.System, text: 'Could not turn on your camera.' }));
+    dispatch(addNotice({ key, notice: { key: 'notice.cameraFailed' } }));
 
     return;
   }

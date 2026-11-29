@@ -1,12 +1,14 @@
 import QRCode from 'qrcode';
 import { useEffect, useRef } from 'react';
 import styles from './QrCode.module.css';
+import { useT } from '../../hooks/useT.ts';
 
 type Props = {
   text: string;
 };
 
 export const QrCode = ({ text }: Props) => {
+  const t = useT();
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -15,5 +17,5 @@ export const QrCode = ({ text }: Props) => {
     }
   }, [text]);
 
-  return <canvas ref={canvasRef} className={styles.qr} aria-label="Invite QR code" />;
+  return <canvas ref={canvasRef} className={styles.qr} aria-label={t('qr.label')} />;
 };

@@ -23,7 +23,7 @@ export const unlockApp = (passphrase?: string, quiet = false): AppThunk<Promise<
     dispatch(profileLoaded(await loadProfile()));
     await dispatch(loadSavedChats());
   } catch (err) {
-    dispatch(failed(quiet ? '' : errorMessage(err)));
+    dispatch(failed(quiet ? null : errorMessage(err)));
 
     return;
   }

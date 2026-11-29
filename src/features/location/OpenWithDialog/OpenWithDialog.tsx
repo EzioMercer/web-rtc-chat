@@ -4,6 +4,7 @@ import type { GeoPoint } from '../../../store/chat/types.ts';
 import { Dialog } from '../../../ui/Dialog/Dialog.tsx';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import styles from './OpenWithDialog.module.css';
+import { useT } from '../../../hooks/useT.ts';
 
 type Props = {
   point: GeoPoint;
@@ -13,15 +14,16 @@ type Props = {
 // On an iPhone, iPad or Mac, which have no list of their own: Apple Maps, Google Maps, or Share… for any other app.
 // Only the app picked learns the place.
 export const OpenWithDialog = ({ point, onClose }: Props) => {
+  const t = useT();
   const canShare = typeof navigator.share === 'function';
 
   const share = () => {
     onClose();
-    navigator.share({ title: 'Location', url: googleMapsUrl(point) }).catch(() => undefined);
+    navigator.share({ title: t('location.shareTitle'), url: googleMapsUrl(point) }).catch(() => undefined);
   };
 
   return (
-    <Dialog title="Open with" onClose={onClose}>
+    <Dialog title={t('location.openWith')} onClose={onClose}>
       <div className={styles.list}>
         <a
           className={styles.app}
@@ -46,7 +48,7 @@ export const OpenWithDialog = ({ point, onClose }: Props) => {
         {canShare && (
           <button className={styles.app} type="button" onClick={share}>
             <span className={styles.icon}><Icon name="share" /></span>
-            Share…
+            {t('location.shareOther')}
           </button>
         )}
       </div>

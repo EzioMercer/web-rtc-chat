@@ -3,6 +3,7 @@ import { cx } from '../../../utils/cx.ts';
 import { MediaVideo } from '../../../ui/MediaVideo/MediaVideo.tsx';
 import styles from './CallStage.module.css';
 import { usePip } from './usePip.ts';
+import { useT } from '../../../hooks/useT.ts';
 
 type Props = {
   remoteStream: MediaStream | null;
@@ -38,6 +39,7 @@ const pipSize = (ratio: number, w: number, h: number) => {
 // Their video big and ours small (tap the small one to swap). Both <video> elements stay in place and only
 // change size, so swapping never interrupts their audio.
 export const CallStage = (props: Props) => {
+  const t = useT();
   const { remoteStream, remoteVersion, showRemote, localStream, localVersion, showLocal, mirrorLocal } = props;
   const { bottomInset } = props;
   const [swapped, setSwapped] = useState(false);
@@ -86,7 +88,7 @@ export const CallStage = (props: Props) => {
         <div
           className={cx(styles.frame, localBig ? styles.big : styles.small)}
           style={localBig ? undefined : small(shapes.local)}
-          title={showRemote ? 'Drag to move, tap to swap' : 'Drag to move'}
+          title={t(showRemote ? 'call.dragSwap' : 'call.drag')}
           {...(localBig ? {} : pip.handlers)}
         >
           <MediaVideo

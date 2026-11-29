@@ -114,7 +114,11 @@ const engine = async () => {
   same(result.enOther, '2 of 5 relays connected. They only pass on connection requests.', 'English "other"');
   same(result.unknownLanguage, 'Settings', 'a language without a file shows English');
   same(result.ru, 'Настройки', 'Russian loaded');
-  same(result.ruRelays, 'Подключено 2 из 21 реле. Реле только передают запросы на подключение.', 'Russian count');
+  same(
+    result.ruRelays,
+    'Подключено 2 из 21 ретранслятора. Ретрансляторы только передают запросы на подключение.',
+    'Russian count (21 takes the "one" form)',
+  );
   same(
     result.forms.ru,
     'many 0|one 1|few 2|few 3|many 5|many 11|one 21|few 22|many 100|many 1\u00a0000|other 1,5'.split('|'),
@@ -176,19 +180,19 @@ const run = async (type, name) => {
     `${name}: the choices named in Russian`,
   );
 
-  // Kept for after the setup.
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await page.getByRole('button', { name: 'Settings' }).click();
+  // The setup screen itself is in Russian, and the choice is kept for after the setup.
+  await page.getByText('Без защиты', { exact: true }).click();
+  await page.getByRole('button', { name: 'Создать учётную запись' }).click();
+  await page.getByRole('button', { name: 'Настройки' }).click();
   await page.getByRole('heading', { name: 'Настройки' }).waitFor();
   check(await page.getByRole('heading', { name: 'Защита от эха' }).isVisible(), `${name}: Settings is in Russian`);
   await shoot(page, `${name}-settings-ru`);
 
   // Kept after a reload, before the first screen.
   await page.reload();
-  await page.getByRole('button', { name: 'Settings' }).waitFor();
+  await page.getByRole('button', { name: 'Настройки' }).waitFor();
   same(await html(page), { lang: 'ru', dir: 'ltr' }, `${name}: Russian kept after a reload`);
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Настройки' }).click();
   await page.getByRole('heading', { name: 'Настройки' }).waitFor();
 
   // Back to the device's language from Settings.
@@ -228,10 +232,10 @@ const run = async (type, name) => {
     const phonePage = await phone.newPage();
 
     await phonePage.goto(URL);
-    await phonePage.getByText('No protection', { exact: true }).click();
+    await phonePage.getByText('Без защиты', { exact: true }).click();
     await shoot(phonePage, `${name}-setup-phone-ru`);
-    await phonePage.getByRole('button', { name: 'Create my identity' }).click();
-    await phonePage.getByRole('button', { name: 'Settings' }).click();
+    await phonePage.getByRole('button', { name: 'Создать учётную запись' }).click();
+    await phonePage.getByRole('button', { name: 'Настройки' }).click();
     await phonePage.getByRole('heading', { name: 'Настройки' }).waitFor();
     await shoot(phonePage, `${name}-settings-phone-ru`);
   }

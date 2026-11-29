@@ -8,6 +8,7 @@ import { formatBytes } from '../../../utils/formatBytes.ts';
 import { isIosBrowser } from '../../../utils/isIosBrowser.ts';
 import styles from '../SettingsDialog/SettingsDialog.module.css';
 import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
+import { useT } from '../../../hooks/useT.ts';
 
 type Props = {
   onExport: () => void;
@@ -16,6 +17,7 @@ type Props = {
 
 // Where the chats are kept, how safe that is from the browser cleaning up, and backups.
 export const StorageSection = ({ onExport, onImport }: Props) => {
+  const t = useT();
   const temporary = useAppSelector(state => state.app.mode === ProtectionMode.Temporary);
   const [used, setUsed] = useState<number | null>(null);
   const [persistent, setPersistent] = useState(false);
@@ -27,32 +29,28 @@ export const StorageSection = ({ onExport, onImport }: Props) => {
 
   const saved = () => {
     if (temporary) {
-      return 'Temporary: chats are kept only in this tab and disappear when it closes.';
+      return t('storage.temporary');
     }
 
     // The browser counts everything the app keeps (keys, contacts, settings, its own overhead), not only chats.
-    const size = used === null ? '' : ` This app uses ${formatBytes(used)} here.`;
+    if (used === null) {
+      return t(persistent ? 'storage.persistent' : 'storage.notPersistent');
+    }
 
-    return persistent
-      ? `Chats are saved on this device, encrypted.${size} The browser won't delete them on its own.`
-      : `Chats are saved on this device, encrypted.${size} The browser may delete them when space runs low: `
-        + 'installing the app makes that less likely. Keep a backup.';
+    return t(persistent ? 'storage.persistentSize' : 'storage.notPersistentSize', { size: formatBytes(used) });
   };
 
   return (
     <section className={styles.section}>
-      <h3>Chats and backup</h3>
+      <h3>{t('storage.title')}</h3>
       <p>{saved()}</p>
       {!temporary && isIosBrowser() && (
-        <p className={styles.warn}>
-          On iPhone and iPad, Safari deletes saved chats after 7 days without a visit. Add the app to the Home
-          Screen (Share, then Add to Home Screen) to keep them.
-        </p>
+        <p className={styles.warn}>{t('storage.ios')}</p>
       )}
-      <p>A backup file holds your contacts and chats, locked with a password, to move them to another device.</p>
+      <p>{t('storage.backupText')}</p>
       <div className={styles.buttons}>
-        <Button variant={ButtonVariant.Secondary} onClick={onExport}>Back up</Button>
-        <Button variant={ButtonVariant.Secondary} onClick={onImport}>Restore</Button>
+        <Button variant={ButtonVariant.Secondary} onClick={onExport}>{t('storage.backUp')}</Button>
+        <Button variant={ButtonVariant.Secondary} onClick={onImport}>{t('storage.restore')}</Button>
       </div>
     </section>
   );

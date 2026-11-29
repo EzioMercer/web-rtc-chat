@@ -8,6 +8,7 @@ import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { SessionStatus } from '../../../store/sessions/types.ts';
 import { useUnread } from '../useUnread.ts';
 import styles from './ContactRow.module.css';
+import { useT } from '../../../hooks/useT.ts';
 
 type Props = {
   contact: Contact;
@@ -27,6 +28,7 @@ const DOT_CLASSES: Partial<Record<SessionStatus, string>> = {
 };
 
 export const ContactRow = ({ contact, selected, dragging, onOpen, sortProps }: Props) => {
+  const t = useT();
   const status = useAppSelector(state => state.sessions.status[contact.id] ?? SessionStatus.Idle);
   const { count, dot } = useUnread(contact.id);
   const unread = count > 0 || dot;
@@ -40,16 +42,20 @@ export const ContactRow = ({ contact, selected, dragging, onOpen, sortProps }: P
       <button
         className={styles.open}
         type="button"
-        aria-label={count > 0 ? `${contact.name}, ${count} unread` : dot ? `${contact.name}, unread` : contact.name}
+        aria-label={count > 0
+          ? t('contact.unreadCount', { name: contact.name, count })
+          : dot ? t('contact.unread', { name: contact.name }) : contact.name}
         onClick={onOpen}
       >
         <Avatar picture={contact.picture} name={contact.name} size={40} className={styles.avatar}>
           <span className={cx(styles.dot, DOT_CLASSES[status])} />
         </Avatar>
         <span className={styles.name}>{contact.name}</span>
-        {contact.favourite && <span className={styles.star} title="Favourite"><Icon name="star" size={14} /></span>}
+        {contact.favourite && (
+          <span className={styles.star} title={t('contact.isFavourite')}><Icon name="star" size={14} /></span>
+        )}
         {contact.verified && (
-          <span className={styles.verified} title="Verified"><Icon name="shieldCheck" size={16} /></span>
+          <span className={styles.verified} title={t('contact.verified')}><Icon name="shieldCheck" size={16} /></span>
         )}
         {unread && (
           <span className={styles.unread} aria-hidden="true">
@@ -60,7 +66,7 @@ export const ContactRow = ({ contact, selected, dragging, onOpen, sortProps }: P
       <button
         className={styles.more}
         type="button"
-        aria-label={`Options for ${contact.name}`}
+        aria-label={t('contact.options', { name: contact.name })}
         onPointerDown={stop}
         onClick={(e) => {
           stop(e);

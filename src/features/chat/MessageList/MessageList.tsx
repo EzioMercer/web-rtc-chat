@@ -25,6 +25,8 @@ import { messageActions } from './messageActions.ts';
 import { metaFor } from './metaFor.ts';
 import styles from './MessageList.module.css';
 import { useSwipeReply } from './useSwipeReply.ts';
+import { useT } from '../../../hooks/useT.ts';
+import type { Translate } from '../../../core/i18n/types.ts';
 
 type Props = {
   convKey: string;
@@ -95,21 +97,22 @@ const metaPlace = (message: Message): 'corner' | 'line' | null => {
 };
 
 // A kind this version doesn't know was saved by a newer one: it stays saved as it is, shown as a note.
-const content = (convKey: string, message: Message) => {
+const content = (t: Translate, convKey: string, message: Message) => {
   switch (message.kind) {
     case MessageKind.File:
       return <FileBubble chat={convKey} file={message} />;
     case MessageKind.Text:
-      return <span className={styles.text}>{message.text}</span>;
+      return <span className={styles.text}>{message.notice ? t(message.notice) : message.text}</span>;
     case MessageKind.Location:
       return <LocationBubble chat={convKey} location={message} />;
     default:
-      return <i>This message needs a newer version of the app.</i>;
+      return <i>{t('chat.newerVersion')}</i>;
   }
 };
 
 export const MessageList = ({ convKey }: Props) => {
   const dispatch = useAppDispatch();
+  const t = useT();
   const messages = useAppSelector(state => state.chat.conversations[convKey] ?? NONE);
   const listRef = useRef<HTMLDivElement>(null);
   // The open menu: its message and what it offered when it opened (it doesn't change under the finger).
@@ -288,7 +291,7 @@ export const MessageList = ({ convKey }: Props) => {
             {marks.days.has(message.id) && (
               <div className={styles.day}><span>{formatDay(message.at, today)}</span></div>
             )}
-            {marks.lineBefore === message.id && <div className={styles.unreadLine}>Unread messages</div>}
+            {marks.lineBefore === message.id && <div className={styles.unreadLine}>{t('chat.unreadLine')}</div>}
             {/* The whole width of the chat: a swipe can start anywhere on the message's line, also beside it, so the
                 thumb needn't reach the bubble. */}
             <div
@@ -336,7 +339,7 @@ export const MessageList = ({ convKey }: Props) => {
                     onOpen={() => showOriginal(original.id)}
                   />
                 )}
-                {content(convKey, message)}
+                {content(t, convKey, message)}
                 {metaPlace(message) === 'corner' && (
                   <>
                     {message.kind === MessageKind.Text && (
@@ -357,8 +360,8 @@ export const MessageList = ({ convKey }: Props) => {
                   <button
                     className={styles.replyButton}
                     type="button"
-                    title="Reply"
-                    aria-label="Reply"
+                    title={t('chat.reply')}
+                    aria-label={t('chat.reply')}
                     onPointerDown={e => e.stopPropagation()}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -394,8 +397,8 @@ export const MessageList = ({ convKey }: Props) => {
       })}
       {asked && (
         <ConfirmDialog
-          title="Delete for me?"
-          confirmLabel="Delete"
+          title={t('chat.delete.title')}
+          confirmLabel={t('chat.delete.confirm')}
           danger
           onConfirm={() => {
             setAsking(null);
@@ -403,7 +406,7 @@ export const MessageList = ({ convKey }: Props) => {
           }}
           onCancel={() => setAsking(null)}
         >
-          {deleteQuestion(asked)}
+          {t(deleteQuestion(asked))}
         </ConfirmDialog>
       )}
     </div>

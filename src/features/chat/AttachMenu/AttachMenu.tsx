@@ -3,6 +3,7 @@ import { Icon } from '../../../ui/Icon/Icon.tsx';
 import type { IconName } from '../../../ui/Icon/paths.ts';
 import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
 import styles from './AttachMenu.module.css';
+import { useT } from '../../../hooks/useT.ts';
 
 type Item = {
   icon: IconName;
@@ -18,6 +19,7 @@ type Props = {
 
 // The paper clip: a small menu of what can be sent besides text (files, a location, a live location).
 export const AttachMenu = ({ items, disabled }: Props) => {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -50,7 +52,7 @@ export const AttachMenu = ({ items, disabled }: Props) => {
 
   return (
     <div ref={ref} className={styles.wrap}>
-      <IconButton icon="paperclip" label="Attach" disabled={disabled} onClick={() => setOpen(!open)} />
+      <IconButton icon="paperclip" label={t('attach.label')} disabled={disabled} onClick={() => setOpen(!open)} />
       {open && (
         <div className={styles.menu} role="menu">
           {items.map(item => (

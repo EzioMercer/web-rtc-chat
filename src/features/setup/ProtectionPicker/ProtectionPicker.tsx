@@ -12,11 +12,13 @@ import styles from './ProtectionPicker.module.css';
 import { ButtonType } from '../../../ui/Button/ButtonType.ts';
 import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
 import { TextFieldType } from '../../../ui/TextField/TextFieldType.ts';
+import { useT } from '../../../hooks/useT.ts';
+import type { TextRef } from '../../../core/i18n/types.ts';
 
 type Props = {
   submitLabel: string;
   busy: boolean;
-  error: string | null;
+  error: TextRef | null;
   // The protection in use, when changing it from the settings.
   current?: ProtectionMode | null;
   onSubmit: (choice: ProtectionChoice) => void;
@@ -24,6 +26,7 @@ type Props = {
 
 // Lets the user choose how the identity, contacts and chats are protected on this device.
 export const ProtectionPicker = ({ submitLabel, busy, error, current, onSubmit }: Props) => {
+  const t = useT();
   const [passkey, setPasskey] = useState<boolean | null>(null);
   const [mode, setMode] = useState<ProtectionMode | null>(null);
   const [passphrase, setPassphrase] = useState(generatePassphrase);
@@ -59,16 +62,13 @@ export const ProtectionPicker = ({ submitLabel, busy, error, current, onSubmit }
             onChange={() => setMode(option.mode)}
           />
           <span className={styles.text}>
-            <b>
-              {option.title}
-              {current === option.mode && ' · current'}
-            </b>
-            <span>{option.text}</span>
+            <b>{current === option.mode ? t('protection.current', { title: t(option.title) }) : t(option.title)}</b>
+            <span>{t(option.text)}</span>
             {option.mode === ProtectionMode.Passkey && passkey === false && (
-              <span className={styles.warn}>This browser can&apos;t encrypt with passkeys.</span>
+              <span className={styles.warn}>{t('protection.noPasskeys')}</span>
             )}
             {option.mode === ProtectionMode.Device && selected === ProtectionMode.Device && (
-              <span className={styles.warn}>Not recommended.</span>
+              <span className={styles.warn}>{t('protection.notRecommended')}</span>
             )}
           </span>
         </label>
@@ -76,38 +76,36 @@ export const ProtectionPicker = ({ submitLabel, busy, error, current, onSubmit }
 
       {selected === ProtectionMode.Passphrase && (
         <TextField
-          label="Passphrase"
+          label={t('protection.passphrase.label')}
           type={visible ? TextFieldType.Text : TextFieldType.Password}
           value={passphrase}
           onChange={setPassphrase}
           hint={weak
-            ? <span className={styles.warn}>This passphrase looks weak. Use 5 or more random words.</span>
-            : 'Write it down somewhere safe. If you forget it, the identity can\'t be recovered.'}
+            ? <span className={styles.warn}>{t('protection.passphrase.weak')}</span>
+            : t('protection.passphrase.hint')}
           action={(
             <>
               <Button variant={ButtonVariant.Secondary} onClick={() => setVisible(!visible)}>
-                {visible ? 'Hide' : 'Show'}
+                {visible ? t('protection.passphrase.hide') : t('protection.passphrase.show')}
               </Button>
-              <Button variant={ButtonVariant.Secondary} onClick={() => setPassphrase(generatePassphrase())}>New</Button>
+              <Button variant={ButtonVariant.Secondary} onClick={() => setPassphrase(generatePassphrase())}>
+                {t('protection.passphrase.new')}
+              </Button>
             </>
           )}
         />
       )}
 
-      <p className={styles.note}>
-        Losing a passkey that isn&apos;t synced, or forgetting the passphrase, means a new identity: your contacts
-        will have to add and verify you again. While the app is unlocked, malware on this device could still misuse
-        it; no app can prevent that.
-      </p>
+      <p className={styles.note}>{t('protection.note')}</p>
 
-      {error && <p className={styles.error}>{error}</p>}
+      {error && <p className={styles.error}>{t(error)}</p>}
 
       <Button
         type={ButtonType.Submit}
         wide
         disabled={busy || (selected === ProtectionMode.Passphrase && !passphrase.trim())}
       >
-        {busy ? 'Please wait…' : submitLabel}
+        {busy ? t('common.pleaseWait') : submitLabel}
       </Button>
     </form>
   );
