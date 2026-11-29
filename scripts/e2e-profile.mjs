@@ -428,8 +428,8 @@ const testGuess = async () => {
   for (const [place, country] of [
     [{ timezoneId: 'Europe/London', locale: 'en-US' }, 'United Kingdom'],
     [{ timezoneId: 'Asia/Nicosia', locale: 'en-US' }, 'Cyprus'],
-    // Named in the browser's language (one the app doesn't have, so its own words stay English).
-    [{ timezoneId: 'UTC', locale: 'nl-NL' }, 'Nederland'],
+    // Guessed from the language (one the app doesn't have, so the app and the country's name are in English).
+    [{ timezoneId: 'UTC', locale: 'nl-NL' }, 'Netherlands'],
   ]) {
     const { browser, page } = await user(chromium, place.timezoneId, place);
 

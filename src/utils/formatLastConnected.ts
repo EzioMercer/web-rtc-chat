@@ -1,5 +1,4 @@
 import type { TextRef } from '../core/i18n/types.ts';
-import { formatClock } from './formatClock.ts';
 import { startOfDay } from './startOfDay.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -24,7 +23,7 @@ export const formatLastConnected = (at: number, today: number): TextRef => {
 
   // Today, or a time ahead of this device's clock.
   if (days <= 0) {
-    return { key: 'status.lastAt', values: { time: formatClock(at) } };
+    return { key: 'status.lastAt', values: { time: { time: at } } };
   }
 
   if (days === 1) {

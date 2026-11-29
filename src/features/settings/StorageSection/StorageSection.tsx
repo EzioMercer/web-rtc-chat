@@ -4,7 +4,6 @@ import { storageUsage } from '../../../core/storage/storageUsage.ts';
 import { ProtectionMode } from '../../../core/identity/types.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { Button } from '../../../ui/Button/Button.tsx';
-import { formatBytes } from '../../../utils/formatBytes.ts';
 import { isIosBrowser } from '../../../utils/isIosBrowser.ts';
 import styles from '../SettingsDialog/SettingsDialog.module.css';
 import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
@@ -37,7 +36,7 @@ export const StorageSection = ({ onExport, onImport }: Props) => {
       return t(persistent ? 'storage.persistent' : 'storage.notPersistent');
     }
 
-    return t(persistent ? 'storage.persistentSize' : 'storage.notPersistentSize', { size: formatBytes(used) });
+    return t(persistent ? 'storage.persistentSize' : 'storage.notPersistentSize', { size: { bytes: used } });
   };
 
   return (

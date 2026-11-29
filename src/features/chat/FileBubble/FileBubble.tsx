@@ -1,12 +1,12 @@
 import { useFileUrl } from '../../../hooks/useFileUrl.ts';
 import { type FileMessage, NoteType, FileStatus } from '../../../store/chat/types.ts';
-import { formatBytes } from '../../../utils/formatBytes.ts';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { VideoNoteBubble } from '../../recording/VideoNoteBubble/VideoNoteBubble.tsx';
 import { VoiceBubble } from '../../recording/VoiceBubble/VoiceBubble.tsx';
 import styles from './FileBubble.module.css';
 import { useT } from '../../../hooks/useT.ts';
 import { fileErrorText } from '../fileErrorText.ts';
+import { useFormat } from '../../../hooks/useFormat.ts';
 
 type Props = {
   chat: string;
@@ -17,6 +17,7 @@ type Props = {
 // download card. A saved file is opened from storage once it comes into view (see useFileUrl).
 export const FileBubble = ({ chat, file: message }: Props) => {
   const t = useT();
+  const format = useFormat();
   const { ref, url: openedUrl, error: openError } = useFileUrl(chat, message);
   const file: FileMessage = openError !== null
     ? { ...message, url: null, status: FileStatus.Failed, error: openError }
@@ -73,9 +74,9 @@ export const FileBubble = ({ chat, file: message }: Props) => {
                 {' '}
               </span>
             )}
-            {formatBytes(size)}
+            {format.bytes(size)}
             {packed !== undefined && status !== FileStatus.Waiting
-              && ` · ${t('file.sentZipped', { size: formatBytes(packed) })}`}
+              && ` · ${t('file.sentZipped', { size: { bytes: packed } })}`}
           </span>
         </div>
         {status === FileStatus.Done && url && (

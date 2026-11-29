@@ -1,8 +1,8 @@
 import type { ComponentProps } from 'react';
 import { cx } from '../../utils/cx.ts';
-import { formatClock } from '../../utils/formatClock.ts';
 import { DeliveryMark } from '../DeliveryMark/DeliveryMark.tsx';
 import styles from './MessageMeta.module.css';
+import { useFormat } from '../../hooks/useFormat.ts';
 
 type Props = {
   // When it was written, on this device's clock.
@@ -15,9 +15,13 @@ type Props = {
 };
 
 // The time a message was written and, for ours, where it is: in the bubble's bottom right corner.
-export const MessageMeta = ({ at, mark, overlay, className }: Props) => (
-  <span className={cx(styles.meta, overlay && styles.overlay, className)}>
-    <time dateTime={new Date(at).toISOString()}>{formatClock(at)}</time>
-    {mark && <DeliveryMark {...mark} />}
-  </span>
-);
+export const MessageMeta = ({ at, mark, overlay, className }: Props) => {
+  const format = useFormat();
+
+  return (
+    <span className={cx(styles.meta, overlay && styles.overlay, className)}>
+      <time dateTime={new Date(at).toISOString()}>{format.time(at)}</time>
+      {mark && <DeliveryMark {...mark} />}
+    </span>
+  );
+};

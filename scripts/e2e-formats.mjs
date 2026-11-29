@@ -1,0 +1,336 @@
+// Times, dates and numbers. First, in a page of the app in Chromium, Firefox and WebKit, the engine: patterns read
+// (letters, quoted text), checked and written without the year, a month next to a day in the form its language needs
+// ("9 февраля"), each ready-made choice, the device's own region (en-GB vs en-US), digits (Arabic, Bengali, Hindi),
+// sizes and durations, day labels, and Azerbaijani, whose words Chrome lacks (ours are used then). Then the Formats
+// window in Settings: each choice named by what it writes, a custom pattern (its errors, its sample, kept after a
+// reload), a chat's times and day labels following a change at once, Digits only for a language with its own, and
+// the phone field's countries named in the app's language. The clock is set to Monday 9 February 2026, 13:05. It
+// reaches into the app's modules, which only the dev server serves, so run it against that:
+//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-formats.mjs [screenshot folder]
+import { mkdirSync } from 'node:fs';
+import { chromium, firefox, webkit } from 'playwright';
+
+const URL = 'http://localhost:5173/web-rtc-chat/';
+const SHOTS = process.argv[2];
+const NOW = new Date(2026, 1, 9, 13, 5);
+const failures = [];
+
+const log = message => console.log(`${new Date().toISOString().slice(11, 19)} ${message}`);
+
+const check = (ok, what) => {
+  log(`${ok ? 'PASS' : 'FAIL'} ${what}`);
+
+  if (!ok) {
+    failures.push(what);
+  }
+};
+
+// Compared without the invisible marks and the kinds of space Intl puts in (no-break, narrow, direction marks).
+const plain = value => JSON.stringify(value).replace(/[\u00a0\u202f]/g, ' ').replace(/[\u200e\u200f\u061c]/g, '');
+
+const same = (got, want, what) => check(
+  plain(got) === plain(want),
+  `${what}: ${plain(got)}${plain(got) === plain(want) ? '' : ` (wanted ${plain(want)})`}`,
+);
+
+const shoot = async (page, name) => {
+  if (SHOTS) {
+    mkdirSync(SHOTS, { recursive: true });
+    await page.screenshot({ path: `${SHOTS}/${name}.png` });
+  }
+};
+
+// The engine in one page: what each case writes.
+const engine = async (type, name) => {
+  const browser = await type.launch();
+  const page = await (await browser.newContext({ locale: 'en-GB', timezoneId: 'Europe/London' })).newPage();
+
+  await page.clock.setFixedTime(NOW);
+  await page.goto(URL);
+  await page.getByText('No protection', { exact: true }).waitFor();
+
+  const got = await page.evaluate(async () => {
+    const { readPattern } = await import('/web-rtc-chat/src/core/format/readPattern.ts');
+    const { checkPattern } = await import('/web-rtc-chat/src/core/format/checkPattern.ts');
+    const { withoutYear } = await import('/web-rtc-chat/src/core/format/withoutYear.ts');
+    const { makeFormat } = await import('/web-rtc-chat/src/core/format/makeFormat.ts');
+    const { formatLocale } = await import('/web-rtc-chat/src/core/format/formatLocale.ts');
+    const { DEFAULT_FORMATS } = await import('/web-rtc-chat/src/core/format/config.ts');
+    const { languageName } = await import('/web-rtc-chat/src/core/i18n/languageName.ts');
+    const { countryOptions } = await import('/web-rtc-chat/src/core/profile/phone/countryOptions.ts');
+    const at = new Date(2026, 1, 9, 13, 5).getTime();
+    const day = 24 * 60 * 60 * 1000;
+    const today = new Date(2026, 1, 9).getTime();
+
+    const as = (language, change = {}) => makeFormat(language, { ...DEFAULT_FORMATS, ...change });
+
+    const custom = (language, datePattern) => as(language, { date: 4, datePattern });
+
+    const shape = parts => parts.map(part => ('text' in part ? `"${part.text}"` : part.token)).join(' ');
+
+    return {
+      read: ['DD.MM.YYYY', '\'at\' HH:mm', 'h \'o\'\'clock\' a', 'D MMMM'].map(p => shape(readPattern(p))),
+      checks: [
+        ['MM.YYYY', false],
+        ['DD.YYYY', false],
+        ['DD.MM', false],
+        ['mm', true],
+        ['HH', true],
+        ['h:mm a', true],
+        ['D'.repeat(41), false],
+      ].map(([p, isTime]) => checkPattern(p, isTime)),
+      noYear: ['DD.MM.YYYY', 'MMMM D, YYYY', 'YYYY-MM-DD', 'D MMMM YY'].map(p => shape(withoutYear(readPattern(p)))),
+      nextToDay: ['ru', 'uk', 'pl'].map(l => [custom(l, 'D MMMM YYYY').date(at, true), custom(l, 'MMMM YYYY')
+        .date(at, true)]),
+      japanese: custom('ja', 'D MMMM').date(at, true),
+      times: [0, 1, 2, 3].map(time => as('en', { time }).time(at)),
+      custom: [as('en', { time: 4, timePattern: '\'at\' H.mm' }).time(at), custom('en', 'EEEE, D. MMM YY')
+        .date(at, true)],
+      dates: [0, 1, 2, 3].map(date => as('en', { date }).date(at, true)),
+      region: [['en', 'en-GB'], ['en', 'en-US'], ['ru', 'en-GB'], ['zh-Hans', 'zh-TW'], ['pt-BR', 'pt-PT']]
+        .map(([language, device]) => formatLocale(language, device)),
+      usDate: makeFormat('en', DEFAULT_FORMATS).date(at, true),
+      digits: ['ar', 'bn', 'hi'].map(l => [1, 2].map(digits => as(l, { digits }).time(at))),
+      sizes: [
+        as('ru').bytes(1536 * 1024),
+        as('en').bytes(512),
+        as('de').bytes(3 * 1024 ** 3),
+        as('ar', { digits: 2 }).bytes(1536),
+      ],
+      durations: [as('en').duration(75000), as('ar', { digits: 2 }).duration(605000)],
+      days: [0, 1, 3, 30, 400].map(ago => as('en').day(at - ago * day, today)),
+      az: {
+        date: as('az').date(at, true),
+        days: [0, 1, 3].map(ago => as('az').day(at - ago * day, today)),
+        number: as('az').number(1234.5),
+        language: languageName('ru', 'az'),
+        country: countryOptions('az').find(option => option.code === 'DE').name,
+      },
+      german: countryOptions('de').find(option => option.code === 'DE').name,
+    };
+  });
+
+  // As Token numbers: 0 Year4, 2 MonthLong, 4 Month2, 6 Day2, 7 Day, 10 Hour24Padded, 13 Hour12, 14 Minute,
+  // 15 DayPeriod.
+  same(
+    got.read,
+    ['6 "." 4 "." 0', '"at " 10 ":" 14', '13 " o\'clock " 15', '7 " " 2'],
+    `${name}: patterns read`,
+  );
+  same(
+    got.checks,
+    [
+      'formats.needsDay',
+      'formats.needsMonth',
+      null,
+      'formats.needsHour',
+      'formats.needsMinutes',
+      null,
+      'formats.tooLong',
+    ],
+    `${name}: patterns checked`,
+  );
+  same(got.noYear, ['6 "." 4', '2 " " 7', '4 "-" 6', '7 " " 2'], `${name}: the year left out with its separator`);
+  same(
+    got.nextToDay,
+    [['9 февраля 2026', 'февраль 2026'], ['9 лютого 2026', 'лютий 2026'], ['9 lutego 2026', 'luty 2026']],
+    `${name}: a month next to a day in its form`,
+  );
+  same(got.japanese, '9 2月', `${name}: Japanese: the month's own name where the form is a bare number`);
+  same(got.times, ['13:05', '13:05', '1:05 pm', '01:05 pm'], `${name}: the time choices (en-GB device)`);
+  same(got.custom, ['at 13.05', 'Monday, 9. Feb 26'], `${name}: custom patterns`);
+  same(
+    got.dates,
+    ['9 February 2026', '9 February 2026', 'February 9, 2026', '2026 February 9'],
+    `${name}: the date choices`,
+  );
+  same(
+    got.region,
+    ['en-GB', 'en-US', 'ru', 'zh-Hans', 'pt-PT'],
+    `${name}: the device's region used for its language`,
+  );
+  same(got.digits, [['13:05', '١٣:٠٥'], ['13:05', '১৩:০৫'], ['13:05', '१३:०५']], `${name}: digits (en-GB: 24 hours)`);
+  same(got.sizes, ['1,5 МБ', '512 byte', '3 GB', '١٫٥ كيلوبايت'], `${name}: sizes`);
+  same(got.durations, ['1:15', '١٠:٠٥'], `${name}: durations`);
+  same(
+    got.days,
+    ['Today', 'Yesterday', 'Friday', '10 January', '5 January 2025'],
+    `${name}: day labels`,
+  );
+  same(
+    got.az,
+    {
+      date: '9 fevral 2026',
+      days: ['Bu gün', 'Dünən', 'Cümə'],
+      number: '1.234,5',
+      language: 'Rus',
+      country: 'Almaniya',
+    },
+    `${name}: Azerbaijani words, numbers and names`,
+  );
+  same(got.german, 'Deutschland', `${name}: countries named in the app's language`);
+  await browser.close();
+};
+
+// The Formats window and a chat following it.
+const run = async (type, name) => {
+  log(`--- ${name}`);
+
+  const browser = await type.launch();
+  const context = await browser.newContext({
+    locale: 'en-US',
+    timezoneId: 'Europe/London',
+    viewport: { width: 1000, height: 800 },
+  });
+  const page = await context.newPage();
+
+  page.on('pageerror', err => log(`[${name} error] ${err.message}`));
+  await page.clock.install({ time: NOW });
+  await page.goto(URL);
+  await page.getByText('No protection', { exact: true }).click();
+  await page.getByRole('button', { name: 'Create my identity' }).click();
+
+  // A chat with messages on several days, open beside Settings.
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Connect manually' }).click();
+  await page.evaluate(async () => {
+    const { store } = await import('/web-rtc-chat/src/store/store.ts');
+    const { peerTextReceived } = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
+    const manual = await import('/web-rtc-chat/src/store/manual/manualSlice.ts');
+    const day = 24 * 60 * 60 * 1000;
+    const now = Date.now();
+
+    store.dispatch(manual.connected([]));
+    [['last year', now - 400 * day], ['last month', now - 30 * day], ['today', now - 60000]]
+      .forEach(([text, at], i) => store.dispatch(peerTextReceived({ key: 'manual', id: `p.t${i}`, text, at })));
+  });
+  await page.getByText('last year').waitFor();
+
+  const chat = () => page.evaluate(() => ({
+    days: [...document.querySelectorAll('div')].filter(d => d.className.includes('day')).map(d => d.textContent),
+    // Each bubble also keeps a hidden copy of its time, to leave room for it.
+    times: [...document.querySelectorAll('time')]
+      .filter(time => !time.closest('[aria-hidden="true"]'))
+      .map(time => time.textContent),
+  }));
+
+  same(
+    await chat(),
+    { days: ['January 5, 2025', 'January 10', 'Today'], times: ['1:05 PM', '1:05 PM', '1:04 PM'] },
+    `${name}: a chat, as an en-US device writes`,
+  );
+
+  // The window: each choice named by what it writes.
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Formats February 9 · 1:05 PM' }).click();
+
+  const labels = legend => page.locator('fieldset', { has: page.locator('legend', { hasText: legend }) })
+    .locator('label').allTextContents();
+
+  same(
+    await labels('Time'),
+    ['Automatic (1:05 PM)', '13:05', '1:05 PM', '01:05 PM', 'Custom…'],
+    `${name}: the time choices`,
+  );
+  same(
+    await labels('Date'),
+    ['Automatic (February 9, 2026)', '9 February 2026', 'February 9, 2026', '2026 February 9', 'Custom…'],
+    `${name}: the date choices`,
+  );
+  check(!await page.getByText('Digits', { exact: true }).isVisible(), `${name}: no Digits choice for English`);
+  await shoot(page, `${name}-formats`);
+
+  // 24 hours and day-month-year: the chat follows at once.
+  await page.getByLabel('13:05').check();
+  await page.getByLabel('9 February 2026').check();
+  same(
+    await chat(),
+    { days: ['5 January 2025', '10 January', 'Today'], times: ['13:05', '13:05', '13:04'] },
+    `${name}: the chat follows the choices at once`,
+  );
+
+  // A custom date: it starts from the last one (at first DD.MM.YYYY); wrong ones say why and change nothing; a right
+  // one is used at once.
+  await page.getByLabel('Custom…').nth(1).check();
+  same((await chat()).days[0], '05.01.2025', `${name}: Custom starts from the last pattern`);
+
+  const field = page.getByRole('textbox', { name: 'Pattern' });
+
+  await field.fill('MMMM YYYY');
+  await page.getByText('A date needs its day: D or DD.').waitFor();
+  same((await chat()).days[0], '05.01.2025', `${name}: a wrong pattern changes nothing`);
+  await field.fill('EEEE, D. MMMM YYYY');
+  await page.getByText('Now: Monday, 9. February 2026').waitFor();
+  same(
+    (await chat()).days,
+    ['Sunday, 5. January 2025', 'Saturday, 10. January', 'Today'],
+    `${name}: a custom date, without the year this year`,
+  );
+  await shoot(page, `${name}-formats-custom`);
+
+  // Kept after a reload.
+  await page.reload();
+  await page.getByText('last year').waitFor({ state: 'detached' }).catch(() => undefined);
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: /^Formats/ }).click();
+  same(
+    [
+      await page.getByLabel('13:05').isChecked(),
+      await page.getByLabel('Custom…').nth(1).isChecked(),
+      await page.getByRole('textbox', { name: 'Pattern' }).inputValue(),
+    ],
+    [true, true, 'EEEE, D. MMMM YYYY'],
+    `${name}: the choices kept after a reload`,
+  );
+
+  // Arabic: a Digits choice, and numbers follow it.
+  await page.evaluate(async () => {
+    const { store } = await import('/web-rtc-chat/src/store/store.ts');
+    const { setLanguage } = await import('/web-rtc-chat/src/store/thunks/app/setLanguage.ts');
+
+    await store.dispatch(setLanguage('ar'));
+  });
+  await page.getByRole('heading', { name: 'التنسيقات' }).waitFor();
+  same(
+    (await labels('الأرقام')).map(label => (label.startsWith('تلقائي (') ? 'تلقائي' : label)),
+    ['تلقائي', '0123456789', '٠١٢٣٤٥٦٧٨٩'],
+    `${name}: Arabic digits' choices`,
+  );
+  await page.getByLabel('٠١٢٣٤٥٦٧٨٩', { exact: true }).check();
+  same(
+    await page.getByLabel('١٣:٠٥').isChecked(),
+    true,
+    `${name}: Arabic digits in the time choices`,
+  );
+  await shoot(page, `${name}-formats-ar`);
+  await page.evaluate(async () => {
+    const { store } = await import('/web-rtc-chat/src/store/store.ts');
+    const { setLanguage } = await import('/web-rtc-chat/src/store/thunks/app/setLanguage.ts');
+    const { formatsChosen } = await import('/web-rtc-chat/src/store/settings/settingsSlice.ts');
+
+    store.dispatch(formatsChosen({ digits: 0 }));
+    await store.dispatch(setLanguage('de'));
+  });
+
+  // German: the phone field's country (guessed from the time zone, London's) is named in German.
+  await page.getByRole('heading', { name: 'Formate' }).waitFor();
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await page.getByRole('button', { name: /^Profil/ }).click();
+  check(
+    await page.getByRole('button', { name: 'Land: Vereinigtes Königreich' }).isVisible(),
+    `${name}: the guessed country named in German`,
+  );
+  await browser.close();
+};
+
+for (const [type, name] of [[chromium, 'Chromium'], [firefox, 'Firefox'], [webkit, 'WebKit']]) {
+  log(`--- engine: ${name}`);
+  await engine(type, name);
+}
+
+for (const [type, name] of [[chromium, 'Chromium'], [firefox, 'Firefox'], [webkit, 'WebKit']]) {
+  await run(type, name);
+}
+
+log(failures.length ? `${failures.length} failed:\n  ${failures.join('\n  ')}` : 'All passed.');
+process.exit(failures.length ? 1 : 0);

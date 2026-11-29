@@ -15,7 +15,6 @@ import { useEchoGuard } from '../useEchoGuard.ts';
 import { useFullScreen } from '../../../hooks/useFullScreen.ts';
 import { echoGuardToggled } from '../../../store/call/callSlice.ts';
 import { cx } from '../../../utils/cx.ts';
-import { formatBytes } from '../../../utils/formatBytes.ts';
 import { media, sessions } from '../../../core/webrtc/state.ts';
 import { Avatar } from '../../../ui/Avatar/Avatar.tsx';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
@@ -148,7 +147,7 @@ export const CallPanel = () => {
       <div className={cx(styles.bottom, hidden && styles.bottomHidden)} onPointerDown={showControls}>
         {stats && (
           <span className={cx(styles.stats, (nothing || lossy) && styles.statsBad)} aria-label={t('call.traffic')}>
-            {t('call.stats', { sent: formatBytes(stats.sent), received: formatBytes(stats.received) })}
+            {t('call.stats', { sent: { bytes: stats.sent }, received: { bytes: stats.received } })}
             {nothing && stats.sent > 0 && ` · ${t('call.nothingArriving')}`}
             {lossy && ` · ${t('call.audioLost', { percent: Math.round(stats.audioLoss * 100) })}`}
           </span>

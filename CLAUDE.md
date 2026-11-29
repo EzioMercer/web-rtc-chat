@@ -24,8 +24,9 @@ src/
   features/   Screens, one folder per feature, with the hooks and helpers only that feature uses.
                 app/        Messenger (main layout), Sidebar, EmptyPane, UpdateNotice, OtherTabScreen
                 setup/      SetupScreen, UnlockScreen, ProtectionPicker
-                settings/   SettingsDialog, SettingsLink (a row opening its own window: Language, Profile info) ->
-                            ProfileDialog (loaded when opened: PictureSection, InfoSection
+                settings/   SettingsDialog, SettingsLink (a row opening its own window: Profile info, Language,
+                            Formats), FormatsDialog (time, date, digits: choices named by what they write, Custom's
+                            PatternField) -> ProfileDialog (loaded when opened: PictureSection, InfoSection
                             with PhoneField, CountryDialog and BirthdayField), StorageSection, LegalDialog (LEGAL.ts:
                             the keys of the disclaimer and privacy text, whose English in en.json is the one that
                             applies; other languages show a note and Show original)
@@ -61,6 +62,10 @@ src/
                             pickLanguage (the device's: navigator.languages, same language and script),
                             read/saveLanguage and read/saveLanguages (the chosen one and those downloaded: saved
                             unencrypted, needed before unlock), languageName, textDirection
+                format/     how times, dates, numbers, sizes and durations are written (makeFormat -> Format, through
+                            useFormat or t's values): the Formats setting, patterns (readPattern, checkPattern,
+                            formatPattern, withoutYear), formatLocale (the device's region when it speaks the app's
+                            language), fallbackWords (Azerbaijani's date words and names, which Chrome lacks)
                 storage/    kv.ts: the ONLY module allowed to touch browser storage (lint enforces it), with batch
                             (all-or-nothing) writes and prefix reads/deletes
                 turn/, update/  the only modules allowed to fetch (lint enforces it)
@@ -80,10 +85,9 @@ src/
   locales/    The app's text: en.json (built in, the keys' source) and one file per language, named by its code
               (ru.json, pt-BR.json), checked against English at build (scripts/check-locales.mjs). glossary.md: the
               fixed word for each of the app's ideas in each language.
-  hooks/      Generic hooks (useT, useRtl, useElapsed, useFullScreen, useDragSort, useToday). Feature hooks live in
-              their feature.
-  utils/      Generic helpers (cx, capitalize, formatBytes, formatClock, formatDay, startOfDay, formatDuration,
-              hasKeyboard, trackWindowHeight).
+  hooks/      Generic hooks (useT, useFormat, useRtl, useElapsed, useFullScreen, useDragSort, useToday). Feature hooks
+              live in their feature.
+  utils/      Generic helpers (cx, capitalize, startOfDay, formatLastConnected, hasKeyboard, trackWindowHeight).
 ```
 
 Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
@@ -183,7 +187,10 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   meanwhile; a failure is `app.languageFailed`), then switches without a reload or losing anything on screen, and
   sets `<html lang dir>`. English is built in; the device's language is downloaded on the first visit, others when
   chosen (`app.languages`: those on this device, which the worker keeps through updates; `deleteLanguage`).
-  Lint stops text written straight into JSX. Text made outside components is a `TextRef` (key and values, which may
+  Lint stops text written straight into JSX. Numbers, sizes (`{ bytes }`), times (`{ time }`), dates and durations
+  are written by the device's Formats setting (`settings.formats`, `makeFormat`, `useFormat`; words always in the
+  app's language, Gregorian dates): never `toLocale…` or Intl straight in a component. Text made outside components
+  is a `TextRef` (key and values, which may
   be TextRefs too), turned into words where it is shown (`t(ref)`): errors (`AppError`, `errorMessage`), Redux state
   (`app.error`, `sessions.detail`, invites' and the manual connection's errors), the app's notes in a chat
   (`addNotice`, saved as `TextMessage.notice`) and backup results. Why a file failed is a saved enum (`FileError`,
@@ -253,6 +260,10 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   Settings on a phone-sized window (nothing wider than the screen), an Arabic device mirrored, in Chromium, Firefox
   and WebKit; pass a folder to get screenshots. `scripts/check-locales.mjs` (in `npm run build`): every language file
   against `en.json`.
+- `scripts/e2e-formats.mjs` (same dev server): in Chromium, Firefox and WebKit, patterns, a month next to a day,
+  each choice, the device's region, digits, sizes, day labels, Azerbaijani's words where Chrome lacks them; then the
+  Formats window, a custom pattern, a chat following a change at once, kept after a reload, countries named in the
+  app's language; pass a folder to get screenshots.
 - `scripts/check-turn.mjs`, `scripts/check-relays.mjs`.
 - Scripts import `playwright`. In the cloud container it is preinstalled outside the project: link it with
   `ln -sfn /opt/node-tools/node_modules/playwright node_modules/playwright` (never run `playwright install`).

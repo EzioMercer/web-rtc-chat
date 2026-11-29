@@ -1,0 +1,127 @@
+import { DateFormat, Digits, type Formats, TimeFormat } from '../../store/settings/types.ts';
+import { capitalize } from '../../utils/capitalize.ts';
+import { startOfDay } from '../../utils/startOfDay.ts';
+import { DATE_PATTERNS, NATIVE_DIGITS, TIME_PATTERNS } from './config.ts';
+import { fallbackWords } from './fallbackWords.ts';
+import { formatLocale } from './formatLocale.ts';
+import { formatPattern } from './formatPattern.ts';
+import { readPattern } from './readPattern.ts';
+import type { Format, PatternPart } from './types.ts';
+import { withoutYear } from './withoutYear.ts';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// The days before today that are named by their weekday; older ones get a date.
+const WEEKDAY_DAYS = 6;
+
+const BYTE_UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte'];
+
+const WEEKDAY = readPattern('EEEE');
+
+// The device's own clock, 12 or 24 hours, from the browser's language and region (Safari also follows the system's
+// switch).
+const deviceHourCycle = () => new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle;
+
+// The digits to write numbers with, or undefined for the language's usual ones.
+const numberingSystemOf = (language: string, digits: Digits) => {
+  if (digits === Digits.Latin) {
+    return 'latn';
+  }
+
+  return digits === Digits.Native ? NATIVE_DIGITS[language] : undefined;
+};
+
+// How this device writes numbers, sizes, durations, times and dates: words in the app's `language` (ours where the
+// browser lacks them, see fallbackWords), in the device's region's style when it speaks that language (see
+// formatLocale), the rest as `formats` says (see Formats). Dates are always Gregorian.
+export const makeFormat = (language: string, formats: Formats): Format => {
+  const numberingSystem = numberingSystemOf(language, formats.digits);
+  const words = fallbackWords(language);
+  const locale = formatLocale(language);
+  const numberLanguage = words?.numbers ?? locale;
+  const numbers = new Intl.NumberFormat(numberLanguage, { numberingSystem });
+  const twoDigits = new Intl.NumberFormat(numberLanguage, {
+    numberingSystem,
+    minimumIntegerDigits: 2,
+    useGrouping: false,
+  });
+  const clock = new Intl.DateTimeFormat(locale, {
+    hour: 'numeric',
+    minute: '2-digit',
+    hourCycle: deviceHourCycle(),
+    numberingSystem,
+  });
+  const timePattern = formats.time === TimeFormat.Custom ? formats.timePattern : TIME_PATTERNS[formats.time];
+  const timeParts = timePattern ? readPattern(timePattern) : null;
+  const datePattern = (formats.date === DateFormat.Custom ? formats.datePattern : DATE_PATTERNS[formats.date])
+    ?? words?.date;
+  const dateParts = datePattern ? readPattern(datePattern) : null;
+
+  const byPattern = (at: number, parts: PatternPart[]) => formatPattern(at, parts, locale, numberingSystem, words);
+
+  const time = (at: number) => (timeParts ? byPattern(at, timeParts) : clock.format(at));
+
+  const date = (at: number, withYear: boolean) => {
+    if (dateParts) {
+      return byPattern(at, withYear ? dateParts : withoutYear(dateParts));
+    }
+
+    return new Intl.DateTimeFormat(locale, {
+      day: 'numeric',
+      month: 'long',
+      ...(withYear ? { year: 'numeric' } : {}),
+      calendar: 'gregory',
+      numberingSystem,
+    }).format(at);
+  };
+
+  return {
+    language,
+    number: value => numbers.format(value),
+    bytes: (bytes) => {
+      let value = bytes;
+      let unit = 0;
+
+      while (value >= 1024 && unit < BYTE_UNITS.length - 1) {
+        value /= 1024;
+        unit += 1;
+      }
+
+      return new Intl.NumberFormat(numberLanguage, {
+        style: 'unit',
+        unit: BYTE_UNITS[unit],
+        maximumFractionDigits: unit === 0 ? 0 : 1,
+        numberingSystem,
+      }).format(value);
+    },
+    duration: (ms) => {
+      const seconds = Math.max(0, Math.floor(ms / 1000));
+
+      return `${numbers.format(Math.floor(seconds / 60))}:${twoDigits.format(seconds % 60)}`;
+    },
+    time,
+    date,
+    pattern: (at, pattern) => byPattern(at, readPattern(pattern)),
+    month: index => words?.months[index]
+      ?? new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC', calendar: 'gregory' })
+        .format(Date.UTC(2000, index, 1)),
+    day: (at, today) => {
+      // Rounded: a day with a clock change is an hour shorter or longer.
+      const ago = Math.round((today - startOfDay(at)) / DAY_MS);
+
+      if (ago === 0 || ago === 1) {
+        const named = words
+          ? [words.today, words.yesterday][ago]
+          : new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(-ago, 'day');
+
+        return capitalize(named, language);
+      }
+
+      if (ago > 1 && ago <= WEEKDAY_DAYS) {
+        return capitalize(byPattern(at, WEEKDAY), language);
+      }
+
+      return date(at, new Date(at).getFullYear() !== new Date(today).getFullYear());
+    },
+  };
+};

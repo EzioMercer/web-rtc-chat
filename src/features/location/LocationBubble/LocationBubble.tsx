@@ -12,7 +12,6 @@ import { isAppleDevice } from '../../../utils/isAppleDevice.ts';
 import { MessageMeta } from '../../../ui/MessageMeta/MessageMeta.tsx';
 import { cx } from '../../../utils/cx.ts';
 import { formatAgo } from '../formatAgo.ts';
-import { formatClock } from '../../../utils/formatClock.ts';
 import { formatLeft } from '../formatLeft.ts';
 import { LocationMap } from '../LocationMap/LocationMap.tsx';
 import { OpenWithDialog } from '../OpenWithDialog/OpenWithDialog.tsx';
@@ -47,7 +46,7 @@ export const LocationBubble = ({ chat, location }: Props) => {
   // Only a live one has a line under the map: when it last moved (or, once ended, when it stopped).
   const status = () => {
     if (!running) {
-      return t('location.lastUpdated', { time: formatClock(updated) });
+      return t('location.lastUpdated', { time: { time: updated } });
     }
 
     return (

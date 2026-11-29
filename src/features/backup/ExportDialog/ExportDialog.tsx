@@ -11,7 +11,6 @@ import { Checkbox } from '../../../ui/Checkbox/Checkbox.tsx';
 import { ConfirmDialog } from '../../../ui/ConfirmDialog/ConfirmDialog.tsx';
 import { Dialog } from '../../../ui/Dialog/Dialog.tsx';
 import { SegmentedControl } from '../../../ui/SegmentedControl/SegmentedControl.tsx';
-import { formatBytes } from '../../../utils/formatBytes.ts';
 import { formatWait } from '../../../utils/formatWait.ts';
 import { ConfirmIdentity } from '../ConfirmIdentity/ConfirmIdentity.tsx';
 import { NewPasswordFields } from '../NewPasswordFields/NewPasswordFields.tsx';
@@ -22,6 +21,7 @@ import { ManualStatus } from '../../../store/manual/types.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { Rich } from '../../../ui/Rich/Rich.tsx';
 import type { TextRef } from '../../../core/i18n/types.ts';
+import { useFormat } from '../../../hooks/useFormat.ts';
 
 type Props = {
   onClose: () => void;
@@ -41,6 +41,7 @@ const START_MS = 2000;
 export const ExportDialog = ({ onClose, onBack }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();
+  const format = useFormat();
   const mode = useAppSelector(state => state.app.mode);
   const contacts = useAppSelector(state => state.contacts.list);
   const conversations = useAppSelector(state => state.chat.conversations);
@@ -90,7 +91,7 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
 
     const time = formatWait(START_MS + work / (estimate?.speed ?? 1));
 
-    return t('export.estimate', { size: formatBytes(bytes), time });
+    return t('export.estimate', { size: { bytes }, time });
   };
 
   const sizeLabel = (id: string, choice: Choice) => {
@@ -100,7 +101,7 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
 
     const shown = conversations[id]?.some(message => message.kind !== MessageKind.Deleted);
 
-    return shown ? formatBytes(sizeOf(id, choice.media)) : t('export.noMessages');
+    return shown ? format.bytes(sizeOf(id, choice.media)) : t('export.noMessages');
   };
 
   // Changing the main choice applies it to every chat again.

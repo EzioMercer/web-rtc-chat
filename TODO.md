@@ -2,10 +2,6 @@
 
 Only open items. Everything done is described in the README.
 
-- [ ] Formats: dates, times and numbers still follow the device (its language and region), not the language chosen
-  in the app. A Format setting ("Same as language" or a region, as language and format aren't always the same), then
-  the date and number helpers (formatDay, formatClock, formatBytes, formatLastConnected, …) using it through `Intl`.
-  Country names in the phone field also still follow the browser's languages, not the app's.
 - [ ] Mood in the profile: a short status shown under the name.
 - [ ] Blocking a contact without deleting them: their relay notes and connections are ignored until unblocked.
 - [ ] Archiving and unarchiving a contact: the chat is only hidden, messages still arrive, and unread counts show on

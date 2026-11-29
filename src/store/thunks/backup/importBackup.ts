@@ -5,7 +5,6 @@ import { createIdentity } from '../../../core/identity/createIdentity.ts';
 import type { ProtectionChoice } from '../../../core/identity/types.ts';
 import { vault } from '../../../core/identity/vault.ts';
 import { storageUsage } from '../../../core/storage/storageUsage.ts';
-import { formatBytes } from '../../../utils/formatBytes.ts';
 import { keepScreenOn } from '../../../utils/keepScreenOn.ts';
 import { backupEnded, backupStarted } from '../../backup/backupSlice.ts';
 import { historyLoaded } from '../../chat/chatSlice.ts';
@@ -59,7 +58,7 @@ export const importBackup = (
       forgetIdentity();
     }
 
-    return { key: 'restore.noSpace', values: { size: formatBytes(file.size * SPACE_MARGIN - space.free) } };
+    return { key: 'restore.noSpace', values: { size: { bytes: file.size * SPACE_MARGIN - space.free } } };
   }
 
   const controller = new AbortController();

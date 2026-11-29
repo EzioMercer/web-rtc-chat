@@ -8,7 +8,46 @@ export enum EchoGuardSetting {
 }
 
 // Settings of this device, saved encrypted with the contacts (nowhere in Temporary mode). Device-specific on purpose:
-// echo depends on the device, so they are never synced or put in backups.
+// echo and formats depend on the device, so they are never synced or put in backups.
 export type SettingsState = {
   echoGuard: EchoGuardSetting;
+  formats: Formats;
+};
+
+// How times are written: as the device does (its 12 or 24 hours, in the app's language), 13:05, 1:05 PM, 01:05 PM,
+// or the user's own pattern. Saved as numbers: never change a value; add new ones at the end.
+export enum TimeFormat {
+  Auto = 0,
+  H24 = 1,
+  H12 = 2,
+  H12Padded = 3,
+  Custom = 4,
+}
+
+// How dates are written: as the app's language does, 29 February 2026, February 29, 2026, 2026 February 29, or the
+// user's own pattern. Month and weekday names are always in the app's language. Saved as numbers, as above.
+export enum DateFormat {
+  Auto = 0,
+  DayMonthYear = 1,
+  MonthDayYear = 2,
+  YearMonthDay = 3,
+  Custom = 4,
+}
+
+// Which digits numbers are written with, for languages that have their own (Arabic ٠١٢, Bengali ০১২, Hindi ०१२):
+// the browser's usual ones for the language, 0-9, or the language's own. Saved as numbers, as above.
+export enum Digits {
+  Auto = 0,
+  Latin = 1,
+  Native = 2,
+}
+
+// How this device writes times, dates and numbers. The patterns are kept while another choice is made, so going back
+// to Custom finds them again.
+export type Formats = {
+  time: TimeFormat;
+  timePattern: string;
+  date: DateFormat;
+  datePattern: string;
+  digits: Digits;
 };

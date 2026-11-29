@@ -19,8 +19,9 @@ export type PlainKey = Exclude<TextKey, PluralKey>;
 export type Texts = Partial<Record<TextKey, string | PluralForms>>;
 
 // What fills a text's {placeholders}. Numbers are written the language's way; `count` also picks the plural form;
-// a TextRef is translated too (a part that has words of its own).
-export type TextValues = { [name: string]: string | number | TextRef };
+// a TextRef is translated too (a part that has words of its own); a size ({ bytes }) and a time of day ({ time }, ms
+// since 1970) are written as the device's formats say, when shown, so a saved note follows a later change.
+export type TextValues = { [name: string]: string | number | TextRef | { bytes: number } | { time: number } };
 
 // A text to show later, kept as its key and values (in Redux, in errors): it is turned into words where it is shown,
 // so it follows the language.

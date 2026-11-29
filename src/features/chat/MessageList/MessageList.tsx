@@ -12,7 +12,6 @@ import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { ConfirmDialog } from '../../../ui/ConfirmDialog/ConfirmDialog.tsx';
 import { MessageMeta } from '../../../ui/MessageMeta/MessageMeta.tsx';
 import { cx } from '../../../utils/cx.ts';
-import { formatDay } from '../../../utils/formatDay.ts';
 import { startOfDay } from '../../../utils/startOfDay.ts';
 import { LocationBubble } from '../../location/LocationBubble/LocationBubble.tsx';
 import { FileBubble } from '../FileBubble/FileBubble.tsx';
@@ -27,6 +26,7 @@ import styles from './MessageList.module.css';
 import { useSwipeReply } from './useSwipeReply.ts';
 import { useT } from '../../../hooks/useT.ts';
 import type { Translate } from '../../../core/i18n/types.ts';
+import { useFormat } from '../../../hooks/useFormat.ts';
 
 type Props = {
   convKey: string;
@@ -113,6 +113,7 @@ const content = (t: Translate, convKey: string, message: Message) => {
 export const MessageList = ({ convKey }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();
+  const format = useFormat();
   const messages = useAppSelector(state => state.chat.conversations[convKey] ?? NONE);
   const listRef = useRef<HTMLDivElement>(null);
   // The open menu: its message and what it offered when it opened (it doesn't change under the finger).
@@ -289,7 +290,7 @@ export const MessageList = ({ convKey }: Props) => {
         return (
           <Fragment key={message.id}>
             {marks.days.has(message.id) && (
-              <div className={styles.day}><span>{formatDay(message.at, today)}</span></div>
+              <div className={styles.day}><span>{format.day(message.at, today)}</span></div>
             )}
             {marks.lineBefore === message.id && <div className={styles.unreadLine}>{t('chat.unreadLine')}</div>}
             {/* The whole width of the chat: a swipe can start anywhere on the message's line, also beside it, so the

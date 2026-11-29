@@ -1,0 +1,77 @@
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.choices legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.choice input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent-fill);
+}
+
+.pattern {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-inline-start: 28px;
+}
+
+.error {
+  color: var(--error);
+}
+
+.letters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.letters div {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.letters dt {
+  min-width: 40px;
+  font-family: var(--mono);
+  color: var(--accent);
+}
+
+.letters dd {
+  overflow: hidden;
+  margin: 0;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}

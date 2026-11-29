@@ -1,0 +1,34 @@
+import { DateFormat, Digits, type Formats, TimeFormat } from '../../store/settings/types.ts';
+
+// What a new device uses: everything as the device and the app's language do.
+export const DEFAULT_FORMATS: Formats = {
+  time: TimeFormat.Auto,
+  timePattern: 'HH:mm',
+  date: DateFormat.Auto,
+  datePattern: 'DD.MM.YYYY',
+  digits: Digits.Auto,
+};
+
+// The patterns behind the ready-made time choices (see readPattern for the letters).
+export const TIME_PATTERNS: Partial<Record<TimeFormat, string>> = {
+  [TimeFormat.H24]: 'HH:mm',
+  [TimeFormat.H12]: 'h:mm a',
+  [TimeFormat.H12Padded]: 'hh:mm a',
+};
+
+// The patterns behind the ready-made date choices.
+export const DATE_PATTERNS: Partial<Record<DateFormat, string>> = {
+  [DateFormat.DayMonthYear]: 'D MMMM YYYY',
+  [DateFormat.MonthDayYear]: 'MMMM D, YYYY',
+  [DateFormat.YearMonthDay]: 'YYYY MMMM D',
+};
+
+// The app's languages that have digits of their own (Intl's numbering system names), for the Digits choice.
+export const NATIVE_DIGITS: Record<string, string> = {
+  ar: 'arab',
+  bn: 'beng',
+  hi: 'deva',
+};
+
+// The longest custom pattern accepted.
+export const MAX_PATTERN = 40;

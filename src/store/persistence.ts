@@ -50,7 +50,7 @@ import {
 import type { Contact } from './contacts/types.ts';
 import { infoChosen, pictureChosen } from './profile/profileSlice.ts';
 import type { ProfileState } from './profile/types.ts';
-import { echoGuardChosen } from './settings/settingsSlice.ts';
+import { echoGuardChosen, formatsChosen } from './settings/settingsSlice.ts';
 import type { SettingsState } from './settings/types.ts';
 import { refreshMailboxes } from './thunks/signal/refreshMailboxes.ts';
 
@@ -92,7 +92,7 @@ persistence.startListening({
 
 // Saves this device's (encrypted) settings whenever the user changes one.
 persistence.startListening({
-  actionCreator: echoGuardChosen,
+  matcher: isAnyOf(echoGuardChosen, formatsChosen),
   effect: async (_action, api) => {
     await saveSettings((api.getState() as { settings: SettingsState }).settings);
   },

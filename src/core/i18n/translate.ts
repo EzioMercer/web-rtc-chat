@@ -1,9 +1,13 @@
 import en from '../../locales/en.json';
+import { DEFAULT_FORMATS } from '../format/config.ts';
+import { makeFormat } from '../format/makeFormat.ts';
+import type { Format } from '../format/types.ts';
 import { loadedTexts } from './state.ts';
 import type { EnglishTexts, PluralForms, TextKey, TextValues } from './types.ts';
 
 const plurals = new Map<string, Intl.PluralRules>();
-const numbers = new Map<string, Intl.NumberFormat>();
+// Without the device's formats (the connection log, tests): each language's own way.
+const plainFormats = new Map<string, Format>();
 
 const cached = <T>(map: Map<string, T>, language: string, make: () => T): T => {
   const kept = map.get(language) ?? make();
@@ -24,8 +28,14 @@ const pickForm = (forms: PluralForms, language: string, count: number | undefine
 };
 
 // A key's text in `language` (English when that file lacks it), its plural form picked by `count` and its
-// {placeholders} filled. A placeholder without a value stays as it is, so a mistake shows instead of vanishing.
-export const translate = (language: string, key: TextKey, values: TextValues = {}): string => {
+// {placeholders} filled, numbers, sizes and times written by `format`. A placeholder without a value stays as it is,
+// so a mistake shows instead of vanishing.
+export const translate = (
+  language: string,
+  key: TextKey,
+  values: TextValues = {},
+  format: Format = cached(plainFormats, language, () => makeFormat(language, DEFAULT_FORMATS)),
+): string => {
   const entry = loadedTexts.get(language)?.[key] ?? (en as Partial<EnglishTexts>)[key];
 
   // A key this version doesn't have (in a note saved by another version): shown as it is rather than failing.
@@ -44,9 +54,17 @@ export const translate = (language: string, key: TextKey, values: TextValues = {
     }
 
     if (typeof value === 'number') {
-      return cached(numbers, language, () => new Intl.NumberFormat(language)).format(value);
+      return format.number(value);
     }
 
-    return typeof value === 'string' ? value : translate(language, value.key, value.values);
+    if (typeof value === 'string') {
+      return value;
+    }
+
+    if ('bytes' in value) {
+      return format.bytes(value.bytes);
+    }
+
+    return 'time' in value ? format.time(value.time) : translate(language, value.key, value.values, format);
   });
 };

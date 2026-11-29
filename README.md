@@ -39,6 +39,8 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   French, German, Hindi, Italian, Japanese, Korean, Polish, Portuguese (Brazil), Russian, Spanish, Turkish and
   Ukrainian. It starts in your device's language; another is downloaded when you pick it (on the first screen or in
   Settings), then works offline too. Remove the ones you don't need
+- 🕒 **Your formats**: times, dates and digits as your device writes them, or 24/12 hours, the date's order, Arabic
+  or Bengali digits, even your own pattern (like `EEEE, D. MMMM YYYY`); names always in the app's language
 - 📱 **Phones and computers**, nothing to install
 - ✈️ **Opens offline**: your saved chats are there without internet
 

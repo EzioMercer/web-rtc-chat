@@ -16,7 +16,6 @@ import { ConfirmDialog } from '../../../ui/ConfirmDialog/ConfirmDialog.tsx';
 import { Dialog } from '../../../ui/Dialog/Dialog.tsx';
 import { SegmentedControl } from '../../../ui/SegmentedControl/SegmentedControl.tsx';
 import { TextField } from '../../../ui/TextField/TextField.tsx';
-import { formatBytes } from '../../../utils/formatBytes.ts';
 import { formatWait } from '../../../utils/formatWait.ts';
 import { ProtectionPicker } from '../../setup/ProtectionPicker/ProtectionPicker.tsx';
 import styles from '../backup.module.css';
@@ -204,7 +203,7 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
         {t(file ? 'import.chooseAnother' : 'import.chooseFile')}
       </Button>
       {file && (
-        <p className={styles.muted}>{t('import.fileInfo', { name: file.name, size: formatBytes(file.size) })}</p>
+        <p className={styles.muted}>{t('import.fileInfo', { name: file.name, size: { bytes: file.size } })}</p>
       )}
     </>
   );
@@ -250,7 +249,7 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
     return (
       <>
         <p className={styles.text}>
-          {t('import.summary', { count: chats.length, size: formatBytes(file?.size ?? 0), time: wait })}
+          {t('import.summary', { count: chats.length, size: { bytes: file?.size ?? 0 }, time: wait })}
         </p>
         <div className={styles.chats}>
           {chats.map(chat => (
@@ -264,7 +263,7 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
                 {chat.media && chat.mediaBytes
                   ? t('import.chatMedia', {
                       messages: { key: 'import.chatMessages', values: { count: chat.messages } },
-                      size: formatBytes(chat.mediaBytes),
+                      size: { bytes: chat.mediaBytes },
                     })
                   : t('import.chatMessages', { count: chat.messages })}
               </span>

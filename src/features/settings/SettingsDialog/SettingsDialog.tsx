@@ -25,6 +25,8 @@ import styles from './SettingsDialog.module.css';
 import { type ProtectionChoice, ProtectionMode } from '../../../core/identity/types.ts';
 import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
 import { LanguageDialog } from '../../../ui/LanguageDialog/LanguageDialog.tsx';
+import { FormatsDialog } from '../FormatsDialog/FormatsDialog.tsx';
+import { useFormat } from '../../../hooks/useFormat.ts';
 import { languageName } from '../../../core/i18n/languageName.ts';
 import { useT } from '../../../hooks/useT.ts';
 import type { PlainKey } from '../../../core/i18n/types.ts';
@@ -50,6 +52,10 @@ export const SettingsDialog = ({ onClose }: Props) => {
   const [Profile, setProfile] = useState<typeof ProfileDialog | null>(null);
   const [profileError, setProfileError] = useState(false);
   const [choosingLanguage, setChoosingLanguage] = useState(false);
+  const [choosingFormats, setChoosingFormats] = useState(false);
+  const format = useFormat();
+  // The Formats row's sample: when Settings opened.
+  const [now] = useState(Date.now);
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
   // Going temporary waits for a yes: it deletes what is saved on this device.
@@ -74,6 +80,10 @@ export const SettingsDialog = ({ onClose }: Props) => {
 
   if (choosingLanguage) {
     return <LanguageDialog onBack={() => setChoosingLanguage(false)} onClose={onClose} />;
+  }
+
+  if (choosingFormats) {
+    return <FormatsDialog onBack={() => setChoosingFormats(false)} onClose={onClose} />;
   }
 
   // Settings stays until the window's code is there (it usually is already).
@@ -164,6 +174,11 @@ export const SettingsDialog = ({ onClose }: Props) => {
         title={t('language.label')}
         value={languageName(language)}
         onOpen={() => setChoosingLanguage(true)}
+      />
+      <SettingsLink
+        title={t('formats.title')}
+        value={`${format.date(now, false)} · ${format.time(now)}`}
+        onOpen={() => setChoosingFormats(true)}
       />
 
       <section className={styles.section}>

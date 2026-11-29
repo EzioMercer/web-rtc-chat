@@ -1,0 +1,92 @@
+import { useState } from 'react';
+import { NATIVE_DIGITS } from '../../../core/format/config.ts';
+import { makeFormat } from '../../../core/format/makeFormat.ts';
+import { useT } from '../../../hooks/useT.ts';
+import { formatsChosen } from '../../../store/settings/settingsSlice.ts';
+import { DateFormat, Digits, type Formats, TimeFormat } from '../../../store/settings/types.ts';
+import { useAppDispatch } from '../../../store/useAppDispatch.ts';
+import { useAppSelector } from '../../../store/useAppSelector.ts';
+import { Dialog } from '../../../ui/Dialog/Dialog.tsx';
+import { FormatChoices } from './FormatChoices.tsx';
+import styles from './FormatsDialog.module.css';
+import { PatternField } from './PatternField.tsx';
+
+type Props = {
+  onBack: () => void;
+  onClose: () => void;
+};
+
+const TIMES = [TimeFormat.Auto, TimeFormat.H24, TimeFormat.H12, TimeFormat.H12Padded, TimeFormat.Custom];
+const DATES = [
+  DateFormat.Auto,
+  DateFormat.DayMonthYear,
+  DateFormat.MonthDayYear,
+  DateFormat.YearMonthDay,
+  DateFormat.Custom,
+];
+const DIGITS = [Digits.Auto, Digits.Latin, Digits.Native];
+
+// How this device writes times, dates and (for languages with digits of their own) numbers. Each choice is shown by
+// what it writes now; Custom opens a pattern field. Words (month and weekday names) are always in the app's language.
+export const FormatsDialog = ({ onBack, onClose }: Props) => {
+  const t = useT();
+  const dispatch = useAppDispatch();
+  const language = useAppSelector(state => state.app.language);
+  const formats = useAppSelector(state => state.settings.formats);
+  // The samples' moment: when the window opened.
+  const [now] = useState(Date.now);
+
+  const as = (change: Partial<Formats>) => makeFormat(language, { ...formats, ...change });
+
+  const choose = (change: Partial<Formats>) => dispatch(formatsChosen(change));
+
+  const named = (sample: string, auto: boolean) => (auto ? t('formats.auto', { sample }) : sample);
+
+  return (
+    <Dialog title={t('formats.title')} onBack={onBack} onClose={onClose}>
+      <FormatChoices
+        title={t('formats.time')}
+        value={formats.time}
+        onChange={time => choose({ time })}
+        choices={TIMES.map(time => ({
+          value: time,
+          label: time === TimeFormat.Custom
+            ? t('formats.custom')
+            : named(as({ time }).time(now), time === TimeFormat.Auto),
+        }))}
+      />
+      {formats.time === TimeFormat.Custom && (
+        <PatternField isTime pattern={formats.timePattern} onSave={timePattern => choose({ timePattern })} />
+      )}
+
+      <FormatChoices
+        title={t('formats.date')}
+        value={formats.date}
+        onChange={date => choose({ date })}
+        choices={DATES.map(date => ({
+          value: date,
+          label: date === DateFormat.Custom
+            ? t('formats.custom')
+            : named(as({ date }).date(now, true), date === DateFormat.Auto),
+        }))}
+      />
+      {formats.date === DateFormat.Custom && (
+        <PatternField isTime={false} pattern={formats.datePattern} onSave={datePattern => choose({ datePattern })} />
+      )}
+      <p className={styles.note}>{t('formats.thisYear')}</p>
+
+      {NATIVE_DIGITS[language] && (
+        <FormatChoices
+          title={t('formats.digits')}
+          value={formats.digits}
+          onChange={digits => choose({ digits })}
+          choices={DIGITS.map((digits) => {
+            const sample = Array.from({ length: 10 }, (_, digit) => as({ digits }).number(digit)).join('');
+
+            return { value: digits, label: named(sample, digits === Digits.Auto) };
+          })}
+        />
+      )}
+    </Dialog>
+  );
+};

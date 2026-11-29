@@ -3,7 +3,6 @@ import { packFile } from '../../../core/compression/packFile.ts';
 import { memoryFileKey } from '../../../core/history/memoryFileKey.ts';
 import { memoryFiles } from '../../../core/history/memoryFiles.ts';
 import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
-import { formatBytes } from '../../../utils/formatBytes.ts';
 import { overRelayLimit, RELAY_LIMIT_TEXT } from '../../../core/webrtc/overRelayLimit.ts';
 import { sessions } from '../../../core/webrtc/state.ts';
 import { addNotice, fileAdded } from '../../chat/chatSlice.ts';
@@ -50,8 +49,8 @@ export const sendFiles = (key: string, files: File[], note?: MediaNote): AppThun
 
     if (open && overRelayLimit(session, wireSize)) {
       const size: TextRef = zipped
-        ? { key: 'notice.sizeZipped', values: { size: formatBytes(wireSize) } }
-        : { key: 'common.text', values: { text: formatBytes(file.size) } };
+        ? { key: 'notice.sizeZipped', values: { size: { bytes: wireSize } } }
+        : { key: 'common.text', values: { text: { bytes: file.size } } };
       const notice = note
         ? (note.type === NoteType.Voice ? 'notice.voiceTooBig' : 'notice.videoTooBig')
         : 'notice.fileTooBig';

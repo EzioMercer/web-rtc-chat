@@ -1,0 +1,40 @@
+// The letters a pattern understands (see readPattern).
+export enum Token {
+  Year4,
+  Year2,
+  MonthLong,
+  MonthShort,
+  Month2,
+  Month,
+  Day2,
+  Day,
+  WeekdayLong,
+  WeekdayShort,
+  Hour24Padded,
+  Hour24,
+  Hour12Padded,
+  Hour12,
+  Minute,
+  DayPeriod,
+}
+
+// A pattern read into pieces: letters to fill, and text kept as it is.
+export type PatternPart = { token: Token } | { text: string };
+
+// Writes numbers, sizes, durations, times and dates the way this device is set (see makeFormat).
+export type Format = {
+  language: string;
+  number: (value: number) => string;
+  bytes: (bytes: number) => string;
+  // 75000 -> "1:15".
+  duration: (ms: number) => string;
+  time: (at: number) => string;
+  date: (at: number, withYear: boolean) => string;
+  // A moment written by a pattern (see readPattern), with this device's digits: the Formats window's samples.
+  pattern: (at: number, pattern: string) => string;
+  // A month's name on its own (0: January), as a list of months shows it.
+  month: (index: number) => string;
+  // A day above its messages: Today, Yesterday, the weekday within the last week, then the date (its year only if it
+  // isn't this year). `today` is the start of today (see startOfDay).
+  day: (at: number, today: number) => string;
+};

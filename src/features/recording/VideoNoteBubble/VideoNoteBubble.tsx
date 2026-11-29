@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { playOne } from '../../../core/media/playOne.ts';
 import { type FileMessage, FileStatus } from '../../../store/chat/types.ts';
-import { formatDuration } from '../../../utils/formatDuration.ts';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import styles from './VideoNoteBubble.module.css';
 import { useT } from '../../../hooks/useT.ts';
 import { fileErrorText } from '../../chat/fileErrorText.ts';
+import { useFormat } from '../../../hooks/useFormat.ts';
 
 type Props = {
   file: FileMessage;
@@ -15,6 +15,7 @@ type Props = {
 // with sound (another tap pauses), and a ring shows how far it got.
 export const VideoNoteBubble = ({ file }: Props) => {
   const t = useT();
+  const format = useFormat();
   const { url, note, status, transferred, size, from, error } = file;
   const videoRef = useRef<HTMLVideoElement>(null);
   // Playing with sound (instead of the silent loop).
@@ -112,7 +113,7 @@ export const VideoNoteBubble = ({ file }: Props) => {
       return file.tried ? `↻ ${t('file.again')}` : `◷ ${t('file.waiting')}`;
     }
 
-    return formatDuration((active ? position : duration) * 1000);
+    return format.duration((active ? position : duration) * 1000);
   };
 
   return (

@@ -2,10 +2,10 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { playOne } from '../../../core/media/playOne.ts';
 import { type FileMessage, FileStatus } from '../../../store/chat/types.ts';
 import { cx } from '../../../utils/cx.ts';
-import { formatDuration } from '../../../utils/formatDuration.ts';
 import styles from './VoiceBubble.module.css';
 import { useT } from '../../../hooks/useT.ts';
 import { fileErrorText } from '../../chat/fileErrorText.ts';
+import { useFormat } from '../../../hooks/useFormat.ts';
 
 type Props = {
   file: FileMessage;
@@ -17,6 +17,7 @@ const FLAT = Array.from({ length: 40 }, () => 4);
 // A voice message: play button, waveform (tap it to jump), and the time.
 export const VoiceBubble = ({ file }: Props) => {
   const t = useT();
+  const format = useFormat();
   const { url, note, status, transferred, size, from, error } = file;
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -88,7 +89,7 @@ export const VoiceBubble = ({ file }: Props) => {
       return file.tried ? `↻ ${t('file.again')}` : `◷ ${t('file.waiting')}`;
     }
 
-    return formatDuration((playing || position > 0 ? position : duration) * 1000);
+    return format.duration((playing || position > 0 ? position : duration) * 1000);
   };
 
   return (

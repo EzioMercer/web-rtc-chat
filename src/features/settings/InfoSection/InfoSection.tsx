@@ -37,8 +37,10 @@ export const InfoSection = ({ busy }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();
   const saved = useAppSelector(state => state.profile);
+  const language = useAppSelector(state => state.app.language);
+  // The country is guessed from the device's languages; names are in the app's.
   const languages = navigator.languages;
-  const options = useMemo(() => countryOptions(languages), [languages]);
+  const options = useMemo(() => countryOptions(language), [language]);
   const guess = useMemo(() => guessCountry(languages), [languages]);
   // What is saved now, as the form shows it: the country (ours, or the guess) and the digits after its code.
   const initial = useMemo(() => {

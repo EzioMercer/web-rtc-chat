@@ -454,7 +454,10 @@ const run = async (type, name) => {
     .map(svg => getComputedStyle(svg).transform)
     .filter(transform => transform.startsWith('matrix(-1')).length);
 
-  check(flips === 2, `${name}: Arabic: the Profile and Language rows' arrows point left (${flips} turned round)`);
+  check(
+    flips === 3,
+    `${name}: Arabic: the Profile, Language and Formats rows' arrows point left (${flips} turned round)`,
+  );
   await shoot(arPage, `${name}-settings-desktop-ar`);
   await arContext.close();
 
