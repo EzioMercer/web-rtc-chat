@@ -1,11 +1,12 @@
 // Times, dates and numbers. First, in a page of the app in Chromium, Firefox and WebKit, the engine: patterns read
 // (letters, quoted text), checked and written without the year, a month next to a day in the form its language needs
 // ("9 февраля"), each ready-made choice, the device's own region (en-GB vs en-US), digits (Arabic, Bengali, Hindi),
-// sizes and durations, day labels, and Azerbaijani, whose words Chrome lacks (ours are used then). Then the Formats
-// window in Settings: each choice named by what it writes, a custom pattern (its errors, its sample, kept after a
-// reload), a chat's times and day labels following a change at once, Digits only for a language with its own, and
-// the phone field's countries named in the app's language. The clock is set to Monday 9 February 2026, 13:05. It
-// reaches into the app's modules, which only the dev server serves, so run it against that:
+// sizes and durations, day labels, and Azerbaijani, whose Intl words Chrome lacks (its file's are used then, part by
+// part). Then the Formats window in Settings: each choice named by what it writes, a custom pattern (its errors, its
+// sample, its pieces tapped, kept after a reload), a chat's times and day labels following a change at once, Digits
+// only for a language with its own, and the phone field's countries named in the app's language. The clock is set to
+// Monday 9 February 2026, 13:05. It reaches into the app's modules, which only the dev server serves, so run it
+// against that:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-formats.mjs [screenshot folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright';
@@ -50,7 +51,12 @@ const engine = async (type, name) => {
     const { DEFAULT_FORMATS } = await import('/web-rtc-chat/src/core/format/config.ts');
     const { languageName } = await import('/web-rtc-chat/src/core/i18n/languageName.ts');
     const { countryOptions } = await import('/web-rtc-chat/src/core/profile/phone/countryOptions.ts');
+    const { loadLanguage } = await import('/web-rtc-chat/src/core/i18n/loadLanguage.ts');
+    const { intlFallback } = await import('/web-rtc-chat/src/core/i18n/intlFallback.ts');
     const at = new Date(2026, 1, 9, 13, 5).getTime();
+
+    await loadLanguage('az');
+
     const day = 24 * 60 * 60 * 1000;
     const today = new Date(2026, 1, 9).getTime();
 
@@ -102,7 +108,10 @@ const engine = async (type, name) => {
       days: [0, 1, 3, 30, 400].map(ago => as('en').day(at - ago * day, today)),
       capital: custom('ru', 'EEEE, D MMMM').day(at - 30 * day, today),
       az: {
+        fallback: Object.entries(intlFallback('az')).filter(([, words]) => words).map(([part]) => part),
         date: as('az').date(at, true),
+        time: as('az', { time: 0 }).time(at),
+        weekday: as('az', { date: 4, datePattern: 'EEE, D MMM' }).date(at, false),
         days: [0, 1, 3].map(ago => as('az').day(at - ago * day, today)),
         number: as('az').number(1234.5),
         language: languageName('ru', 'az'),
@@ -172,7 +181,10 @@ const engine = async (type, name) => {
   same(
     got.az,
     {
+      fallback: name === 'Chromium' ? ['dates', 'numbers', 'languages', 'regions'] : [],
       date: '9 fevral 2026',
+      time: '13:05',
+      weekday: 'B.E., 9 fev',
       days: ['Bu gün', 'Dünən', 'Cümə'],
       number: '1.234,5',
       language: 'Rus',

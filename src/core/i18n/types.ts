@@ -15,8 +15,43 @@ export type PluralKey = { [K in TextKey]: EnglishTexts[K] extends string ? never
 // The keys of plain texts, without plural forms.
 export type PlainKey = Exclude<TextKey, PluralKey>;
 
-// A language file: the same keys as English (checked at build, see scripts/check-locales.mjs).
-export type Texts = Partial<Record<TextKey, string | PluralForms>>;
+// A language file: the same keys as English (checked at build, see scripts/check-locales.mjs), and the Intl words
+// some browser lacks for it, if any.
+export type Texts = Partial<Record<TextKey, string | PluralForms>> & { '@intl'?: IntlWords };
+
+// A language's Intl words from CLDR, for browsers that lack them (written by scripts/make-intl-words.mjs, used through
+// intlFallback). Days are Sunday first, like Date's getDay().
+export type IntlWords = {
+  // A language whose numbers are written the same way (1.234,5 and 1,5 MB), which the browser has.
+  numbers: string;
+  months: string[];
+  // The forms next to a day, where they differ ("февраля" beside "февраль").
+  monthsWithDay?: string[];
+  monthsShort: string[];
+  monthsShortWithDay?: string[];
+  weekdays: string[];
+  weekdaysShort: string[];
+  // AM and PM.
+  dayPeriods: string[];
+  today: string;
+  yesterday: string;
+  // The language's own ways to write a date and a time (see readPattern).
+  date: string;
+  time24: string;
+  time12: string;
+  // The app's languages and the countries, by code.
+  languages: Record<string, string>;
+  regions: Record<string, string>;
+};
+
+// The parts of Intl the app uses that this browser lacks for a language, each with our words, or null where the
+// browser has its own.
+export type IntlFallback = {
+  dates: IntlWords | null;
+  numbers: string | null;
+  languages: Record<string, string> | null;
+  regions: Record<string, string> | null;
+};
 
 // What fills a text's {placeholders}. Numbers are written the language's way; `count` also picks the plural form;
 // a TextRef is translated too (a part that has words of its own); a size ({ bytes }) and a time of day ({ time }, ms

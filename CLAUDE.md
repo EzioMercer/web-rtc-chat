@@ -62,11 +62,14 @@ src/
                             languageFiles (src/locales/*.json, each downloaded only when chosen), loadLanguage,
                             pickLanguage (the device's: navigator.languages, same language and script),
                             read/saveLanguage and read/saveLanguages (the chosen one and those downloaded: saved
-                            unencrypted, needed before unlock), languageName, textDirection
+                            unencrypted, needed before unlock), languageName (own names built in: ownNames.ts),
+                            textDirection, intlFallback (the one check of which Intl parts this browser lacks for a
+                            language: dates, numbers, language and country names; those come from the language file's
+                            "@intl" words then)
                 format/     how times, dates, numbers, sizes and durations are written (makeFormat -> Format, through
                             useFormat or t's values): the Formats setting, patterns (readPattern, checkPattern,
                             formatPattern, withoutYear), formatLocale (the device's region when it speaks the app's
-                            language), fallbackWords (Azerbaijani's date words and names, which Chrome lacks)
+                            language), Intl's words through intlFallback where the browser lacks them
                 storage/    kv.ts: the ONLY module allowed to touch browser storage (lint enforces it), with batch
                             (all-or-nothing) writes and prefix reads/deletes
                 turn/, update/  the only modules allowed to fetch (lint enforces it)
@@ -85,7 +88,9 @@ src/
               chats, files and what is unread as they change.
   locales/    The app's text: en.json (built in, the keys' source) and one file per language, named by its code
               (ru.json, pt-BR.json), checked against English at build (scripts/check-locales.mjs). glossary.md: the
-              fixed word for each of the app's ideas in each language.
+              fixed word for each of the app's ideas in each language. "@intl" in a file: CLDR's dates, numbers and
+              names for browsers that lack them (Chrome for Azerbaijani), written by scripts/make-intl-words.mjs
+              (also src/core/i18n/ownNames.ts): run it after adding a language; never edit them by hand.
   hooks/      Generic hooks (useT, useFormat, useRtl, useElapsed, useFullScreen, useDragSort, useToday). Feature hooks
               live in their feature.
   utils/      Generic helpers (cx, capitalize, startOfDay, formatLastConnected, hasKeyboard, trackWindowHeight).
@@ -270,7 +275,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   offline, removing), kept after a reload, nothing on screen lost by a switch, every language in
   Settings on a phone-sized window (nothing wider than the screen), an Arabic device mirrored, in Chromium, Firefox
   and WebKit; pass a folder to get screenshots. `scripts/check-locales.mjs` (in `npm run build`): every language file
-  against `en.json`.
+  against `en.json`. `scripts/make-intl-words.mjs`: finds, in Chromium, Firefox and WebKit, the languages whose Intl
+  data a browser lacks, and writes CLDR's words (from Node's Intl) into their files.
 - `scripts/e2e-formats.mjs` (same dev server): in Chromium, Firefox and WebKit, patterns, a month next to a day,
   each choice, the device's region, digits, sizes, day labels, Azerbaijani's words where Chrome lacks them; then the
   Formats window, a custom pattern, a chat following a change at once, kept after a reload, countries named in the

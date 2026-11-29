@@ -1,4 +1,4 @@
-import type { FallbackWords } from './fallbackWords.ts';
+import type { IntlWords } from '../i18n/types.ts';
 import { type PatternPart, Token } from './types.ts';
 
 // Dates are always of the Gregorian calendar, whatever a language would use by default.
@@ -17,20 +17,22 @@ const written = (
 };
 
 // Writes a moment by a pattern (see readPattern): numbers with `numberingSystem` (undefined: the language's usual
-// digits), names in `language`, or from `words` where the browser lacks them. A month name next to a day takes the
-// form the language uses with a day ("29 февраля", not "февраль"), which Intl gives only when asked for both; where
-// that form is a bare number (Japanese "2" of "2月9日"), the month's own name ("2月") is used instead.
+// digits) in `numbers`' way, names in `language`, or from `words` where the browser lacks them (see intlFallback).
+// A month name next to a day takes the form the language uses with a day ("29 февраля", not "февраль"), which Intl
+// gives only when asked for both; where that form is a bare number (Japanese "2" of "2月9日"), the month's own name
+// ("2月") is used instead.
 export const formatPattern = (
   at: number,
   parts: PatternPart[],
   language: string,
   numberingSystem: string | undefined,
-  words: FallbackWords | null = null,
+  words: IntlWords | null = null,
+  numbers = language,
 ): string => {
   const date = new Date(at);
   const withDay = parts.some(part => 'token' in part && (part.token === Token.Day || part.token === Token.Day2));
 
-  const number = (value: number, digits = 1) => new Intl.NumberFormat(words?.numbers ?? language, {
+  const number = (value: number, digits = 1) => new Intl.NumberFormat(numbers, {
     numberingSystem,
     minimumIntegerDigits: digits,
     useGrouping: false,
@@ -38,7 +40,11 @@ export const formatPattern = (
 
   const month = (style: 'long' | 'short') => {
     if (words) {
-      return (style === 'long' ? words.months : words.monthsShort)[date.getMonth()];
+      const names = style === 'long'
+        ? (withDay && words.monthsWithDay) || words.months
+        : (withDay && words.monthsShortWithDay) || words.monthsShort;
+
+      return names[date.getMonth()];
     }
 
     const nextToDay = withDay ? written(date, language, { month: style, day: 'numeric' }, 'month') : '';
@@ -47,7 +53,7 @@ export const formatPattern = (
   };
 
   const weekday = (style: 'long' | 'short') => (words
-    ? (style === 'long' ? words.weekdays : words.weekdaysShort)[(date.getDay() + 6) % 7]
+    ? (style === 'long' ? words.weekdays : words.weekdaysShort)[date.getDay()]
     : written(date, language, { weekday: style }));
 
   const hour12 = date.getHours() % 12 || 12;

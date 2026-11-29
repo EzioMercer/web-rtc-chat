@@ -7,6 +7,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const folder = process.argv[2] ?? 'src/locales';
+// Not a text: the Intl words some browser lacks, written by scripts/make-intl-words.mjs.
+const INTL_WORDS = '@intl';
 const PLACEHOLDER = /\{(\w+)\}/g;
 
 const placeholders = text => new Set([...text.matchAll(PLACEHOLDER)].map(match => match[1]));
@@ -80,6 +82,10 @@ const checkFile = (file, english) => {
   }
 
   for (const [key, value] of Object.entries(texts)) {
+    if (key === INTL_WORDS) {
+      continue;
+    }
+
     if (!(key in english)) {
       problems.push(`${key}: not in en.json`);
       continue;

@@ -1,8 +1,8 @@
 import { DateFormat, Digits, type Formats, TimeFormat } from '../../store/settings/types.ts';
 import { capitalize } from '../../utils/capitalize.ts';
 import { startOfDay } from '../../utils/startOfDay.ts';
+import { intlFallback } from '../i18n/intlFallback.ts';
 import { DATE_PATTERNS, NATIVE_DIGITS, TIME_PATTERNS } from './config.ts';
-import { fallbackWords } from './fallbackWords.ts';
 import { formatLocale } from './formatLocale.ts';
 import { formatPattern } from './formatPattern.ts';
 import { readPattern } from './readPattern.ts';
@@ -32,32 +32,44 @@ const numberingSystemOf = (language: string, digits: Digits) => {
 };
 
 // How this device writes numbers, sizes, durations, times and dates: words in the app's `language` (ours where the
-// browser lacks them, see fallbackWords), in the device's region's style when it speaks that language (see
+// browser lacks them, see intlFallback), in the device's region's style when it speaks that language (see
 // formatLocale), the rest as `formats` says (see Formats). Dates are always Gregorian.
 export const makeFormat = (language: string, formats: Formats): Format => {
   const numberingSystem = numberingSystemOf(language, formats.digits);
-  const words = fallbackWords(language);
+  const fallback = intlFallback(language);
+  const words = fallback.dates;
   const locale = formatLocale(language);
-  const numberLanguage = words?.numbers ?? locale;
+  const numberLanguage = fallback.numbers ?? locale;
   const numbers = new Intl.NumberFormat(numberLanguage, { numberingSystem });
   const twoDigits = new Intl.NumberFormat(numberLanguage, {
     numberingSystem,
     minimumIntegerDigits: 2,
     useGrouping: false,
   });
+  const hourCycle = deviceHourCycle();
   const clock = new Intl.DateTimeFormat(locale, {
     hour: 'numeric',
     minute: '2-digit',
-    hourCycle: deviceHourCycle(),
+    hourCycle,
     numberingSystem,
   });
-  const timePattern = formats.time === TimeFormat.Custom ? formats.timePattern : TIME_PATTERNS[formats.time];
+  // The language's own way where the browser lacks it, in the device's 12 or 24 hours.
+  const ownTime = hourCycle === 'h11' || hourCycle === 'h12' ? words?.time12 : words?.time24;
+  const timePattern = (formats.time === TimeFormat.Custom ? formats.timePattern : TIME_PATTERNS[formats.time])
+    ?? ownTime;
   const timeParts = timePattern ? readPattern(timePattern) : null;
   const datePattern = (formats.date === DateFormat.Custom ? formats.datePattern : DATE_PATTERNS[formats.date])
     ?? words?.date;
   const dateParts = datePattern ? readPattern(datePattern) : null;
 
-  const byPattern = (at: number, parts: PatternPart[]) => formatPattern(at, parts, locale, numberingSystem, words);
+  const byPattern = (at: number, parts: PatternPart[]) => formatPattern(
+    at,
+    parts,
+    locale,
+    numberingSystem,
+    words,
+    numberLanguage,
+  );
 
   const time = (at: number) => (timeParts ? byPattern(at, timeParts) : clock.format(at));
 
