@@ -24,6 +24,7 @@ import { messageActions } from './messageActions.ts';
 import { metaFor } from './metaFor.ts';
 import styles from './MessageList.module.css';
 import { useSwipeReply } from './useSwipeReply.ts';
+import { useRtl } from '../../../hooks/useRtl.ts';
 import { useT } from '../../../hooks/useT.ts';
 import type { Translate } from '../../../core/i18n/types.ts';
 import { useFormat } from '../../../hooks/useFormat.ts';
@@ -97,12 +98,18 @@ const metaPlace = (message: Message): 'corner' | 'line' | null => {
 };
 
 // A kind this version doesn't know was saved by a newer one: it stays saved as it is, shown as a note.
-const content = (t: Translate, convKey: string, message: Message) => {
+const content = (t: Translate, convKey: string, message: Message, rtl: boolean) => {
   switch (message.kind) {
     case MessageKind.File:
       return <FileBubble chat={convKey} file={message} />;
     case MessageKind.Text:
-      return <span className={styles.text}>{message.notice ? t(message.notice) : message.text}</span>;
+      // Their own direction: an English message in an Arabic app still reads left to right, its "!" at the end. Made
+      // anew when the page's direction turns: Chrome would keep drawing it the old way.
+      return (
+        <span key={rtl ? 'rtl' : 'ltr'} className={styles.text} dir="auto">
+          {message.notice ? t(message.notice) : message.text}
+        </span>
+      );
     case MessageKind.Location:
       return <LocationBubble chat={convKey} location={message} />;
     default:
@@ -113,6 +120,7 @@ const content = (t: Translate, convKey: string, message: Message) => {
 export const MessageList = ({ convKey }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();
+  const rtl = useRtl();
   const format = useFormat();
   const messages = useAppSelector(state => state.chat.conversations[convKey] ?? NONE);
   const listRef = useRef<HTMLDivElement>(null);
@@ -340,7 +348,7 @@ export const MessageList = ({ convKey }: Props) => {
                     onOpen={() => showOriginal(original.id)}
                   />
                 )}
-                {content(t, convKey, message)}
+                {content(t, convKey, message, rtl)}
                 {metaPlace(message) === 'corner' && (
                   <>
                     {message.kind === MessageKind.Text && (

@@ -220,6 +220,33 @@ const run = async (type, name) => {
     `${name}: a chat, as an en-US device writes`,
   );
 
+  // An English message reads left to right in the Arabic app too (its "!" or "?" at the end).
+  for (const code of ['ar', 'en']) {
+    await page.evaluate(async (language) => {
+      const { store } = await import('/web-rtc-chat/src/store/store.ts');
+      const { setLanguage } = await import('/web-rtc-chat/src/store/thunks/app/setLanguage.ts');
+
+      await store.dispatch(setLanguage(language));
+    }, code);
+    await page.waitForFunction(language => document.documentElement.lang === language, code);
+    check(
+      await page.getByText('last year').evaluate((text) => {
+        // Where its first and last letters are drawn: "l" left of "r".
+        const range = document.createRange();
+
+        const x = (at) => {
+          range.setStart(text.firstChild, at);
+          range.setEnd(text.firstChild, at + 1);
+
+          return range.getBoundingClientRect().x;
+        };
+
+        return text.matches(':dir(ltr)') && x(0) < x(text.textContent.length - 1);
+      }),
+      `${name}: an English message reads left to right (app in ${code})`,
+    );
+  }
+
   // The window: each choice named by what it writes.
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Formats February 9 · 1:05 PM' }).click();
@@ -291,6 +318,7 @@ const run = async (type, name) => {
     await store.dispatch(setLanguage('ar'));
   });
   await page.getByRole('heading', { name: 'التنسيقات' }).waitFor();
+
   same(
     (await labels('الأرقام')).map(label => (label.startsWith('تلقائي (') ? 'تلقائي' : label)),
     ['تلقائي', '0123456789', '٠١٢٣٤٥٦٧٨٩'],

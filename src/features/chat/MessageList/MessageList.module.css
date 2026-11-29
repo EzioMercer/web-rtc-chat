@@ -30,8 +30,6 @@
 /* A message's own line breaks are kept. */
 .text {
   white-space: pre-wrap;
-  /* Each line reads in its own direction: an English line in an Arabic app still starts on the left. */
-  unicode-bidi: plaintext;
 }
 
 /* While the finger moves it the bubble follows at once; let go, it slides back. */
