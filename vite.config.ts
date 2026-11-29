@@ -67,11 +67,26 @@ const workerFiles = (): Plugin => {
   };
 };
 
+// The oldest browsers the app supports, from package.json's browserslist (README, Browser support), as the build's
+// targets: "safari >= 17.5" -> "safari17.5". Phones' entries name the same engines as computers'.
+const BUILD_NAMES: Record<string, string> = { ios_saf: 'ios', and_chr: 'chrome', and_ff: 'firefox' };
+const { browserslist } = JSON.parse(readFileSync('package.json', 'utf8')) as { browserslist: string[] };
+const buildTarget = [...new Set(browserslist.map((entry) => {
+  const [, name, version] = entry.match(/^(\w+) >= ([\d.]+)$/) ?? [];
+
+  if (!name) {
+    throw new Error(`package.json browserslist: "${entry}" isn't "<browser> >= <version>"`);
+  }
+
+  return `${BUILD_NAMES[name] ?? name}${version}`;
+}))];
+
 export default defineConfig({
   // GitHub Pages serves the site from https://<user>.github.io/web-rtc-chat/
   base: '/web-rtc-chat/',
   plugins: [react(), versionFile(), workerFiles()],
   build: {
+    target: buildTarget,
     rolldownOptions: {
       output: {
         // Big libraries in files of their own: their names (hashes) stay the same across app versions, so the worker

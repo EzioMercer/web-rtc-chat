@@ -197,6 +197,16 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   put into words by `fileErrorText`). The connection log stays in English: it is for bug reports. A sentence with a
   link or bold word inside goes through `ui/Rich`.
 
+## Browser support and adaptive building blocks
+
+- **Floor:** baseline widely available as of May 2024: Chrome and Edge 125+, Firefox 126+, Safari 17.5+ (iOS 17.5+),
+  written out in package.json's `browserslist` (pinned, so it never rises by itself); `vite.config.ts` builds for
+  it. Anything newer needs a fallback.
+- **No runtime UI libraries.** Prefer what the browser has (`<dialog>`, `popover`, `<select>`, CSS `@supports`).
+- **One place per check:** when an API is only in some browsers (`appearance: base-select`, `showSaveFilePicker`,
+  WebAuthn PRF, a language's Intl data), its check and fallback live in one `ui/` component or one `core/` or
+  `utils/` helper, never spread across pages.
+
 ## Code style (lint enforces most of it: run `npx eslint .` and `npx tsc --noEmit`)
 
 - Arrow functions only, one exported function or component per file, named like the file.

@@ -44,6 +44,13 @@ Live: https://eziomercer.github.io/web-rtc-chat/
 - 📱 **Phones and computers**, nothing to install
 - ✈️ **Opens offline**: your saved chats are there without internet
 
+## Browser support
+
+Chrome and Edge 125 or newer, Firefox 126 or newer, Safari 17.5 or newer. On an iPhone or iPad every browser is Safari
+inside, so it needs iOS 17.5 or newer: phones that stop at iOS 16 (iPhone 8 and X) aren't supported. These are the
+browsers "widely available" across all engines since May 2024; the list is `browserslist` in package.json, which
+the build follows.
+
 ## How it works, in simple words
 
 1. **The website is just files.** GitHub Pages serves the HTML, JS and CSS once. It has no backend, database or

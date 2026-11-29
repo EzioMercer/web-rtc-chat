@@ -42,6 +42,15 @@
     "typescript-eslint": "^8.73.0",
     "vite": "^8.3.8"
   },
+  "browserslist": [
+    "chrome >= 125",
+    "edge >= 125",
+    "firefox >= 126",
+    "safari >= 17.5",
+    "ios_saf >= 17.5",
+    "and_chr >= 125",
+    "and_ff >= 126"
+  ],
   "lint-staged": {
     "*.{ts,tsx,js}": "eslint --fix"
   }
