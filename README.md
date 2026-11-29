@@ -17,9 +17,9 @@ Live: https://eziomercer.github.io/web-rtc-chat/
 - 📍 **Share your location**, once or live
 - 📬 **Time and delivery marks** on every message: ◷ waiting, ↻ sent again, ✓ sent, ✓✓ delivered; what waits
   goes by itself when you're both online
-- ↩️ **Replies**: answer any message, file, voice message or location; on a phone swipe left anywhere on its
-  line (no need to reach the bubble), on a computer the arrow beside the bubble, or the menu. A tap on the quote
-  shows the message answered
+- ↩️ **Replies**: answer any message, file, voice message or location; on a phone swipe left (right in Arabic)
+  anywhere on its line (no need to reach the bubble), on a computer the arrow beside the bubble, or the menu. A tap
+  on the quote shows the message answered
 - 🗑️ **Delete for me**: a message, file or location goes from your device only
 - 🔵 **Unread chats**: a count on each chat and an "Unread messages" line where you stopped; mark a chat as read,
   or as unread with a dot, or every chat as read at once
@@ -35,6 +35,9 @@ Live: https://eziomercer.github.io/web-rtc-chat/
 - ✅ **A safety code of 4 emojis** proves nobody is in the middle
 - 🔇 **Echo guard** notices echo in a call and fixes it
 - 🔁 **Reconnects by itself** after a network drop
+- 🌐 **17 languages**: English, Arabic (mirrored, right to left), Azerbaijani, Bengali, Chinese (Simplified),
+  French, German, Hindi, Italian, Japanese, Korean, Polish, Portuguese (Brazil), Russian, Spanish, Turkish and
+  Ukrainian. It starts in your device's language; pick another on the first screen or in Settings, even offline
 - 📱 **Phones and computers**, nothing to install
 - ✈️ **Opens offline**: your saved chats are there without internet
 
@@ -137,7 +140,8 @@ hand, without contacts or relays.
     passphrase key; changing the protection only encrypts the data key again. With "no protection" the key that
     opens it is saved right next to it, so anyone with a copy of the browser's files can read everything.
   - Only the app's language, if you chose one, is saved unencrypted, because the first screen needs it before
-    unlocking. It is the app's setting, nothing you wrote.
+    unlocking. It is the app's setting, nothing you wrote. The language files come from the app's own site, like
+    the rest of the app, and choosing one sends nothing anywhere else.
   - Each saved piece is bound to its place, so pieces can't be swapped around. Files are saved in 1 MB pieces, and
     a saved file is decrypted only when it scrolls into view.
   - Browsers may delete a site's data when the device runs low on space. The app asks the browser to keep it
