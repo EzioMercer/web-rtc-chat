@@ -99,6 +99,7 @@ const engine = async (type, name) => {
       ],
       durations: [as('en').duration(75000), as('ar', { digits: 2 }).duration(605000)],
       days: [0, 1, 3, 30, 400].map(ago => as('en').day(at - ago * day, today)),
+      capital: custom('ru', 'EEEE, D MMMM').day(at - 30 * day, today),
       az: {
         date: as('az').date(at, true),
         days: [0, 1, 3].map(ago => as('az').day(at - ago * day, today)),
@@ -157,6 +158,7 @@ const engine = async (type, name) => {
     ['Today', 'Yesterday', 'Friday', '10 January', '5 January 2025'],
     `${name}: day labels`,
   );
+  same(got.capital, 'Суббота, 10 января', `${name}: a day label starts with a capital`);
   same(
     got.az,
     {

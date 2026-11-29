@@ -121,7 +121,8 @@ export const makeFormat = (language: string, formats: Formats): Format => {
         return capitalize(byPattern(at, WEEKDAY), language);
       }
 
-      return date(at, new Date(at).getFullYear() !== new Date(today).getFullYear());
+      // A label starts with a capital, like Today: "Воскресенье, 5. января" from "EEEE, D. MMMM".
+      return capitalize(date(at, new Date(at).getFullYear() !== new Date(today).getFullYear()), language);
     },
   };
 };

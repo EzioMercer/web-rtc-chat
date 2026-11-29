@@ -34,7 +34,7 @@ export type Format = {
   pattern: (at: number, pattern: string) => string;
   // A month's name on its own (0: January), as a list of months shows it.
   month: (index: number) => string;
-  // A day above its messages: Today, Yesterday, the weekday within the last week, then the date (its year only if it
-  // isn't this year). `today` is the start of today (see startOfDay).
+  // A day above its messages, with a capital: Today, Yesterday, the weekday within the last week, then the date (its
+  // year only if it isn't this year). `today` is the start of today (see startOfDay).
   day: (at: number, today: number) => string;
 };
