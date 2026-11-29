@@ -1,6 +1,12 @@
 {
   "language.label": "언어",
   "language.device": "기기와 같게 ({language})",
+  "language.onDevice": "이 기기에 있음",
+  "language.download": "다운로드",
+  "language.needsInternet": "인터넷 연결 필요",
+  "language.downloading": "다운로드 중…",
+  "language.failed": "다운로드하지 못했습니다. 탭하여 다시 시도하세요.",
+  "language.delete": "이 기기에서 {language} 삭제",
   "protection.mode.passkey": "패스키",
   "protection.mode.passphrase": "암호문구",
   "protection.mode.device": "보호 안 함",

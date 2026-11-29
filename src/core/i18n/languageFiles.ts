@@ -4,7 +4,7 @@ import type { Texts } from './types.ts';
 export const ENGLISH = 'en';
 
 // Every other language, one file each, named by its language code (az.json, pt-BR.json). Each is a file of its own
-// in the build, loaded only when chosen; the worker keeps them all, so switching works offline.
+// in the build, downloaded only when chosen; the worker keeps the downloaded ones, so they switch offline too.
 export const LANGUAGE_FILES = import.meta.glob<Texts>(['../../locales/*.json', '!../../locales/en.json'], {
   import: 'default',
 });

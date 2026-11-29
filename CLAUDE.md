@@ -17,13 +17,15 @@ src/
                 TextField, Select (the browser's own list, drawn like our fields), CodeField, CopyButton,
                 SegmentedControl (radio or tabs), Checkbox,
                 MediaVideo (plays a MediaStream), QrCode, QrScanner, Logo, Avatar (a picture, letter or icon),
-                MessageMeta (a message's time and DeliveryMark, in the bubble's corner), LanguageSelect (the app's
-                languages by their own names, first "Same as device"), Rich (a translated sentence with a link, button
-                or bold word inside it, put where each language's {placeholder} is)
+                MessageMeta (a message's time and DeliveryMark, in the bubble's corner), LanguageDialog (the app's
+                languages: "On this device" switch at once and can be removed, the others are downloaded first),
+                Rich (a translated sentence with a link, button or bold word inside it, put where each language's
+                {placeholder} is)
   features/   Screens, one folder per feature, with the hooks and helpers only that feature uses.
                 app/        Messenger (main layout), Sidebar, EmptyPane, UpdateNotice, OtherTabScreen
                 setup/      SetupScreen, UnlockScreen, ProtectionPicker
-                settings/   SettingsDialog, ProfileRow -> ProfileDialog (loaded when opened: PictureSection, InfoSection
+                settings/   SettingsDialog, SettingsLink (a row opening its own window: Language, Profile info) ->
+                            ProfileDialog (loaded when opened: PictureSection, InfoSection
                             with PhoneField, CountryDialog and BirthdayField), StorageSection, LegalDialog (LEGAL.ts:
                             the keys of the disclaimer and privacy text, whose English in en.json is the one that
                             applies; other languages show a note and Show original)
@@ -50,13 +52,15 @@ src/
                             openStreamDownload (+ public/sw.js, which streams it to disk)
                 tab/        claimTab: one tab at a time (Web Locks)
                 worker/     registerWorker: public/sw.js keeps the app's own files (the page network-first, the rest
-                            by hashed name; vite.config.ts writes the file list into it at build) and streams backups
+                            by hashed name; vite.config.ts writes the file list into it at build) and the downloaded
+                            languages' (keepLanguages tells it which, at start and on a change), and streams backups
                 crypto/     small WebCrypto helpers
                 i18n/       the app's languages: translate (placeholders, plural forms by Intl.PluralRules, numbers),
                             AppError (an error meant for the user, carrying a text key),
-                            languageFiles (src/locales/*.json, each loaded only when chosen; the worker keeps them all),
-                            loadLanguage, pickLanguage (the device's: navigator.languages, same language and script),
-                            read/saveLanguage (saved unencrypted: needed before unlock), textDirection
+                            languageFiles (src/locales/*.json, each downloaded only when chosen), loadLanguage,
+                            pickLanguage (the device's: navigator.languages, same language and script),
+                            read/saveLanguage and read/saveLanguages (the chosen one and those downloaded: saved
+                            unencrypted, needed before unlock), languageName, textDirection
                 storage/    kv.ts: the ONLY module allowed to touch browser storage (lint enforces it), with batch
                             (all-or-nothing) writes and prefix reads/deletes
                 turn/, update/  the only modules allowed to fetch (lint enforces it)
@@ -76,8 +80,8 @@ src/
   locales/    The app's text: en.json (built in, the keys' source) and one file per language, named by its code
               (ru.json, pt-BR.json), checked against English at build (scripts/check-locales.mjs). glossary.md: the
               fixed word for each of the app's ideas in each language.
-  hooks/      Generic hooks (useT, useRtl, useElapsed, useFullScreen, useDragSort, useToday). Feature hooks live in their
-              feature.
+  hooks/      Generic hooks (useT, useRtl, useElapsed, useFullScreen, useDragSort, useToday). Feature hooks live in
+              their feature.
   utils/      Generic helpers (cx, capitalize, formatBytes, formatClock, formatDay, startOfDay, formatDuration,
               hasKeyboard, trackWindowHeight).
 ```
@@ -175,7 +179,10 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   `settings.echoGuard.title`), shown with `const t = useT()` and `t(key, values)`. Whole sentences only; a text with
   a number has the plural forms its language has (`{ "one": …, "other": … }`, picked by `count`); counts with units
   ("3 days ago", "1.5 MB") come from Intl instead. The language is `app.language` (the shown one, its file loaded)
-  and `app.chosenLanguage` (null: the device's); `setLanguage` switches without a reload and sets `<html lang dir>`.
+  and `app.chosenLanguage` (null: the device's); `setLanguage` downloads the file if needed (the language shown stays
+  meanwhile; a failure is `app.languageFailed`), then switches without a reload or losing anything on screen, and
+  sets `<html lang dir>`. English is built in; the device's language is downloaded on the first visit, others when
+  chosen (`app.languages`: those on this device, which the worker keeps through updates; `deleteLanguage`).
   Lint stops text written straight into JSX. Text made outside components is a `TextRef` (key and values, which may
   be TextRefs too), turned into words where it is shown (`t(ref)`): errors (`AppError`, `errorMessage`), Redux state
   (`app.error`, `sessions.detail`, invites' and the manual connection's errors), the app's notes in a chat
@@ -226,8 +233,9 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   as an iPhone, an Android phone, a Mac and other computers; pass a folder to get screenshots. (Firefox can't
   connect to another browser in the cloud container.)
 - `scripts/e2e-offline.mjs` (builds two versions itself, serves them like GitHub Pages and logs every request):
-  the worker's copy in Chromium, Firefox and WebKit: first visit, reload, offline, a new version in one reload with
-  only changed files downloaded, and in Chromium a full reload and DevTools' "Disable cache".
+  the worker's copy in Chromium, Firefox and WebKit: first visit, reload, a downloaded language kept, offline, a new
+  version in one reload with only changed files downloaded (the language comes along), a language removed, and in
+  Chromium a full reload and DevTools' "Disable cache".
 - `scripts/e2e-delete.mjs` (same dev server): Delete for me / Don't send / Send again, the delivery marks, resending
   for an hour and placing by time, file retries, markers, in Chromium with Chromium and with WebKit.
 - `scripts/e2e-reply.mjs` (same dev server): replies between Chromium and Chromium and WebKit (menu, button, links,
@@ -240,7 +248,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   the backup check, then "online", the route icon, the time renewed, set on close and kept after a reload, Chromium
   with Chromium and with WebKit; pass a folder to get screenshots.
 - `scripts/e2e-language.mjs` (same dev server): `t`, plural forms, the device's language picked, files loaded only
-  when chosen, then the pickers on the setup screen and in Settings, kept after a reload, every language in
+  when chosen, then the language window on the setup screen and in Settings (downloading, a failed download,
+  offline, removing), kept after a reload, nothing on screen lost by a switch, every language in
   Settings on a phone-sized window (nothing wider than the screen), an Arabic device mirrored, in Chromium, Firefox
   and WebKit; pass a folder to get screenshots. `scripts/check-locales.mjs` (in `npm run build`): every language file
   against `en.json`.

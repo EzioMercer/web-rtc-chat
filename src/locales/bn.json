@@ -1,6 +1,12 @@
 {
   "language.label": "ভাষা",
   "language.device": "ডিভাইসের মতো ({language})",
+  "language.onDevice": "এই ডিভাইসে",
+  "language.download": "ডাউনলোড করুন",
+  "language.needsInternet": "ইন্টারনেট দরকার",
+  "language.downloading": "ডাউনলোড হচ্ছে…",
+  "language.failed": "ডাউনলোড করা যায়নি। আবার চেষ্টা করতে ট্যাপ করুন।",
+  "language.delete": "এই ডিভাইস থেকে {language} সরান",
   "protection.mode.passkey": "পাসকী",
   "protection.mode.passphrase": "পাসফ্রেজ",
   "protection.mode.device": "কোনো সুরক্ষা নেই",

@@ -1,8 +1,9 @@
 // The service worker's offline copy of the app, as GitHub Pages serves it. Builds two versions of the app, serves
 // them the way GitHub Pages does (every file cached by the browser for 10 minutes, then asked again with its ETag),
 // and records every request that reaches the server. Then, in Chromium, Firefox and WebKit: the first visit, a
-// reload, offline (another language too), a new version (one reload gets it; unchanged files aren't downloaded
-// again; the old copy is deleted), and in Chromium a full reload and DevTools' "Disable cache". Needs nothing running:
+// reload, a language downloaded and kept (only then), offline (that language too, not the others), a new version (one
+// reload gets it; unchanged files aren't downloaded again; the old copy is deleted; the downloaded language comes
+// along), a language removed, and in Chromium a full reload and DevTools' "Disable cache". Needs nothing running:
 //   node scripts/e2e-offline.mjs
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -120,7 +121,21 @@ const describe = list => (list.length
 const keptFiles = version => JSON.parse(readFileSync(join(builds[version], 'sw.js'), 'utf8')
   .match(/const FILES = (\[.*\]);/)[1]);
 
-const keptCount = version => keptFiles(version).length + 1;
+// Each language's file in a build, by code.
+const languageFiles = version => JSON.parse(readFileSync(join(builds[version], 'sw.js'), 'utf8')
+  .match(/const LANGUAGES = (\{.*\});/)[1]);
+
+// What the worker keeps: the files, the page, its note of the languages on the device, and those languages' files.
+const keptCount = (version, languages = 0) => keptFiles(version).length + 2 + languages;
+
+// Opens Settings, then its language window.
+const openLanguages = async (page) => {
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: /^Language / }).click();
+};
+
+// A language's row in the language window, found by its own name's language.
+const languageRow = (page, code) => page.locator(`[role="dialog"] li button:has(span[lang="${code}"])`);
 
 // Offline: the browser's own offline switch (Playwright's breaks WebKit's reload, so WebKit only gets the next one),
 // and the site unreachable.
@@ -181,19 +196,41 @@ const run = async (type, name) => {
   check(reload.every(r => !r.path.startsWith('assets/')), `${name}: a reload asks for no app files`);
   check((await state(page)).controlled, `${name}: the worker serves the page`);
 
+  // A language downloaded: from then on the worker keeps its file too.
+  await openLanguages(page);
+  await languageRow(page, 'ru').click();
+  await page.getByRole('heading', { name: 'Язык' }).waitFor();
+  await page.getByRole('button', { name: /^Как на устройстве/ }).click();
+  await page.getByRole('heading', { name: 'Language' }).waitFor();
+  check(
+    await waitFor(10, async () => (await kept(page)).some(cache => cache.files === keptCount('v1', 1))),
+    `${name}: a downloaded language is kept (${JSON.stringify(await kept(page))})`,
+  );
+  check(
+    network().filter(r => r.path.startsWith('assets/')).every(r => r.path === languageFiles('v1').ru),
+    `${name}: choosing it downloaded only its file`,
+  );
+
   // Offline: the app opens, and so does Profile info, from the kept files.
   await setOffline(context, type, true);
   await page.reload();
   check(await waitFor(10, () => appShows(page)), `${name}: offline, the app opens`);
-  await page.getByRole('button', { name: 'Settings' }).click();
-  // Another language: its file was kept in the background, though this device never used it.
-  await page.getByRole('combobox', { name: 'Language' }).selectOption('ru');
+  await openLanguages(page);
+
+  // (WebKit here only loses the site, its browser still says online: see setOffline.)
+  if (type !== webkit) {
+    check(await languageRow(page, 'de').isDisabled(), `${name}: offline, a language never downloaded can't be chosen`);
+  }
+
+  // The downloaded one switches, from the kept file.
+  await languageRow(page, 'ru').click();
   check(
-    await waitFor(10, () => page.getByRole('heading', { name: 'Настройки' }).isVisible()),
-    `${name}: offline, another language can be chosen`,
+    await waitFor(10, () => page.getByRole('heading', { name: 'Язык' }).isVisible()),
+    `${name}: offline, the downloaded language can be chosen`,
   );
-  await page.getByRole('combobox', { name: 'Язык' }).selectOption('device');
-  await page.getByRole('heading', { name: 'Settings' }).waitFor();
+  await page.getByRole('button', { name: /^Как на устройстве/ }).click();
+  await page.getByRole('heading', { name: 'Language' }).waitFor();
+  await page.getByRole('button', { name: 'Back' }).click();
   // A moment, as a person would take: in WebKit, a new version loaded straight after a switch sometimes can't read
   // the kept copy and downloads every file again (seen in about half the runs; never after half a second).
   await page.waitForTimeout(1000);
@@ -232,8 +269,8 @@ const run = async (type, name) => {
     `${name}: the phone library, flags and QR scanner aren't downloaded again`,
   );
   check(
-    JSON.stringify(await kept(page)) === JSON.stringify([{ name: 'app-test-v2', files: keptCount('v2') }]),
-    `${name}: the old version's copy is deleted (${JSON.stringify(await kept(page))})`,
+    JSON.stringify(await kept(page)) === JSON.stringify([{ name: 'app-test-v2', files: keptCount('v2', 1) }]),
+    `${name}: the old version's copy is deleted, the downloaded language kept (${JSON.stringify(await kept(page))})`,
   );
 
   await setOffline(context, type, true);
@@ -242,7 +279,25 @@ const run = async (type, name) => {
     await waitFor(10, () => appShows(page)) && (await state(page)).script.endsWith(v2),
     `${name}: offline after the update, the new version opens`,
   );
+  await openLanguages(page);
+  await languageRow(page, 'ru').click();
+  check(
+    await waitFor(10, () => page.getByRole('heading', { name: 'Язык' }).isVisible()),
+    `${name}: offline after the update, the downloaded language still switches`,
+  );
+  await page.getByRole('button', { name: /^Как на устройстве/ }).click();
+  await page.getByRole('heading', { name: 'Language' }).waitFor();
   await setOffline(context, type, false);
+
+  // Removed: its file is dropped.
+  await page.getByRole('button', { name: 'Remove Russian from this device' }).click();
+  check(
+    await waitFor(10, async () => JSON.stringify(await kept(page)) === JSON.stringify([
+      { name: 'app-test-v2', files: keptCount('v2') },
+    ])),
+    `${name}: a removed language's file is dropped (${JSON.stringify(await kept(page))})`,
+  );
+  await page.getByRole('button', { name: 'Close' }).click();
   network();
 
   if (type === chromium) {

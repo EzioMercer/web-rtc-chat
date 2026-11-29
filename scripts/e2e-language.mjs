@@ -1,12 +1,13 @@
 // The app's languages. First, in one page, the engine: texts with {placeholders} and plural forms (English, Russian,
 // Japanese, Arabic), numbers written the language's way, English for a text a language lacks, a missing value left
 // visible, the device's language picked from the browser's list, and a language's file loaded only when chosen.
-// Then in Chromium, Firefox and WebKit: the setup screen in the device's language and its picker, the choice shown
-// at once without a reload, kept after one, <html lang>, the Settings dialog's own picker, back to the device's
-// language, every language in Settings on a phone-sized window (its text, <html dir>, nothing wider than the screen),
-// an Arabic device mirrored (contacts on the right, arrows turned round), and in Chromium a change of the browser's
-// languages followed while following the device. It reaches into
-// the app's modules, which only the dev server serves, so run it against that:
+// Then in Chromium, Firefox and WebKit: the setup screen in the device's language and its language window (only
+// English and the device's language on the device; another downloaded when chosen, shown at once without a reload),
+// kept after one, <html lang>, the Settings dialog's own window, a failed download, offline, removing a language, back
+// to the device's language, a window, its typed text and scroll kept through switches, every language in Settings on
+// a phone-sized window (its text, <html dir>, nothing wider than the screen), an Arabic device mirrored (contacts on
+// the right, arrows turned round), and in Chromium a change of the browser's languages followed while following the
+// device. It reaches into the app's modules, which only the dev server serves, so run it against that:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-language.mjs [screenshot folder]
 import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { chromium, devices, firefox, webkit } from 'playwright';
@@ -170,6 +171,25 @@ const engine = async () => {
 
 const html = page => page.evaluate(() => ({ lang: document.documentElement.lang, dir: document.documentElement.dir }));
 
+// The language window's groups: each title with its rows, a row as its names and ✓ (shown) or ⤓ (to download).
+const groups = page => page.locator('[role="dialog"] section').evaluateAll(sections => sections.map(section => [
+  section.querySelector('h3').textContent,
+  [...section.querySelectorAll('li')].map((row) => {
+    const button = row.querySelector('button');
+    const names = [...button.firstElementChild.children].map(span => span.textContent).join(' ');
+    const mark = button.getAttribute('aria-current') ? ' ✓' : (button.lastElementChild.tagName === 'svg' ? ' ⤓' : '');
+
+    return names + mark;
+  }),
+]));
+
+// A language's row in the language window, found by its own name's language.
+const languageRow = (page, code) => page.locator(`[role="dialog"] li button:has(span[lang="${code}"])`);
+
+// The languages that can be removed: their own names.
+const deletable = page => page.locator('[role="dialog"] li:has(> button + button) span[lang]')
+  .allTextContents();
+
 const shoot = async (page, name) => {
   if (SHOTS) {
     mkdirSync(SHOTS, { recursive: true });
@@ -189,44 +209,53 @@ const run = async (type, name) => {
   await page.getByText('No protection', { exact: true }).waitFor();
   same(await html(page), { lang: 'en', dir: 'ltr' }, `${name}: an English device starts in English`);
 
-  // The setup screen's picker.
-  const picker = page.getByRole('combobox', { name: 'Language' });
+  // The language window: on the setup screen, only English and the device's language are on this device.
+  const asked = [];
 
+  page.on('request', (request) => {
+    if (request.url().includes('/src/locales/')) {
+      asked.push(new globalThis.URL(request.url()).pathname.split('/').pop());
+    }
+  });
+  await page.getByRole('button', { name: 'Language: English' }).click();
   same(
-    await picker.locator('option').allTextContents(),
+    await groups(page),
     [
-      'Same as device (English)',
-      'العربية — Arabic',
-      'Azərbaycan — Azerbaijani',
-      'বাংলা — Bangla',
-      'Português (Brasil) — Brazilian Portuguese',
-      'English',
-      'Français — French',
-      'Deutsch — German',
-      'हिन्दी — Hindi',
-      'Italiano — Italian',
-      '日本語 — Japanese',
-      '한국어 — Korean',
-      'Polski — Polish',
-      'Русский — Russian',
-      '简体中文 — Simplified Chinese',
-      'Español — Spanish',
-      'Türkçe — Turkish',
-      'Українська — Ukrainian',
+      ['On this device', ['Same as device (English) ✓', 'English']],
+      ['Download', [
+        'العربية Arabic ⤓',
+        'Azərbaycan Azerbaijani ⤓',
+        'বাংলা Bangla ⤓',
+        'Português (Brasil) Brazilian Portuguese ⤓',
+        'Français French ⤓',
+        'Deutsch German ⤓',
+        'हिन्दी Hindi ⤓',
+        'Italiano Italian ⤓',
+        '日本語 Japanese ⤓',
+        '한국어 Korean ⤓',
+        'Polski Polish ⤓',
+        'Русский Russian ⤓',
+        '简体中文 Simplified Chinese ⤓',
+        'Español Spanish ⤓',
+        'Türkçe Turkish ⤓',
+        'Українська Ukrainian ⤓',
+      ]],
     ],
-    `${name}: the setup screen's choices`,
+    `${name}: the setup screen's language window`,
   );
-  await picker.selectOption('ru');
-  await page.getByRole('combobox', { name: 'Язык' }).waitFor();
-  same(await html(page), { lang: 'ru', dir: 'ltr' }, `${name}: Russian chosen on the setup screen, no reload`);
+  await shoot(page, `${name}-languages-en`);
 
-  const ruChoices = await page.getByRole('combobox', { name: 'Язык' }).locator('option').allTextContents();
-
+  // A language that isn't here is downloaded, then shown; the window stays open.
+  await languageRow(page, 'ru').click();
+  await page.getByRole('heading', { name: 'Язык' }).waitFor();
+  same(await html(page), { lang: 'ru', dir: 'ltr' }, `${name}: Russian downloaded and shown, no reload`);
   same(
-    [ruChoices.length, ruChoices[0], ruChoices.includes('English — Английский'), ruChoices.includes('Русский')],
-    [18, 'Как на устройстве (English)', true, true],
-    `${name}: the choices named in Russian`,
+    (await groups(page))[0],
+    ['На этом устройстве', ['Как на устройстве (English)', 'English Английский', 'Русский ✓']],
+    `${name}: Russian is on this device now`,
   );
+  same(asked, ['ru.json'], `${name}: only Russian's file downloaded`);
+  await page.getByRole('button', { name: 'Закрыть' }).click();
 
   // The setup screen itself is in Russian, and the choice is kept for after the setup.
   await page.getByText('Без защиты', { exact: true }).click();
@@ -234,34 +263,111 @@ const run = async (type, name) => {
   await page.getByRole('button', { name: 'Настройки' }).click();
   await page.getByRole('heading', { name: 'Настройки' }).waitFor();
   check(await page.getByRole('heading', { name: 'Защита от эха' }).isVisible(), `${name}: Settings is in Russian`);
+  check(
+    await page.getByRole('button', { name: 'Язык Русский' }).isVisible(),
+    `${name}: Settings names the language shown`,
+  );
   await shoot(page, `${name}-settings-ru`);
 
-  // Kept after a reload, before the first screen.
+  // Kept after a reload, before the first screen, and still on this device.
   await page.reload();
   await page.getByRole('button', { name: 'Настройки' }).waitFor();
   same(await html(page), { lang: 'ru', dir: 'ltr' }, `${name}: Russian kept after a reload`);
   await page.getByRole('button', { name: 'Настройки' }).click();
-  await page.getByRole('heading', { name: 'Настройки' }).waitFor();
+  await page.getByRole('button', { name: 'Язык Русский' }).click();
+  same(
+    (await groups(page))[0][1],
+    ['Как на устройстве (English)', 'English Английский', 'Русский ✓'],
+    `${name}: Russian still on this device after a reload`,
+  );
 
-  // Back to the device's language from Settings.
-  await page.getByRole('combobox', { name: 'Язык' }).selectOption('device');
-  await page.getByRole('heading', { name: 'Settings' }).waitFor();
+  // A download that fails: the row says so and the language stays; a second tap works. (WebKit's request hook
+  // doesn't see a module being loaded, so it can't be made to fail there.)
+  if (type !== webkit) {
+    await page.route('**/src/locales/de.json*', route => route.abort());
+    await languageRow(page, 'de').click();
+    await page.getByText('Не удалось скачать. Нажмите, чтобы повторить.').waitFor();
+    same(await html(page), { lang: 'ru', dir: 'ltr' }, `${name}: a failed download keeps the language shown`);
+    await page.unroute('**/src/locales/de.json*');
+  }
+
+  await languageRow(page, 'de').click();
+  await page.getByRole('heading', { name: 'Sprache' }).waitFor();
+  same(await html(page), { lang: 'de', dir: 'ltr' }, `${name}: tried again, German shown`);
+
+  // Offline: what is on this device still switches; the rest waits for the internet.
+  await context.setOffline(true);
+  await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+  await page.getByText('Internet nötig').waitFor();
+  check(await languageRow(page, 'fr').isDisabled(), `${name}: offline, a language to download can't be chosen`);
+  await languageRow(page, 'ru').click();
+  await page.getByRole('heading', { name: 'Язык' }).waitFor();
+  same(await html(page), { lang: 'ru', dir: 'ltr' }, `${name}: offline, a language on this device switches`);
+  await context.setOffline(false);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+
+  // Back to the device's language, then German removed (Russian, shown, can't be): it is to download again.
+  same(await deletable(page), ['Deutsch'], `${name}: only a language not shown can be removed`);
+  await page.getByRole('button', { name: 'Удалить «Немецкий» с этого устройства' }).click();
+  same(
+    (await groups(page)).map(([, rows]) => rows.filter(row => row.startsWith('Deutsch'))),
+    [[], ['Deutsch Немецкий ⤓']],
+    `${name}: German removed from this device`,
+  );
+  await page.getByRole('button', { name: /^Как на устройстве/ }).click();
+  await page.getByRole('heading', { name: 'Language' }).waitFor();
   same(await html(page), { lang: 'en', dir: 'ltr' }, `${name}: back to the device's language`);
+  await page.getByRole('button', { name: 'Remove Russian from this device' }).click();
   await page.reload();
   await page.getByRole('button', { name: 'Settings' }).click();
-  check(await page.getByRole('heading', { name: 'Settings' }).isVisible(), `${name}: the device's language kept`);
+  await page.getByRole('button', { name: 'Language English' }).click();
+  same(
+    (await groups(page))[0][1],
+    ['Same as device (English) ✓', 'English'],
+    `${name}: the device's language kept, the removed ones gone after a reload`,
+  );
+
+  // Nothing on screen is lost when the language changes: a window, what was typed in it, where it was scrolled.
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: /^Profile info/ }).click();
+  await page.getByRole('textbox', { name: 'Description' }).fill('Typed, not saved yet');
+  await page.locator('[role="dialog"] > div:last-child').evaluate((body) => {
+    body.scrollTop = 120;
+  });
+
+  const before = await page.locator('[role="dialog"] > div:last-child').evaluate(body => body.scrollTop);
+
+  for (const code of ['ar', 'ru', 'en']) {
+    await page.evaluate(async (language) => {
+      const { store } = await import('/web-rtc-chat/src/store/store.ts');
+      const { setLanguage } = await import('/web-rtc-chat/src/store/thunks/app/setLanguage.ts');
+
+      await store.dispatch(setLanguage(language));
+    }, code);
+    await page.getByRole('heading', { name: LOCALES[code]['profile.title'] }).waitFor();
+  }
+
+  same(
+    [
+      await page.getByRole('textbox', { name: 'Description' }).inputValue(),
+      await page.locator('[role="dialog"] > div:last-child').evaluate(body => body.scrollTop),
+    ],
+    ['Typed, not saved yet', before],
+    `${name}: the window, its text and its scroll kept through Arabic, Russian and English`,
+  );
+  await page.getByRole('button', { name: 'Close' }).click();
 
   // A Russian device starts in Russian.
   const ruContext = await browser.newContext({ locale: 'ru-RU' });
   const ruPage = await ruContext.newPage();
 
   await ruPage.goto(URL);
-  await ruPage.getByRole('combobox', { name: 'Язык' }).waitFor();
+  await ruPage.getByRole('button', { name: 'Язык: Русский' }).click();
   same(await html(ruPage), { lang: 'ru', dir: 'ltr' }, `${name}: a Russian device starts in Russian`);
   same(
-    (await ruPage.getByRole('combobox', { name: 'Язык' }).locator('option').first().textContent()),
-    'Как на устройстве (Русский)',
-    `${name}: "same as device" names the device's language`,
+    (await groups(ruPage))[0],
+    ['На этом устройстве', ['Как на устройстве (Русский) ✓', 'English Английский', 'Русский']],
+    `${name}: a Russian device has Russian downloaded, and "same as device" names it`,
   );
 
   if (type === chromium) {
@@ -270,7 +376,7 @@ const run = async (type, name) => {
       Object.defineProperty(navigator, 'languages', { get: () => ['en-US'], configurable: true });
       window.dispatchEvent(new Event('languagechange'));
     });
-    await ruPage.getByRole('combobox', { name: 'Language' }).waitFor();
+    await ruPage.getByRole('heading', { name: 'Language' }).waitFor();
     same(await html(ruPage), { lang: 'en', dir: 'ltr' }, `${name}: a change of the browser's languages is followed`);
   }
 
@@ -284,9 +390,20 @@ const run = async (type, name) => {
   await smallPage.getByRole('button', { name: 'Create my identity' }).click();
   await smallPage.getByRole('button', { name: 'Settings' }).click();
 
+  let smallLanguage = 'en';
+
   for (const code of Object.keys(LOCALES).filter(code => code !== 'en')) {
-    await smallPage.locator('select').first().selectOption(code);
+    await smallPage.getByRole('button', { name: new RegExp(`^${LOCALES[smallLanguage]['language.label']}`) }).click();
+    await languageRow(smallPage, code).click();
+    await smallPage.getByRole('heading', { name: LOCALES[code]['language.label'], exact: true }).waitFor();
+    check(
+      await smallPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      `${name}: ${code}'s language window fits a phone`,
+    );
+    await shoot(smallPage, `${name}-languages-${code}`);
+    await smallPage.getByRole('button', { name: LOCALES[code]['common.back'] }).click();
     await smallPage.getByRole('heading', { name: LOCALES[code]['settings.title'], exact: true }).waitFor();
+    smallLanguage = code;
 
     const shown = await smallPage.evaluate(() => {
       const body = document.querySelector('[role="dialog"]');
@@ -337,7 +454,7 @@ const run = async (type, name) => {
     .map(svg => getComputedStyle(svg).transform)
     .filter(transform => transform.startsWith('matrix(-1')).length);
 
-  check(flips === 1, `${name}: Arabic: the profile row's arrow points left (${flips} turned round)`);
+  check(flips === 2, `${name}: Arabic: the Profile and Language rows' arrows point left (${flips} turned round)`);
   await shoot(arPage, `${name}-settings-desktop-ar`);
   await arContext.close();
 

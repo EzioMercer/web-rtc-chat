@@ -1,6 +1,12 @@
 {
   "language.label": "भाषा",
   "language.device": "डिवाइस जैसी ({language})",
+  "language.onDevice": "इस डिवाइस पर",
+  "language.download": "डाउनलोड करें",
+  "language.needsInternet": "इंटरनेट चाहिए",
+  "language.downloading": "डाउनलोड हो रहा है…",
+  "language.failed": "डाउनलोड नहीं हो सका। फिर से कोशिश करने के लिए टैप करें।",
+  "language.delete": "इस डिवाइस से {language} हटाएं",
   "protection.mode.passkey": "पासकी",
   "protection.mode.passphrase": "पासफ़्रेज़",
   "protection.mode.device": "कोई सुरक्षा नहीं",

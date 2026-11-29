@@ -1,6 +1,12 @@
 {
   "language.label": "言語",
   "language.device": "デバイスと同じ（{language}）",
+  "language.onDevice": "このデバイス上",
+  "language.download": "ダウンロード",
+  "language.needsInternet": "インターネット接続が必要です",
+  "language.downloading": "ダウンロード中…",
+  "language.failed": "ダウンロードできませんでした。タップして再試行してください。",
+  "language.delete": "{language}をこのデバイスから削除",
   "protection.mode.passkey": "パスキー",
   "protection.mode.passphrase": "パスフレーズ",
   "protection.mode.device": "保護なし",

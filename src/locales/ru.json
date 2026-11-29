@@ -1,6 +1,12 @@
 {
   "language.label": "Язык",
   "language.device": "Как на устройстве ({language})",
+  "language.onDevice": "На этом устройстве",
+  "language.download": "Скачать",
+  "language.needsInternet": "Нужен интернет",
+  "language.downloading": "Скачивание…",
+  "language.failed": "Не удалось скачать. Нажмите, чтобы повторить.",
+  "language.delete": "Удалить «{language}» с этого устройства",
   "protection.mode.passkey": "Ключ доступа",
   "protection.mode.passphrase": "Парольная фраза",
   "protection.mode.device": "Без защиты",

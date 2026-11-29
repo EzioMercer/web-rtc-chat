@@ -16,7 +16,7 @@ import { ImportDialog } from '../../backup/ImportDialog/ImportDialog.tsx';
 import { LegalDialog } from '../LegalDialog/LegalDialog.tsx';
 import type { ProfileDialog } from '../ProfileDialog/ProfileDialog.tsx';
 import { loadProfileDialog } from '../ProfileDialog/loadProfileDialog.ts';
-import { ProfileRow } from '../ProfileRow/ProfileRow.tsx';
+import { SettingsLink } from '../SettingsLink/SettingsLink.tsx';
 import { StorageSection } from '../StorageSection/StorageSection.tsx';
 import { ProtectionPicker } from '../../setup/ProtectionPicker/ProtectionPicker.tsx';
 import { SegmentedControl } from '../../../ui/SegmentedControl/SegmentedControl.tsx';
@@ -24,9 +24,9 @@ import { MODE_KEYS } from './MODE_KEYS.ts';
 import styles from './SettingsDialog.module.css';
 import { type ProtectionChoice, ProtectionMode } from '../../../core/identity/types.ts';
 import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
-import { LanguageSelect } from '../../../ui/LanguageSelect/LanguageSelect.tsx';
+import { LanguageDialog } from '../../../ui/LanguageDialog/LanguageDialog.tsx';
+import { languageName } from '../../../core/i18n/languageName.ts';
 import { useT } from '../../../hooks/useT.ts';
-import { setLanguage } from '../../../store/thunks/app/setLanguage.ts';
 import type { PlainKey } from '../../../core/i18n/types.ts';
 
 type Props = {
@@ -42,13 +42,14 @@ const ECHO_GUARD_OPTIONS: { value: EchoGuardSetting; key: PlainKey }[] = [
 export const SettingsDialog = ({ onClose }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();
-  const { mode, busy, error, chosenLanguage } = useAppSelector(state => state.app);
+  const { mode, busy, error, language } = useAppSelector(state => state.app);
   const echoGuard = useAppSelector(state => state.settings.echoGuard);
   const [changing, setChanging] = useState(false);
   const [legal, setLegal] = useState(false);
   // The Profile info window, once its code is loaded and it is open.
   const [Profile, setProfile] = useState<typeof ProfileDialog | null>(null);
   const [profileError, setProfileError] = useState(false);
+  const [choosingLanguage, setChoosingLanguage] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
   // Going temporary waits for a yes: it deletes what is saved on this device.
@@ -69,6 +70,10 @@ export const SettingsDialog = ({ onClose }: Props) => {
 
   if (Profile) {
     return <Profile onBack={() => setProfile(null)} onClose={onClose} />;
+  }
+
+  if (choosingLanguage) {
+    return <LanguageDialog onBack={() => setChoosingLanguage(false)} onClose={onClose} />;
   }
 
   // Settings stays until the window's code is there (it usually is already).
@@ -153,15 +158,13 @@ export const SettingsDialog = ({ onClose }: Props) => {
 
   return (
     <Dialog title={t('settings.title')} onClose={onClose}>
-      <ProfileRow onOpen={() => void openProfile()} />
+      <SettingsLink title={t('profile.title')} onOpen={() => void openProfile()} />
       {profileError && <p className={styles.loadError}>{t('settings.profileLoadError')}</p>}
-
-      <section className={styles.section}>
-        <div className={styles.titleRow}>
-          <h3>{t('language.label')}</h3>
-          <LanguageSelect value={chosenLanguage} onChange={code => void dispatch(setLanguage(code))} />
-        </div>
-      </section>
+      <SettingsLink
+        title={t('language.label')}
+        value={languageName(language)}
+        onOpen={() => setChoosingLanguage(true)}
+      />
 
       <section className={styles.section}>
         <h3>{t('settings.protection.title')}</h3>

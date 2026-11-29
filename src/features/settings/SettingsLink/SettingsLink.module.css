@@ -24,3 +24,17 @@
 .row:focus-visible {
   color: var(--accent);
 }
+
+.end {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.value {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -1,6 +1,12 @@
 {
   "language.label": "Dil",
   "language.device": "Cihazla aynı ({language})",
+  "language.onDevice": "Bu cihazda",
+  "language.download": "İndirilebilir",
+  "language.needsInternet": "İnternet gerekli",
+  "language.downloading": "İndiriliyor…",
+  "language.failed": "İndirilemedi. Yeniden denemek için dokunun.",
+  "language.delete": "{language} dilini bu cihazdan kaldır",
   "protection.mode.passkey": "Geçiş anahtarı",
   "protection.mode.passphrase": "Parola cümlesi",
   "protection.mode.device": "Koruma yok",

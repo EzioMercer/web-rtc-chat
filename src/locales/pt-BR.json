@@ -1,6 +1,12 @@
 {
   "language.label": "Idioma",
   "language.device": "Igual ao dispositivo ({language})",
+  "language.onDevice": "Neste dispositivo",
+  "language.download": "Para baixar",
+  "language.needsInternet": "Precisa de internet",
+  "language.downloading": "Baixando…",
+  "language.failed": "Não foi possível baixar. Toque para tentar de novo.",
+  "language.delete": "Remover {language} deste dispositivo",
   "protection.mode.passkey": "Chave de acesso",
   "protection.mode.passphrase": "Frase secreta",
   "protection.mode.device": "Sem proteção",

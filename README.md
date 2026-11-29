@@ -37,7 +37,8 @@ Live: https://eziomercer.github.io/web-rtc-chat/
 - 🔁 **Reconnects by itself** after a network drop
 - 🌐 **17 languages**: English, Arabic (mirrored, right to left), Azerbaijani, Bengali, Chinese (Simplified),
   French, German, Hindi, Italian, Japanese, Korean, Polish, Portuguese (Brazil), Russian, Spanish, Turkish and
-  Ukrainian. It starts in your device's language; pick another on the first screen or in Settings, even offline
+  Ukrainian. It starts in your device's language; another is downloaded when you pick it (on the first screen or in
+  Settings), then works offline too. Remove the ones you don't need
 - 📱 **Phones and computers**, nothing to install
 - ✈️ **Opens offline**: your saved chats are there without internet
 
@@ -140,8 +141,9 @@ hand, without contacts or relays.
     passphrase key; changing the protection only encrypts the data key again. With "no protection" the key that
     opens it is saved right next to it, so anyone with a copy of the browser's files can read everything.
   - Only the app's language, if you chose one, is saved unencrypted, because the first screen needs it before
-    unlocking. It is the app's setting, nothing you wrote. The language files come from the app's own site, like
-    the rest of the app, and choosing one sends nothing anywhere else.
+    unlocking. It is the app's setting, nothing you wrote. So is the list of languages downloaded to the device.
+    The language files come from the app's own site (GitHub Pages), like the rest of the app, so it can see which
+    one was downloaded; nothing is sent anywhere else.
   - Each saved piece is bound to its place, so pieces can't be swapped around. Files are saved in 1 MB pieces, and
     a saved file is decrypted only when it scrolls into view.
   - Browsers may delete a site's data when the device runs low on space. The app asks the browser to keep it

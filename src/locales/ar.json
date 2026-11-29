@@ -1,6 +1,12 @@
 {
   "language.label": "اللغة",
   "language.device": "مثل الجهاز ({language})",
+  "language.onDevice": "على هذا الجهاز",
+  "language.download": "للتنزيل",
+  "language.needsInternet": "يلزم اتصال بالإنترنت",
+  "language.downloading": "جارٍ التنزيل…",
+  "language.failed": "تعذّر التنزيل. انقر لإعادة المحاولة.",
+  "language.delete": "إزالة {language} من هذا الجهاز",
   "protection.mode.passkey": "مفتاح المرور",
   "protection.mode.passphrase": "عبارة المرور",
   "protection.mode.device": "بلا حماية",

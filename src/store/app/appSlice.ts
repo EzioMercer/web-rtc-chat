@@ -14,6 +14,9 @@ const initialState: AppState = {
   online: navigator.onLine,
   chosenLanguage: null,
   language: ENGLISH,
+  languages: [],
+  languageLoading: null,
+  languageFailed: null,
 };
 
 const appSlice = createSlice({
@@ -59,6 +62,19 @@ const appSlice = createSlice({
       state.chosenLanguage = payload.chosen;
       state.language = payload.shown;
     },
+    languagesChanged: (state, { payload }: PayloadAction<string[]>) => {
+      state.languages = payload;
+    },
+    languageLoading: (state, { payload }: PayloadAction<string | null>) => {
+      state.languageLoading = payload;
+
+      if (payload) {
+        state.languageFailed = null;
+      }
+    },
+    languageFailed: (state, { payload }: PayloadAction<string | null>) => {
+      state.languageFailed = payload;
+    },
   },
 });
 
@@ -73,6 +89,9 @@ export const {
   pausedChanged,
   onlineChanged,
   languageChanged,
+  languagesChanged,
+  languageLoading,
+  languageFailed,
 } = appSlice.actions;
 
 export const appReducer = appSlice.reducer;

@@ -23,10 +23,12 @@ const listFiles = (dir: string): string[] => readdirSync(dir, { withFileTypes: t
   entry.isDirectory() ? listFiles(join(dir, entry.name)) : [join(dir, entry.name)]
 ));
 
-// Writes the build's file list and version into the service worker (public/sw.js), so it keeps exactly these files
-// and a new build is a new worker.
+// Writes the build's file list, its language files and its version into the service worker (public/sw.js), so it
+// keeps exactly these files (a language's only once it is downloaded) and a new build is a new worker.
 const workerFiles = (): Plugin => {
   let outDir = '';
+  // Each language's built file, by language code (src/locales/de.json -> assets/de-<hash>.js).
+  const languages: Record<string, string> = {};
 
   return {
     name: 'worker-files',
@@ -34,19 +36,30 @@ const workerFiles = (): Plugin => {
     configResolved: (config) => {
       outDir = config.build.outDir;
     },
+    generateBundle: (_options, bundle) => {
+      for (const chunk of Object.values(bundle)) {
+        const code = chunk.type === 'chunk' && chunk.facadeModuleId?.match(/[\\/]src[\\/]locales[\\/]([\w-]+)\.json$/)?.[1];
+
+        if (code) {
+          languages[code] = chunk.fileName;
+        }
+      }
+    },
     closeBundle: () => {
+      const languageFiles = new Set(Object.values(languages));
       const files = listFiles(outDir)
         .map(file => relative(outDir, file).split('\\').join('/'))
-        .filter(file => !NOT_KEPT.has(file))
+        .filter(file => !NOT_KEPT.has(file) && !languageFiles.has(file))
         .sort();
       const worker = join(outDir, 'sw.js');
       const source = readFileSync(worker, 'utf8');
       const written = source
         .replace('const FILES = null;', `const FILES = ${JSON.stringify(files)};`)
+        .replace('const LANGUAGES = null;', `const LANGUAGES = ${JSON.stringify(languages)};`)
         .replace('const VERSION = \'dev\';', `const VERSION = ${JSON.stringify(version)};`);
 
-      if (written === source) {
-        throw new Error('sw.js: FILES and VERSION not found');
+      if (/^const (FILES|LANGUAGES) = null;|^const VERSION = 'dev';/m.test(written)) {
+        throw new Error('sw.js: FILES, LANGUAGES and VERSION not found');
       }
 
       writeFileSync(worker, written);

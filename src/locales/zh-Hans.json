@@ -1,6 +1,12 @@
 {
   "language.label": "语言",
   "language.device": "跟随设备（{language}）",
+  "language.onDevice": "此设备上",
+  "language.download": "下载",
+  "language.needsInternet": "需要联网",
+  "language.downloading": "正在下载…",
+  "language.failed": "下载失败。点按重试。",
+  "language.delete": "从此设备删除{language}",
   "protection.mode.passkey": "通行密钥",
   "protection.mode.passphrase": "密码短语",
   "protection.mode.device": "不保护",

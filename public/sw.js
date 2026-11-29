@@ -2,19 +2,24 @@
 // - Keeps the app's own files (code, styles, icons: never chats or anything else) so the app opens fast and offline.
 //   The page is always asked from the site first, so a new version arrives on the next open; the other files have
 //   their contents' hash in their name, so a kept one never goes stale. Each build writes its file list into FILES.
+//   Language files (LANGUAGES) are kept only for the languages the page says are on this device (it sends their list
+//   at each start and when it changes); a new version downloads its own files for those.
 // - Turns a backup the page writes piece by piece into a download that goes straight to disk, so a big backup never
 //   has to fit in memory. The page sends a MessagePort per download (see src/core/backup/openStreamDownload.ts),
 //   then opens backup-download/<id> in a hidden frame; this answers with a stream fed from that port, one piece per
 //   pull.
 
-// The app's files, relative to this worker, and the build they belong to. Written by the build (see
-// vite.config.ts); null in the dev server, where nothing is kept.
+// The app's files, relative to this worker, each language's file by its code, and the build they belong to. Written
+// by the build (see vite.config.ts); null in the dev server, where nothing is kept.
 const FILES = null;
+const LANGUAGES = null;
 const VERSION = 'dev';
 
 const CACHE = `app-${VERSION}`;
 // Where the page is kept: the app's address itself.
 const PAGE = new URL('./', self.location.href).href;
+// Where the list of languages on this device is noted, in the cache only (never asked from the site).
+const LANGUAGE_NOTE = new URL('./languages-on-device', self.location.href).href;
 const BASE_PATH = new URL('./', self.location.href).pathname;
 // How long to wait for the site before opening the kept page instead (a very slow network).
 const PAGE_WAIT_MS = 4000;
@@ -24,13 +29,35 @@ const downloads = new Map();
 // A download that is never opened is forgotten after this long.
 const UNUSED_MS = 60_000;
 
-// Keeps this build's files: those an older build kept already are copied over, the rest are downloaded. With
-// `dropOld` (only when this worker takes over, never from an older worker still finishing a request, which would
-// delete the newer copy while it is being made), older builds' files are then deleted: only once this one has all
-// of its own, so the app always has a complete set to open offline.
+// A file of the app (as listed in FILES or LANGUAGES), as a full address.
+const fileUrl = file => new URL(file, self.location.href).href;
+
+// The languages on this device: as noted in this build's cache, else in an older build's (just after an update).
+const languagesOnDevice = async () => {
+  const cache = await caches.open(CACHE);
+  const note = await cache.match(LANGUAGE_NOTE) ?? await caches.match(LANGUAGE_NOTE);
+  const codes = note ? await note.json().catch(() => []) : [];
+
+  return Array.isArray(codes) ? codes.filter(code => typeof code === 'string' && LANGUAGES[code]) : [];
+};
+
+// Keeps this build's files and the files of the languages on this device: those an older build kept already are
+// copied over, the rest are downloaded; languages no longer on the device are dropped. With `dropOld` (only when this
+// worker takes over, never from an older worker still finishing a request, which would delete the newer copy while
+// it is being made), older builds' files are then deleted: only once this one has all of its own, so the app always
+// has a complete set to open offline.
 const keepFiles = async (dropOld) => {
   const cache = await caches.open(CACHE);
-  const urls = [PAGE, ...FILES.map(file => new URL(file, self.location.href).href)];
+  const languages = await languagesOnDevice();
+  const urls = [PAGE, ...FILES.map(fileUrl), ...languages.map(code => fileUrl(LANGUAGES[code]))];
+
+  await cache.put(LANGUAGE_NOTE, Response.json(languages));
+
+  for (const [code, file] of Object.entries(LANGUAGES)) {
+    if (!languages.includes(code)) {
+      await cache.delete(fileUrl(file));
+    }
+  }
 
   for (const url of urls) {
     if (await cache.match(url)) {
@@ -103,7 +130,23 @@ self.addEventListener('activate', (event) => {
   }
 });
 
+// The page's list of the languages on this device: noted, then their files kept and the others dropped.
+const noteLanguages = async (codes) => {
+  const cache = await caches.open(CACHE);
+
+  await cache.put(LANGUAGE_NOTE, Response.json(codes.filter(code => typeof code === 'string')));
+  await keepFiles(false);
+};
+
 self.addEventListener('message', (event) => {
+  if (Array.isArray(event.data?.languages)) {
+    if (FILES) {
+      event.waitUntil(noteLanguages(event.data.languages).catch(() => undefined));
+    }
+
+    return;
+  }
+
   const { id, name } = event.data ?? {};
   const port = event.ports[0];
 

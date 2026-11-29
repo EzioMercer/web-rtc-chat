@@ -29,4 +29,10 @@ export type AppState = {
   chosenLanguage: string | null;
   // The language shown, its file loaded: the chosen one, else the device's (see pickLanguage).
   language: string;
+  // The languages downloaded to this device, besides English (built in): they switch at once, also offline.
+  languages: string[];
+  // A language being downloaded, to show it while it comes.
+  languageLoading: string | null;
+  // A language whose download failed, to say so where it was chosen.
+  languageFailed: string | null;
 };
