@@ -1,0 +1,55 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Square, as tall as the other fields: one emoji, drawn a little bigger than text. */
+.input {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 48px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--field);
+  outline: none;
+  font-size: 22px;
+  line-height: 1;
+  text-align: center;
+  transition: border-color 0.15s;
+}
+
+.input:focus {
+  border-color: var(--accent);
+}
+
+.note {
+  min-width: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.refused {
+  color: var(--warn);
+}
+
+/* The keys that open the emoji panel, in the note's own font. */
+.keys {
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+}

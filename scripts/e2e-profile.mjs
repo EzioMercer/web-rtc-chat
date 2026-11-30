@@ -82,15 +82,16 @@ const saveInfo = async (page, digits, about) => {
   return null;
 };
 
-// Types a mood and saves it. It is checked as it is typed: when it can't be saved, Save is off and this resolves with
-// the note shown.
+// The note beside the mood box when something that isn't one emoji was refused.
+const moodNote = page => page.getByText('Put in only one emoji, with no text.');
+
+// Puts a mood in its box at once (as pasting does) and saves it. Anything but one emoji is refused as it comes: then
+// the box keeps what it had, and this resolves with the note shown.
 const saveMood = async (page, mood) => {
   await page.getByLabel('Mood').fill(mood);
 
-  const note = page.locator('p', { hasText: /one emoji/ });
-
-  if (await note.isVisible()) {
-    return await page.getByRole('button', { name: 'Save' }).isDisabled() ? await note.textContent() : 'Save is on';
+  if (await moodNote(page).isVisible()) {
+    return await moodNote(page).textContent();
   }
 
   await page.getByRole('button', { name: 'Save' }).click();
@@ -385,11 +386,23 @@ const testMaking = async (type, name) => {
   const moods = await page.evaluate(async () => {
     const { isMood } = await import('/web-rtc-chat/src/core/profile/isMood.ts');
     const { fitMood } = await import('/web-rtc-chat/src/core/profile/fitMood.ts');
+    const { nextMood } = await import('/web-rtc-chat/src/core/profile/nextMood.ts');
 
     return {
       good: ['😀', '👍🏽', '🇦🇿', '👨‍👩‍👧', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', '👩🏻‍❤️‍💋‍👨🏼', '❤️', '1️⃣'].every(isMood),
       bad: ['', '❤', '😀😀', '😀 hi', ' 😀', 'a', '1', '#', '©', 'x'.repeat(40), 5, null].filter(isMood),
       fitted: [fitMood(' 😀 '), fitMood('❤'), fitMood(''), fitMood('a'), fitMood('😀😀')],
+      next: [
+        nextMood('', '😀'),
+        nextMood('', 'a'),
+        nextMood('😀', '😀a'),
+        nextMood('😀', '😀👍🏽'),
+        nextMood('😀', '🇦🇿😀'),
+        nextMood('😀', ''),
+        nextMood('👨‍👩‍👧', '👨‍👩\u200D'),
+        nextMood('😀', '😀😎x'),
+        nextMood('😀', 'b'),
+      ],
     };
   });
 
@@ -398,6 +411,10 @@ const testMaking = async (type, name) => {
   check(
     JSON.stringify(moods.fitted) === JSON.stringify(['😀', '❤️', '', null, null]),
     `${name}: as typed: trimmed, the emoji form added, none, or refused (${moods.fitted})`,
+  );
+  check(
+    JSON.stringify(moods.next) === JSON.stringify(['😀', null, null, '👍🏽', '🇦🇿', '', '', null, null]),
+    `${name}: an edit: taken, refused, a new emoji replacing the old, a deletion clearing it (${moods.next})`,
   );
 
   const keys = await page.evaluate(async () => {
@@ -426,9 +443,47 @@ const testMaking = async (type, name) => {
   check(await page.getByText('opens the emoji panel').count() === 0, `${name}: no keys shown on Linux`);
   check(
     (await saveMood(page, '😀 hi'))?.includes('one emoji') ?? false,
-    `${name}: an emoji with text is refused, and Save is off`,
+    `${name}: an emoji with text is refused`,
   );
+  check(await page.getByLabel('Mood').inputValue() === '', `${name}: and the box keeps what it had`);
   check((await saveMood(page, '😀😀'))?.includes('one emoji') ?? false, `${name}: two emojis are refused`);
+
+  // Typed key by key: letters never get in; a new emoji replaces the old one; Backspace clears it.
+  const mood = page.getByLabel('Mood');
+
+  await mood.click();
+  await page.keyboard.type('hi 1');
+  check(await mood.inputValue() === '' && await moodNote(page).isVisible(), `${name}: typed letters don't get in`);
+  await page.keyboard.insertText('😀');
+  check(await mood.inputValue() === '😀' && !await moodNote(page).isVisible(), `${name}: an emoji does, the note goes`);
+  await page.keyboard.insertText('👍🏽');
+  check(await mood.inputValue() === '👍🏽', `${name}: another emoji replaces it`);
+  await page.keyboard.press('End');
+  await page.keyboard.press('Backspace');
+  check(await mood.inputValue() === '', `${name}: Backspace clears it`);
+  await page.keyboard.insertText('👨‍👩‍👧');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Backspace');
+  check(await mood.inputValue() === '', `${name}: and clears a joined emoji at once`);
+
+  // A word a keyboard composes (an emoji suggestion, Japanese input) is let in until it is done. Only Chromium can
+  // be made to compose.
+  if (type === chromium) {
+    const cdp = await page.context().newCDPSession(page);
+
+    await page.keyboard.insertText('😀');
+    await cdp.send('Input.imeSetComposition', { text: 'happy', selectionStart: 5, selectionEnd: 5 });
+    check(await mood.inputValue() === '😀happy', `${name}: a word being composed is let in`);
+    await cdp.send('Input.insertText', { text: '😊' });
+    check(await mood.inputValue() === '😊', `${name}: and kept when it becomes an emoji, replacing the old one`);
+    await cdp.send('Input.imeSetComposition', { text: 'えがお', selectionStart: 3, selectionEnd: 3 });
+    await cdp.send('Input.insertText', { text: '笑顔' });
+    check(
+      await mood.inputValue() === '😊' && await moodNote(page).isVisible(),
+      `${name}: and refused when it becomes words`,
+    );
+  }
+
   check(await saveMood(page, '❤') === null, `${name}: ❤ is accepted`);
   check((await ourProfile(page)).mood === '❤️', `${name}: and saved in its emoji form`);
   check(await page.getByLabel('Mood').inputValue() === '❤️', `${name}: and shown so`);

@@ -1,7 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import type { CountryCode } from 'libphonenumber-js/mobile';
-import { MAX_ABOUT_CHARS, MAX_MOOD_CHARS } from '../../../core/profile/config.ts';
-import { fitMood } from '../../../core/profile/fitMood.ts';
+import { MAX_ABOUT_CHARS } from '../../../core/profile/config.ts';
 import { fitPhone } from '../../../core/profile/phone/fitPhone.ts';
 import { countryOptions } from '../../../core/profile/phone/countryOptions.ts';
 import { guessCountry } from '../../../core/profile/phone/guessCountry.ts';
@@ -10,12 +9,10 @@ import { setInfo } from '../../../store/thunks/profile/setInfo.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { cx } from '../../../utils/cx.ts';
-import { emojiPanelKeys } from '../../../utils/emojiPanelKeys.ts';
 import { Button } from '../../../ui/Button/Button.tsx';
-import { Rich } from '../../../ui/Rich/Rich.tsx';
-import { TextField } from '../../../ui/TextField/TextField.tsx';
 import { BirthdayField } from '../BirthdayField/BirthdayField.tsx';
 import { CountryDialog } from '../CountryDialog/CountryDialog.tsx';
+import { MoodField } from '../MoodField/MoodField.tsx';
 import { PhoneField } from '../PhoneField/PhoneField.tsx';
 import settingsStyles from '../SettingsDialog/SettingsDialog.module.css';
 import { checkBirthday } from './checkBirthday.ts';
@@ -46,7 +43,6 @@ export const InfoSection = ({ busy }: Props) => {
   const languages = navigator.languages;
   const options = useMemo(() => countryOptions(language), [language]);
   const guess = useMemo(() => guessCountry(languages), [languages]);
-  const keys = useMemo(() => emojiPanelKeys(), []);
   // What is saved now, as the form shows it: the country (ours, or the guess) and the digits after its code.
   const initial = useMemo(() => {
     const split = saved.phone ? splitPhone(saved.phone, guess) : null;
@@ -79,9 +75,8 @@ export const InfoSection = ({ busy }: Props) => {
     || (Boolean(digits) && country !== initial.country);
   const phone = checkPhoneField(option, digits);
   const birthday = checkBirthday(day, month, year, new Date());
-  const fitted = fitMood(mood);
   const tooLong = about.length > MAX_ABOUT_CHARS;
-  const ready = changed && !busy && fitted !== null && !tooLong && 'phone' in phone && 'birthday' in birthday;
+  const ready = changed && !busy && !tooLong && 'phone' in phone && 'birthday' in birthday;
 
   // Any edit: "Saved" no longer applies.
   const edit = (apply: () => void) => {
@@ -94,12 +89,11 @@ export const InfoSection = ({ busy }: Props) => {
       return;
     }
 
-    await dispatch(setInfo({ mood: fitted, phone: phone.phone, about: about.trim(), birthday: birthday.birthday }));
+    await dispatch(setInfo({ mood, phone: phone.phone, about: about.trim(), birthday: birthday.birthday }));
 
     // Shown as saved ("09" becomes "9"), so the form doesn't look changed.
     const shown = splitBirthday(birthday.birthday);
 
-    setMood(fitted);
     setAbout(about.trim());
     setDay(shown.day);
     setMonth(shown.month);
@@ -109,23 +103,7 @@ export const InfoSection = ({ busy }: Props) => {
 
   return (
     <section className={settingsStyles.section}>
-      <TextField
-        label={t('info.mood')}
-        value={mood}
-        placeholder={t('info.moodPlaceholder')}
-        maxLength={MAX_MOOD_CHARS}
-        hint={fitted !== null && keys.length > 0 && (
-          <Rich
-            text={t(keys.length > 1 ? 'info.moodKeysTwo' : 'info.moodKeys')}
-            parts={{
-              keys: <kbd className={styles.keys} dir="ltr">{keys[0]}</kbd>,
-              other: <kbd className={styles.keys} dir="ltr">{keys[1]}</kbd>,
-            }}
-          />
-        )}
-        onChange={value => edit(() => setMood(value))}
-      />
-      {fitted === null && <p className={settingsStyles.warn}>{t('info.moodNotEmoji')}</p>}
+      <MoodField value={mood} onChange={value => edit(() => setMood(value))} />
       <PhoneField
         country={option}
         digits={digits}

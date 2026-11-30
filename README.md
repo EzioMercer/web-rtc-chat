@@ -89,11 +89,12 @@ the build follows.
    mailbox secret over the direct link, so an old invite or secret stops working.
 7. **Your profile goes the same way.** Settings → Profile info: a picture (a small 256 px square made from any
    photo), a mood (one emoji, shown next to your name in their contact list and chat: any emoji your keyboard has,
-   checked by the browser against Unicode's list), a mobile number (checked for its country), a description of up to
-   150 characters and a birthday (the year is optional), all optional. The number's country is guessed on the device
-   from its time zone, nothing is asked of a server. Each time a contact connects, your app sends two fingerprints
-   (hashes): one of the picture, one of the mood, phone, description and birthday. Only for a part that differs do
-   they ask, over the direct link. A change reaches connected contacts right away, the others when they connect next.
+   checked by the browser against Unicode's list as it is typed), a mobile number (checked for its country), a
+   description of up to 150 characters and a birthday (the year is optional), all optional. The number's country is
+   guessed on the device from its time zone, nothing is asked of a server. Each time a contact connects, your app
+   sends two fingerprints (hashes): one of the picture, one of the mood, phone, description and birthday. Only for a
+   part that differs do they ask, over the direct link. A change reaches connected contacts right away, the others
+   when they connect next.
 6. **Chats stay on your device.** Messages and files are saved in the browser (IndexedDB), encrypted, and come back
    after a reload. With a temporary identity they live only in the tab's memory, and so does the manual connection's
    chat. The app runs in one tab at a time: a second tab waits until the first is closed.
