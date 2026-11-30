@@ -23,6 +23,8 @@ Live: https://eziomercer.github.io/web-rtc-chat/
 - 🗑️ **Delete for me**: a message, file or location goes from your device only
 - 🚫 **Block a contact** without deleting them: their messages and calls stop reaching you, you never look online to
   them, and they aren't told; unblock any time
+- 👥 **Contacts**: everyone you added, archived and blocked ones too, from A to Z, with a search by name (yours
+  for them or their own, accents and capitals don't matter) or phone number; a tap opens the chat
 - 🗃️ **Archive a contact** to tidy your list: their chat moves under one "Archived" row that still counts what is
   unread there; messages and calls still come, and they aren't told; unarchive any time
 - 🔵 **Unread chats**: a count on each chat and an "Unread messages" line where you stopped; mark a chat as read,

@@ -34,7 +34,8 @@ src/
                             that applies; other languages show a note and Show original)
                 backup/     ExportDialog, ImportDialog, BackupProgress (covers the app while one runs)
                 contacts/   AddContactDialog (invite / join), ContactList (with the archived contacts' view),
-                            ArchivedRow, ContactRow, SafetyPanel, dialogs
+                            ArchivedRow, ContactRow, SafetyPanel, ContactsDialog (everyone A to Z with a search:
+                            matchesContact), dialogs
                 chat/       ChatPane, Conversation, ChatHeader, MessageList, Composer, FileBubble
                 recording/  voice and round video messages: useRecording (tap/hold/slide logic), RecordButton,
                             RecordingBar, VideoNotePreview, VoiceBubble, VideoNoteBubble
@@ -309,6 +310,9 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   each choice, the device's region, digits, sizes, day labels, Azerbaijani's words where Chrome lacks them; then the
   Formats window, a custom pattern, a chat following a change at once, kept after a reload, countries named in the
   app's language; pass a folder to get screenshots.
+- `scripts/e2e-contacts.mjs` (same dev server): the Contacts window in Chromium, Firefox and WebKit: everyone A to Z,
+  archived and blocked marked, the search by names (no case or accents) and phone number, nothing found, a tap opening
+  the chat, no contacts yet, a phone-sized window; pass a folder to get screenshots.
 - `scripts/check-turn.mjs`, `scripts/check-relays.mjs`.
 - The e2e scripts print through `scripts/report.mjs`: only failures (under their section) and one last line with the
   counts. `VERBOSE=1 node scripts/e2e-….mjs` prints every check and note.

@@ -4,6 +4,7 @@ import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { AddContactDialog } from '../../contacts/AddContactDialog/AddContactDialog.tsx';
 import { Button } from '../../../ui/Button/Button.tsx';
 import { ContactList } from '../../contacts/ContactList/ContactList.tsx';
+import { ContactsDialog } from '../../contacts/ContactsDialog/ContactsDialog.tsx';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
 import { Logo } from '../../../ui/Logo/Logo.tsx';
@@ -15,6 +16,7 @@ import { useT } from '../../../hooks/useT.ts';
 
 enum SidebarDialog {
   Add,
+  Contacts,
   Settings,
 }
 
@@ -35,6 +37,7 @@ export const Sidebar = () => {
           {anyUnread && (
             <IconButton icon="checkAll" label={t('sidebar.markAllRead')} onClick={() => dispatch(markAllChatsRead())} />
           )}
+          <IconButton icon="users" label={t('contactList.title')} onClick={() => setDialog(SidebarDialog.Contacts)} />
           <IconButton icon="settings" label={t('sidebar.settings')} onClick={() => setDialog(SidebarDialog.Settings)} />
         </div>
       </div>
@@ -47,6 +50,7 @@ export const Sidebar = () => {
       <ContactList />
       <UpdateNotice />
       {dialog === SidebarDialog.Add && <AddContactDialog onClose={() => setDialog(null)} />}
+      {dialog === SidebarDialog.Contacts && <ContactsDialog onClose={() => setDialog(null)} />}
       {dialog === SidebarDialog.Settings && <SettingsDialog onClose={() => setDialog(null)} />}
     </aside>
   );
