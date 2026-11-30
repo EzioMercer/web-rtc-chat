@@ -15,6 +15,8 @@ import { SessionRoute, SessionStatus } from '../../../store/sessions/types.ts';
 import { useToday } from '../../../hooks/useToday.ts';
 import { IconButtonVariant } from '../../../ui/IconButton/IconButtonVariant.ts';
 import { useT } from '../../../hooks/useT.ts';
+import { contactName } from '../../../store/contacts/contactName.ts';
+import { shownName } from '../../../store/contacts/shownName.ts';
 
 // While a contact's chat is open and they are offline, check again this often.
 const RETRY_MS = 20_000;
@@ -58,11 +60,11 @@ export const ChatPane = ({ id }: Props) => {
   const header = (
     <ChatHeader
       convKey={id}
-      title={contact.name}
+      title={contactName(contact, t)}
       mood={contact.mood}
       subtitle={t(statusText)}
       connected={connected}
-      avatar={<Avatar picture={contact.picture} name={contact.name} size={36} />}
+      avatar={<Avatar picture={contact.picture} name={shownName(contact)} size={36} />}
       actions={(
         <>
           {/* Its icon shows how the open connection travels: straight between the devices, or through the relay. */}

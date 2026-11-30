@@ -1,9 +1,9 @@
-// Profiles: in Chromium, Firefox and WebKit a picture is made from an image file, a phone number is checked (mobile
-// only), saved and spaced, a description and a birthday (with or without the year) saved; the phone's country is
-// guessed from the time zone or the language. Two browsers connected by hand-copied codes swap profiles by hash (the
-// manual connection stands in for a contact here: each side adds a contact with its id), see changes and removals,
-// and keep them after a reload and a backup restore. It reaches into the app's modules, which only the dev server
-// serves, so run it against that:
+// Profiles: in Chromium, Firefox and WebKit a picture is made from an image file, a name saved, a phone number is
+// checked (mobile only), saved and spaced, a description and a birthday (with or without the year) saved; the phone's
+// country is guessed from the time zone or the language. Two browsers connected by hand-copied codes swap profiles by
+// hash (the manual connection stands in for a contact here: each side adds a contact with its id), see changes and
+// removals, and keep them after a reload and a backup restore; a contact left unnamed shows the name they gave
+// themselves. It reaches into the app's modules, which only the dev server serves, so run it against that:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-profile.mjs
 import { chromium, firefox, webkit } from 'playwright';
 import { report } from './report.mjs';
@@ -164,6 +164,8 @@ const theirProfile = page => page.evaluate(async () => {
 
   return {
     picture: contact?.picture ?? null,
+    firstName: contact?.firstName ?? '',
+    lastName: contact?.lastName ?? '',
     mood: contact?.mood ?? '',
     phone: contact?.phone ?? '',
     about: contact?.about ?? '',
@@ -171,9 +173,10 @@ const theirProfile = page => page.evaluate(async () => {
   };
 });
 
-// No picture, mood, phone, description or birthday.
-const isEmpty = ({ picture, mood, phone, about, birthday }) => (
-  picture === null && mood === '' && phone === '' && about === '' && birthday === ''
+// No picture, name, mood, phone, description or birthday.
+const isEmpty = ({ picture, firstName, lastName, mood, phone, about, birthday }) => (
+  picture === null && firstName === '' && lastName === '' && mood === '' && phone === '' && about === ''
+  && birthday === ''
 );
 
 const theirPicture = async page => (await theirProfile(page)).picture;
@@ -382,6 +385,49 @@ const testMaking = async (type, name) => {
   );
   await closeProfile(page);
 
+  // The name: one line each, cut at 64, spaces tidied when saved.
+  const names = await page.evaluate(async () => {
+    const { isName } = await import('/web-rtc-chat/src/core/profile/isName.ts');
+
+    return {
+      good: ['', 'Aysel', 'Mary Ann', 'Nguyễn', 'محمد', '李', 'x'.repeat(64)].every(isName),
+      bad: [' Aysel', 'Aysel ', 'a\tb', 'a\nb', 'x'.repeat(65), 5, null].filter(isName),
+    };
+  });
+
+  check(names.good, `${name}: names are accepted`);
+  check(
+    names.bad.length === 0,
+    `${name}: names with spaces at the ends, tabs, new lines or too long are refused (${names.bad})`,
+  );
+  await openProfile(page);
+  check(
+    await page.getByLabel('First name').getAttribute('maxlength') === '64',
+    `${name}: the first name box takes up to 64 characters`,
+  );
+  await page.getByLabel('First name').fill('  Mary   Ann ');
+  await page.getByLabel('Last name').fill('Smith');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await waitFor('saved', 5, () => page.getByText('Saved.').isVisible());
+
+  const named = await ourProfile(page);
+
+  check(
+    named.firstName === 'Mary Ann' && named.lastName === 'Smith',
+    `${name}: the name is saved tidied (${named.firstName})`,
+  );
+  check(await page.getByLabel('First name').inputValue() === 'Mary Ann', `${name}: and shown as saved`);
+  await closeProfile(page);
+  await page.reload();
+  await page.getByRole('button', { name: 'Settings' }).waitFor();
+  await openProfile(page);
+  check(
+    await page.getByLabel('First name').inputValue() === 'Mary Ann'
+    && await page.getByLabel('Last name').inputValue() === 'Smith',
+    `${name}: the name is kept after a reload`,
+  );
+  await closeProfile(page);
+
   // The mood: exactly one emoji, as the browser's Unicode list has it.
   const moods = await page.evaluate(async () => {
     const { isMood } = await import('/web-rtc-chat/src/core/profile/isMood.ts');
@@ -524,27 +570,29 @@ const testMaking = async (type, name) => {
       return store.dispatch(importBackup(file, key, plan, null));
     };
 
+    const none = { firstName: '', lastName: '', mood: '', phone: '', about: '', birthday: '' };
+
     store.dispatch(pictureChosen('data:image/png;base64,AAAA'));
-    store.dispatch(infoChosen({ mood: '', phone: '+12025550123', about: '', birthday: '' }));
+    store.dispatch(infoChosen({ ...none, phone: '+12025550123' }));
 
     const keptError = await restore();
     const now = store.getState().profile;
     const kept = now.picture === 'data:image/png;base64,AAAA' && now.mood === '' && now.phone === '+12025550123'
-      && now.about === '' && now.birthday === '';
+      && now.about === '' && now.birthday === '' && now.firstName === '' && now.lastName === '';
 
     store.dispatch(pictureChosen(null));
-    store.dispatch(infoChosen({ mood: '', phone: '', about: '', birthday: '' }));
+    store.dispatch(infoChosen(none));
 
     const backError = await restore();
     const after = store.getState().profile;
     const back = after.picture === profile.picture && after.mood === profile.mood && after.phone === profile.phone
       && after.about === profile.about && after.birthday === profile.birthday && profile.birthday === '2000-02-29'
-      && profile.mood === '👨‍👩‍👧';
+      && profile.mood === '👨‍👩‍👧' && after.firstName === 'Mary Ann' && after.lastName === 'Smith';
 
     return { kept, back, errors: [keptError, backError] };
   });
 
-  check(restored.kept, `${name}: a restore keeps the device's own picture, mood, phone and description`);
+  check(restored.kept, `${name}: a restore keeps the device's own picture, name, mood, phone and description`);
   check(restored.back, `${name}: a restore brings them back when the device has none`);
   check(restored.errors.every(error => error === null), `${name}: the restores worked (${restored.errors})`);
   await browser.close();
@@ -586,9 +634,10 @@ const connect = async (a, b) => {
   await a.getByText('Connected. Say hi!').last().waitFor({ timeout: 30000 });
 };
 
-// Each side adds a contact with the manual connection's id, so the picture swap (contacts only) runs over it, and
-// tells the other side its picture as a newly opened connection would.
-const pretendContact = page => page.evaluate(async () => {
+// Each side adds a contact with the manual connection's id and `name` ('' to show the one they gave themselves), so
+// the picture swap (contacts only) runs over it. offer() then tells the other side its profile as a newly opened
+// connection would.
+const pretendContact = (page, name) => page.evaluate(async (name) => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
   const { contactAdded } = await import('/web-rtc-chat/src/store/contacts/contactsSlice.ts');
   const { newContactKey } = await import('/web-rtc-chat/src/core/identity/newContactKey.ts');
@@ -598,7 +647,7 @@ const pretendContact = page => page.evaluate(async () => {
   contactKeys.set('manual', key);
   store.dispatch(contactAdded({
     id: 'manual',
-    name: 'Peer',
+    name,
     favourite: false,
     verified: true,
     safety: 'test',
@@ -608,7 +657,7 @@ const pretendContact = page => page.evaluate(async () => {
     sendSecret: 's'.repeat(43),
     lastConnected: null,
   }));
-});
+}, name);
 
 const offer = page => page.evaluate(async () => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
@@ -627,10 +676,20 @@ const testSwap = async () => {
   await saveInfo(a.page, '501234567', 'Hello from A');
   await saveBirthday(a.page, '7', '11', '');
   await saveMood(a.page, '🏖️');
+  await a.page.getByLabel('First name').fill('Aysel');
+  await a.page.getByLabel('Last name').fill('Mammadova');
+  await a.page.getByRole('button', { name: 'Save' }).click();
   await closeProfile(a.page);
   await connect(a.page, b.page);
-  await pretendContact(a.page);
-  await pretendContact(b.page);
+  await pretendContact(a.page, 'Peer');
+  await pretendContact(b.page, '');
+
+  const row = page => page.getByRole('navigation').getByRole('button', { name: /^Options for / });
+
+  check(
+    await row(b.page).getAttribute('aria-label') === 'Options for New contact',
+    'B, who left A unnamed, shows "New contact" until A\'s name comes',
+  );
   await offer(a.page);
   await offer(b.page);
 
@@ -645,9 +704,47 @@ const testSwap = async () => {
       const theirs = await theirProfile(b.page);
 
       return theirs.mood === '🏖️' && theirs.phone === '+994501234567' && theirs.about === 'Hello from A'
-        && theirs.birthday === '--11-07';
+        && theirs.birthday === '--11-07' && theirs.firstName === 'Aysel' && theirs.lastName === 'Mammadova';
     }),
-    'B gets A\'s mood, phone, description and birthday',
+    'B gets A\'s name, mood, phone, description and birthday',
+  );
+  check(
+    await waitFor('name in the row', 5, async () => (
+      await row(b.page).getAttribute('aria-label') === 'Options for Aysel Mammadova'
+    )),
+    'B shows A\'s own name for the unnamed contact',
+  );
+  check(
+    await row(a.page).getAttribute('aria-label') === 'Options for Peer',
+    'A keeps the name it gave B',
+  );
+
+  // Our name for them wins; cleared, theirs is back.
+  const rename = async (page, name) => {
+    await row(page).click();
+    await page.getByRole('menuitem', { name: 'Rename' }).click();
+    await page.getByLabel('Name', { exact: true }).fill(name);
+    await page.getByRole('button', { name: 'Save' }).click();
+  };
+
+  await rename(b.page, 'Ais');
+  check(
+    await waitFor('renamed', 5, async () => await row(b.page).getAttribute('aria-label') === 'Options for Ais'),
+    'B\'s own name for A is shown instead',
+  );
+  await row(b.page).click();
+  await b.page.getByRole('menuitem', { name: 'Rename' }).click();
+  check(
+    await b.page.getByLabel('Name', { exact: true }).getAttribute('placeholder') === 'Aysel Mammadova',
+    'Rename shows A\'s own name as what an empty box gives',
+  );
+  await b.page.keyboard.press('Escape');
+  await rename(b.page, '');
+  check(
+    await waitFor('cleared', 5, async () => (
+      await row(b.page).getAttribute('aria-label') === 'Options for Aysel Mammadova'
+    )),
+    'Cleared, A\'s own name is back',
   );
   check(
     await waitFor('mood in the row', 5, async () => await b.page.getByRole('navigation').getByText('🏖️').count() > 0),
@@ -700,7 +797,15 @@ const testSwap = async () => {
   );
   await openProfile(a.page);
   await saveMood(a.page, '😴');
+  await a.page.getByLabel('First name').fill('Ayselka');
+  await a.page.getByRole('button', { name: 'Save' }).click();
   await closeProfile(a.page);
+  check(
+    await waitFor('B follows the new name', 10, async () => (
+      await row(b.page).getAttribute('aria-label') === 'Options for Ayselka Mammadova'
+    )),
+    'B follows A\'s new name',
+  );
   check(
     await waitFor('B gets the new mood', 10, async () => (await theirProfile(b.page)).mood === '😴'),
     'B gets the new mood right away',
@@ -712,7 +817,10 @@ const testSwap = async () => {
     await waitFor('B gets the year', 10, async () => (await theirProfile(b.page)).birthday === '1990-11-07'),
     'B gets the birthday\'s year once A adds it',
   );
-  check(await a.page.evaluate(() => window.countSent()) < 1000, 'without the picture being sent again');
+
+  const sent = await a.page.evaluate(() => window.countSent());
+
+  check(sent < 2000, `without the picture being sent again (${sent} chars)`);
 
   await choosePicture(a.page, 600, 600);
 
@@ -731,6 +839,7 @@ const testSwap = async () => {
       const theirs = await theirProfile(b.page);
 
       return theirs.picture === changed && theirs.mood === '😴' && theirs.phone === '+994501234567'
+        && theirs.firstName === 'Ayselka'
         && theirs.about === 'Changed' && theirs.birthday === '1990-11-07';
     }),
     'B still has the picture, mood, phone, description and birthday after a reload',
@@ -752,15 +861,21 @@ const testSwap = async () => {
   await openProfile(a.page);
   await a.page.getByRole('button', { name: 'Remove' }).click();
   await a.page.getByLabel('Mood').fill('');
+  await a.page.getByLabel('First name').fill('');
+  await a.page.getByLabel('Last name').fill('');
   await a.page.getByLabel('Phone number').fill('');
   await a.page.getByLabel('Description').fill('');
   await saveBirthday(a.page, '', '', '');
-  check(isEmpty(await ourProfile(a.page)), 'A removes the picture, mood, phone, description and birthday');
+  check(isEmpty(await ourProfile(a.page)), 'A removes the picture, name, mood, phone, description and birthday');
   check(
     await waitFor('B loses it', 10, async () => (
       isEmpty(await theirProfile(b.page))
     )),
     'B no longer has them',
+  );
+  check(
+    await row(b.page).getAttribute('aria-label') === 'Options for New contact',
+    'B shows "New contact" again',
   );
 
   await a.browser.close();

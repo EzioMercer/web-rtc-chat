@@ -25,3 +25,6 @@ export const MIN_BIRTH_YEAR = 1900;
 // The longest mood (in UTF-16 units): the longest single emojis, a kiss with two skin tones or a flag of a region,
 // take 15.
 export const MAX_MOOD_CHARS = 16;
+
+// The longest first name, and the longest last name (in UTF-16 units, as the text box counts them).
+export const MAX_NAME_CHARS = 64;

@@ -18,6 +18,7 @@ import { goOffline } from './goOffline.ts';
 import { goOnline } from './goOnline.ts';
 import { progressReporter } from './progressReporter.ts';
 import type { TextRef } from '../../../core/i18n/types.ts';
+import { profileInfo } from '../../profile/profileInfo.ts';
 
 // Room to spare beyond the backup's size: storage needs a little more than the file.
 const SPACE_MARGIN = 1.1;
@@ -85,24 +86,18 @@ export const importBackup = (
 
     dispatch(contactsLoaded(result.contacts));
 
-    // The backup's picture, and its mood, phone, description and birthday, come back only if we have none: what was
-    // chosen on this device stays.
+    // The backup's picture, and its name, mood, phone, description and birthday, come back only if we have none: what
+    // was chosen on this device stays.
     const { profile } = getState();
 
     if (result.profile.picture && !profile.picture) {
       dispatch(pictureChosen(result.profile.picture));
     }
 
-    const backupInfo = result.profile;
+    const backupInfo = profileInfo(result.profile);
 
-    if ((backupInfo.mood || backupInfo.phone || backupInfo.about || backupInfo.birthday)
-      && !profile.mood && !profile.phone && !profile.about && !profile.birthday) {
-      dispatch(infoChosen({
-        mood: backupInfo.mood,
-        phone: backupInfo.phone,
-        about: backupInfo.about,
-        birthday: backupInfo.birthday,
-      }));
+    if (Object.values(backupInfo).some(Boolean) && !Object.values(profileInfo(profile)).some(Boolean)) {
+      dispatch(infoChosen(backupInfo));
     }
 
     if (isSaving()) {

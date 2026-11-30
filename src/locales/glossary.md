@@ -29,6 +29,8 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | Delete for me | Удалить у меня | Видалити в мене | Usuń u mnie | Für mich löschen | Supprimer pour moi | Eliminar para mí | Apagar para mim | Elimina per me |
 | Profile info | Профиль | Профіль | Profil | Profil | Profil | Perfil | Perfil | Profilo |
 | mood | настроение | настрій | nastrój | Stimmung | humeur | estado de ánimo | humor | umore |
+| first name | имя | ім'я | imię | Vorname | prénom | nombre | nome | nome |
+| last name | фамилия | прізвище | nazwisko | Nachname | nom | apellido | sobrenome | cognome |
 
 | English | tr | az | ja | ko | zh-Hans | hi | bn | ar |
 |---|---|---|---|---|---|---|---|---|
@@ -53,3 +55,5 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | Delete for me | Benden sil | Məndə sil | 自分のみ削除 | 나에게서 삭제 | 仅为我删除 | मेरे लिए मिटाएं | আমার জন্য মুছুন | حذف لدي |
 | Profile info | Profil | Profil | プロフィール | 프로필 | 个人资料 | प्रोफ़ाइल | প্রোফাইল | الملف الشخصي |
 | mood | ruh hali | əhval | 気分 | 기분 | 心情 | मूड | মুড | المزاج |
+| first name | ad | ad | 名 | 이름 | 名 | पहला नाम | নামের প্রথম অংশ | الاسم الأول |
+| last name | soyad | soyad | 姓 | 성 | 姓 | अंतिम नाम | পদবি | اسم العائلة |

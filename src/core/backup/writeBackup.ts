@@ -16,6 +16,7 @@ import { createBackupWriter } from './createBackupWriter.ts';
 import { RecordType } from './RecordType.ts';
 import type { BackupInfo, ChatChoice, ContactRecord, FileRecord, PageRecord } from './types.ts';
 import { zipBytes } from './zipBytes.ts';
+import { shownName } from '../../store/contacts/shownName.ts';
 
 export type BackupSource = {
   contacts: Contact[];
@@ -62,13 +63,15 @@ export const writeBackup = async (
 
       return {
         id,
-        name: source.contacts.find(contact => contact.id === id)?.name ?? '',
+        name: shownName(source.contacts.find(contact => contact.id === id) ?? { name: '' }),
         messages: messages.length,
         media,
         mediaBytes: media ? savedFiles(messages).reduce((total, file) => total + file.size, 0) : 0,
       };
     }),
     ...(source.profile.picture ? { picture: source.profile.picture } : {}),
+    ...(source.profile.firstName ? { firstName: source.profile.firstName } : {}),
+    ...(source.profile.lastName ? { lastName: source.profile.lastName } : {}),
     ...(source.profile.mood ? { mood: source.profile.mood } : {}),
     ...(source.profile.phone ? { phone: source.profile.phone } : {}),
     ...(source.profile.about ? { about: source.profile.about } : {}),

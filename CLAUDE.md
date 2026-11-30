@@ -27,8 +27,9 @@ src/
                 settings/   SettingsDialog, SettingsLink (a row opening its own window: Profile info, Language,
                             Formats), FormatsDialog (time, date, digits: choices named by what they write, Custom's
                             PatternField: only pattern letters and separators, typed or tapped) -> ProfileDialog
-                            (loaded when opened: PictureSection, InfoSection with MoodField (a small box that only ever
-                            holds one emoji), PhoneField, CountryDialog and BirthdayField), StorageSection, LegalDialog
+                            (loaded when opened: PictureSection, InfoSection with first and last name, MoodField (a
+                            small box that only ever holds one emoji), PhoneField, CountryDialog and BirthdayField),
+                            StorageSection, LegalDialog
                             (LEGAL.ts: the keys of the disclaimer and privacy text, whose English in en.json is the one
                             that applies; other languages show a note and Show original)
                 backup/     ExportDialog, ImportDialog, BackupProgress (covers the app while one runs)
@@ -75,9 +76,9 @@ src/
                 turn/, update/  the only modules allowed to fetch (lint enforces it)
                 media/      recording engine (MediaRecorder, format choice, square crop, waveform)
                 compression/  zip/unzip (deflate-raw) for files, relay notes and manual codes
-                profile/    our profile: makePicture (photo -> 256 px JPEG data URL), isPicture, isMood (one emoji:
-                            the browser's \p{RGI_Emoji}), fitMood (as typed) and nextMood (after an edit of the box),
-                            isPhone, isAbout, profileHash / infoHash; phone/ (only in ProfileDialog's chunk):
+                profile/    our profile: makePicture (photo -> 256 px JPEG data URL), isPicture, isName, isMood (one
+                            emoji: the browser's \p{RGI_Emoji}), fitMood (as typed) and nextMood (after an edit of the
+                            box), isPhone, isAbout, profileHash / infoHash; phone/ (only in ProfileDialog's chunk):
                             libphonenumber-js/mobile checks and spacing, country-flag-icons flags, guessCountry (time
                             zone, then language; TIMEZONE_COUNTRIES is made by scripts/make-timezones.mjs)
                 location/   finding the place (findPosition), distanceMeters, the links (googleMapsUrl, appleMapsUrl,
@@ -132,12 +133,14 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   closes, and every `LAST_CONNECTED_EVERY_MS` while open (from `watchPaths`' minute check), saved with the contacts.
   The header shows "online" or `formatLastConnected` (calendar days, weeks, months, years). Only what this device
   saw: nothing is sent for it.
-- **Profile** (`store/thunks/profile`): ours (picture, mood as one emoji, phone as "+994501234567", description,
-  birthday as "2001-02-28" or "--02-28" without the year) is in the `profile` slice, saved like the settings but put
-  in backups (Info record). When a contact's connection opens, or we change ours, we send two hashes
-  (`ControlType.Profile`): the picture's, and the mood, phone, description and birthday's together. For each that
-  differs they ask by that hash (`ProfileAsk`) and we send that part. Theirs is `Contact.picture` / `mood` / `phone` /
-  `about` / `birthday`; the mood is shown after their name in the contact list and the chat header.
+- **Profile** (`store/thunks/profile`): ours (first and last name, picture, mood as one emoji, phone as
+  "+994501234567", description, birthday as "2001-02-28" or "--02-28" without the year) is in the `profile` slice,
+  saved like the settings but put in backups (Info record). When a contact's connection opens, or we change ours, we
+  send two hashes (`ControlType.Profile`): the picture's, and the rest's together (`profileInfo`). For each that
+  differs they ask by that hash (`ProfileAsk`) and we send that part. Theirs is `Contact.firstName` / `lastName` /
+  `picture` / `mood` / `phone` / `about` / `birthday`; the mood is shown after their name in the contact list and the
+  chat header. `Contact.name` is ours for them, '' when we left it empty: then their own name is shown (`shownName`;
+  `contactName` says "New contact" until it comes).
 - **Locations** (`store/thunks/location`): a `Location` message, sent like a text (`ControlType.Location`, acked,
   resent by `sendPending`). A live one keeps its id: each move, stop or heartbeat sends its whole latest state with
   a higher `rev` and the time left (`live`, ms, so clocks needn't agree); the ack carries the `rev`. Ours follows
@@ -250,10 +253,11 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - `scripts/e2e-move.mjs` (same dev server): a call moves to a new connection, goes back when it breaks, and stays when
   the test fails.
 - `scripts/e2e-profile.mjs` (same dev server): in Chromium, Firefox and WebKit pictures made, moods checked (one
-  emoji, the emoji form added, refused as typed, replaced, a composed word, the emoji panel's keys per system), phone
-  numbers checked (mobile only, cut at their country's length), saved and spaced, birthdays checked (with or without
-  the year), the country guessed and searched, backups; two browsers swap, change and remove profiles, and keep them
-  after a reload.
+  emoji, the emoji form added, refused as typed, replaced, a composed word, the emoji panel's keys per system), names,
+  phone numbers checked (mobile only, cut at their country's length), saved and spaced, birthdays checked (with or
+  without the year), the country guessed and searched, backups; two browsers swap, change and remove profiles, and
+  keep them after a reload; a contact added without a name shows theirs, ours for them wins, and clearing it brings
+  theirs back.
 - `scripts/e2e-real-relays.mjs` (built app, `npx vite preview --port 4173`, real relays): Chromium adds Firefox and
   WebKit with invites, checks safety codes, one saved key per contact and a reconnect after reload.
 - `scripts/e2e-location.mjs` (same dev server): a one-time and a live location between Chromium and Chromium and

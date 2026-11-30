@@ -9,6 +9,8 @@ import { SessionStatus } from '../../../store/sessions/types.ts';
 import { useUnread } from '../useUnread.ts';
 import styles from './ContactRow.module.css';
 import { useT } from '../../../hooks/useT.ts';
+import { contactName } from '../../../store/contacts/contactName.ts';
+import { shownName } from '../../../store/contacts/shownName.ts';
 
 type Props = {
   contact: Contact;
@@ -34,6 +36,8 @@ export const ContactRow = ({ contact, selected, dragging, onOpen, sortProps }: P
   const unread = count > 0 || dot;
   const [menu, setMenu] = useState(false);
 
+  const name = contactName(contact, t);
+
   const stop = (e: PointerEvent | MouseEvent) => e.stopPropagation();
 
   return (
@@ -43,15 +47,15 @@ export const ContactRow = ({ contact, selected, dragging, onOpen, sortProps }: P
         className={styles.open}
         type="button"
         aria-label={count > 0
-          ? t('contact.unreadCount', { name: contact.name, count })
-          : dot ? t('contact.unread', { name: contact.name }) : contact.name}
+          ? t('contact.unreadCount', { name, count })
+          : dot ? t('contact.unread', { name }) : name}
         onClick={onOpen}
       >
-        <Avatar picture={contact.picture} name={contact.name} size={40} className={styles.avatar}>
+        <Avatar picture={contact.picture} name={shownName(contact)} size={40} className={styles.avatar}>
           <span className={cx(styles.dot, DOT_CLASSES[status])} />
         </Avatar>
         <span className={styles.title}>
-          <span className={styles.name}>{contact.name}</span>
+          <span className={styles.name}>{name}</span>
           {contact.mood && <span className={styles.mood}>{contact.mood}</span>}
         </span>
         {contact.favourite && (
@@ -69,7 +73,7 @@ export const ContactRow = ({ contact, selected, dragging, onOpen, sortProps }: P
       <button
         className={styles.more}
         type="button"
-        aria-label={t('contact.options', { name: contact.name })}
+        aria-label={t('contact.options', { name })}
         onPointerDown={stop}
         onClick={(e) => {
           stop(e);

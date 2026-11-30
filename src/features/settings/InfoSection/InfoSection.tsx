@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import type { CountryCode } from 'libphonenumber-js/mobile';
-import { MAX_ABOUT_CHARS } from '../../../core/profile/config.ts';
+import { MAX_ABOUT_CHARS, MAX_NAME_CHARS } from '../../../core/profile/config.ts';
 import { fitPhone } from '../../../core/profile/phone/fitPhone.ts';
 import { countryOptions } from '../../../core/profile/phone/countryOptions.ts';
 import { guessCountry } from '../../../core/profile/phone/guessCountry.ts';
@@ -10,6 +10,7 @@ import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { cx } from '../../../utils/cx.ts';
 import { Button } from '../../../ui/Button/Button.tsx';
+import { TextField } from '../../../ui/TextField/TextField.tsx';
 import { BirthdayField } from '../BirthdayField/BirthdayField.tsx';
 import { CountryDialog } from '../CountryDialog/CountryDialog.tsx';
 import { MoodField } from '../MoodField/MoodField.tsx';
@@ -27,13 +28,16 @@ const splitBirthday = (birthday: string) => {
   return { day: day && String(Number(day)), month: month && String(Number(month)), year: year === '-' ? '' : year };
 };
 
+// A name as saved: one line (a pasted tab or line break becomes a space), single spaces, none at either end.
+const cleanName = (name: string) => name.replace(/[\p{Cc}\s]+/gu, ' ').trim();
+
 type Props = {
   // Our picture is being made or sent: Save waits for it.
   busy: boolean;
 };
 
-// Our mood, phone number, description and birthday, which every contact sees: typed here and sent with Save. Each is
-// checked as it is typed, and Save is off until all of them can be saved.
+// Our name, mood, phone number, description and birthday, which every contact sees: typed here and sent with Save.
+// Each is checked as it is typed, and Save is off until all of them can be saved.
 export const InfoSection = ({ busy }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();
@@ -50,13 +54,17 @@ export const InfoSection = ({ busy }: Props) => {
     return {
       country: split?.country ?? guess,
       digits: split?.digits ?? '',
+      firstName: saved.firstName,
+      lastName: saved.lastName,
       mood: saved.mood,
       about: saved.about,
       ...splitBirthday(saved.birthday),
     };
-  }, [saved.phone, saved.mood, saved.about, saved.birthday, guess]);
+  }, [saved.phone, saved.firstName, saved.lastName, saved.mood, saved.about, saved.birthday, guess]);
   const [country, setCountry] = useState<CountryCode | null>(initial.country);
   const [digits, setDigits] = useState(initial.digits);
+  const [firstName, setFirstName] = useState(initial.firstName);
+  const [lastName, setLastName] = useState(initial.lastName);
   const [mood, setMood] = useState(initial.mood);
   const [about, setAbout] = useState(initial.about);
   const [day, setDay] = useState(initial.day);
@@ -67,6 +75,8 @@ export const InfoSection = ({ busy }: Props) => {
   const aboutId = useId();
   const option = options.find(o => o.code === country) ?? null;
   const changed = digits !== initial.digits
+    || firstName !== initial.firstName
+    || lastName !== initial.lastName
     || mood !== initial.mood
     || about !== initial.about
     || day !== initial.day
@@ -89,11 +99,20 @@ export const InfoSection = ({ busy }: Props) => {
       return;
     }
 
-    await dispatch(setInfo({ mood, phone: phone.phone, about: about.trim(), birthday: birthday.birthday }));
+    await dispatch(setInfo({
+      firstName: cleanName(firstName),
+      lastName: cleanName(lastName),
+      mood,
+      phone: phone.phone,
+      about: about.trim(),
+      birthday: birthday.birthday,
+    }));
 
     // Shown as saved ("09" becomes "9"), so the form doesn't look changed.
     const shown = splitBirthday(birthday.birthday);
 
+    setFirstName(cleanName(firstName));
+    setLastName(cleanName(lastName));
     setAbout(about.trim());
     setDay(shown.day);
     setMonth(shown.month);
@@ -103,6 +122,21 @@ export const InfoSection = ({ busy }: Props) => {
 
   return (
     <section className={settingsStyles.section}>
+      <div className={styles.names}>
+        <TextField
+          label={t('info.firstName')}
+          value={firstName}
+          maxLength={MAX_NAME_CHARS}
+          onChange={value => edit(() => setFirstName(value))}
+        />
+        <TextField
+          label={t('info.lastName')}
+          value={lastName}
+          maxLength={MAX_NAME_CHARS}
+          onChange={value => edit(() => setLastName(value))}
+        />
+      </div>
+      <p>{t('info.nameHint')}</p>
       <MoodField value={mood} onChange={value => edit(() => setMood(value))} />
       <PhoneField
         country={option}

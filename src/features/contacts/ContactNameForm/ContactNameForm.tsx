@@ -7,6 +7,7 @@ import { ButtonType } from '../../../ui/Button/ButtonType.ts';
 import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
 import { useT } from '../../../hooks/useT.ts';
 import type { TextRef } from '../../../core/i18n/types.ts';
+import { contactName } from '../../../store/contacts/contactName.ts';
 
 type Props = {
   submitLabel: string;
@@ -18,7 +19,8 @@ type Props = {
   cancelLabel?: string;
 };
 
-// Names a new contact, and optionally marks it as an existing contact who has a new identity (e.g. a new phone).
+// Names a new contact (or leaves it to the name they gave themselves), and optionally marks it as an existing contact
+// who has a new identity (e.g. a new phone).
 export const ContactNameForm = ({ submitLabel, busy, error, children, onSubmit, onCancel, cancelLabel }: Props) => {
   const t = useT();
   const contacts = useAppSelector(state => state.contacts.list);
@@ -53,13 +55,15 @@ export const ContactNameForm = ({ submitLabel, busy, error, children, onSubmit, 
           >
             <option value="">{t('nameForm.new')}</option>
             {contacts.map(contact => (
-              <option key={contact.id} value={contact.id}>{t('nameForm.newDevice', { name: contact.name })}</option>
+              <option key={contact.id} value={contact.id}>
+                {t('nameForm.newDevice', { name: contactName(contact, t) })}
+              </option>
             ))}
           </select>
         </div>
       )}
       {error && <p className={styles.error}>{t(error)}</p>}
-      <Button type={ButtonType.Submit} disabled={busy || (!name.trim() && !replaceId)}>
+      <Button type={ButtonType.Submit} disabled={busy}>
         {busy ? t('common.pleaseWait') : submitLabel}
       </Button>
       <Button variant={ButtonVariant.Secondary} onClick={onCancel}>{cancelLabel ?? t('common.cancel')}</Button>

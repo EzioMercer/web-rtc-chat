@@ -11,6 +11,7 @@ export type BackupHeader = {
 
 export type BackupChat = {
   id: string;
+  // The contact's name as it was shown (see shownName), '' for none.
   name: string;
   messages: number;
   // Whether its files and voice/video messages are in the backup, and their size.
@@ -21,8 +22,10 @@ export type BackupChat = {
 export type BackupInfo = {
   createdAt: number;
   chats: BackupChat[];
-  // Our picture, mood, phone number, description and birthday (see ProfileState), those we had.
+  // Our picture, name, mood, phone number, description and birthday (see ProfileState), those we had.
   picture?: string;
+  firstName?: string;
+  lastName?: string;
   mood?: string;
   phone?: string;
   about?: string;

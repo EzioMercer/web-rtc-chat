@@ -2,6 +2,10 @@
 export type ProfileState = {
   // Our picture as a JPEG data URL (see makePicture), sent to every contact over the direct connection.
   picture: string | null;
+  // Our first and last name (see isName), or '' for none: a contact who didn't name us sees them. Sent like the
+  // picture.
+  firstName: string;
+  lastName: string;
   // One emoji (see isMood), shown next to our name in their contact list and chat, or '' for none. Sent like the
   // picture.
   mood: string;

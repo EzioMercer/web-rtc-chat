@@ -1,5 +1,8 @@
-// Our mood, phone number, description and birthday, sent together (see ProfileSignal). Empty strings for none.
+// Our name, mood, phone number, description and birthday, sent together (see ProfileSignal). Empty strings for none.
 export type ProfileInfo = {
+  // One line each (see isName).
+  firstName: string;
+  lastName: string;
   // One emoji (see isMood).
   mood: string;
   // International format, digits only: "+994501234567".

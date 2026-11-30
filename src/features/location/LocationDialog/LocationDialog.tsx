@@ -16,6 +16,7 @@ import { LocationMap } from '../LocationMap/LocationMap.tsx';
 import styles from './LocationDialog.module.css';
 import { useT } from '../../../hooks/useT.ts';
 import type { PlainKey, TextRef } from '../../../core/i18n/types.ts';
+import { contactName } from '../../../store/contacts/contactName.ts';
 
 type Props = {
   convKey: string;
@@ -32,7 +33,8 @@ const durationText = (value: number): TextRef => (
 export const LocationDialog = ({ convKey, live, onClose }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();
-  const name = useAppSelector(state => state.contacts.list.find(c => c.id === convKey)?.name);
+  const contact = useAppSelector(state => state.contacts.list.find(c => c.id === convKey));
+  const name = contact ? contactName(contact, t) : null;
   const picture = useAppSelector(state => state.profile.picture);
   const [point, setPoint] = useState<GeoPoint | null>(null);
   const [error, setError] = useState<PlainKey | null>(null);

@@ -4,6 +4,8 @@ import type { ProfileState } from './types.ts';
 
 export const EMPTY_PROFILE: ProfileState = {
   picture: null,
+  firstName: '',
+  lastName: '',
   mood: '',
   phone: '',
   about: '',
@@ -19,6 +21,8 @@ const profileSlice = createSlice({
       state.picture = payload;
     },
     infoChosen: (state, { payload }: PayloadAction<ProfileInfo>) => {
+      state.firstName = payload.firstName;
+      state.lastName = payload.lastName;
       state.mood = payload.mood;
       state.phone = payload.phone;
       state.about = payload.about;

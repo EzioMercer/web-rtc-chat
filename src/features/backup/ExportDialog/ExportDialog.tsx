@@ -22,6 +22,7 @@ import { useT } from '../../../hooks/useT.ts';
 import { Rich } from '../../../ui/Rich/Rich.tsx';
 import type { TextRef } from '../../../core/i18n/types.ts';
 import { useFormat } from '../../../hooks/useFormat.ts';
+import { contactName } from '../../../store/contacts/contactName.ts';
 
 type Props = {
   onClose: () => void;
@@ -166,7 +167,7 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
                 <div key={contact.id} className={styles.chat}>
                   <span className={styles.chatName}>
                     <Checkbox checked={choice.include} onChange={include => setChoice(contact.id, { include })}>
-                      {contact.name}
+                      {contactName(contact, t)}
                     </Checkbox>
                   </span>
                   <SegmentedControl

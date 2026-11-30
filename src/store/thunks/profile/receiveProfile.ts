@@ -2,6 +2,7 @@ import { infoHash } from '../../../core/profile/infoHash.ts';
 import { isAbout } from '../../../core/profile/isAbout.ts';
 import { isBirthday } from '../../../core/profile/isBirthday.ts';
 import { isMood } from '../../../core/profile/isMood.ts';
+import { isName } from '../../../core/profile/isName.ts';
 import { isPhone } from '../../../core/profile/isPhone.ts';
 import { isPicture } from '../../../core/profile/isPicture.ts';
 import { profileHash } from '../../../core/profile/profileHash.ts';
@@ -12,15 +13,17 @@ import { type ProfileSignal, ControlType } from '../../../core/webrtc/types.ts';
 import { infoReceived, pictureReceived } from '../../contacts/contactsSlice.ts';
 import type { AppThunk } from '../../store.ts';
 import { profileHashes } from './profileHashes.ts';
+import { profileInfo } from '../../profile/profileInfo.ts';
 
-const NO_INFO: ProfileInfo = { mood: '', phone: '', about: '', birthday: '' };
+const NO_INFO: ProfileInfo = { firstName: '', lastName: '', mood: '', phone: '', about: '', birthday: '' };
 
-// A mood, phone, description and birthday as a contact may send them: all checked, an empty mood, phone or birthday
-// allowed.
+// A name, mood, phone, description and birthday as a contact may send them: all checked, an empty mood, phone or
+// birthday allowed.
 const validInfo = (info: unknown): info is ProfileInfo => {
   const value = info as Partial<ProfileInfo> | null;
 
   return typeof value === 'object' && value !== null
+    && isName(value.firstName) && isName(value.lastName)
     && (value.mood === '' || isMood(value.mood))
     && (value.phone === '' || isPhone(value.phone)) && isAbout(value.about)
     && (value.birthday === '' || isBirthday(value.birthday));
@@ -45,9 +48,7 @@ export const receiveProfile = (id: string, signal: ProfileSignal): AppThunk<Prom
     const ours = await profileHashes(profile);
     // A part that changed since they asked isn't sent: they have its new hash already and will ask again.
     const picture = profile.picture && signal.pictureHash === ours.pictureHash ? profile.picture : undefined;
-    const info = ours.infoHash && signal.infoHash === ours.infoHash
-      ? { mood: profile.mood, phone: profile.phone, about: profile.about, birthday: profile.birthday }
-      : undefined;
+    const info = ours.infoHash && signal.infoHash === ours.infoHash ? profileInfo(profile) : undefined;
 
     if (picture || info) {
       sendControl(id, { t: ControlType.Profile, ...ours, ...(picture ? { picture } : {}), ...(info ? { info } : {}) });
@@ -76,7 +77,9 @@ export const receiveProfile = (id: string, signal: ProfileSignal): AppThunk<Prom
     ask.pictureHash = signal.pictureHash;
   }
 
-  const theirs = {
+  const theirs: ProfileInfo = {
+    firstName: contact.firstName ?? '',
+    lastName: contact.lastName ?? '',
     mood: contact.mood ?? '',
     phone: contact.phone ?? '',
     about: contact.about ?? '',
@@ -84,16 +87,18 @@ export const receiveProfile = (id: string, signal: ProfileSignal): AppThunk<Prom
   };
 
   if (!signal.infoHash) {
-    if (theirs.mood || theirs.phone || theirs.about || theirs.birthday) {
-      log('They removed their mood, phone number, description and birthday');
+    if (Object.values(theirs).some(Boolean)) {
+      log('They removed their name, mood, phone number, description and birthday');
       dispatch(infoReceived({ id, info: NO_INFO }));
     }
   } else if (signal.info !== undefined) {
     if (validInfo(signal.info) && signal.infoHash === await infoHash(signal.info)) {
-      log('They sent a new mood, phone number, description or birthday');
+      log('They sent a new name, mood, phone number, description or birthday');
       dispatch(infoReceived({
         id,
         info: {
+          firstName: signal.info.firstName,
+          lastName: signal.info.lastName,
           mood: signal.info.mood,
           phone: signal.info.phone,
           about: signal.info.about,

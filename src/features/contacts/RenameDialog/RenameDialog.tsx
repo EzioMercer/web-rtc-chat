@@ -7,6 +7,7 @@ import { Dialog } from '../../../ui/Dialog/Dialog.tsx';
 import { TextField } from '../../../ui/TextField/TextField.tsx';
 import { ButtonType } from '../../../ui/Button/ButtonType.ts';
 import { useT } from '../../../hooks/useT.ts';
+import { shownName } from '../../../store/contacts/shownName.ts';
 
 type Props = {
   contact: Contact;
@@ -31,10 +32,12 @@ export const RenameDialog = ({ contact, onClose }: Props) => {
           label={t('rename.name')}
           value={name}
           autoFocus
+          // Left empty, the name they gave themselves is shown.
+          placeholder={shownName({ ...contact, name: '' }) || t('nameForm.placeholder')}
           onChange={setName}
           hint={t('rename.hint')}
         />
-        <Button type={ButtonType.Submit} disabled={!name.trim()}>{t('rename.save')}</Button>
+        <Button type={ButtonType.Submit}>{t('rename.save')}</Button>
       </form>
     </Dialog>
   );

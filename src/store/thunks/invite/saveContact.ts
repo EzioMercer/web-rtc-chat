@@ -8,7 +8,7 @@ import { sessionStatusChanged } from '../../sessions/sessionsSlice.ts';
 import type { AppThunk } from '../../store.ts';
 import { SessionStatus } from '../../sessions/types.ts';
 import { AppError } from '../../../core/i18n/AppError.ts';
-import { translate } from '../../../core/i18n/translate.ts';
+import { shownName } from '../../contacts/shownName.ts';
 
 type NewContact = {
   // Where our new key for them is (contactKeys), and their id if they are new.
@@ -35,7 +35,11 @@ export const saveContact = ({ id, name, identity, secret, safety, replaceId }: N
   const old = getState().contacts.list.find(c => c.id === replaceId);
   const contact: Contact = {
     id: old?.id ?? id,
-    name: name.trim() || old?.name || translate(getState().app.language, 'contacts.defaultName'),
+    // Empty: the name they gave themselves is shown (see shownName). The same person on a new device keeps theirs until
+    // the new device sends its own.
+    name: name.trim() || old?.name || '',
+    ...(old?.firstName ? { firstName: old.firstName } : {}),
+    ...(old?.lastName ? { lastName: old.lastName } : {}),
     favourite: old?.favourite ?? false,
     verified: false,
     identity,
@@ -69,7 +73,7 @@ export const saveContact = ({ id, name, identity, secret, safety, replaceId }: N
     key: old.id,
     notice: {
       key: old.verified ? 'notice.keysChangedVerified' : 'notice.keysChanged',
-      values: { name: contact.name },
+      values: { name: shownName(contact) || { key: 'contacts.defaultName' } },
     },
   }));
 

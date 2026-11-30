@@ -17,6 +17,7 @@ import { LocationMap } from '../LocationMap/LocationMap.tsx';
 import { OpenWithDialog } from '../OpenWithDialog/OpenWithDialog.tsx';
 import styles from './LocationBubble.module.css';
 import { useT } from '../../../hooks/useT.ts';
+import { shownName } from '../../../store/contacts/shownName.ts';
 
 type Props = {
   chat: string;
@@ -100,7 +101,11 @@ export const LocationBubble = ({ chat, location }: Props) => {
             seed={location.id.replace(/^p\./, '')}
             faded={live && !running}
             live={live
-              ? { picture: mine ? ourPicture : contact?.picture, name: mine ? '' : contact?.name, running }
+              ? {
+                  picture: mine ? ourPicture : contact?.picture,
+                  name: mine || !contact ? '' : shownName(contact),
+                  running,
+                }
               : undefined}
           >
             {live && (

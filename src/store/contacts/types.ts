@@ -1,7 +1,7 @@
 export type Contact = {
   // Local id, never sent anywhere.
   id: string;
-  // Chosen by us; only we see it.
+  // Chosen by us, only we see it; '' to show the name they gave themselves (see contactName).
   name: string;
   favourite: boolean;
   // We compared the safety code with this contact.
@@ -18,7 +18,9 @@ export type Contact = {
   sendSecret: string;
   // The picture they sent us (see core/profile); none when missing.
   picture?: string;
-  // The mood, phone number, description and birthday they sent us (see ProfileInfo); none when missing.
+  // The name, mood, phone number, description and birthday they sent us (see ProfileInfo); none when missing.
+  firstName?: string;
+  lastName?: string;
   mood?: string;
   phone?: string;
   about?: string;

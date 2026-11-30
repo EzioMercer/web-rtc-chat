@@ -12,6 +12,7 @@ import { useUnread } from '../useUnread.ts';
 import styles from './ContactMenu.module.css';
 import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
 import { useT } from '../../../hooks/useT.ts';
+import { contactName } from '../../../store/contacts/contactName.ts';
 
 type Props = {
   contact: Contact;
@@ -55,7 +56,7 @@ export const ContactMenu = ({ contact, onClose }: Props) => {
 
   if (dialog === MenuDialog.Delete) {
     return (
-      <Dialog title={t('contact.delete.title', { name: contact.name })} onClose={onClose}>
+      <Dialog title={t('contact.delete.title', { name: contactName(contact, t) })} onClose={onClose}>
         <p>{t('contact.delete.text')}</p>
         <Button
           variant={ButtonVariant.Danger}

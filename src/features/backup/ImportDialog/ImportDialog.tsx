@@ -26,6 +26,7 @@ import { TextFieldType } from '../../../ui/TextField/TextFieldType.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { Rich } from '../../../ui/Rich/Rich.tsx';
 import type { PlainKey, TextRef } from '../../../core/i18n/types.ts';
+import { shownName } from '../../../store/contacts/shownName.ts';
 
 type Props = {
   // On the setup screen: the backup becomes a new identity, protected as chosen here.
@@ -55,7 +56,8 @@ const MEMORY_WARNING_BYTES = 500 * 1024 * 1024;
 
 const NONE: Contact[] = [];
 
-const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+// Two contacts shown by the same name (one with none, shown as "New contact", clashes with nobody).
+const sameName = (a: string, b: string) => a.trim() !== '' && a.trim().toLowerCase() === b.trim().toLowerCase();
 
 // Restores a backup file: choose the file, open it with its password, choose which chats (and whether with media),
 // and answer for chats whose name is already taken here. Chats from the backup replace the same chats here; other
@@ -124,7 +126,7 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
   const chats = preview?.info.chats ?? [];
   const included = chats.filter(chat => !skipped.has(chat.id));
   const clashes = included.flatMap((chat) => {
-    const other = device.find(contact => contact.id !== chat.id && sameName(contact.name, chat.name));
+    const other = device.find(contact => contact.id !== chat.id && sameName(shownName(contact), chat.name));
 
     return other ? [{ chat, other }] : [];
   });
@@ -256,7 +258,7 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
             <div key={chat.id} className={styles.chat}>
               <span className={styles.chatName}>
                 <Checkbox checked={!skipped.has(chat.id)} onChange={include => toggle(chat.id, include)}>
-                  {chat.name}
+                  {chat.name || t('contacts.defaultName')}
                 </Checkbox>
               </span>
               <span className={styles.chatSize}>
