@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { useToday } from '../../../hooks/useToday.ts';
 import { canReply } from '../../../store/chat/canReply.ts';
+import { isBlocked } from '../../../store/contacts/isBlocked.ts';
 import { type Message, MessageAuthor, MessageKind, NoteType } from '../../../store/chat/types.ts';
 import { deleteMessage } from '../../../store/thunks/chat/deleteMessage.ts';
 import { findMessage } from '../../../store/thunks/chat/findMessage.ts';
@@ -119,6 +120,8 @@ const content = (t: Translate, convKey: string, message: Message, rtl: boolean) 
 
 export const MessageList = ({ convKey }: Props) => {
   const dispatch = useAppDispatch();
+  // A blocked contact's chat can be read, but nothing in it answered or sent again.
+  const canSend = useAppSelector(state => !isBlocked(state.contacts, convKey));
   const t = useT();
   const rtl = useRtl();
   const format = useFormat();
@@ -171,7 +174,7 @@ export const MessageList = ({ convKey }: Props) => {
   const menuFor = (id: string) => {
     const message = dispatch(findMessage(convKey, id));
 
-    return message ? { id, actions: messageActions(message) } : null;
+    return message ? { id, actions: messageActions(message, canSend) } : null;
   };
 
   // "Delete for me" asks first; "Don't send" doesn't (nothing went anywhere yet), unless it went out meanwhile.
@@ -180,7 +183,8 @@ export const MessageList = ({ convKey }: Props) => {
 
     if (action === MessageAction.Reply) {
       startReply(id);
-    } else if (action === MessageAction.DontSend && now && messageActions(now).includes(MessageAction.DontSend)) {
+    } else if (action === MessageAction.DontSend && now
+      && messageActions(now, canSend).includes(MessageAction.DontSend)) {
       dispatch(deleteMessage(convKey, id));
     } else if (action === MessageAction.DeleteForMe || action === MessageAction.DontSend) {
       setAsking(id);
@@ -292,7 +296,7 @@ export const MessageList = ({ convKey }: Props) => {
 
         const original = message.replyTo === undefined ? undefined : byId.get(message.replyTo);
         const mine = message.from === MessageAuthor.Me;
-        const answerable = canReply(message);
+        const answerable = canSend && canReply(message);
         const swiped = swipe.swipe?.id === message.id ? swipe.swipe : null;
 
         return (

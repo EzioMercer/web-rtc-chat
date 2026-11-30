@@ -16,12 +16,14 @@ type Props = {
   header: ReactNode;
   // Banners between the header and the messages.
   children?: ReactNode;
+  // Shown instead of the composer when nothing can be sent (a blocked contact); files can't be dropped then.
+  closed?: ReactNode;
 };
 
 const hasFiles = (e: DragEvent) => e.dataTransfer.types.includes('Files');
 
 // One conversation: header, call, messages and the composer. Files can be dropped anywhere on it.
-export const Conversation = ({ convKey, connected, header, children }: Props) => {
+export const Conversation = ({ convKey, connected, header, children, closed }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();
   const inCall = useAppSelector(state => state.call.key === convKey && state.call.status !== CallStatus.Idle);
@@ -29,7 +31,7 @@ export const Conversation = ({ convKey, connected, header, children }: Props) =>
 
   const dragOver = (e: DragEvent) => {
     // A contact's files wait while offline (see sendFiles); the manual connection can't come back.
-    if ((connected || convKey !== MANUAL_KEY) && hasFiles(e)) {
+    if (!closed && (connected || convKey !== MANUAL_KEY) && hasFiles(e)) {
       e.preventDefault();
       setDragging(true);
     }
@@ -53,7 +55,7 @@ export const Conversation = ({ convKey, connected, header, children }: Props) =>
       {children}
       {inCall && <CallPanel />}
       <MessageList convKey={convKey} />
-      <Composer convKey={convKey} connected={connected} />
+      {closed ?? <Composer convKey={convKey} connected={connected} />}
       {dragging && <div className={styles.dropZone}>{t('chat.drop')}</div>}
     </section>
   );

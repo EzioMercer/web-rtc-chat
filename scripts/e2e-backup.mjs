@@ -86,6 +86,7 @@ const seed = (page, chats) => page.evaluate(async (chats) => {
       id,
       name,
       favourite: false,
+      blocked: false,
       verified: true,
       safety: 'test',
       identity: random(33),

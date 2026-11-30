@@ -41,6 +41,8 @@ export const saveContact = ({ id, name, identity, secret, safety, replaceId }: N
     ...(old?.firstName ? { firstName: old.firstName } : {}),
     ...(old?.lastName ? { lastName: old.lastName } : {}),
     favourite: old?.favourite ?? false,
+    // Added again with a new invite: still blocked until unblocked.
+    blocked: old?.blocked ?? false,
     verified: false,
     identity,
     myKey: key.publicKey,

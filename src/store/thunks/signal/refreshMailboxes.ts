@@ -11,8 +11,8 @@ import { AppPhase } from '../../app/types.ts';
 let version = 0;
 
 // Listens on every mailbox where someone may reach us: each contact's (yesterday, today and tomorrow, to cover
-// clock differences around midnight, for every secret still in use), our open invite's, and those of invites we
-// used and wait on.
+// clock differences around midnight, for every secret still in use) but those we blocked, our open invite's, and
+// those of invites we used and wait on.
 export const refreshMailboxes = (): AppThunk<Promise<void>> => async (dispatch, getState) => {
   if (getState().app.phase !== AppPhase.Ready) {
     return;
@@ -31,7 +31,7 @@ export const refreshMailboxes = (): AppThunk<Promise<void>> => async (dispatch, 
   const next = new Map<string, Route>();
   const days = [utcDay(-1), utcDay(), utcDay(1)];
 
-  for (const contact of getState().contacts.list) {
+  for (const contact of getState().contacts.list.filter(c => !c.blocked)) {
     for (const secret of contact.secrets) {
       for (const day of days) {
         const mailbox = await deriveMailbox(secret, contact.myKey, day);

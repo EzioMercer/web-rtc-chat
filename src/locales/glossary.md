@@ -31,6 +31,7 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | mood | настроение | настрій | nastrój | Stimmung | humeur | estado de ánimo | humor | umore |
 | first name | имя | ім'я | imię | Vorname | prénom | nombre | nome | nome |
 | last name | фамилия | прізвище | nazwisko | Nachname | nom | apellido | sobrenome | cognome |
+| block | заблокировать | заблокувати | zablokuj | blockieren | bloquer | bloquear | bloquear | bloccare |
 
 | English | tr | az | ja | ko | zh-Hans | hi | bn | ar |
 |---|---|---|---|---|---|---|---|---|
@@ -57,3 +58,4 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | mood | ruh hali | əhval | 気分 | 기분 | 心情 | मूड | মুড | المزاج |
 | first name | ad | ad | 名 | 이름 | 名 | पहला नाम | নামের প্রথম অংশ | الاسم الأول |
 | last name | soyad | soyad | 姓 | 성 | 姓 | अंतिम नाम | পদবি | اسم العائلة |
+| block | engelle | blokla | ブロック | 차단 | 屏蔽 | ब्लॉक | ব্লক | حظر |

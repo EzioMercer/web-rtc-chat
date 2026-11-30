@@ -1,5 +1,7 @@
 import { keySafetyCode } from '../../../core/signaling/keySafetyCode.ts';
 import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
+import { closeSession } from '../../../core/webrtc/closeSession.ts';
+import { isBlocked } from '../../contacts/isBlocked.ts';
 import { getFingerprints } from '../../../core/webrtc/getFingerprints.ts';
 import type { Session } from '../../../core/webrtc/types.ts';
 import { addNotice } from '../../chat/chatSlice.ts';
@@ -16,7 +18,16 @@ import { watchPaths } from './watchPaths.ts';
 import { SessionStatus } from '../../sessions/types.ts';
 
 // The direct connection is open.
-export const sessionOpened = (session: Session): AppThunk<Promise<void>> => async (dispatch) => {
+export const sessionOpened = (session: Session): AppThunk<Promise<void>> => async (dispatch, getState) => {
+  // Blocked while it was being set up: it closes before anything is said.
+  if (isBlocked(getState().contacts, session.key)) {
+    closeSession(session);
+    dispatch(sessionStatusChanged({ key: session.key, status: SessionStatus.Idle }));
+    dispatch(sessionDetail({ key: session.key, detail: null }));
+
+    return;
+  }
+
   session.opened = true;
 
   await dispatch(checkRoute(session));

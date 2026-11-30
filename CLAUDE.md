@@ -161,6 +161,11 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   end). `deleteMessage` is "Delete for me" / "Don't send": theirs leaves a `MessageKind.Deleted` marker until
   their retries are over (`until`), so copies are dropped (a file copy is just confirmed); our live location keeps
   its unconfirmed stop in one.
+- **Blocking** (`blockContact` / `unblockContact`, `Contact.blocked`, `isBlocked`): ends a call and closes the
+  connection (`disconnectContact`, shared with `deleteContact`), then `refreshMailboxes` skips their mailboxes and
+  `connectContact` returns at once; `handleSignal` and `sessionOpened` drop what slips through. Nothing is sent to
+  them. The chat shows a bar with Unblock instead of the composer (`Conversation`'s `closed`), and its messages offer
+  neither Reply nor Send again. Kept by a new invite from them (`saveContact`) and in backups.
 - **Unread** (`Unread` in `store/chat/types.ts`): per chat, `from` (their first message not seen) and `dot` (marked
   as unread by hand). The count is worked out from the chat (`unreadCount`), never saved. `noteUnread` sets `from`
   when theirs comes while the chat isn't in view (or moves it back to one that waited); deleting it moves `from` to
@@ -276,6 +281,10 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - `scripts/e2e-unread.mjs` (same dev server): unread counts, the line, a hidden tab, a message that waited, Mark as
   read / unread, a reload, Chromium with Chromium and with WebKit; then the day labels with a set clock and time zone,
   and midnight passing; pass a folder to get screenshots.
+- `scripts/e2e-block.mjs` (same dev server): the backup check, a new invite keeping the block, then blocking from the
+  menu (asked first) ends a call and the connection, stops listening and connecting, the list's mark, the chat's bar,
+  no Reply, their texts kept out, kept after a reload, unblocking, and what they sent meanwhile arriving once
+  connected; Chromium with Chromium and with WebKit; pass a folder to get screenshots.
 - `scripts/e2e-last-connected.mjs` (same dev server): the words for every distance (calendar months, a clock change),
   the backup check, then "online", the route icon, the time renewed, set on close and kept after a reload, Chromium
   with Chromium and with WebKit; pass a folder to get screenshots.

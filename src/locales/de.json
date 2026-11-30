@@ -208,6 +208,7 @@
   "chat.logRelay": "Verbindungsprotokoll (über TURN-Relay)",
   "chat.safetyCode": "Sicherheitscode",
   "chat.notVerified": "Noch nicht verifiziert. Tippe, um den Sicherheitscode zu vergleichen.",
+  "chat.blocked": "Du hast diesen Kontakt blockiert.",
   "connect.tryAgain": "Erneut versuchen",
   "menu.reply": "Antworten",
   "menu.copy": "Text kopieren",
@@ -312,6 +313,11 @@
   "contact.favourite": "Zu Favoriten hinzufügen",
   "contact.clear": "Unterhaltung leeren",
   "contact.delete": "Löschen",
+  "contact.block": "Blockieren",
+  "contact.unblock": "Blockierung aufheben",
+  "contact.block.title": "{name} blockieren?",
+  "contact.block.text": "Nachrichten und Anrufe dieses Kontakts erreichen dich nicht, und er sieht dich nicht online. Er wird nicht benachrichtigt. Die Unterhaltung bleibt, und du kannst die Blockierung jederzeit aufheben.",
+  "contact.block.confirm": "Blockieren",
   "contact.unreadCount": {
     "one": "{name}, {count} ungelesen",
     "other": "{name}, {count} ungelesen"
@@ -319,6 +325,8 @@
   "contact.unread": "{name}, ungelesen",
   "contact.isFavourite": "Favorit",
   "contact.verified": "Verifiziert",
+  "contact.blocked": "Blockiert",
+  "contact.blockedName": "{name}, blockiert",
   "contact.options": "Optionen für {name}",
   "nameForm.name": "Name",
   "nameForm.placeholder": "z. B. Alex",

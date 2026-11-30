@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSafetyCode } from '../../contacts/useSafetyCode.ts';
 import { verifiedSet } from '../../../store/contacts/contactsSlice.ts';
 import { connectContact } from '../../../store/thunks/contact/connectContact.ts';
+import { unblockContact } from '../../../store/thunks/contact/unblockContact.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { ChatHeader } from '../ChatHeader/ChatHeader.tsx';
@@ -85,8 +86,20 @@ export const ChatPane = ({ id }: Props) => {
     />
   );
 
+  // Blocked: the chat stays readable, and the composer's place says so and offers to unblock.
+  const closed = contact.blocked
+    ? (
+        <div className={styles.blocked}>
+          <span>{t('chat.blocked')}</span>
+          <button className={styles.retry} type="button" onClick={() => void dispatch(unblockContact(id))}>
+            {t('contact.unblock')}
+          </button>
+        </div>
+      )
+    : undefined;
+
   return (
-    <Conversation convKey={id} connected={connected} header={header}>
+    <Conversation convKey={id} connected={connected} header={header} closed={closed}>
       {showSafety && (
         <SafetyPanel
           code={safetyCode}

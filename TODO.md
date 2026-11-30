@@ -2,7 +2,6 @@
 
 Only open items. Everything done is described in the README.
 
-- [ ] Blocking a contact without deleting them: their relay notes and connections are ignored until unblocked.
 - [ ] Archiving and unarchiving a contact: the chat is only hidden, messages still arrive, and unread counts show on
   an "Archived" entry.
 - [ ] Removing a chat from the chat list, keeping the contact.

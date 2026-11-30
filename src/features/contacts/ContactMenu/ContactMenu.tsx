@@ -3,9 +3,12 @@ import { chatsRead, markedUnread } from '../../../store/chat/chatSlice.ts';
 import { favouriteToggled } from '../../../store/contacts/contactsSlice.ts';
 import type { Contact } from '../../../store/contacts/types.ts';
 import { clearConversation } from '../../../store/thunks/chat/clearConversation.ts';
+import { blockContact } from '../../../store/thunks/contact/blockContact.ts';
 import { deleteContact } from '../../../store/thunks/contact/deleteContact.ts';
+import { unblockContact } from '../../../store/thunks/contact/unblockContact.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { Button } from '../../../ui/Button/Button.tsx';
+import { ConfirmDialog } from '../../../ui/ConfirmDialog/ConfirmDialog.tsx';
 import { Dialog } from '../../../ui/Dialog/Dialog.tsx';
 import { RenameDialog } from '../RenameDialog/RenameDialog.tsx';
 import { useUnread } from '../useUnread.ts';
@@ -19,10 +22,11 @@ type Props = {
   onClose: () => void;
 };
 
-// Mark as read or unread, rename, favourite, clear and delete, for one contact.
+// Mark as read or unread, rename, favourite, clear, block and delete, for one contact.
 enum MenuDialog {
   Rename,
   Delete,
+  Block,
 }
 
 export const ContactMenu = ({ contact, onClose }: Props) => {
@@ -52,6 +56,23 @@ export const ContactMenu = ({ contact, onClose }: Props) => {
 
   if (dialog === MenuDialog.Rename) {
     return <RenameDialog contact={contact} onClose={onClose} />;
+  }
+
+  if (dialog === MenuDialog.Block) {
+    return (
+      <ConfirmDialog
+        title={t('contact.block.title', { name: contactName(contact, t) })}
+        confirmLabel={t('contact.block.confirm')}
+        danger
+        onConfirm={() => {
+          dispatch(blockContact(contact.id));
+          onClose();
+        }}
+        onCancel={onClose}
+      >
+        {t('contact.block.text')}
+      </ConfirmDialog>
+    );
   }
 
   if (dialog === MenuDialog.Delete) {
@@ -115,6 +136,26 @@ export const ContactMenu = ({ contact, onClose }: Props) => {
         }}
       >
         {t('contact.clear')}
+      </button>
+      {/* Blocking asks first; unblocking doesn't. */}
+      <button
+        className={styles.item}
+        type="button"
+        role="menuitem"
+        onClick={() => {
+          if (!contact.blocked) {
+            setDialog(MenuDialog.Block);
+
+            return;
+          }
+
+          void dispatch(unblockContact(contact.id));
+          onClose();
+        }}
+      >
+        {contact.blocked
+          ? t('contact.unblock')
+          : <span className={styles.danger}>{t('contact.block')}</span>}
       </button>
       <button className={styles.item} type="button" role="menuitem" onClick={() => setDialog(MenuDialog.Delete)}>
         <span className={styles.danger}>{t('contact.delete')}</span>

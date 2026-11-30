@@ -208,6 +208,7 @@
   "chat.logRelay": "Connection log (through TURN relay)",
   "chat.safetyCode": "Safety code",
   "chat.notVerified": "Not verified yet. Tap to compare the safety code.",
+  "chat.blocked": "You blocked this contact.",
   "connect.tryAgain": "Try again",
   "menu.reply": "Reply",
   "menu.copy": "Copy text",
@@ -312,6 +313,11 @@
   "contact.favourite": "Add to favourites",
   "contact.clear": "Clear conversation",
   "contact.delete": "Delete",
+  "contact.block": "Block",
+  "contact.unblock": "Unblock",
+  "contact.block.title": "Block {name}?",
+  "contact.block.text": "Their messages and calls won't reach you, and they won't see you online. They aren't told. The chat stays, and you can unblock them at any time.",
+  "contact.block.confirm": "Block",
   "contact.unreadCount": {
     "one": "{name}, {count} unread",
     "other": "{name}, {count} unread"
@@ -319,6 +325,8 @@
   "contact.unread": "{name}, unread",
   "contact.isFavourite": "Favourite",
   "contact.verified": "Verified",
+  "contact.blocked": "Blocked",
+  "contact.blockedName": "{name}, blocked",
   "contact.options": "Options for {name}",
   "nameForm.name": "Name",
   "nameForm.placeholder": "e.g. Alex",

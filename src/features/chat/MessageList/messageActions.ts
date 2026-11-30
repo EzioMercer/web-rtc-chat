@@ -5,7 +5,7 @@ import { MessageAction } from '../MessageMenu/MessageAction.ts';
 // The menu of one message. Ours that never left can only be held back ("Don't send"); once a connection took it (it
 // may have arrived), or for anything else, it is deleted on this device only. One given up on can be sent again.
 // Anything the other side has, or gets first, can be answered (see canReply).
-export const messageActions = (message: Message): MessageAction[] => {
+const allActions = (message: Message): MessageAction[] => {
   // Reply and Copy text come first, where offered.
   const first = [
     ...(canReply(message) ? [MessageAction.Reply] : []),
@@ -33,4 +33,13 @@ export const messageActions = (message: Message): MessageAction[] => {
   }
 
   return [...first, MessageAction.DeleteForMe];
+};
+
+// What can't be sent now (a blocked contact) offers neither Reply nor Send again.
+export const messageActions = (message: Message, canSend: boolean): MessageAction[] => {
+  const actions = allActions(message);
+
+  return canSend
+    ? actions
+    : actions.filter(action => action !== MessageAction.Reply && action !== MessageAction.SendAgain);
 };

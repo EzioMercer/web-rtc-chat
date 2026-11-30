@@ -96,6 +96,7 @@ const pretendContact = (page, name = 'Peer') => page.evaluate(async (contactName
     id: 'manual',
     name: contactName,
     favourite: false,
+    blocked: false,
     verified: true,
     safety: 'test',
     identity: 'x',

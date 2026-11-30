@@ -89,6 +89,11 @@
   line-height: 1;
 }
 
+.blocked {
+  display: inline-flex;
+  color: var(--danger);
+}
+
 .star {
   display: inline-flex;
   color: var(--warn);

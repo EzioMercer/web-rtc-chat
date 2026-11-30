@@ -21,6 +21,8 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   anywhere on its line (no need to reach the bubble), on a computer the arrow beside the bubble, or the menu. A tap
   on the quote shows the message answered
 - 🗑️ **Delete for me**: a message, file or location goes from your device only
+- 🚫 **Block a contact** without deleting them: their messages and calls stop reaching you, you never look online to
+  them, and they aren't told; unblock any time
 - 🔵 **Unread chats**: a count on each chat and an "Unread messages" line where you stopped; mark a chat as read,
   or as unread with a dot, or every chat as read at once
 - 🟢 **Online and last connected**: "online" while you're connected, then "last connected at 20:13", "yesterday",
@@ -115,6 +117,12 @@ the build follows.
      and years, counted by the calendar. It is what your device saw, saved only there (renewed every 5 minutes while
      connected), not when they were last online: nothing is sent for it, and the app connects to a contact only when
      there is something to send or their chat is open.
+   - **Blocking** (a contact's menu): a call with them ends and the connection closes. Then the app stops listening
+     on their mailboxes and never connects to them, so their notes don't even reach your device, and nothing is sent
+     to them: to them you just stay offline (they keep the name and picture they already had, but get no changes).
+     What they send meanwhile is lost: their app shows "Not sent" after an hour. The chat stays readable, but
+     nothing can be sent in it until you unblock them; what of yours was waiting goes then, if its hour isn't over.
+     A new invite from them doesn't undo a block. The block is saved with the contact and in backups.
 
 Some networks block direct connections. Then the browsers send their (still end-to-end encrypted) traffic through
 a **TURN relay** on Cloudflare instead. It can't read anything and stores nothing. The connection log button in the chat

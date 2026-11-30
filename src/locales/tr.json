@@ -208,6 +208,7 @@
   "chat.logRelay": "Bağlantı günlüğü (TURN aktarıcısı üzerinden)",
   "chat.safetyCode": "Güvenlik kodu",
   "chat.notVerified": "Henüz doğrulanmadı. Güvenlik kodunu karşılaştırmak için dokunun.",
+  "chat.blocked": "Bu kişiyi engellediniz.",
   "connect.tryAgain": "Tekrar dene",
   "menu.reply": "Yanıtla",
   "menu.copy": "Metni kopyala",
@@ -312,6 +313,11 @@
   "contact.favourite": "Favorilere ekle",
   "contact.clear": "Sohbeti temizle",
   "contact.delete": "Sil",
+  "contact.block": "Engelle",
+  "contact.unblock": "Engeli kaldır",
+  "contact.block.title": "{name} engellensin mi?",
+  "contact.block.text": "Bu kişinin mesajları ve aramaları size ulaşmaz, o da sizi çevrimiçi göremez. Kendisine bildirilmez. Sohbet kalır ve engeli istediğiniz zaman kaldırabilirsiniz.",
+  "contact.block.confirm": "Engelle",
   "contact.unreadCount": {
     "one": "{name}, {count} okunmamış",
     "other": "{name}, {count} okunmamış"
@@ -319,6 +325,8 @@
   "contact.unread": "{name}, okunmamış",
   "contact.isFavourite": "Favori",
   "contact.verified": "Doğrulandı",
+  "contact.blocked": "Engellendi",
+  "contact.blockedName": "{name}, engellendi",
   "contact.options": "{name} seçenekleri",
   "nameForm.name": "Ad",
   "nameForm.placeholder": "ör. Deniz",

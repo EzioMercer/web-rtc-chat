@@ -52,14 +52,16 @@ export const sessionDropped = (session: Session): AppThunk => (dispatch, getStat
     return;
   }
 
-  dispatch(sessionStatusChanged({ key, status: SessionStatus.Offline }));
-
-  if (unexpected) {
-    dispatch(sessionDetail({ key, detail }));
-    dispatch(sessionLogged({ key, text: session.opened ? 'Direct connection closed.' : 'Every network path failed.' }));
+  // Closed on purpose (blocked, deleted, a backup, given up on): whoever closed it set the status.
+  if (!unexpected) {
+    return;
   }
 
-  if (unexpected && session.opened) {
+  dispatch(sessionStatusChanged({ key, status: SessionStatus.Offline }));
+  dispatch(sessionDetail({ key, detail }));
+  dispatch(sessionLogged({ key, text: session.opened ? 'Direct connection closed.' : 'Every network path failed.' }));
+
+  if (session.opened) {
     dispatch(scheduleReconnect(key));
   }
 };

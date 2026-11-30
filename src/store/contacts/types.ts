@@ -4,6 +4,8 @@ export type Contact = {
   // Chosen by us, only we see it; '' to show the name they gave themselves (see contactName).
   name: string;
   favourite: boolean;
+  // Blocked by us: we don't listen on their mailboxes or connect to them, and they are not told (see blockContact).
+  blocked: boolean;
   // We compared the safety code with this contact.
   verified: boolean;
   // The safety code both sides worked out while adding each other (see inviteSafety).

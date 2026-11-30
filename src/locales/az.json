@@ -208,6 +208,7 @@
   "chat.logRelay": "Bağlantı jurnalı (TURN ötürücüsü ilə)",
   "chat.safetyCode": "Təhlükəsizlik kodu",
   "chat.notVerified": "Hələ təsdiqlənməyib. Təhlükəsizlik kodunu müqayisə etmək üçün toxunun.",
+  "chat.blocked": "Bu kontaktı bloklamısınız.",
   "connect.tryAgain": "Yenidən cəhd et",
   "menu.reply": "Cavab ver",
   "menu.copy": "Mətni kopyala",
@@ -312,6 +313,11 @@
   "contact.favourite": "Seçilmişlərə əlavə et",
   "contact.clear": "Söhbəti təmizlə",
   "contact.delete": "Sil",
+  "contact.block": "Blokla",
+  "contact.unblock": "Blokdan çıxar",
+  "contact.block.title": "{name} bloklansın?",
+  "contact.block.text": "Bu kontaktın mesajları və zəngləri sizə çatmayacaq, o da sizi onlayn görməyəcək. Ona xəbər verilmir. Söhbət qalır və istədiyiniz vaxt blokdan çıxara bilərsiniz.",
+  "contact.block.confirm": "Blokla",
   "contact.unreadCount": {
     "one": "{name}, {count} oxunmamış",
     "other": "{name}, {count} oxunmamış"
@@ -319,6 +325,8 @@
   "contact.unread": "{name}, oxunmamış",
   "contact.isFavourite": "Seçilmiş",
   "contact.verified": "Təsdiqlənib",
+  "contact.blocked": "Bloklanıb",
+  "contact.blockedName": "{name}, bloklanıb",
   "contact.options": "{name} üçün seçimlər",
   "nameForm.name": "Ad",
   "nameForm.placeholder": "məs. Aysel",

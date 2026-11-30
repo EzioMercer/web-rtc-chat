@@ -11,6 +11,7 @@ import { ensureTurnServers } from '../../../core/webrtc/turnServers.ts';
 import { waitForIceGathering } from '../../../core/webrtc/waitForIceGathering.ts';
 import { sessionDetail, sessionStatusChanged } from '../../sessions/sessionsSlice.ts';
 import type { AppThunk } from '../../store.ts';
+import { isBlocked } from '../../contacts/isBlocked.ts';
 import { armTimeout } from './armTimeout.ts';
 import { SessionStatus } from '../../sessions/types.ts';
 import { SignalType } from '../../../core/signaling/types.ts';
@@ -41,7 +42,9 @@ export const connectContact = (id: string): AppThunk<Promise<void>> => async (di
     return;
   }
 
-  if (!contact || status === SessionStatus.Connected || (status === SessionStatus.Connecting && attemptAlive(id))) {
+  // Blocked: we never reach out to them (see blockContact).
+  if (!contact || contact.blocked || status === SessionStatus.Connected
+    || (status === SessionStatus.Connecting && attemptAlive(id))) {
     return;
   }
 
@@ -62,6 +65,14 @@ export const connectContact = (id: string): AppThunk<Promise<void>> => async (di
 
   // Their offer arrived while we waited, and is being answered.
   if (sessions.get(id) !== old) {
+    return;
+  }
+
+  // Blocked while we waited.
+  if (isBlocked(getState().contacts, id)) {
+    dispatch(sessionStatusChanged({ key: id, status: SessionStatus.Idle }));
+    dispatch(sessionDetail({ key: id, detail: null }));
+
     return;
   }
 

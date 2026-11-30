@@ -39,6 +39,8 @@ export const ICON_PATHS = {
   plus: 'M12 5v14M5 12h14',
   userPlus: 'M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M8.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM20 8v6M23 11h-6',
   settings: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
+  // A circle crossed out: a blocked contact.
+  block: 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20zM4.9 4.9l14.2 14.2',
   star: 'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.2-6.2 3.2L7 14.1 2 9.3l6.9-1L12 2z',
   more: 'M12 12h.01M19 12h.01M5 12h.01',
   shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',

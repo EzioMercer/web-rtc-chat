@@ -208,6 +208,7 @@
   "chat.logRelay": "সংযোগের লগ (TURN রিলে দিয়ে)",
   "chat.safetyCode": "নিরাপত্তা কোড",
   "chat.notVerified": "এখনও যাচাই করা হয়নি। নিরাপত্তা কোড মেলাতে ট্যাপ করুন।",
+  "chat.blocked": "আপনি এই পরিচিতিকে ব্লক করেছেন।",
   "connect.tryAgain": "আবার চেষ্টা করুন",
   "menu.reply": "উত্তর দিন",
   "menu.copy": "লেখা কপি করুন",
@@ -312,6 +313,11 @@
   "contact.favourite": "প্রিয়তে যোগ করুন",
   "contact.clear": "কথোপকথন মুছুন",
   "contact.delete": "মুছুন",
+  "contact.block": "ব্লক করুন",
+  "contact.unblock": "আনব্লক করুন",
+  "contact.block.title": "{name}-কে ব্লক করবেন?",
+  "contact.block.text": "এই পরিচিতির বার্তা ও কল আপনার কাছে আসবে না, আর তিনি আপনাকে অনলাইনে দেখবেন না। তাঁকে জানানো হয় না। কথোপকথন থেকে যাবে, আর আপনি যেকোনো সময় আনব্লক করতে পারবেন।",
+  "contact.block.confirm": "ব্লক করুন",
   "contact.unreadCount": {
     "one": "{name}, {count}টি না পড়া",
     "other": "{name}, {count}টি না পড়া"
@@ -319,6 +325,8 @@
   "contact.unread": "{name}, না পড়া",
   "contact.isFavourite": "প্রিয়",
   "contact.verified": "যাচাই করা",
+  "contact.blocked": "ব্লক করা",
+  "contact.blockedName": "{name}, ব্লক করা",
   "contact.options": "{name}-এর বিকল্প",
   "nameForm.name": "নাম",
   "nameForm.placeholder": "যেমন, রাহুল",

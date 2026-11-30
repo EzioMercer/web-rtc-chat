@@ -33,6 +33,7 @@ import {
 } from './chat/chatSlice.ts';
 import { type ChatState, MessageAuthor, MessageKind } from './chat/types.ts';
 import {
+  blockedSet,
   contactAdded,
   contactDeleted,
   contactMoved,
@@ -62,6 +63,7 @@ export const persistence = createListenerMiddleware();
 
 persistence.startListening({
   matcher: isAnyOf(
+    blockedSet,
     contactAdded,
     contactDeleted,
     contactMoved,

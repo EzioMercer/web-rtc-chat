@@ -21,8 +21,8 @@ type Props = {
   sortProps: Record<string, unknown>;
 };
 
-// One contact in the list: picture, name with their mood, status and unread count, or a dot when marked as unread
-// (never a message preview).
+// One contact in the list: picture, name with their mood, status, a mark when blocked, and unread count, or a dot when
+// marked as unread (never a message preview).
 // The status dot's colour (grey otherwise).
 const DOT_CLASSES: Partial<Record<SessionStatus, string>> = {
   [SessionStatus.Connecting]: styles.connecting,
@@ -48,7 +48,7 @@ export const ContactRow = ({ contact, selected, dragging, onOpen, sortProps }: P
         type="button"
         aria-label={count > 0
           ? t('contact.unreadCount', { name, count })
-          : dot ? t('contact.unread', { name }) : name}
+          : dot ? t('contact.unread', { name }) : contact.blocked ? t('contact.blockedName', { name }) : name}
         onClick={onOpen}
       >
         <Avatar picture={contact.picture} name={shownName(contact)} size={40} className={styles.avatar}>
@@ -58,6 +58,9 @@ export const ContactRow = ({ contact, selected, dragging, onOpen, sortProps }: P
           <span className={styles.name}>{name}</span>
           {contact.mood && <span className={styles.mood}>{contact.mood}</span>}
         </span>
+        {contact.blocked && (
+          <span className={styles.blocked} title={t('contact.blocked')}><Icon name="block" size={16} /></span>
+        )}
         {contact.favourite && (
           <span className={styles.star} title={t('contact.isFavourite')}><Icon name="star" size={14} /></span>
         )}

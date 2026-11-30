@@ -47,3 +47,17 @@
   font-size: 11px;
   white-space: pre-wrap;
 }
+
+/* In the composer's place while the contact is blocked. */
+.blocked {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 14px 16px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
