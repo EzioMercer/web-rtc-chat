@@ -2,8 +2,6 @@
 
 Only open items. Everything done is described in the README.
 
-- [ ] Archiving and unarchiving a contact: the chat is only hidden, messages still arrive, and unread counts show on
-  an "Archived" entry.
 - [ ] Removing a chat from the chat list, keeping the contact.
 - [ ] `ui/Dialog` drawn with the browser's own `<dialog>` (`showModal`): staying on top, keeping focus inside, Esc
   and blocking the page behind come from the browser instead of our code. Its props stay, so no caller changes. Needs a

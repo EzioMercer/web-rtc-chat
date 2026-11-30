@@ -23,6 +23,8 @@ Live: https://eziomercer.github.io/web-rtc-chat/
 - 🗑️ **Delete for me**: a message, file or location goes from your device only
 - 🚫 **Block a contact** without deleting them: their messages and calls stop reaching you, you never look online to
   them, and they aren't told; unblock any time
+- 🗃️ **Archive a contact** to tidy your list: their chat moves under one "Archived" row that still counts what is
+  unread there; messages and calls still come, and they aren't told; unarchive any time
 - 🔵 **Unread chats**: a count on each chat and an "Unread messages" line where you stopped; mark a chat as read,
   or as unread with a dot, or every chat as read at once
 - 🟢 **Online and last connected**: "online" while you're connected, then "last connected at 20:13", "yesterday",
@@ -123,6 +125,12 @@ the build follows.
      What they send meanwhile is lost: their app shows "Not sent" after an hour. The chat stays readable, but
      nothing can be sent in it until you unblock them; what of yours was waiting goes then, if its hour isn't over.
      A new invite from them doesn't undo a block. The block is saved with the contact and in backups.
+   - **Archiving** (a contact's menu) only tidies your list: the contact moves from it to the archived contacts,
+     which one "Archived" row at the top opens, with the unread messages of all of them counted on it (or a dot when
+     one is marked as unread). Nothing else changes: their messages and calls come as before (a call still rings),
+     a new message doesn't take them out of the archive, and nothing is sent to them. A favourite stays one and is
+     back among the favourites when unarchived. Archiving is saved with the contact and in backups, and a new invite
+     from them doesn't undo it.
 
 Some networks block direct connections. Then the browsers send their (still end-to-end encrypted) traffic through
 a **TURN relay** on Cloudflare instead. It can't read anything and stores nothing. The connection log button in the chat

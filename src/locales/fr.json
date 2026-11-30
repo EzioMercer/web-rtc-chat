@@ -308,6 +308,14 @@
   "contacts.others": "Contacts",
   "contacts.empty": "Aucun contact pour l'instant. Touchez {add} pour afficher votre QR code d'invitation, ou ouvrez celle qu'un ami vous a envoyée.",
   "contacts.emptyAdd": "Ajouter un contact",
+  "contacts.archived": "Archives",
+  "contacts.archivedUnreadCount": {
+    "one": "Archives, {count} non lu",
+    "many": "Archives, {count} non lus",
+    "other": "Archives, {count} non lus"
+  },
+  "contacts.archivedUnread": "Archives, non lu",
+  "contacts.closeArchive": "Retour aux contacts",
   "contact.delete.title": "Supprimer {name} ?",
   "contact.delete.text": "Ce contact sera retiré de cet appareil. Pour discuter à nouveau, l'un de vous devra envoyer une nouvelle invitation.",
   "contact.delete.confirm": "Supprimer",
@@ -316,6 +324,8 @@
   "contact.rename": "Renommer",
   "contact.unfavourite": "Retirer des favoris",
   "contact.favourite": "Ajouter aux favoris",
+  "contact.archive": "Archiver",
+  "contact.unarchive": "Désarchiver",
   "contact.clear": "Effacer la discussion",
   "contact.delete": "Supprimer",
   "contact.block": "Bloquer",

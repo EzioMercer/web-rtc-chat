@@ -298,6 +298,12 @@
   "contacts.others": "連絡先",
   "contacts.empty": "まだ連絡先はありません。{add}をタップして招待の QR コードを表示するか、友だちから届いた招待を開いてください。",
   "contacts.emptyAdd": "連絡先を追加",
+  "contacts.archived": "アーカイブ",
+  "contacts.archivedUnreadCount": {
+    "other": "アーカイブ、未読 {count} 件"
+  },
+  "contacts.archivedUnread": "アーカイブ、未読あり",
+  "contacts.closeArchive": "連絡先に戻る",
   "contact.delete.title": "{name} さんを削除しますか？",
   "contact.delete.text": "このデバイスの連絡先から削除されます。また話すには、どちらかが新しい招待を送る必要があります。",
   "contact.delete.confirm": "削除",
@@ -306,6 +312,8 @@
   "contact.rename": "名前を変更",
   "contact.unfavourite": "お気に入りから外す",
   "contact.favourite": "お気に入りに追加",
+  "contact.archive": "アーカイブ",
+  "contact.unarchive": "アーカイブを解除",
   "contact.clear": "会話を消去",
   "contact.delete": "削除",
   "contact.block": "ブロック",

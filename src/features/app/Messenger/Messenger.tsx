@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useBackToList } from '../useBackToList.ts';
+import { useBackFromArchive } from '../useBackFromArchive.ts';
 import { historySaver } from '../../../core/history/historySaver.ts';
 import { reconnectRelays } from '../../../core/nostr/listen.ts';
 import { useCallSounds } from '../../calls/useCallSounds.ts';
@@ -31,6 +32,7 @@ export const Messenger = () => {
   const hasContacts = useAppSelector(state => state.contacts.list.length > 0);
 
   useBackToList();
+  useBackFromArchive();
   useCallSounds();
 
   useEffect(() => {

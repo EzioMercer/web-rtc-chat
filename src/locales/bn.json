@@ -303,6 +303,13 @@
   "contacts.others": "পরিচিতি",
   "contacts.empty": "এখনও কোনো পরিচিতি নেই। আপনার আমন্ত্রণের QR কোড দেখাতে {add}-এ ট্যাপ করুন, বা বন্ধুর পাঠানো আমন্ত্রণ খুলুন।",
   "contacts.emptyAdd": "পরিচিতি যোগ করুন",
+  "contacts.archived": "আর্কাইভ",
+  "contacts.archivedUnreadCount": {
+    "one": "আর্কাইভ, {count}টি না পড়া",
+    "other": "আর্কাইভ, {count}টি না পড়া"
+  },
+  "contacts.archivedUnread": "আর্কাইভ, না পড়া",
+  "contacts.closeArchive": "পরিচিতিতে ফিরে যান",
   "contact.delete.title": "{name}-কে মুছবেন?",
   "contact.delete.text": "এই ডিভাইসে আপনার পরিচিতি থেকে তাঁকে সরানো হবে। আবার কথা বলতে আপনাদের একজনকে নতুন আমন্ত্রণ পাঠাতে হবে।",
   "contact.delete.confirm": "মুছুন",
@@ -311,6 +318,8 @@
   "contact.rename": "নাম বদলান",
   "contact.unfavourite": "প্রিয় থেকে সরান",
   "contact.favourite": "প্রিয়তে যোগ করুন",
+  "contact.archive": "আর্কাইভ করুন",
+  "contact.unarchive": "আর্কাইভ থেকে সরান",
   "contact.clear": "কথোপকথন মুছুন",
   "contact.delete": "মুছুন",
   "contact.block": "ব্লক করুন",

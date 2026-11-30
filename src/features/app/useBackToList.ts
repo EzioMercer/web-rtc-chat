@@ -24,7 +24,8 @@ export const useBackToList = () => {
 
   useEffect(() => {
     const onPop = () => {
-      if (pushed.current) {
+      // An entry opened after the chat's (the archive's) went back: the chat stays.
+      if (pushed.current && !window.history.state?.chat) {
         pushed.current = false;
         dispatch(selectConversation(null));
       }

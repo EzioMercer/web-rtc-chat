@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { selectConversation } from '../../../store/thunks/chat/selectConversation.ts';
+import { archiveShown } from '../../../store/ui/uiSlice.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { cx } from '../../../utils/cx.ts';
@@ -10,6 +12,8 @@ import { useUnread } from '../useUnread.ts';
 import { ManualStatus } from '../../../store/manual/types.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { Rich } from '../../../ui/Rich/Rich.tsx';
+import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
+import { ArchivedRow } from '../ArchivedRow/ArchivedRow.tsx';
 
 export const ContactList = () => {
   const dispatch = useAppDispatch();
@@ -18,8 +22,30 @@ export const ContactList = () => {
   const selected = useAppSelector(state => state.ui.selected);
   const manualActive = useAppSelector(state => state.manual.status !== ManualStatus.Idle);
   const { count: manualUnread } = useUnread(MANUAL_KEY);
-  const favourites = list.filter(contact => contact.favourite);
-  const others = list.filter(contact => !contact.favourite);
+  const archived = list.filter(contact => contact.archived);
+  const shown = list.filter(contact => !contact.archived);
+  const favourites = shown.filter(contact => contact.favourite);
+  const others = shown.filter(contact => !contact.favourite);
+  const archiveOpen = useAppSelector(state => state.ui.archiveOpen);
+
+  // The last archived contact was unarchived (or deleted) while the archive was open: back to the others.
+  useEffect(() => {
+    if (archiveOpen && !archived.length) {
+      dispatch(archiveShown(false));
+    }
+  }, [archiveOpen, archived.length, dispatch]);
+
+  if (archiveOpen && archived.length) {
+    return (
+      <nav className={styles.list} aria-label={t('contacts.archived')}>
+        <div className={styles.archiveHeader}>
+          <IconButton icon="back" label={t('contacts.closeArchive')} onClick={() => dispatch(archiveShown(false))} />
+          <h2 className={styles.archiveTitle}>{t('contacts.archived')}</h2>
+        </div>
+        <ContactGroup title={null} contacts={archived} />
+      </nav>
+    );
+  }
 
   return (
     <nav className={styles.list} aria-label={t('contacts.label')}>
@@ -34,6 +60,7 @@ export const ContactList = () => {
           {manualUnread > 0 && <span className={styles.unread}>{manualUnread}</span>}
         </button>
       )}
+      {archived.length > 0 && <ArchivedRow />}
       <ContactGroup title={favourites.length ? t('contacts.favourites') : null} contacts={favourites} />
       <ContactGroup title={favourites.length && others.length ? t('contacts.others') : null} contacts={others} />
       {!list.length && (

@@ -52,6 +52,13 @@ const contactsSlice = createSlice({
         contact.blocked = payload.blocked;
       }
     },
+    archivedSet: (state, { payload }: PayloadAction<{ id: string; archived: boolean }>) => {
+      const contact = find(state, payload.id);
+
+      if (contact) {
+        contact.archived = payload.archived;
+      }
+    },
     verifiedSet: (state, { payload }: PayloadAction<{ id: string; verified: boolean }>) => {
       const contact = find(state, payload.id);
 
@@ -147,6 +154,7 @@ export const {
   contactDeleted,
   favouriteToggled,
   blockedSet,
+  archivedSet,
   verifiedSet,
   pictureReceived,
   infoReceived,

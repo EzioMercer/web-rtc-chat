@@ -303,6 +303,13 @@
   "contacts.others": "संपर्क",
   "contacts.empty": "अभी कोई संपर्क नहीं। अपना आमंत्रण QR कोड दिखाने के लिए {add} पर टैप करें, या किसी दोस्त का भेजा आमंत्रण खोलें।",
   "contacts.emptyAdd": "संपर्क जोड़ें",
+  "contacts.archived": "संग्रहीत",
+  "contacts.archivedUnreadCount": {
+    "one": "संग्रहीत, {count} बिना पढ़ा",
+    "other": "संग्रहीत, {count} बिना पढ़े"
+  },
+  "contacts.archivedUnread": "संग्रहीत, बिना पढ़ा",
+  "contacts.closeArchive": "संपर्कों पर वापस",
   "contact.delete.title": "{name} को मिटाएं?",
   "contact.delete.text": "उन्हें इस डिवाइस पर आपके संपर्कों से हटा दिया जाएगा। फिर से बात करने के लिए आप में से किसी एक को नया आमंत्रण भेजना होगा।",
   "contact.delete.confirm": "मिटाएं",
@@ -311,6 +318,8 @@
   "contact.rename": "नाम बदलें",
   "contact.unfavourite": "पसंदीदा से हटाएं",
   "contact.favourite": "पसंदीदा में जोड़ें",
+  "contact.archive": "संग्रहित करें",
+  "contact.unarchive": "संग्रह से निकालें",
   "contact.clear": "बातचीत साफ़ करें",
   "contact.delete": "मिटाएं",
   "contact.block": "ब्लॉक करें",

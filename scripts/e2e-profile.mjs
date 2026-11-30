@@ -650,6 +650,7 @@ const pretendContact = (page, name) => page.evaluate(async (name) => {
     name,
     favourite: false,
     blocked: false,
+    archived: false,
     verified: true,
     safety: 'test',
     identity: 'x',

@@ -33,7 +33,8 @@ src/
                             (LEGAL.ts: the keys of the disclaimer and privacy text, whose English in en.json is the one
                             that applies; other languages show a note and Show original)
                 backup/     ExportDialog, ImportDialog, BackupProgress (covers the app while one runs)
-                contacts/   AddContactDialog (invite / join), ContactList, ContactRow, SafetyPanel, dialogs
+                contacts/   AddContactDialog (invite / join), ContactList (with the archived contacts' view),
+                            ArchivedRow, ContactRow, SafetyPanel, dialogs
                 chat/       ChatPane, Conversation, ChatHeader, MessageList, Composer, FileBubble
                 recording/  voice and round video messages: useRecording (tap/hold/slide logic), RecordButton,
                             RecordingBar, VideoNotePreview, VoiceBubble, VideoNoteBubble
@@ -166,6 +167,11 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   `connectContact` returns at once; `handleSignal` and `sessionOpened` drop what slips through. Nothing is sent to
   them. The chat shows a bar with Unblock instead of the composer (`Conversation`'s `closed`), and its messages offer
   neither Reply nor Send again. Kept by a new invite from them (`saveContact`) and in backups.
+- **Archiving** (`Contact.archived`, `archivedSet`, from the contact's menu): only the list changes. `ContactList`
+  leaves archived contacts out and shows `ArchivedRow` (their unread counts together, `useArchivedUnread`); it opens
+  them in the sidebar (`ui.archiveOpen`, not saved; `useBackFromArchive` gives it a history entry under a chat's, so
+  the back gesture closes the chat first). Messages, calls and unread work as before; nothing is sent. Kept by a new
+  invite from them (`saveContact`) and in backups.
 - **Unread** (`Unread` in `store/chat/types.ts`): per chat, `from` (their first message not seen) and `dot` (marked
   as unread by hand). The count is worked out from the chat (`unreadCount`), never saved. `noteUnread` sets `from`
   when theirs comes while the chat isn't in view (or moves it back to one that waited); deleting it moves `from` to
@@ -285,6 +291,10 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   menu (asked first) ends a call and the connection, stops listening and connecting, the list's mark, the chat's bar,
   no Reply, their texts kept out, kept after a reload, unblocking, and what they sent meanwhile arriving once
   connected; Chromium with Chromium and with WebKit; pass a folder to get screenshots.
+- `scripts/e2e-archive.mjs` (same dev server): the backup check, a new invite keeping it, then archiving from the
+  menu (the open chat stays), the Archived row's count and dot, the archived contacts' view, back by button, browser
+  and on a phone (a chat's first), Mark all as read, a call still ringing, kept after a reload, a favourite kept,
+  unarchiving the last one; Chromium with Chromium and with WebKit; pass a folder to get screenshots.
 - `scripts/e2e-last-connected.mjs` (same dev server): the words for every distance (calendar months, a clock change),
   the backup check, then "online", the route icon, the time renewed, set on close and kept after a reload, Chromium
   with Chromium and with WebKit; pass a folder to get screenshots.

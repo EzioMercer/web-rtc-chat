@@ -37,6 +37,7 @@ export const ICON_PATHS = {
   user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
   back: 'M19 12H5M12 19l-7-7 7-7',
   plus: 'M12 5v14M5 12h14',
+  archive: 'M21 8v13H3V8M1 3h22v5H1zM10 12h4',
   userPlus: 'M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M8.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM20 8v6M23 11h-6',
   settings: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
   // A circle crossed out: a blocked contact.

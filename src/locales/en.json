@@ -303,6 +303,13 @@
   "contacts.others": "Contacts",
   "contacts.empty": "No contacts yet. Tap {add} to show your invite QR code, or open one a friend sent you.",
   "contacts.emptyAdd": "Add contact",
+  "contacts.archived": "Archived",
+  "contacts.archivedUnreadCount": {
+    "one": "Archived, {count} unread",
+    "other": "Archived, {count} unread"
+  },
+  "contacts.archivedUnread": "Archived, unread",
+  "contacts.closeArchive": "Back to contacts",
   "contact.delete.title": "Delete {name}?",
   "contact.delete.text": "They will be removed from your contacts on this device. To talk again, one of you has to send a new invite.",
   "contact.delete.confirm": "Delete",
@@ -311,6 +318,8 @@
   "contact.rename": "Rename",
   "contact.unfavourite": "Remove from favourites",
   "contact.favourite": "Add to favourites",
+  "contact.archive": "Archive",
+  "contact.unarchive": "Unarchive",
   "contact.clear": "Clear conversation",
   "contact.delete": "Delete",
   "contact.block": "Block",

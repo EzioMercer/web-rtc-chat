@@ -303,6 +303,13 @@
   "contacts.others": "Kontakte",
   "contacts.empty": "Noch keine Kontakte. Tippe auf {add}, um den QR-Code deiner Einladung zu zeigen, oder öffne eine, die dir jemand geschickt hat.",
   "contacts.emptyAdd": "Kontakt hinzufügen",
+  "contacts.archived": "Archiv",
+  "contacts.archivedUnreadCount": {
+    "one": "Archiv, {count} ungelesen",
+    "other": "Archiv, {count} ungelesen"
+  },
+  "contacts.archivedUnread": "Archiv, ungelesen",
+  "contacts.closeArchive": "Zurück zu den Kontakten",
   "contact.delete.title": "{name} löschen?",
   "contact.delete.text": "Der Kontakt wird auf diesem Gerät entfernt. Um wieder zu schreiben, muss einer von euch eine neue Einladung senden.",
   "contact.delete.confirm": "Löschen",
@@ -311,6 +318,8 @@
   "contact.rename": "Umbenennen",
   "contact.unfavourite": "Aus Favoriten entfernen",
   "contact.favourite": "Zu Favoriten hinzufügen",
+  "contact.archive": "Archivieren",
+  "contact.unarchive": "Aus dem Archiv holen",
   "contact.clear": "Unterhaltung leeren",
   "contact.delete": "Löschen",
   "contact.block": "Blockieren",

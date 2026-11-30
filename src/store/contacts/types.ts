@@ -6,6 +6,9 @@ export type Contact = {
   favourite: boolean;
   // Blocked by us: we don't listen on their mailboxes or connect to them, and they are not told (see blockContact).
   blocked: boolean;
+  // Archived by us: left out of the contact list and shown under Archived instead. Only the list changes: messages,
+  // calls and unread counts work as before, and they are not told.
+  archived: boolean;
   // We compared the safety code with this contact.
   verified: boolean;
   // The safety code both sides worked out while adding each other (see inviteSafety).

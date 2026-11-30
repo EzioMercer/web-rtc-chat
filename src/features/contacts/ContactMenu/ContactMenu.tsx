@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { chatsRead, markedUnread } from '../../../store/chat/chatSlice.ts';
-import { favouriteToggled } from '../../../store/contacts/contactsSlice.ts';
+import { archivedSet, favouriteToggled } from '../../../store/contacts/contactsSlice.ts';
 import type { Contact } from '../../../store/contacts/types.ts';
 import { clearConversation } from '../../../store/thunks/chat/clearConversation.ts';
 import { blockContact } from '../../../store/thunks/contact/blockContact.ts';
@@ -22,7 +22,7 @@ type Props = {
   onClose: () => void;
 };
 
-// Mark as read or unread, rename, favourite, clear, block and delete, for one contact.
+// Mark as read or unread, rename, favourite, archive, clear, block and delete, for one contact.
 enum MenuDialog {
   Rename,
   Delete,
@@ -125,6 +125,18 @@ export const ContactMenu = ({ contact, onClose }: Props) => {
         }}
       >
         {t(contact.favourite ? 'contact.unfavourite' : 'contact.favourite')}
+      </button>
+      {/* Only the list changes, so it doesn't ask first. */}
+      <button
+        className={styles.item}
+        type="button"
+        role="menuitem"
+        onClick={() => {
+          dispatch(archivedSet({ id: contact.id, archived: !contact.archived }));
+          onClose();
+        }}
+      >
+        {t(contact.archived ? 'contact.unarchive' : 'contact.archive')}
       </button>
       <button
         className={styles.item}

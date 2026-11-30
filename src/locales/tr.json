@@ -303,6 +303,13 @@
   "contacts.others": "Kişiler",
   "contacts.empty": "Henüz kişi yok. Davet QR kodunuzu göstermek için {add} seçeneğine dokunun ya da bir arkadaşınızın gönderdiği daveti açın.",
   "contacts.emptyAdd": "Kişi ekle",
+  "contacts.archived": "Arşiv",
+  "contacts.archivedUnreadCount": {
+    "one": "Arşiv, {count} okunmamış",
+    "other": "Arşiv, {count} okunmamış"
+  },
+  "contacts.archivedUnread": "Arşiv, okunmamış",
+  "contacts.closeArchive": "Kişilere dön",
   "contact.delete.title": "{name} silinsin mi?",
   "contact.delete.text": "Bu cihazdaki kişilerinizden kaldırılacak. Yeniden konuşmak için birinizin yeni bir davet göndermesi gerekir.",
   "contact.delete.confirm": "Sil",
@@ -311,6 +318,8 @@
   "contact.rename": "Yeniden adlandır",
   "contact.unfavourite": "Favorilerden çıkar",
   "contact.favourite": "Favorilere ekle",
+  "contact.archive": "Arşivle",
+  "contact.unarchive": "Arşivden çıkar",
   "contact.clear": "Sohbeti temizle",
   "contact.delete": "Sil",
   "contact.block": "Engelle",

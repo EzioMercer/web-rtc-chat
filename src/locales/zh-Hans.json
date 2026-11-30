@@ -298,6 +298,12 @@
   "contacts.others": "联系人",
   "contacts.empty": "还没有联系人。点按{add}显示你的邀请二维码，或打开朋友发给你的邀请。",
   "contacts.emptyAdd": "添加联系人",
+  "contacts.archived": "已归档",
+  "contacts.archivedUnreadCount": {
+    "other": "已归档，{count} 条未读"
+  },
+  "contacts.archivedUnread": "已归档，有未读",
+  "contacts.closeArchive": "返回联系人",
   "contact.delete.title": "删除 {name}？",
   "contact.delete.text": "此联系人将从此设备的联系人中移除。要再次聊天，你们中需要有一人发送新的邀请。",
   "contact.delete.confirm": "删除",
@@ -306,6 +312,8 @@
   "contact.rename": "重命名",
   "contact.unfavourite": "取消收藏",
   "contact.favourite": "加入收藏",
+  "contact.archive": "归档",
+  "contact.unarchive": "取消归档",
   "contact.clear": "清空聊天记录",
   "contact.delete": "删除",
   "contact.block": "屏蔽",

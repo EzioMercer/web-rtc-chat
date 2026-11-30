@@ -15,7 +15,8 @@ export const validContact = (contact: unknown): contact is Contact => {
   return Boolean(c)
     && typeof c?.id === 'string' && /^[\w-]{1,64}$/.test(c.id)
     && isText(c.name) && isText(c.safety) && isText(c.identity) && isText(c.myKey) && isText(c.sendSecret)
-    && typeof c.favourite === 'boolean' && typeof c.blocked === 'boolean' && typeof c.verified === 'boolean'
+    && typeof c.favourite === 'boolean' && typeof c.blocked === 'boolean'
+    && typeof c.archived === 'boolean' && typeof c.verified === 'boolean'
     && Array.isArray(c.secrets) && c.secrets.every(isText)
     && (c.picture === undefined || isPicture(c.picture))
     && (c.firstName === undefined || isName(c.firstName)) && (c.lastName === undefined || isName(c.lastName))
