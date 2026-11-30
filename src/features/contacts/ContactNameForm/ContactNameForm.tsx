@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { Button } from '../../../ui/Button/Button.tsx';
+import { Select } from '../../../ui/Select/Select.tsx';
 import { TextField } from '../../../ui/TextField/TextField.tsx';
 import styles from './ContactNameForm.module.css';
 import { ButtonType } from '../../../ui/Button/ButtonType.ts';
@@ -46,20 +47,20 @@ export const ContactNameForm = ({ submitLabel, busy, error, children, onSubmit, 
       />
       {contacts.length > 0 && (
         <div className={styles.field}>
-          <label htmlFor={selectId}>{t('nameForm.thisIs')}</label>
-          <select
+          <label className={styles.label} htmlFor={selectId}>{t('nameForm.thisIs')}</label>
+          <Select
             id={selectId}
-            className={styles.select}
+            label={t('nameForm.thisIs')}
             value={replaceId}
-            onChange={e => setReplaceId(e.target.value)}
-          >
-            <option value="">{t('nameForm.new')}</option>
-            {contacts.map(contact => (
-              <option key={contact.id} value={contact.id}>
-                {t('nameForm.newDevice', { name: contactName(contact, t) })}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: '', label: t('nameForm.new') },
+              ...contacts.map(contact => ({
+                value: contact.id,
+                label: t('nameForm.newDevice', { name: contactName(contact, t) }),
+              })),
+            ]}
+            onChange={setReplaceId}
+          />
         </div>
       )}
       {error && <p className={styles.error}>{t(error)}</p>}

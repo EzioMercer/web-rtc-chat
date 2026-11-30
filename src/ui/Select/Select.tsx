@@ -16,14 +16,18 @@ type Props = {
   // Shown while nothing is chosen (value ''); it can be chosen again to clear the field.
   placeholder?: string;
   className?: string;
+  // For a visible <label htmlFor> above it.
+  id?: string;
 };
 
 // A list to choose from: the browser's own (a wheel or sheet on phones), drawn like our other fields, with the same
 // chevron as the phone number's country button.
-export const Select = ({ label, value, options, onChange, placeholder, className }: Props) => (
+export const Select = ({ label, value, options, onChange, placeholder, className, id }: Props) => (
   <span className={cx(styles.wrap, className)}>
     <select
-      className={cx(styles.select, value === '' && styles.empty)}
+      id={id}
+      // Greyed only while it shows the placeholder: '' can also be a real choice's value.
+      className={cx(styles.select, value === '' && placeholder !== undefined && styles.empty)}
       aria-label={label}
       value={value}
       onChange={e => onChange(e.target.value)}
