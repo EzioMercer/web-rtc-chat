@@ -10,6 +10,7 @@ export const locationSignal = (message: LocationMessage, waited?: number): Locat
   lng: message.lng,
   accuracy: message.accuracy,
   live: message.liveUntil === undefined ? undefined : Math.max(0, message.liveUntil - Date.now()),
+  ...(message.open ? { open: true } : {}),
   rev: message.rev ?? 0,
   waited,
   ...replyField(message),

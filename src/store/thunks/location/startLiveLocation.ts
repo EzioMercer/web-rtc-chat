@@ -1,4 +1,4 @@
-import { LIVE_HEARTBEAT_MS, LIVE_MIN_GAP_MS, LIVE_MOVE_M } from '../../../core/location/config.ts';
+import { LIVE_HEARTBEAT_MS, LIVE_MIN_GAP_MS, LIVE_MOVE_M, LIVE_OPEN_MS } from '../../../core/location/config.ts';
 import { distanceMeters } from '../../../core/location/distanceMeters.ts';
 import { liveWatches } from '../../../core/location/liveWatches.ts';
 import { toGeoPoint } from '../../../core/location/toGeoPoint.ts';
@@ -10,10 +10,10 @@ import { sendLocation } from './sendLocation.ts';
 import { stopLiveLocation } from './stopLiveLocation.ts';
 import { stopLiveWatch } from './stopLiveWatch.ts';
 
-// Shares our location live in conversation `key` for `duration` ms, starting at `point`. It follows the device's
-// position while the app is open: sent again once it moved LIVE_MOVE_M, and every LIVE_HEARTBEAT_MS while it stays
-// put. One live location per chat: an earlier one stops.
-export const startLiveLocation = (key: string, point: GeoPoint, duration: number): AppThunk<boolean> => (
+// Shares our location live in conversation `key` for `duration` ms (null: until it is stopped), starting at `point`.
+// It follows the device's position while the app is open: sent again once it moved LIVE_MOVE_M, and every
+// LIVE_HEARTBEAT_MS while it stays put. One live location per chat: an earlier one stops.
+export const startLiveLocation = (key: string, point: GeoPoint, duration: number | null): AppThunk<boolean> => (
   dispatch,
   getState,
 ) => {
@@ -23,7 +23,8 @@ export const startLiveLocation = (key: string, point: GeoPoint, duration: number
     }
   });
 
-  const id = dispatch(sendLocation(key, point, duration));
+  const open = duration === null;
+  const id = dispatch(sendLocation(key, point, duration ?? LIVE_OPEN_MS, open));
 
   if (!id) {
     return false;
@@ -56,7 +57,7 @@ export const startLiveLocation = (key: string, point: GeoPoint, duration: number
 
     sent = latest;
     sentAt = Date.now();
-    dispatch(changeOurLocation(key, id, latest));
+    dispatch(changeOurLocation(key, id, open ? { ...latest, liveUntil: sentAt + LIVE_OPEN_MS } : latest));
   };
 
   const moved = (position: GeolocationPosition) => {

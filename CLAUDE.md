@@ -45,7 +45,8 @@ src/
                 location/   LocationBubble (one-time and live, always a drawn map; a Google Maps link: with the real
                             map on a tap opens MapWindow, otherwise the device's way (openInMaps): geo: on Android,
                             OpenWithDialog on Apple devices), LocationDialog (watches the place while open and sends
-                            the newest; with the real map, Choose a place; the drawn map's hint), LocationMap (a drawn
+                            the newest; with the real map, a drag chooses another place; Share live location turns it
+                            into the live one, with a time or until stopped; the drawn map's hint), LocationMap (a drawn
                             map: made-up streets from a seed, no map pictures loaded), MapWindow (a location on the
                             real map: one place per person, live ones moving), MapView (RealMap, or the drawn map
                             with a line saying why: no WebGL, offline before anything was saved), RealMap (loaded
@@ -159,7 +160,9 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - **Locations** (`store/thunks/location`): a `Location` message, sent like a text (`ControlType.Location`, acked,
   resent by `sendPending`). A live one keeps its id: each move, stop or heartbeat sends its whole latest state with
   a higher `rev` and the time left (`live`, ms, so clocks needn't agree); the ack carries the `rev`. Ours follows
-  `watchPosition` (`startLiveLocation`) while the app is open; after a reload it ends (`fromStored`).
+  `watchPosition` (`startLiveLocation`) while the app is open; after a reload it ends (`fromStored`). One shared until
+  stopped (`open`) has its end moved to `LIVE_OPEN_MS` past each send, on both sides, so it lapses there if ours goes
+  quiet.
 - **Voice/video messages** are files with a `note` (type, duration, waveform) in their first message.
 - **Replies** (`ReplyLinks`): a reply has `replyTo` (the id it answers), the answered message has `replies`; only ids
   travel (`replyTo` on a text, `LocationSignal` or `FileMeta`, in the receiver's ids: `toTheirId`), and each side
@@ -290,9 +293,9 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - `scripts/e2e-real-relays.mjs` (built app, `npx vite preview --port 4173`, real relays): Chromium adds Firefox and
   WebKit with invites, checks safety codes, one saved key per contact and a reconnect after reload.
 - `scripts/e2e-location.mjs` (same dev server): a one-time and a live location between Chromium and Chromium and
-  WebKit (moves, stop), then every bubble and both share windows drawn in all three engines, and what a tap opens
-  as an iPhone, an Android phone, a Mac and other computers; pass a folder to get screenshots. (Firefox can't
-  connect to another browser in the cloud container.)
+  WebKit (moves, stop), one until stopped (runs on with each send, no time left), then every bubble and both share
+  windows drawn in all three engines, and what a tap opens as an iPhone, an Android phone, a Mac and other computers;
+  pass a folder to get screenshots. (Firefox can't connect to another browser in the cloud container.)
 - `scripts/e2e-map.mjs` (same dev server, real OpenFreeMap): nothing downloaded with the drawn map and its hint; then
   in Chromium a bubble's tap opening the real map, pieces saved under random names and never downloaded twice, the
   world's levels (about 30 MB), an old screen renewed, two live places moving, dark mode, choosing a place, offline with the saved

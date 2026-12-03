@@ -26,20 +26,22 @@ import { ourName } from '../../../store/profile/ourName.ts';
 
 type Props = {
   convKey: string;
-  live: boolean;
   onClose: () => void;
 };
+
+// The choice that runs a live location until it is stopped (the others are how long, in ms).
+const UNTIL_STOPPED = 0;
 
 // A choice of how long: "15 min", then whole hours in words ("1 hour", "8 hours").
 const durationText = (value: number): TextRef => (
   value < 3_600_000 ? formatLeft(value) : { key: 'left.wholeHours', values: { count: value / 3_600_000 } }
 );
 
-// Finds where we are and sends it: once, or live for the chosen time. The place is watched while the window is open,
-// so it gets more accurate as it waits, and the newest one is sent. With the real map, a one-time location can also
-// be any place, chosen by moving the map under a pin. With the drawn map not chosen yet, a line says a real one
-// exists.
-export const LocationDialog = ({ convKey, live, onClose }: Props) => {
+// Finds where we are and sends it once, or, after "Share live location", live for the chosen time or until stopped.
+// The place is watched while the window is open, so it gets more accurate as it waits, and the newest one is sent.
+// On the real map, moving it by hand chooses another place to send once (its button brings us back). With the drawn
+// map not chosen yet, a line says a real one exists.
+export const LocationDialog = ({ convKey, onClose }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();
   const contact = useAppSelector(state => state.contacts.list.find(c => c.id === convKey));
@@ -48,17 +50,20 @@ export const LocationDialog = ({ convKey, live, onClose }: Props) => {
   const ourLetter = useAppSelector(state => ourName(state.profile));
   const mapChoice = useAppSelector(state => state.settings.map);
   const real = mapChoice === MapChoice.Real;
+  const [live, setLive] = useState(false);
   const [point, setPoint] = useState<GeoPoint | null>(null);
   const [error, setError] = useState<PlainKey | null>(null);
   const [duration, setDuration] = useState(LIVE_DURATIONS_MS[1]);
   // Counts the tries: "Try again" looks once more.
   const [attempt, setAttempt] = useState(0);
-  // Choosing a place on the real map, and the place under the pin.
-  const [choosing, setChoosing] = useState(false);
+  // The place under the real map's pin, once the map was moved by hand.
   const [chosen, setChosen] = useState<GeoPoint | null>(null);
-  const durations = LIVE_DURATIONS_MS.map(value => ({ value, label: t(durationText(value)) }));
-  const chosenTime = t(durationText(duration));
-  const picking = choosing && real && !live;
+  // The times never break ("15 min" on one line), so only "Until I stop" wraps when they don't fit.
+  const durations = [
+    ...LIVE_DURATIONS_MS.map(value => ({ value, label: t(durationText(value)).replace(/ /g, '\u00a0') })),
+    { value: UNTIL_STOPPED, label: t('location.untilStopped') },
+  ];
+  const picked = live ? null : chosen;
 
   useEffect(() => watchPlace(
     (found) => {
@@ -75,14 +80,14 @@ export const LocationDialog = ({ convKey, live, onClose }: Props) => {
   };
 
   const send = () => {
-    const place = picking ? chosen : point;
+    const place = picked ?? point;
 
     if (!place) {
       return;
     }
 
     const sent = live
-      ? dispatch(startLiveLocation(convKey, place, duration))
+      ? dispatch(startLiveLocation(convKey, place, duration === UNTIL_STOPPED ? null : duration))
       : dispatch(sendLocation(convKey, place)) !== null;
 
     if (sent) {
@@ -92,8 +97,18 @@ export const LocationDialog = ({ convKey, live, onClose }: Props) => {
 
   // Where we are, on the real map: a blue dot, or our picture for a live location.
   const here = useMemo(() => (point
-    ? [{ id: 'here', ...point, here: !live, live: live ? { picture, name: ourLetter, running: true } : undefined }]
+    ? [{ id: 'here', ...point, here: true, live: live ? { picture, name: ourLetter, running: true } : undefined }]
     : []), [point, live, picture, ourLetter]);
+
+  const liveNote = () => {
+    if (duration === UNTIL_STOPPED) {
+      return name ? t('location.liveNoteOpenNamed', { name }) : t('location.liveNoteOpen');
+    }
+
+    const time = t(durationText(duration));
+
+    return name ? t('location.liveNoteNamed', { name, time }) : t('location.liveNote', { time });
+  };
 
   const map = () => {
     if (real) {
@@ -101,11 +116,11 @@ export const LocationDialog = ({ convKey, live, onClose }: Props) => {
         <div className={styles.frame}>
           <MapView
             places={here}
-            follow={!picking}
-            onChoose={picking ? setChosen : undefined}
+            follow
+            onChoose={live ? undefined : setChosen}
             seed={`preview-${convKey}`}
           />
-          {!point && !picking && (
+          {!point && !picked && (
             <span className={styles.finding}>{t(error ? 'location.notFound' : 'location.finding')}</span>
           )}
         </div>
@@ -124,8 +139,22 @@ export const LocationDialog = ({ convKey, live, onClose }: Props) => {
     );
   };
 
+  const sendButton = () => {
+    if (error && !picked) {
+      return <Button variant={ButtonVariant.Secondary} wide onClick={retry}>{t('location.tryAgain')}</Button>;
+    }
+
+    const label = live ? 'location.shareLive' : picked ? 'location.sendPlace' : 'location.sendMine';
+
+    return <Button wide disabled={!(picked ?? point)} onClick={send}>{t(label)}</Button>;
+  };
+
   return (
-    <Dialog title={t(live ? 'location.shareLive' : 'location.send')} onClose={onClose}>
+    <Dialog
+      title={t(live ? 'location.shareLive' : 'location.send')}
+      onClose={onClose}
+      onBack={live ? () => setLive(false) : undefined}
+    >
       {map()}
       {mapChoice === null && (
         <p className={styles.hint}>
@@ -152,34 +181,31 @@ export const LocationDialog = ({ convKey, live, onClose }: Props) => {
           </button>
         </p>
       )}
-      {picking && <p className={styles.place}>{t('location.chooseNote')}</p>}
-      {!picking && point?.accuracy !== undefined && (
+      {!picked && point?.accuracy !== undefined && (
         <p className={styles.place}>{t('location.accuracy', { meters: Math.round(point.accuracy) })}</p>
       )}
-      {error && !picking && <p className={styles.error}>{t(error)}</p>}
+      {error && !picked && <p className={styles.error}>{t(error)}</p>}
       {live && (
         <>
-          <SegmentedControl options={durations} value={duration} wide onChange={setDuration} />
-          <p className={styles.note}>
-            {name
-              ? t('location.liveNoteNamed', { name, time: chosenTime })
-              : t('location.liveNote', { time: chosenTime })}
-          </p>
+          <SegmentedControl options={durations} value={duration} wide byText onChange={setDuration} />
+          <p className={styles.note}>{liveNote()}</p>
         </>
       )}
       <div className={styles.buttons}>
-        {real && !live && (
-          <Button variant={ButtonVariant.Secondary} wide onClick={() => setChoosing(!choosing)}>
-            {t(choosing ? 'location.useMine' : 'location.choose')}
+        {!live && (
+          <Button
+            variant={ButtonVariant.Secondary}
+            wide
+            onClick={() => {
+              setLive(true);
+              setChosen(null);
+            }}
+          >
+            <Icon name="live" size={18} />
+            {t('location.shareLive')}
           </Button>
         )}
-        {error && !picking
-          ? <Button variant={ButtonVariant.Secondary} wide onClick={retry}>{t('location.tryAgain')}</Button>
-          : (
-              <Button wide disabled={picking ? !chosen : !point} onClick={send}>
-                {t(live ? 'location.shareLive' : picking ? 'location.sendPlace' : 'location.sendThis')}
-              </Button>
-            )}
+        {sendButton()}
       </div>
     </Dialog>
   );

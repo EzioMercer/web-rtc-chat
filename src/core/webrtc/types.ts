@@ -84,7 +84,8 @@ export type ProfileSignal =
 
 // A shared place, answered with "ack" (with its `rev`). A live location is sent again, with the same id, each time
 // it moves or changes, and now and then while it stays put; `live` is how long it still runs (ms; 0 once it
-// stopped), so the two devices' clocks needn't agree. Missing for a one-time location.
+// stopped), so the two devices' clocks needn't agree. Missing for a one-time location. `open`: shared until it is
+// stopped, so each change may run it longer (see LIVE_OPEN_MS).
 export type LocationSignal = {
   t: ControlType.Location;
   id: string;
@@ -92,6 +93,7 @@ export type LocationSignal = {
   lng: number;
   accuracy?: number;
   live?: number;
+  open?: boolean;
   rev: number;
   // Like a text's: how long it waited on the sender's side before its first send.
   waited?: number;

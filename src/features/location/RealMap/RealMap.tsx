@@ -39,9 +39,9 @@ type Props = {
   places: MapPlace[];
   // Keeps the first place in the middle as it moves, until the map is moved by hand.
   follow?: boolean;
-  // Choosing a place: a pin stays in the middle of the map, and the place under it is told as the map moves. The
-  // first place (where we are) is where it starts.
-  onChoose?: (point: GeoPoint) => void;
+  // Lets a place be chosen: once the map is moved by hand, a pin stays in its middle and the place under it is told
+  // as the map moves; null when the button brings the first place (where we are) back.
+  onChoose?: (point: GeoPoint | null) => void;
 };
 
 // How long a place takes to glide to where it moved.
@@ -100,6 +100,8 @@ export const RealMap = ({ places, follow = false, onChoose }: Props) => {
   const [build, setBuild] = useState<string | null>(null);
   // Off once the map is moved by hand: then a button brings the first place back to the middle.
   const [following, setFollowing] = useState(true);
+  // The same, for the map's own events.
+  const followingRef = useRef(following);
   const status = useSyncExternalStore(mapNetwork.watch, mapNetwork.status);
   const world = useSyncExternalStore(mapWorld.watch, mapWorld.progress);
   const choose = useRef(onChoose);
@@ -107,13 +109,13 @@ export const RealMap = ({ places, follow = false, onChoose }: Props) => {
   const placed = useRef(places.length > 0);
   const first = places[0] as MapPlace | undefined;
 
-  // Choosing starts with the place in the middle now.
+  // Choosing again (after it was turned off) starts with the place in the middle, if the map was moved by hand.
   useEffect(() => {
     choose.current = onChoose;
 
     const center = mapRef.current?.getCenter();
 
-    if (onChoose && center) {
+    if (onChoose && center && !followingRef.current) {
       onChoose({ lat: center.lat, lng: center.lng });
     }
   }, [onChoose]);
@@ -163,11 +165,16 @@ export const RealMap = ({ places, follow = false, onChoose }: Props) => {
       from = map.getCenter();
     });
     map.on('moveend', () => prefetchAhead(map, from));
-    map.on('dragstart', () => setFollowing(false));
+    map.on('dragstart', () => {
+      followingRef.current = false;
+      setFollowing(false);
+    });
     map.on('move', () => {
       const center = map.getCenter();
 
-      choose.current?.({ lat: center.lat, lng: center.lng });
+      if (!followingRef.current) {
+        choose.current?.({ lat: center.lat, lng: center.lng });
+      }
     });
     map.on('load', () => {
       map.addSource(ACCURACY, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
@@ -308,7 +315,9 @@ export const RealMap = ({ places, follow = false, onChoose }: Props) => {
   }, [places, ready]);
 
   const backToFirst = () => {
+    followingRef.current = true;
     setFollowing(true);
+    choose.current?.(null);
 
     if (first) {
       mapRef.current?.easeTo({ center: [first.lng, first.lat], duration: GLIDE_MS / 2 });
@@ -332,7 +341,7 @@ export const RealMap = ({ places, follow = false, onChoose }: Props) => {
   return (
     <div className={styles.map}>
       <div ref={holder} className={styles.holder} />
-      {onChoose && (
+      {onChoose && !following && (
         <span className={styles.chooser}>
           <MapDot />
         </span>
@@ -350,7 +359,7 @@ export const RealMap = ({ places, follow = false, onChoose }: Props) => {
         <span className={styles.back}>
           <IconButton
             icon="locate"
-            label={t(onChoose ? 'map.backToMe' : 'map.backToPlace')}
+            label={t(first.here ? 'map.backToMe' : 'map.backToPlace')}
             variant={IconButtonVariant.Neutral}
             onClick={backToFirst}
           />

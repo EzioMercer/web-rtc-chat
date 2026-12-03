@@ -17,11 +17,14 @@ type Props<T extends string | number> = {
   kind?: SegmentKind;
   // Fills the width, segments sharing it equally.
   wide?: boolean;
+  // With `wide`: each segment as wide as its text needs, plus an equal share of the rest, so short ones stay on one
+  // line and only a long one wraps.
+  byText?: boolean;
 };
 
 // One choice out of a few, as joined buttons (like iOS). Arrow keys move between them, like radio buttons.
 export const SegmentedControl = <T extends string | number>(
-  { labelledBy, options, value, onChange, kind = SegmentKind.Radio, wide }: Props<T>,
+  { labelledBy, options, value, onChange, kind = SegmentKind.Radio, wide, byText }: Props<T>,
 ) => {
   const groupRef = useRef<HTMLDivElement>(null);
 
@@ -36,7 +39,7 @@ export const SegmentedControl = <T extends string | number>(
   return (
     <div
       ref={groupRef}
-      className={cx(styles.control, wide && styles.wide)}
+      className={cx(styles.control, wide && styles.wide, byText && styles.byText)}
       role={kind === SegmentKind.Tabs ? 'tablist' : 'radiogroup'}
       aria-labelledby={labelledBy}
       onKeyDown={(e) => {

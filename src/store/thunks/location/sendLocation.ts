@@ -10,8 +10,14 @@ import { takeReply } from '../chat/takeReply.ts';
 import { locationSignal } from './locationSignal.ts';
 
 // Adds our location to the conversation and sends it, like a text (see sendMessage): once, or live for `liveFor`
-// ms. It answers the message chosen for a reply, if any (see takeReply). Returns its id, or null if it can't be sent.
-export const sendLocation = (key: string, point: GeoPoint, liveFor?: number): AppThunk<string | null> => (
+// ms (`open`: until it is stopped, `liveFor` then being only until the next send). It answers the message chosen for
+// a reply, if any (see takeReply). Returns its id, or null if it can't be sent.
+export const sendLocation = (
+  key: string,
+  point: GeoPoint,
+  liveFor?: number,
+  open = false,
+): AppThunk<string | null> => (
   dispatch,
   getState,
 ) => {
@@ -28,6 +34,7 @@ export const sendLocation = (key: string, point: GeoPoint, liveFor?: number): Ap
     ...point,
     at: now,
     ...(liveFor === undefined ? {} : { liveUntil: now + liveFor, updatedAt: now, rev: 0 }),
+    ...(open ? { open: true } : {}),
     pending: true,
     ...(replyTo === undefined ? {} : { replyTo }),
   };

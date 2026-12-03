@@ -5,7 +5,8 @@ import styles from './RealMap.module.css';
 type Props = {
   // A live location: the person's picture in a ring, pulsing while it runs; else a pin.
   live?: { picture?: string | null; name?: string; running: boolean };
-  // Where we are, while choosing what to send: a blue dot, as maps apps draw it, so it isn't taken for the pin.
+  // Where we are, while choosing what to send: a blue dot, as maps apps draw it, so it isn't taken for the pin (a
+  // live location's picture instead).
   here?: boolean;
 };
 

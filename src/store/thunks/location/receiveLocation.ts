@@ -35,11 +35,17 @@ export const receiveLocation = (key: string, signal: Partial<LocationSignal>): A
 
   if (known) {
     if (known.kind === MessageKind.Location && known.liveUntil !== undefined && live && rev > (known.rev ?? 0)) {
-      // A stop can't make it run longer, and a late copy can't restart it.
+      // A stop can't make it run longer, and a late copy can't restart it; one shared until stopped runs on with
+      // each change.
       dispatch(locationChanged({
         key,
         id: ours,
-        change: { ...point, rev, updatedAt: now, liveUntil: Math.min(known.liveUntil, live.liveUntil) },
+        change: {
+          ...point,
+          rev,
+          updatedAt: now,
+          liveUntil: known.open ? live.liveUntil : Math.min(known.liveUntil, live.liveUntil),
+        },
       }));
     }
 
@@ -65,6 +71,7 @@ export const receiveLocation = (key: string, signal: Partial<LocationSignal>): A
       ...point,
       at,
       ...live,
+      ...(live && signal.open === true ? { open: true } : {}),
       rev,
       ...(replyTo === undefined ? {} : { replyTo }),
     },

@@ -17,6 +17,10 @@
   padding: 8px;
 }
 
+.wide.byText .segment {
+  flex: 1 1 auto;
+}
+
 .segment {
   padding: 5px 14px;
   border: none;

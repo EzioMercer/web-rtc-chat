@@ -84,15 +84,19 @@ const waitFor = async (test, ms = 15000) => {
   return false;
 };
 
-const share = async (page, item, button, duration) => {
+// Sends our place once, or (with a duration) live: the window's "Share live location" turns it into the live one,
+// whose button of the same name then starts it.
+const share = async (page, duration) => {
   await page.getByRole('button', { name: 'Attach' }).click();
-  await page.getByRole('menuitem', { name: item, exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Location', exact: true }).click();
 
   if (duration) {
+    await page.getByRole('button', { name: 'Share live location' }).click();
     await page.getByRole('radio', { name: duration }).click();
+    await page.getByRole('button', { name: 'Share live location' }).click();
+  } else {
+    await page.getByRole('button', { name: 'Send my location' }).click();
   }
-
-  await page.getByRole('button', { name: button }).click();
 };
 
 const shot = async (page, name) => {
@@ -202,15 +206,23 @@ const drawn = async (label, engine, device) => {
 
     await a.page.getByRole('button', { name: 'Attach' }).click();
     await shot(a.page, `${label}-menu`);
+    check(await a.page.getByRole('menuitem').count() === 2, `${label}: files and one location item`);
     await a.page.getByRole('menuitem', { name: 'Location', exact: true }).click();
     await a.page.getByText('Accurate to').waitFor({ timeout: 15000 });
     check(true, `${label}: share window finds the place`);
     await shot(a.page, `${label}-dialog-once`);
     await a.page.keyboard.press('Escape');
     await a.page.getByRole('button', { name: 'Attach' }).click();
-    await a.page.getByRole('menuitem', { name: 'Live location', exact: true }).click();
+    await a.page.getByRole('menuitem', { name: 'Location', exact: true }).click();
+    await a.page.getByRole('button', { name: 'Share live location' }).click();
     await a.page.getByText('Accurate to').waitFor({ timeout: 15000 });
+    await a.page.getByRole('radio', { name: 'Until I stop' }).click();
     await shot(a.page, `${label}-dialog-live`);
+    await a.page.getByRole('button', { name: 'Back', exact: true }).click();
+    check(
+      await a.page.getByRole('button', { name: 'Send my location' }).isVisible(),
+      `${label}: back from live to once`,
+    );
   } finally {
     await a.browser.close();
   }
@@ -226,7 +238,7 @@ const pair = async (label, engineA, engineB, viewport) => {
     await connect(a.page, b.page);
 
     // A one-time location.
-    await share(a.page, 'Location', 'Send this location');
+    await share(a.page);
     check(await waitFor(async () => (await locations(b.page)).length === 1), `${label}: location arrives`);
 
     const [once] = await locations(b.page);
@@ -235,7 +247,7 @@ const pair = async (label, engineA, engineB, viewport) => {
     check(await waitFor(async () => !(await locations(a.page))[0]?.pending), `${label}: confirmed`);
 
     // A live one, from B this time, which then moves about 300 m north.
-    await share(b.page, 'Live location', 'Share live location', '15 min');
+    await share(b.page, '15 min');
     check(await waitFor(async () => (await locations(a.page)).length === 2), `${label}: live arrives`);
 
     const [, live] = await locations(a.page);
@@ -264,6 +276,27 @@ const pair = async (label, engineA, engineB, viewport) => {
 
     check(await waitFor(ended, 3000), `${label}: shown as ended`);
     await shot(a.page, `${label}-chat-ended`);
+
+    // One until B stops it: it runs on with each send (LIVE_OPEN_MS), with no time left shown.
+    await share(b.page, 'Until I stop');
+    check(await waitFor(async () => (await locations(a.page)).length === 3), `${label}: open live arrives`);
+
+    const open = (await locations(a.page))[2];
+    const window = open.liveUntil - Date.now();
+
+    check(open.open === true && window > 4 * 60_000 && window <= 5 * 60_000, `${label}: open live runs 5 min ahead`);
+    check(!await a.page.getByText(/ left$/).isVisible(), `${label}: no time left shown`);
+    await b.context.setGeolocation({ ...BAKU, latitude: BAKU.latitude + 0.006 });
+    check(
+      await waitFor(async () => (await locations(a.page))[2].liveUntil > open.liveUntil + 1000),
+      `${label}: a move runs it longer`,
+    );
+    await shot(a.page, `${label}-chat-open`);
+    await b.page.getByRole('button', { name: 'Stop sharing' }).click();
+    check(
+      await waitFor(async () => (await locations(a.page))[2].liveUntil <= Date.now()),
+      `${label}: open stop arrives`,
+    );
   } finally {
     await a.browser.close();
     await b.browser.close();

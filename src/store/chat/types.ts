@@ -133,6 +133,9 @@ export type LocationMessage = GeoPoint & ReplyLinks & {
   // Live location: when it stops, on this device's clock (an early stop sets it to the time of the stop). Missing
   // for a one-time location.
   liveUntil?: number;
+  // Live location shared until it is stopped: `liveUntil` moves on with each send (see LIVE_OPEN_MS), and no time
+  // left is shown.
+  open?: boolean;
   // Live location: when the place last came (theirs) or was last sent (ours).
   updatedAt?: number;
   // Counts every change of a live location, so an old copy never overwrites a newer one (and a confirmation only

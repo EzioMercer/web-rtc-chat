@@ -300,16 +300,24 @@ const realMap = async () => {
     await a.page.getByRole('menuitem', { name: 'Location', exact: true }).click();
     await a.page.getByText('Accurate to').waitFor({ timeout: 15000 });
     check(!await a.page.getByText('This map is drawn.').isVisible(), 'no hint with the real map');
-    await a.page.getByRole('button', { name: 'Choose a place' }).click();
+    await shot(a.page, 'send-mine');
 
     const box = await a.page.locator('.maplibregl-canvas').boundingBox();
 
-    await a.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await a.page.mouse.down();
-    await a.page.mouse.move(box.x + box.width / 2 - 120, box.y + box.height / 2 - 80, { steps: 8 });
-    await a.page.mouse.up();
-    await a.page.waitForTimeout(800);
-    check(await a.page.getByRole('button', { name: 'Back to where you are' }).isVisible(), 'a button brings us back');
+    const drag = async () => {
+      await a.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await a.page.mouse.down();
+      await a.page.mouse.move(box.x + box.width / 2 - 120, box.y + box.height / 2 - 80, { steps: 8 });
+      await a.page.mouse.up();
+      await a.page.waitForTimeout(800);
+    };
+
+    // Moving the map by hand chooses a place; the map's button brings us back to sending where we are.
+    await drag();
+    check(await a.page.getByRole('button', { name: 'Send this place' }).isVisible(), 'a drag chooses a place');
+    await a.page.getByRole('button', { name: 'Back to where you are' }).click();
+    check(await a.page.getByRole('button', { name: 'Send my location' }).isVisible(), 'the button brings us back');
+    await drag();
     await shot(a.page, 'choose-place');
     await a.page.getByRole('button', { name: 'Send this place' }).click();
 

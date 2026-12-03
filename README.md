@@ -180,8 +180,11 @@ says the map is drawn, with a link to the real one.
   glides as it moves and the map follows it; after you
   move the map by hand, a button brings it back. A rough place has a circle around it. Pinch or two-finger scroll
   zooms, a drag moves the map.
-- **Sending:** the window keeps watching where you are while it is open, so the place gets more accurate as you wait,
-  and the newest one goes. With the real map, **Choose a place** sends any place: move the map under the pin.
+- **Sending:** one **Location** item. Its window keeps watching where you are while it is open, so the place gets more
+  accurate as you wait, and the newest one goes. With the real map, move the map by hand to send any place under the
+  pin; the map's button brings you back. **Share live location** turns it into the live one: for 15 minutes, 30
+  minutes, 1 hour or **until you stop**. One until you stop runs on the other side for 5 minutes past each update (they
+  come at least every 30 seconds), so it ends there by itself if your app closes.
 
 ## Why it is safe and private
 

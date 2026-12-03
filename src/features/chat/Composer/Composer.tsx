@@ -38,8 +38,8 @@ export const Composer = ({ convKey, connected }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();
   const [text, setText] = useState('');
-  // Which location window is open: a one-time place, or a live one.
-  const [locating, setLocating] = useState<'once' | 'live' | null>(null);
+  // The location window is open.
+  const [locating, setLocating] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   // The message our next one answers, while it can still be answered (it may be deleted meanwhile).
@@ -130,8 +130,7 @@ export const Composer = ({ convKey, connected }: Props) => {
             disabled={!canType}
             items={[
               { icon: 'file', label: t('attach.files'), onPick: () => fileInputRef.current?.click() },
-              { icon: 'pin', label: t('attach.location'), onPick: () => setLocating('once') },
-              { icon: 'live', label: t('attach.liveLocation'), onPick: () => setLocating('live') },
+              { icon: 'pin', label: t('attach.location'), onPick: () => setLocating(true) },
             ]}
           />
           {/* A textarea, not an input: it takes several lines, and Chrome on Android doesn't put its password, card
@@ -180,7 +179,7 @@ export const Composer = ({ convKey, connected }: Props) => {
             )}
         {recorder?.video && <VideoNotePreview recorder={recorder} />}
         {locating && (
-          <LocationDialog convKey={convKey} live={locating === 'live'} onClose={() => setLocating(null)} />
+          <LocationDialog convKey={convKey} onClose={() => setLocating(false)} />
         )}
       </form>
     </div>

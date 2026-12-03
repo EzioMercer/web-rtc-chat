@@ -1,6 +1,10 @@
 // How long a live location can run, to choose from when it starts.
 export const LIVE_DURATIONS_MS = [15 * 60_000, 30 * 60_000, 60 * 60_000];
 
+// A live location shared until it is stopped runs this long past its last send, renewed with each one (heartbeats
+// included), so on the other side it ends by itself when ours stops without a word: the app closed, the device off.
+export const LIVE_OPEN_MS = 5 * 60_000;
+
 // Longest live location we accept from the other side (a little over the longest choice, for the trip).
 export const LIVE_MAX_MS = 60 * 60_000 + 60_000;
 

@@ -31,7 +31,8 @@ type Props = {
 // "Copy link". With the real map on, a tap opens it on the real map (MapWindow); otherwise it opens the device's own
 // way: Android's list of apps, a short list on an iPhone, iPad or Mac (which have none of their own), Google Maps in
 // the browser elsewhere. A live one has the person's picture as its
-// pin, a LIVE badge, the time left and, under it, when it last moved; ours can be stopped.
+// pin, a LIVE badge, the time left (none when shared until stopped) and, under it, when it last moved; ours can be
+// stopped.
 export const LocationBubble = ({ chat, location }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();
@@ -50,6 +51,7 @@ export const LocationBubble = ({ chat, location }: Props) => {
   const updated = location.updatedAt ?? location.at;
   const stale = running && now - updated > LIVE_STALE_MS;
   const progress = running ? (until - now) / Math.max(1, until - location.at) : 0;
+  const timed = running && !location.open;
 
   // Only a live one has a line under the map: when it last moved (or, once ended, when it stopped).
   const status = () => {
@@ -124,9 +126,9 @@ export const LocationBubble = ({ chat, location }: Props) => {
                 {t(running ? 'location.live' : 'location.ended')}
               </span>
             )}
-            {running && <span className={styles.left}>{t('location.left', { time: formatLeft(until - now) })}</span>}
+            {timed && <span className={styles.left}>{t('location.left', { time: formatLeft(until - now) })}</span>}
             {!live && <span className={styles.onMap}>{meta(true)}</span>}
-            {running && (
+            {timed && (
               <span className={styles.progress}>
                 <span className={styles.bar} style={{ width: `${Math.max(0, Math.min(1, progress)) * 100}%` }} />
               </span>
