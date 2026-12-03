@@ -226,7 +226,11 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - **Floor:** baseline widely available as of May 2024: Chrome and Edge 125+, Firefox 126+, Safari 17.5+ (iOS 17.5+),
   written out in package.json's `browserslist` (pinned, so it never rises by itself); `vite.config.ts` builds for
   it. Anything newer needs a fallback.
-- **No runtime UI libraries.** Prefer what the browser has (`<dialog>`, `popover`, `<select>`, CSS `@supports`).
+- **What to build with, in this order:** (1) what the browser has: its own elements (`<dialog>`, `popover`,
+  `<select>`) and new CSS (`@supports`, `:has()`, …), with our own fallback only for the browsers above that lack it;
+  (2) our own components (`ui/`), when the browser has nothing for it; (3) last, a library, or a part of one copied
+  and adapted if its licence allows, for what we can't reasonably build ourselves (a map engine, phone number rules),
+  loaded only where it is used.
 - **One place per check:** when an API is only in some browsers (`appearance: base-select`, `showSaveFilePicker`,
   WebAuthn PRF, a language's Intl data), its check and fallback live in one `ui/` component or one `core/` or
   `utils/` helper, never spread across pages.
