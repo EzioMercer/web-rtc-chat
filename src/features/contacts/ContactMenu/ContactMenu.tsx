@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { chatsRead, markedUnread } from '../../../store/chat/chatSlice.ts';
 import { archivedSet, favouriteToggled } from '../../../store/contacts/contactsSlice.ts';
 import type { Contact } from '../../../store/contacts/types.ts';
-import { clearConversation } from '../../../store/thunks/chat/clearConversation.ts';
+import { removeChat } from '../../../store/thunks/chat/removeChat.ts';
 import { blockContact } from '../../../store/thunks/contact/blockContact.ts';
 import { deleteContact } from '../../../store/thunks/contact/deleteContact.ts';
 import { unblockContact } from '../../../store/thunks/contact/unblockContact.ts';
@@ -22,11 +22,12 @@ type Props = {
   onClose: () => void;
 };
 
-// Mark as read or unread, rename, favourite, archive, clear, block and delete, for one contact.
+// Mark as read or unread, rename, favourite, archive, delete the chat, block and delete, for one contact.
 enum MenuDialog {
   Rename,
   Delete,
   Block,
+  RemoveChat,
 }
 
 export const ContactMenu = ({ contact, onClose }: Props) => {
@@ -71,6 +72,23 @@ export const ContactMenu = ({ contact, onClose }: Props) => {
         onCancel={onClose}
       >
         {t('contact.block.text')}
+      </ConfirmDialog>
+    );
+  }
+
+  if (dialog === MenuDialog.RemoveChat) {
+    return (
+      <ConfirmDialog
+        title={t('contact.removeChat.title', { name: contactName(contact, t) })}
+        confirmLabel={t('contact.removeChat.confirm')}
+        danger
+        onConfirm={() => {
+          dispatch(removeChat(contact.id));
+          onClose();
+        }}
+        onCancel={onClose}
+      >
+        {t('contact.removeChat.text')}
       </ConfirmDialog>
     );
   }
@@ -138,16 +156,8 @@ export const ContactMenu = ({ contact, onClose }: Props) => {
       >
         {t(contact.archived ? 'contact.unarchive' : 'contact.archive')}
       </button>
-      <button
-        className={styles.item}
-        type="button"
-        role="menuitem"
-        onClick={() => {
-          dispatch(clearConversation(contact.id));
-          onClose();
-        }}
-      >
-        {t('contact.clear')}
+      <button className={styles.item} type="button" role="menuitem" onClick={() => setDialog(MenuDialog.RemoveChat)}>
+        <span className={styles.danger}>{t('contact.removeChat')}</span>
       </button>
       {/* Blocking asks first; unblocking doesn't. */}
       <button

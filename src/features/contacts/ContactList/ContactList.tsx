@@ -14,6 +14,7 @@ import { useT } from '../../../hooks/useT.ts';
 import { Rich } from '../../../ui/Rich/Rich.tsx';
 import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
 import { ArchivedRow } from '../ArchivedRow/ArchivedRow.tsx';
+import { hasMessages } from '../../../store/chat/hasMessages.ts';
 
 export const ContactList = () => {
   const dispatch = useAppDispatch();
@@ -22,8 +23,12 @@ export const ContactList = () => {
   const selected = useAppSelector(state => state.ui.selected);
   const manualActive = useAppSelector(state => state.manual.status !== ManualStatus.Idle);
   const { count: manualUnread } = useUnread(MANUAL_KEY);
-  const archived = list.filter(contact => contact.archived);
-  const shown = list.filter(contact => !contact.archived);
+  const conversations = useAppSelector(state => state.chat.conversations);
+  // Chats, not contacts: only those with messages, and the open one (a new contact's, or one opened from Contacts,
+  // stays while it is open). The others are in Contacts.
+  const listed = list.filter(contact => contact.id === selected || hasMessages(conversations[contact.id]));
+  const archived = listed.filter(contact => contact.archived);
+  const shown = listed.filter(contact => !contact.archived);
   const favourites = shown.filter(contact => contact.favourite);
   const others = shown.filter(contact => !contact.favourite);
   const archiveOpen = useAppSelector(state => state.ui.archiveOpen);
@@ -68,6 +73,7 @@ export const ContactList = () => {
           <Rich text={t('contacts.empty')} parts={{ add: <b>{t('contacts.emptyAdd')}</b> }} />
         </p>
       )}
+      {list.length > 0 && !listed.length && <p className={styles.empty}>{t('contacts.noChats')}</p>}
     </nav>
   );
 };

@@ -137,6 +137,14 @@ const addContact = (page, id, name, favourite = false) => page.evaluate(async (c
   }));
 }, { id, name, favourite });
 
+// One of the app's notes in a contact's chat, so it has a message and shows in the chat list.
+const addNote = (page, id) => page.evaluate(async (key) => {
+  const { store } = await import('/web-rtc-chat/src/store/store.ts');
+  const { addNotice } = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
+
+  store.dispatch(addNotice({ key, notice: { key: 'notice.connected' } }));
+}, id);
+
 const state = page => page.evaluate(async () => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
   const { CallStatus } = await import('/web-rtc-chat/src/store/call/types.ts');
@@ -255,6 +263,8 @@ const flow = async (type, name) => {
   await connect(a.page, b.page);
   await addContact(a.page, 'alice', 'Alice', true);
   await addContact(a.page, 'bob', 'Bob');
+  await addNote(a.page, 'alice');
+  await addNote(a.page, 'bob');
   await addContact(a.page, 'peer', 'Peer');
   await moveSession(a.page);
   await addContact(b.page, 'peer', 'Me');

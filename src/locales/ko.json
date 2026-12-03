@@ -312,6 +312,7 @@
   "contacts.others": "연락처",
   "contacts.empty": "아직 연락처가 없습니다. {add}을(를) 탭해 초대 QR 코드를 보여 주거나, 친구가 보낸 초대를 여세요.",
   "contacts.emptyAdd": "연락처 추가",
+  "contacts.noChats": "채팅이 없습니다. 누군가에게 메시지를 보내려면 위쪽의 연락처를 여세요.",
   "contacts.archived": "보관함",
   "contacts.archivedUnreadCount": {
     "other": "보관함, 읽지 않은 메시지 {count}개"
@@ -333,7 +334,10 @@
   "contact.favourite": "즐겨찾기에 추가",
   "contact.archive": "보관",
   "contact.unarchive": "보관 해제",
-  "contact.clear": "대화 지우기",
+  "contact.removeChat": "채팅 삭제",
+  "contact.removeChat.title": "{name} 님과의 채팅을 삭제할까요?",
+  "contact.removeChat.text": "메시지와 파일은 이 기기에서만 삭제되고, 채팅은 목록에서 사라집니다. 연락처는 남습니다. 연락처에서 열거나 상대가 메시지를 보내면 채팅이 다시 나타납니다.",
+  "contact.removeChat.confirm": "삭제",
   "contact.delete": "삭제",
   "contact.block": "차단",
   "contact.unblock": "차단 해제",

@@ -312,6 +312,7 @@
   "contacts.others": "联系人",
   "contacts.empty": "还没有联系人。点按{add}显示你的邀请二维码，或打开朋友发给你的邀请。",
   "contacts.emptyAdd": "添加联系人",
+  "contacts.noChats": "没有聊天。要给某人发消息，请打开顶部的“联系人”。",
   "contacts.archived": "已归档",
   "contacts.archivedUnreadCount": {
     "other": "已归档，{count} 条未读"
@@ -333,7 +334,10 @@
   "contact.favourite": "加入收藏",
   "contact.archive": "归档",
   "contact.unarchive": "取消归档",
-  "contact.clear": "清空聊天记录",
+  "contact.removeChat": "删除聊天",
+  "contact.removeChat.title": "删除与 {name} 的聊天？",
+  "contact.removeChat.text": "消息和文件只会在此设备上删除，聊天也会从列表中移除。联系人会保留：从“联系人”中打开对方，或对方给你发消息时，聊天会重新出现。",
+  "contact.removeChat.confirm": "删除",
   "contact.delete": "删除",
   "contact.block": "屏蔽",
   "contact.unblock": "取消屏蔽",

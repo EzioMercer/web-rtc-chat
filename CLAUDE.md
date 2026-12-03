@@ -33,7 +33,7 @@ src/
                             (LEGAL.ts: the keys of the disclaimer and privacy text, whose English in en.json is the one
                             that applies; other languages show a note and Show original)
                 backup/     ExportDialog, ImportDialog, BackupProgress (covers the app while one runs)
-                contacts/   AddContactDialog (invite / join), ContactList (with the archived contacts' view),
+                contacts/   AddContactDialog (invite / join), ContactList (the chat list, with the archived contacts' view),
                             ArchivedRow, ContactRow, SafetyPanel, ContactsDialog (everyone A to Z with a search:
                             matchesContact), dialogs
                 chat/       ChatPane, Conversation, ChatHeader, MessageList, Composer, FileBubble
@@ -189,6 +189,12 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   them in the sidebar (`ui.archiveOpen`, not saved; `useBackFromArchive` gives it a history entry under a chat's, so
   the back gesture closes the chat first). Messages, calls and unread work as before; nothing is sent. Kept by a new
   invite from them (`saveContact`) and in backups.
+- **Chat list and Contacts:** the sidebar (`ContactList`) lists chats, not contacts: a contact's row shows only while
+  their chat has messages (`hasMessages`: a deleted message's marker doesn't count) or is open. Everyone is in
+  Contacts (`ContactsDialog`), which opens their chat; a new contact's chat opens by itself after the invite
+  (`acceptRequest`, `acceptReceivedInvite`). **Delete chat** (`removeChat`, the contact's menu, asked first) closes
+  the chat if open and deletes its messages (`clearConversation`), so it leaves the list; the next message either way
+  brings it back. No flag is saved for it, and nothing is sent.
 - **Unread** (`Unread` in `store/chat/types.ts`): per chat, `from` (their first message not seen) and `dot` (marked
   as unread by hand). The count is worked out from the chat (`unreadCount`), never saved. `noteUnread` sets `from`
   when theirs comes while the chat isn't in view (or moves it back to one that waited); deleting it moves `from` to
@@ -338,6 +344,11 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - `scripts/e2e-contacts.mjs` (same dev server): the Contacts window in Chromium, Firefox and WebKit: everyone A to Z,
   archived and blocked marked, the search by names (no case or accents) and phone number, nothing found, a tap opening
   the chat, no contacts yet, a phone-sized window; pass a folder to get screenshots.
+- `scripts/e2e-remove-chat.mjs` (same dev server): what counts as a chat with messages, then the chat list (contacts
+  without messages left out, an empty chat shown while open) and Delete chat from the menu (asked first, Cancel keeps
+  it, no Clear conversation): the open chat closes and empties, the contact stays in Contacts, their text or ours
+  brings it back, opened from Contacts it shows while open, an archived one leaves the Archived row, after a reload,
+  the list's words with no chats; Chromium with Chromium and with WebKit; pass a folder to get screenshots.
 - `scripts/check-turn.mjs`, `scripts/check-relays.mjs`.
 - The e2e scripts print through `scripts/report.mjs`: only failures (under their section) and one last line with the
   counts. `VERBOSE=1 node scripts/e2e-….mjs` prints every check and note.

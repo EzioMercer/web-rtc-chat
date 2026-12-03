@@ -2,7 +2,6 @@
 
 Only open items. Everything done is described in the README.
 
-- [ ] Removing a chat from the chat list, keeping the contact: it comes back when opened from Contacts.
 - [ ] `ui/Dialog` drawn with the browser's own `<dialog>` (`showModal`): staying on top, keeping focus inside, Esc
   and blocking the page behind come from the browser instead of our code. Its props stay, so no caller changes. Needs a
   closing animation (`@starting-style`) and Esc stopped for windows that must be answered (`cancel`). Menus stay ours:

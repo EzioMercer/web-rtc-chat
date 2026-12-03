@@ -312,6 +312,7 @@
   "contacts.others": "連絡先",
   "contacts.empty": "まだ連絡先はありません。{add}をタップして招待の QR コードを表示するか、友だちから届いた招待を開いてください。",
   "contacts.emptyAdd": "連絡先を追加",
+  "contacts.noChats": "チャットはありません。誰かにメッセージを送るには、上の「連絡先」を開いてください。",
   "contacts.archived": "アーカイブ",
   "contacts.archivedUnreadCount": {
     "other": "アーカイブ、未読 {count} 件"
@@ -333,7 +334,10 @@
   "contact.favourite": "お気に入りに追加",
   "contact.archive": "アーカイブ",
   "contact.unarchive": "アーカイブを解除",
-  "contact.clear": "会話を消去",
+  "contact.removeChat": "チャットを削除",
+  "contact.removeChat.title": "{name} さんとのチャットを削除しますか？",
+  "contact.removeChat.text": "メッセージとファイルはこの端末からのみ削除され、チャットは一覧から消えます。連絡先は残ります。「連絡先」から開くか、相手からメッセージが届くと、チャットは一覧に戻ります。",
+  "contact.removeChat.confirm": "削除",
   "contact.delete": "削除",
   "contact.block": "ブロック",
   "contact.unblock": "ブロック解除",

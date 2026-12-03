@@ -27,6 +27,10 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   them, and they aren't told; unblock any time
 - 👥 **Contacts**: everyone you added, archived and blocked ones too, from A to Z, with a search by name (yours
   for them or their own, accents and capitals don't matter) or phone number; a tap opens the chat
+- 💬 **Chats**: the list shows chats with messages; a new contact's chat opens by itself, and anyone else is a tap away
+  in Contacts
+- 🧹 **Delete chat** (a contact's menu): its messages and files go from your device and it leaves the list, but the
+  contact stays in Contacts. The next message, yours or theirs, brings it back; they aren't told
 - 🗃️ **Archive a contact** to tidy your list: their chat moves under one "Archived" row that still counts what is
   unread there; messages and calls still come, and they aren't told; unarchive any time
 - 🔵 **Unread chats**: a count on each chat and an "Unread messages" line where you stopped; mark a chat as read,
