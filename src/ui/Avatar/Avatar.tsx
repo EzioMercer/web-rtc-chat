@@ -21,7 +21,9 @@ export const Avatar = ({ picture, name, size, className, children }: Props) => {
   return (
     <span className={cx(styles.avatar, className)} style={{ width: size, height: size, fontSize: size * 0.4 }}>
       {picture && <img className={styles.picture} src={picture} alt="" draggable={false} />}
-      {!picture && (letter || <Icon name="user" size={Math.round(size / 2)} />)}
+      {!picture && (letter
+        ? <span className={styles.letter}>{letter}</span>
+        : <Icon name="user" size={Math.round(size / 2)} />)}
       {children}
     </span>
   );

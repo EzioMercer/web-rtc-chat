@@ -11,6 +11,13 @@
   line-height: 1;
 }
 
+/* Centred by the capital's own height, not the line's: each font puts capitals a little higher or lower in its line,
+   and at small sizes Chromium rounds the line so the letter sat up to 2 px high. Browsers without text-box keep the
+   line's centre. */
+.letter {
+  text-box: trim-both cap alphabetic;
+}
+
 /* Rounded on its own, so a status dot drawn over the edge isn't cut off. */
 .picture {
   width: 100%;
