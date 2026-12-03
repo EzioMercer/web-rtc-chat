@@ -18,6 +18,7 @@ import { IconButtonVariant } from '../../../ui/IconButton/IconButtonVariant.ts';
 import { accuracyCircle } from './accuracyCircle.ts';
 import { keepScreenOneDate } from './keepScreenOneDate.ts';
 import { mapColors } from './mapColors.ts';
+import { mapCredits } from './mapCredits.ts';
 import { mapEngine } from './mapEngine.ts';
 import { MapDot } from './MapDot.tsx';
 import style from './mapStyle.json';
@@ -129,7 +130,8 @@ export const RealMap = ({ places, follow = false, onChoose }: Props) => {
       center: start ? [start.lng, start.lat] : [0, 20],
       zoom: start ? STREET_VIEW_ZOOM : 1,
       maxZoom: 19,
-      attributionControl: { compact: true },
+      // Our own credit line instead (see mapCredits): always shown, with the map's date, not a card.
+      attributionControl: false,
       dragRotate: false,
       pitchWithRotate: false,
       touchPitch: false,
@@ -168,8 +170,6 @@ export const RealMap = ({ places, follow = false, onChoose }: Props) => {
       choose.current?.({ lat: center.lat, lng: center.lng });
     });
     map.on('load', () => {
-      // The credit starts folded into its (i), so it doesn't cover the map; a tap opens it.
-      holder.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
       map.addSource(ACCURACY, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       map.addLayer({
         id: ACCURACY,
@@ -338,7 +338,14 @@ export const RealMap = ({ places, follow = false, onChoose }: Props) => {
         </span>
       )}
       {line() && <span className={styles.line}>{line()}</span>}
-      {made !== null && <span className={styles.date}>{t('map.date', { date: format.date(made, true) })}</span>}
+      <span className={styles.credit}>
+        {made !== null && <span>{t('map.date', { date: format.date(made, true) })}</span>}
+        <span className={styles.names} dir="ltr">
+          {mapCredits.map(credit => (
+            <a key={credit.url} href={credit.url} target="_blank" rel="noreferrer noopener">{credit.name}</a>
+          ))}
+        </span>
+      </span>
       {!following && first && (
         <span className={styles.back}>
           <IconButton

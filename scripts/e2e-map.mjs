@@ -280,13 +280,16 @@ const realMap = async () => {
     check(await waitFor(async () => await where() !== was, 3000), 'their place moves');
     await shot(a.page, 'map-live');
 
-    // The device in dark mode: the same map, recoloured at once, and the date over it dark too.
-    const dateBackground = () => a.page.getByText(/^Map of /).evaluate(el => getComputedStyle(el).backgroundColor);
+    // The credit is always shown, with the date: OpenStreetMap's terms don't allow hiding it until someone asks.
+    check(await a.page.getByRole('link', { name: '© OpenStreetMap' }).isVisible(), 'the credit is shown');
 
-    const light = await dateBackground();
+    // The device in dark mode: the same map, recoloured at once, and the text over it light.
+    const dateColor = () => a.page.getByText(/^Map of /).evaluate(el => getComputedStyle(el).color);
+
+    const light = await dateColor();
 
     await a.page.emulateMedia({ colorScheme: 'dark' });
-    check(await waitFor(async () => await dateBackground() !== light, 3000), 'dark mode recolours the map\'s date');
+    check(await waitFor(async () => await dateColor() !== light, 3000), 'dark mode recolours the map\'s date');
     await a.page.waitForTimeout(500);
     await shot(a.page, 'map-dark');
     await a.page.emulateMedia({ colorScheme: 'light' });

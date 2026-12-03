@@ -30,23 +30,40 @@
   pointer-events: none;
 }
 
-/* How old the map on screen is, in the corner beside the credit. */
-.date {
+/* The map's date and whose work it is, in the corner as small plain text (as the big map apps do), outlined so it
+   reads over any street. Always shown: the credit's terms don't allow hiding it until someone asks. */
+.credit {
   position: absolute;
-  left: 6px;
+  inset-inline-start: 8px;
   bottom: 6px;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: rgb(255 255 255 / 0.75);
-  color: #333333;
-  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100% - 70px);
+  color: #3c4043;
+  font-size: 10px;
+  line-height: 1.35;
+  text-shadow: 0 0 2px #ffffff, 0 0 2px #ffffff, 0 0 3px #ffffff;
   pointer-events: none;
+}
+
+.credit a {
+  color: inherit;
+  white-space: nowrap;
+  text-decoration: none;
+  pointer-events: auto;
+}
+
+/* The names wrap whole, one under another when the line is short. */
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 4px;
 }
 
 .back {
   position: absolute;
-  right: 8px;
-  bottom: 40px;
+  inset-inline-end: 8px;
+  bottom: 8px;
   border-radius: 50%;
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
 }
@@ -63,26 +80,11 @@
   transform: translate(-50%, -100%);
 }
 
-/* The credit stays small: a tap on (i) opens it. */
-.map :global(.maplibregl-ctrl-attrib) {
-  font-size: 11px;
-}
-
-/* The map follows the device's dark mode (mapColors), and so do the date and the credit over it. */
+/* The map follows the device's dark mode (mapColors), and so does the text over it. */
 @media (prefers-color-scheme: dark) {
-  .date {
-    background: rgb(20 26 38 / 0.8);
+  .credit {
     color: #d3d9e2;
-  }
-
-  .map :global(.maplibregl-ctrl-attrib),
-  .map :global(.maplibregl-ctrl-attrib a) {
-    background-color: rgb(20 26 38 / 0.85);
-    color: #d3d9e2;
-  }
-
-  .map :global(.maplibregl-ctrl-attrib-button) {
-    filter: invert(1);
+    text-shadow: 0 0 2px #141a26, 0 0 2px #141a26, 0 0 3px #141a26;
   }
 }
 

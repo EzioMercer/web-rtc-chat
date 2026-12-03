@@ -167,8 +167,9 @@ says the map is drawn, with a link to the real one.
   With the device in dark mode, the same pieces are drawn in dark colours (nothing more is downloaded).
 - **One date per screen.** Pieces from different months may not meet at their edges, so a screen never mixes them:
   when a newer piece joins older ones, or the screen's map is over a month old and a newer one is out, every piece on
-  the screen is downloaded again and they are swapped at once. The corner says the date of the map you see. Nothing is
-  updated in the background, so no data goes on places you don't look at.
+  the screen is downloaded again and they are swapped at once. The corner says the date of the map you see, above the
+  credit to OpenFreeMap, OpenMapTiles and OpenStreetMap (always shown, as their terms ask). Nothing is updated in the
+  background, so no data goes on places you don't look at.
 - **Tidy by itself.** Pieces you haven't looked at for a month are removed (the world's first levels stay).
   Settings → Maps shows how much is saved and deletes it.
 - **Offline**, the saved pieces show, and where a closer one is missing, the nearest wider one; one line on the map
