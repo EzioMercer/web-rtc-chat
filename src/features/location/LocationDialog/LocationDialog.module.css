@@ -28,4 +28,57 @@
 
 .buttons {
   display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.frame {
+  position: relative;
+  height: min(45vh, 360px);
+}
+
+/* Over the real map while it waits for our place. */
+.finding {
+  position: absolute;
+  inset: auto 0 40px;
+  margin: 0 auto;
+  width: fit-content;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.65);
+  color: #ffffff;
+  font-size: 13px;
+  pointer-events: none;
+}
+
+/* The drawn map's line saying a real one exists, with its link and a way to keep the drawn one. */
+.hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.hide {
+  display: inline-flex;
+  flex: none;
+  padding: 4px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
 }

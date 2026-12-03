@@ -3,7 +3,8 @@
 //   The page is always asked from the site first, so a new version arrives on the next open; the other files have
 //   their contents' hash in their name, so a kept one never goes stale. Each build writes its file list into FILES.
 //   Language files (LANGUAGES) are kept only for the languages the page says are on this device (it sends their list
-//   at each start and when it changes); a new version downloads its own files for those.
+//   at each start and when it changes); a new version downloads its own files for those. The map engine's files
+//   (MAP) are kept the same way, only while the page says the real map is on.
 // - Turns a backup the page writes piece by piece into a download that goes straight to disk, so a big backup never
 //   has to fit in memory. The page sends a MessagePort per download (see src/core/backup/openStreamDownload.ts),
 //   then opens backup-download/<id> in a hidden frame; this answers with a stream fed from that port, one piece per
@@ -13,6 +14,7 @@
 // by the build (see vite.config.ts); null in the dev server, where nothing is kept.
 const FILES = null;
 const LANGUAGES = null;
+const MAP = null;
 const VERSION = 'dev';
 
 const CACHE = `app-${VERSION}`;
@@ -20,6 +22,8 @@ const CACHE = `app-${VERSION}`;
 const PAGE = new URL('./', self.location.href).href;
 // Where the list of languages on this device is noted, in the cache only (never asked from the site).
 const LANGUAGE_NOTE = new URL('./languages-on-device', self.location.href).href;
+// Where it is noted whether the real map is on, the same way.
+const MAP_NOTE = new URL('./map-on-device', self.location.href).href;
 const BASE_PATH = new URL('./', self.location.href).pathname;
 // How long to wait for the site before opening the kept page instead (a very slow network).
 const PAGE_WAIT_MS = 4000;
@@ -41,17 +45,37 @@ const languagesOnDevice = async () => {
   return Array.isArray(codes) ? codes.filter(code => typeof code === 'string' && LANGUAGES[code]) : [];
 };
 
-// Keeps this build's files and the files of the languages on this device: those an older build kept already are
-// copied over, the rest are downloaded; languages no longer on the device are dropped. With `dropOld` (only when this
-// worker takes over, never from an older worker still finishing a request, which would delete the newer copy while
-// it is being made), older builds' files are then deleted: only once this one has all of its own, so the app always
-// has a complete set to open offline.
+// Whether the real map is on: as noted in this build's cache, else in an older build's.
+const mapOnDevice = async () => {
+  const cache = await caches.open(CACHE);
+  const note = await cache.match(MAP_NOTE) ?? await caches.match(MAP_NOTE);
+
+  return note ? (await note.json().catch(() => false)) === true : false;
+};
+
+// Keeps this build's files, the map engine's while the real map is on, and the files of the languages on this
+// device: those an older build kept already are copied over, the rest are downloaded; languages no longer on the
+// device and the map engine with the real map off are dropped. With `dropOld` (only when this worker takes over,
+// never from an older worker still finishing a request, which would delete the newer copy while it is being made),
+// older builds' files are then deleted: only once this one has all of its own, so the app always has a complete set
+// to open offline.
 const keepFiles = async (dropOld) => {
   const cache = await caches.open(CACHE);
   const languages = await languagesOnDevice();
-  const urls = [PAGE, ...FILES.map(fileUrl), ...languages.map(code => fileUrl(LANGUAGES[code]))];
+  const map = await mapOnDevice();
+  const urls = [
+    PAGE,
+    ...FILES.map(fileUrl),
+    ...(map ? MAP.map(fileUrl) : []),
+    ...languages.map(code => fileUrl(LANGUAGES[code])),
+  ];
 
   await cache.put(LANGUAGE_NOTE, Response.json(languages));
+  await cache.put(MAP_NOTE, Response.json(map));
+
+  for (const file of map ? [] : MAP) {
+    await cache.delete(fileUrl(file));
+  }
 
   for (const [code, file] of Object.entries(LANGUAGES)) {
     if (!languages.includes(code)) {
@@ -138,7 +162,23 @@ const noteLanguages = async (codes) => {
   await keepFiles(false);
 };
 
+// The page's word on whether the real map is on: noted, then the map engine's files kept or dropped.
+const noteMap = async (on) => {
+  const cache = await caches.open(CACHE);
+
+  await cache.put(MAP_NOTE, Response.json(on === true));
+  await keepFiles(false);
+};
+
 self.addEventListener('message', (event) => {
+  if (typeof event.data?.map === 'boolean') {
+    if (FILES) {
+      event.waitUntil(noteMap(event.data.map).catch(() => undefined));
+    }
+
+    return;
+  }
+
   if (Array.isArray(event.data?.languages)) {
     if (FILES) {
       event.waitUntil(noteLanguages(event.data.languages).catch(() => undefined));
@@ -169,7 +209,7 @@ const isAppFile = (request) => {
     && url.pathname.startsWith(BASE_PATH)
     && (request.mode === 'navigate'
       || url.pathname.startsWith(`${BASE_PATH}assets/`)
-      || FILES.some(file => new URL(file, self.location.href).pathname === url.pathname));
+      || [...FILES, ...MAP].some(file => new URL(file, self.location.href).pathname === url.pathname));
 };
 
 self.addEventListener('fetch', (event) => {

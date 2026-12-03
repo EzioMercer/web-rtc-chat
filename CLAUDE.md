@@ -25,7 +25,7 @@ src/
                 app/        Messenger (main layout), Sidebar, EmptyPane, UpdateNotice, OtherTabScreen
                 setup/      SetupScreen, UnlockScreen, ProtectionPicker
                 settings/   SettingsDialog, SettingsLink (a row opening its own window: Profile info, Language,
-                            Formats), FormatsDialog (time, date, digits: choices named by what they write, Custom's
+                            Formats, Maps), MapsDialog (drawn or real map, the saved map's size and Clear), FormatsDialog (time, date, digits: choices named by what they write, Custom's
                             PatternField: only pattern letters and separators, typed or tapped) -> ProfileDialog
                             (loaded when opened: PictureSection, InfoSection with first and last name, MoodField (a
                             small box that only ever holds one emoji), PhoneField, CountryDialog and BirthdayField),
@@ -42,9 +42,16 @@ src/
                 calls/      CallPanel (controls), CallStage (videos), CallBanner, EchoPrompt, useEchoGuard,
                             useEchoDetector, useCallStats, useCallSounds
                 manual/     ManualPane, ManualSetup (connect by copying codes, no relays)
-                location/   LocationBubble (one-time and live; a Google Maps link, a tap opens it the device's way:
-                            geo: on Android, OpenWithDialog on Apple devices), LocationDialog (find
-                            and send), LocationMap (a drawn map: made-up streets from a seed, no map pictures loaded)
+                location/   LocationBubble (one-time and live, always a drawn map; a Google Maps link: with the real
+                            map on a tap opens MapWindow, otherwise the device's way (openInMaps): geo: on Android,
+                            OpenWithDialog on Apple devices), LocationDialog (watches the place while open and sends
+                            the newest; with the real map, Choose a place; the drawn map's hint), LocationMap (a drawn
+                            map: made-up streets from a seed, no map pictures loaded), MapWindow (a location on the
+                            real map: one place per person, live ones moving), MapView (RealMap, or the drawn map
+                            with a line saying why: no WebGL, offline before anything was saved), RealMap (loaded
+                            when needed, loadRealMap: MapLibre with mapEngine's mappiece:// and mapfile:// read from
+                            the saved map, mapStyle.json made by scripts/make-map-style.mjs, keepScreenOneDate,
+                            prefetch, MapDot)
   core/       Engine code with no React in it.
                 webrtc/     sessions (state.ts holds the live RTCPeerConnections), data channels, files, routes,
                             config.ts (all timeouts and limits, TURN_FILE_LIMIT), echoConfig.ts
@@ -57,8 +64,9 @@ src/
                             openStreamDownload (+ public/sw.js, which streams it to disk)
                 tab/        claimTab: one tab at a time (Web Locks)
                 worker/     registerWorker: public/sw.js keeps the app's own files (the page network-first, the rest
-                            by hashed name; vite.config.ts writes the file list into it at build) and the downloaded
-                            languages' (keepLanguages tells it which, at start and on a change), and streams backups
+                            by hashed name; vite.config.ts writes the file list into it at build), the downloaded
+                            languages' (keepLanguages tells it which, at start and on a change) and MapLibre's while
+                            the real map is on (keepMapFiles), and streams backups
                 crypto/     small WebCrypto helpers
                 i18n/       the app's languages: translate (placeholders, plural forms by Intl.PluralRules, numbers),
                             AppError (an error meant for the user, carrying a text key),
@@ -75,7 +83,11 @@ src/
                             language), Intl's words through intlFallback where the browser lacks them
                 storage/    kv.ts: the ONLY module allowed to touch browser storage (lint enforces it), with batch
                             (all-or-nothing) writes and prefix reads/deletes
-                turn/, update/  the only modules allowed to fetch (lint enforces it)
+                turn/, update/, map/fetchMapFile.ts  the only modules allowed to fetch (lint enforces it)
+                map/        the real map's pieces from OpenFreeMap: mapStore (zipped and encrypted under random ids,
+                            an encrypted list of what each holds, when last seen; memory only when temporary),
+                            mapNetwork (4 at once, screen first, waits after failures, the current build), loadPiece,
+                            loadMapFile, mapWorld (the world's first levels, once), config.ts
                 media/      recording engine (MediaRecorder, format choice, square crop, waveform)
                 compression/  zip/unzip (deflate-raw) for files, relay notes and manual codes
                 profile/    our profile: makePicture (photo -> 256 px JPEG data URL), isPicture, isName, isMood (one
@@ -83,7 +95,7 @@ src/
                             box), isPhone, isAbout, profileHash / infoHash; phone/ (only in ProfileDialog's chunk):
                             libphonenumber-js/mobile checks and spacing, country-flag-icons flags, guessCountry (time
                             zone, then language; TIMEZONE_COUNTRIES is made by scripts/make-timezones.mjs)
-                location/   finding the place (findPosition), distanceMeters, the links (googleMapsUrl, appleMapsUrl,
+                location/   watching the place (watchPlace), distanceMeters, the links (googleMapsUrl, appleMapsUrl,
                             geoUrl: built when shown, never saved), config.ts (live durations, how often a live
                             location is sent), liveWatches
                 sound/      ringtone (Web Audio, paused when nothing rings: see the comment there)
@@ -280,10 +292,15 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   WebKit (moves, stop), then every bubble and both share windows drawn in all three engines, and what a tap opens
   as an iPhone, an Android phone, a Mac and other computers; pass a folder to get screenshots. (Firefox can't
   connect to another browser in the cloud container.)
+- `scripts/e2e-map.mjs` (same dev server, real OpenFreeMap): nothing downloaded with the drawn map and its hint; then
+  in Chromium a bubble's tap opening the real map, pieces saved under random names and never downloaded twice, the
+  world's levels (about 30 MB), an old screen renewed, two live places moving, choosing a place, offline with the saved
+  map and before anything was saved, unused pieces removed, Delete saved map; then the map window in Firefox and
+  WebKit (the drawn one, saying why, without WebGL); pass a folder to get screenshots.
 - `scripts/e2e-offline.mjs` (builds two versions itself, serves them like GitHub Pages and logs every request):
   the worker's copy in Chromium, Firefox and WebKit: first visit, reload, a downloaded language kept, offline, a new
-  version in one reload with only changed files downloaded (the language comes along), a language removed, and in
-  Chromium a full reload and DevTools' "Disable cache".
+  version in one reload with only changed files downloaded (the language comes along), a language removed, the map
+  engine's files kept only while the real map is on, and in Chromium a full reload and DevTools' "Disable cache".
 - `scripts/e2e-delete.mjs` (same dev server): Delete for me / Don't send / Send again, the delivery marks, resending
   for an hour and placing by time, file retries, markers, in Chromium with Chromium and with WebKit.
 - `scripts/e2e-reply.mjs` (same dev server): replies between Chromium and Chromium and WebKit (menu, button, links,

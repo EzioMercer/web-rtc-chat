@@ -12,7 +12,17 @@ export enum EchoGuardSetting {
 export type SettingsState = {
   echoGuard: EchoGuardSetting;
   formats: Formats;
+  // Which map the location windows show; null until chosen (the drawn one, with a hint that a real one exists).
+  map: MapChoice | null;
 };
+
+// The map in the location windows: drawn by the app (made-up streets, nothing downloaded), or the real map
+// (downloaded from OpenFreeMap and saved on this device). Bubbles in chats are always drawn. Saved as numbers, as
+// above.
+export enum MapChoice {
+  Drawn = 0,
+  Real = 1,
+}
 
 // How times are written: as the device does (its 12 or 24 hours, in the app's language), 13:05, 1:05 PM, 01:05 PM,
 // or the user's own pattern. Saved as numbers: never change a value; add new ones at the end.

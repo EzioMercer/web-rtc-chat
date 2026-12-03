@@ -1,0 +1,32 @@
+.fallback {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* The drawn map fills the frame instead of keeping its own shape. */
+.fallback.fallback > * {
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+.loading {
+  min-height: 240px;
+  border-radius: 12px;
+  background: var(--theirs);
+}
+
+.line {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  left: 8px;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.65);
+  color: #ffffff;
+  font-size: 12px;
+  text-align: center;
+}

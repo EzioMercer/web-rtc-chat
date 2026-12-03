@@ -39,6 +39,7 @@ export const LEGAL: LegalSection[] = [
     ],
     after: [
       'legal.privacy.after1',
+      'legal.privacy.after2',
     ],
   },
   {

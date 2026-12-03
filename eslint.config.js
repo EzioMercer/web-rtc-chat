@@ -133,8 +133,9 @@ export default tseslint.config(
     },
   },
   {
-    // Fetches TURN credentials, and the site's own version number (from GitHub Pages, which serves the app anyway).
-    files: ['src/core/turn/**', 'src/core/update/**'],
+    // Fetches TURN credentials, the site's own version number (from GitHub Pages, which serves the app anyway), and
+    // the real map's pieces (from OpenFreeMap, only with the real map on).
+    files: ['src/core/turn/**', 'src/core/update/**', 'src/core/map/fetchMapFile.ts'],
     rules: {
       'no-restricted-globals': banGlobals(['fetch']),
       'no-restricted-properties': banProperties(['fetch']),

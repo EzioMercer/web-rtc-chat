@@ -8,6 +8,7 @@ import {
   Digits,
   EchoGuardSetting,
   type Formats,
+  MapChoice,
   type SettingsState,
   TimeFormat,
 } from '../../store/settings/types.ts';
@@ -53,6 +54,7 @@ export const loadSettings = async (): Promise<SettingsState> => {
     return {
       echoGuard: toEchoGuard(saved.echoGuard),
       formats: toFormats(saved.formats),
+      map: oneOf(MapChoice, saved.map, DEFAULT_SETTINGS.map),
     };
   } catch {
     return DEFAULT_SETTINGS;

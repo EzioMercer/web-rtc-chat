@@ -26,6 +26,8 @@ import { type ProtectionChoice, ProtectionMode } from '../../../core/identity/ty
 import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
 import { LanguageDialog } from '../../../ui/LanguageDialog/LanguageDialog.tsx';
 import { FormatsDialog } from '../FormatsDialog/FormatsDialog.tsx';
+import { MapsDialog } from '../MapsDialog/MapsDialog.tsx';
+import { MapChoice } from '../../../store/settings/types.ts';
 import { useFormat } from '../../../hooks/useFormat.ts';
 import { languageName } from '../../../core/i18n/languageName.ts';
 import { useT } from '../../../hooks/useT.ts';
@@ -46,6 +48,7 @@ export const SettingsDialog = ({ onClose }: Props) => {
   const t = useT();
   const { mode, busy, error, language } = useAppSelector(state => state.app);
   const echoGuard = useAppSelector(state => state.settings.echoGuard);
+  const map = useAppSelector(state => state.settings.map);
   const [changing, setChanging] = useState(false);
   const [legal, setLegal] = useState(false);
   // The Profile info window, once its code is loaded and it is open.
@@ -53,6 +56,7 @@ export const SettingsDialog = ({ onClose }: Props) => {
   const [profileError, setProfileError] = useState(false);
   const [choosingLanguage, setChoosingLanguage] = useState(false);
   const [choosingFormats, setChoosingFormats] = useState(false);
+  const [choosingMap, setChoosingMap] = useState(false);
   const format = useFormat();
   // The Formats row's sample: when Settings opened.
   const [now] = useState(Date.now);
@@ -84,6 +88,10 @@ export const SettingsDialog = ({ onClose }: Props) => {
 
   if (choosingFormats) {
     return <FormatsDialog onBack={() => setChoosingFormats(false)} onClose={onClose} />;
+  }
+
+  if (choosingMap) {
+    return <MapsDialog onBack={() => setChoosingMap(false)} onClose={onClose} />;
   }
 
   // Settings stays until the window's code is there (it usually is already).
@@ -179,6 +187,11 @@ export const SettingsDialog = ({ onClose }: Props) => {
         title={t('formats.title')}
         value={`${format.date(now, false)} · ${format.time(now)}`}
         onOpen={() => setChoosingFormats(true)}
+      />
+      <SettingsLink
+        title={t('maps.title')}
+        value={t(map === MapChoice.Real ? 'maps.realShort' : 'maps.drawnShort')}
+        onOpen={() => setChoosingMap(true)}
       />
 
       <section className={styles.section}>

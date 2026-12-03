@@ -23,8 +23,12 @@ const listFiles = (dir: string): string[] => readdirSync(dir, { withFileTypes: t
   entry.isDirectory() ? listFiles(join(dir, entry.name)) : [join(dir, entry.name)]
 ));
 
-// Writes the build's file list, its language files and its version into the service worker (public/sw.js), so it
-// keeps exactly these files (a language's only once it is downloaded) and a new build is a new worker.
+// The map engine's files (MapLibre and its worker): kept by the worker only while the real map is on.
+const MAP_FILE = /^assets\/maplibre-/;
+
+// Writes the build's file list, its language files, the map engine's files and its version into the service worker
+// (public/sw.js), so it keeps exactly these files (a language's only once it is downloaded, the map's only while the
+// real map is on) and a new build is a new worker.
 const workerFiles = (): Plugin => {
   let outDir = '';
   // Each language's built file, by language code (src/locales/de.json -> assets/de-<hash>.js).
@@ -47,19 +51,22 @@ const workerFiles = (): Plugin => {
     },
     closeBundle: () => {
       const languageFiles = new Set(Object.values(languages));
-      const files = listFiles(outDir)
+      const built = listFiles(outDir)
         .map(file => relative(outDir, file).split('\\').join('/'))
         .filter(file => !NOT_KEPT.has(file) && !languageFiles.has(file))
         .sort();
+      const files = built.filter(file => !MAP_FILE.test(file));
+      const mapFiles = built.filter(file => MAP_FILE.test(file));
       const worker = join(outDir, 'sw.js');
       const source = readFileSync(worker, 'utf8');
       const written = source
         .replace('const FILES = null;', `const FILES = ${JSON.stringify(files)};`)
         .replace('const LANGUAGES = null;', `const LANGUAGES = ${JSON.stringify(languages)};`)
+        .replace('const MAP = null;', `const MAP = ${JSON.stringify(mapFiles)};`)
         .replace('const VERSION = \'dev\';', `const VERSION = ${JSON.stringify(version)};`);
 
-      if (/^const (FILES|LANGUAGES) = null;|^const VERSION = 'dev';/m.test(written)) {
-        throw new Error('sw.js: FILES, LANGUAGES and VERSION not found');
+      if (/^const (FILES|LANGUAGES|MAP) = null;|^const VERSION = 'dev';/m.test(written)) {
+        throw new Error('sw.js: FILES, LANGUAGES, MAP and VERSION not found');
       }
 
       writeFileSync(worker, written);
@@ -95,6 +102,7 @@ export default defineConfig({
           groups: [
             { name: 'phone', test: /node_modules[\\/]libphonenumber-js/ },
             { name: 'flags', test: /node_modules[\\/]country-flag-icons/ },
+            { name: 'maplibre', test: /node_modules[\\/]maplibre-gl/ },
           ],
         },
       },

@@ -1,0 +1,171 @@
+.map {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 240px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--theirs);
+}
+
+.holder {
+  position: absolute;
+  inset: 0;
+}
+
+/* One small line over the map's top: offline, the service down, the world's levels downloading. */
+.line {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  left: 8px;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.65);
+  color: #ffffff;
+  font-size: 12px;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* How old the map on screen is, in the corner beside the credit. */
+.date {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.75);
+  color: #333333;
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.back {
+  position: absolute;
+  right: 8px;
+  bottom: 40px;
+  border-radius: 50%;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+}
+
+/* Choosing a place: the pin stays in the middle while the map moves under it. */
+.chooser {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+}
+
+.chooser .pin {
+  transform: translate(-50%, -100%);
+}
+
+/* The credit stays small: a tap on (i) opens it. */
+.map :global(.maplibregl-ctrl-attrib) {
+  font-size: 11px;
+}
+
+/* A classic map pin: its point stands on the place (in the chooser, on the middle of the map). */
+.pin {
+  position: relative;
+  display: flex;
+  filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.55));
+}
+
+.pin::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -3px;
+  width: 14px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.45);
+  transform: translateX(-50%);
+  z-index: -1;
+}
+
+.pinBody {
+  fill: #ff5a5f;
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+
+.pinDot {
+  fill: #ffffff;
+}
+
+/* A live location: the person's picture in a green ring, with a pulse spreading out while it runs. */
+.livePin {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.5);
+}
+
+.face {
+  border: 2px solid #ffffff;
+  background: var(--accent-fill);
+  color: #ffffff;
+}
+
+.pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--ok);
+  opacity: 0;
+  z-index: -1;
+}
+
+.running .pulse {
+  animation: pulse 2.4s ease-out infinite;
+}
+
+.running .pulse + .pulse {
+  animation-delay: 1.2s;
+}
+
+.ended {
+  background: var(--muted);
+  filter: grayscale(1);
+}
+
+@keyframes pulse {
+  from {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(3.2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .running .pulse {
+    animation: none;
+    opacity: 0.25;
+    transform: scale(1.7);
+  }
+}
+
+/* Where we are: a blue dot with a white ring. */
+.here {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  background: #3b82f6;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.45);
+}

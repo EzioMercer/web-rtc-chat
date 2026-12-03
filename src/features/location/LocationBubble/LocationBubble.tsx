@@ -15,6 +15,8 @@ import { formatAgo } from '../formatAgo.ts';
 import { formatLeft } from '../formatLeft.ts';
 import { LocationMap } from '../LocationMap/LocationMap.tsx';
 import { OpenWithDialog } from '../OpenWithDialog/OpenWithDialog.tsx';
+import { MapWindow } from '../MapWindow/MapWindow.tsx';
+import { MapChoice } from '../../../store/settings/types.ts';
 import styles from './LocationBubble.module.css';
 import { useT } from '../../../hooks/useT.ts';
 import { shownName } from '../../../store/contacts/shownName.ts';
@@ -25,13 +27,16 @@ type Props = {
 };
 
 // A shared place: a drawn map with a pin. It is a Google Maps link, so a long tap or right click offers the browser's
-// "Copy link"; a tap opens it the device's own way: Android's list of apps, a short list on an iPhone, iPad or Mac
-// (which have none of their own), Google Maps in the browser elsewhere. A live one has the person's picture as its
+// "Copy link". With the real map on, a tap opens it on the real map (MapWindow); otherwise it opens the device's own
+// way: Android's list of apps, a short list on an iPhone, iPad or Mac (which have none of their own), Google Maps in
+// the browser elsewhere. A live one has the person's picture as its
 // pin, a LIVE badge, the time left and, under it, when it last moved; ours can be stopped.
 export const LocationBubble = ({ chat, location }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();
   const [choosing, setChoosing] = useState(false);
+  const [viewing, setViewing] = useState(false);
+  const realMap = useAppSelector(state => state.settings.map === MapChoice.Real);
   const mine = location.from === MessageAuthor.Me;
   const contact = useAppSelector(state => state.contacts.list.find(c => c.id === chat));
   const ourPicture = useAppSelector(state => state.profile.picture);
@@ -57,7 +62,10 @@ export const LocationBubble = ({ chat, location }: Props) => {
 
   // Anywhere else the link just opens, in a new tab.
   const open = (e: MouseEvent) => {
-    if (isAndroid()) {
+    if (realMap) {
+      e.preventDefault();
+      setViewing(true);
+    } else if (isAndroid()) {
       e.preventDefault();
       window.location.assign(geoUrl(location));
     } else if (isAppleDevice()) {
@@ -136,6 +144,7 @@ export const LocationBubble = ({ chat, location }: Props) => {
         </button>
       )}
       {choosing && <OpenWithDialog point={location} onClose={() => setChoosing(false)} />}
+      {viewing && <MapWindow chat={chat} id={location.id} onClose={() => setViewing(false)} />}
     </div>
   );
 };

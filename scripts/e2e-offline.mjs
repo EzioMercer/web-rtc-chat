@@ -3,7 +3,8 @@
 // and records every request that reaches the server. Then, in Chromium, Firefox and WebKit: the first visit, a
 // reload, a language downloaded and kept (only then), offline (that language too, not the others), a new version (one
 // reload gets it; unchanged files aren't downloaded again; the old copy is deleted; the downloaded language comes
-// along), a language removed, and in Chromium a full reload and DevTools' "Disable cache". Needs nothing running:
+// along), a language removed, the map engine kept only with the real map on, and in Chromium a full reload and
+// DevTools' "Disable cache". Needs nothing running:
 //   node scripts/e2e-offline.mjs
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -117,8 +118,13 @@ const keptFiles = version => JSON.parse(readFileSync(join(builds[version], 'sw.j
 const languageFiles = version => JSON.parse(readFileSync(join(builds[version], 'sw.js'), 'utf8')
   .match(/const LANGUAGES = (\{.*\});/)[1]);
 
-// What the worker keeps: the files, the page, its note of the languages on the device, and those languages' files.
-const keptCount = (version, languages = 0) => keptFiles(version).length + 2 + languages;
+// The map engine's files in a build, kept only while the real map is on.
+const mapFiles = version => JSON.parse(readFileSync(join(builds[version], 'sw.js'), 'utf8')
+  .match(/const MAP = (\[.*\]);/)[1]);
+
+// What the worker keeps: the files, the page, its notes of the languages on the device and whether the real map is
+// on, and those languages' files.
+const keptCount = (version, languages = 0) => keptFiles(version).length + 3 + languages;
 
 // Opens Settings, then its language window.
 const openLanguages = async (page) => {
@@ -290,6 +296,25 @@ const run = async (type, name) => {
     `${name}: a removed language's file is dropped (${JSON.stringify(await kept(page))})`,
   );
   await page.getByRole('button', { name: 'Close' }).click();
+
+  // The real map on: the map engine's files are kept too; back to the drawn map, they are dropped.
+  const onlyV2 = count => async () => JSON.stringify(await kept(page)) === JSON.stringify([
+    { name: 'app-test-v2', files: count },
+  ]);
+
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Maps' }).click();
+  await page.getByText('Real map', { exact: true }).click();
+  check(
+    await waitFor(10, onlyV2(keptCount('v2') + mapFiles('v2').length)),
+    `${name}: with the real map, its ${mapFiles('v2').length} files are kept (${JSON.stringify(await kept(page))})`,
+  );
+  await page.getByText('Drawn map', { exact: true }).click();
+  check(
+    await waitFor(10, onlyV2(keptCount('v2'))),
+    `${name}: back to the drawn map, they are dropped (${JSON.stringify(await kept(page))})`,
+  );
+  await page.getByRole('button', { name: 'Close' }).last().click();
   network();
 
   if (type === chromium) {

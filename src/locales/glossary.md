@@ -2,7 +2,7 @@
 
 The words each language uses for the app's own ideas, so every screen says them the same way. Write a new text with
 these; change a word here and everywhere it is used. Names stay as they are: P2P Chat, TURN, Nostr, GitHub, Google,
-Cloudflare, Apple Maps, Google Maps, Safari, iPhone, iPad, Argon2id, .p2pchat.
+Cloudflare, Apple Maps, Google Maps, OpenFreeMap, Safari, iPhone, iPad, Argon2id, .p2pchat.
 
 Passkey follows what Google calls it in that language (its Password Manager is where most people meet the word).
 
@@ -22,6 +22,8 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | restore | восстановить | відновити | przywróć | wiederherstellen | restaurer | restaurar | restaurar | ripristina |
 | echo guard | защита от эха | захист від луни | ochrona przed echem | Echoschutz | anti-écho | protección contra eco | proteção contra eco | protezione eco |
 | live location | трансляция геопозиции | трансляція геопозиції | lokalizacja na żywo | Live-Standort | position en direct | ubicación en tiempo real | localização em tempo real | posizione in tempo reale |
+| drawn map | нарисованная карта | намальована карта | rysowana mapa | gezeichnete Karte | carte dessinée | mapa dibujado | mapa desenhado | mappa disegnata |
+| real map | настоящая карта | справжня карта | prawdziwa mapa | echte Karte | vraie carte | mapa real | mapa real | mappa vera |
 | voice message | голосовое сообщение | голосове повідомлення | wiadomość głosowa | Sprachnachricht | message vocal | mensaje de voz | mensagem de voz | messaggio vocale |
 | video message | видеосообщение | відеоповідомлення | wiadomość wideo | Videonachricht | message vidéo | videomensaje | mensagem de vídeo | videomessaggio |
 | temporary | временный | тимчасовий | tymczasowy | temporär | temporaire | temporal | temporário | temporaneo |
@@ -50,6 +52,8 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | restore | geri yükle | bərpa et | 復元 | 복원 | 恢复 | रीस्टोर | পুনরুদ্ধার | استعادة |
 | echo guard | yankı koruması | əks-səda qoruması | エコー防止 | 에코 방지 | 回声保护 | इको गार्ड | ইকো গার্ড | الحماية من الصدى |
 | live location | canlı konum | canlı məkan | ライブ位置情報 | 실시간 위치 | 实时位置 | लाइव लोकेशन | লাইভ লোকেশন | الموقع المباشر |
+| drawn map | çizilmiş harita | çəkilmiş xəritə | 描いた地図 | 그린 지도 | 绘制的地图 | बनाया हुआ मैप | আঁকা ম্যাপ | خريطة مرسومة |
+| real map | gerçek harita | əsl xəritə | 本物の地図 | 실제 지도 | 真实地图 | असली मैप | আসল ম্যাপ | خريطة حقيقية |
 | voice message | sesli mesaj | səsli mesaj | ボイスメッセージ | 음성 메시지 | 语音消息 | वॉइस मैसेज | ভয়েস মেসেজ | رسالة صوتية |
 | video message | görüntülü mesaj | video mesaj | ビデオメッセージ | 동영상 메시지 | 视频消息 | वीडियो मैसेज | ভিডিও মেসেজ | رسالة فيديو |
 | temporary | geçici | müvəqqəti | 一時的 | 임시 | 临时 | अस्थायी | অস্থায়ী | مؤقت |

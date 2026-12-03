@@ -14,7 +14,9 @@ Live: https://eziomercer.github.io/web-rtc-chat/
 - 🖥️ **Screen sharing**
 - 🎙️ **Voice and round video messages**: hold to record, let go to send
 - 📎 **Files of any size**: photos, videos, documents
-- 📍 **Share your location**, once or live
+- 📍 **Share your location**, once or live, or any place you pick on the map. See it on a **real map** (from
+  OpenFreeMap, saved on your device and economical with data) or on a drawn one that downloads nothing; open it in
+  your maps app with one tap
 - 📬 **Time and delivery marks** on every message: ◷ waiting, ↻ sent again, ✓ sent, ✓✓ delivered; what waits
   goes by itself when you're both online
 - ↩️ **Replies**: answer any message, file, voice message or location; on a phone swipe left (right in Arabic)
@@ -149,6 +151,33 @@ because the broken connection can't carry it. If nothing is found within 15 seco
 A **manual mode** is still there (Settings → Connect manually). Two people copy connection codes to each other by
 hand, without contacts or relays.
 
+**Maps.** A location's bubble always shows a drawn map: made-up streets around a pin, nothing downloaded. Settings →
+Maps chooses what the location windows show: that drawn map (the default; a tap on a bubble opens your maps app) or
+the real map (a tap opens it in the app, with **Open in a maps app** a tap away). Until you choose, the send window
+says the map is drawn, with a link to the real one.
+
+- **The real map** comes from OpenFreeMap (OpenStreetMap data, drawn by MapLibre, whose code downloads only when
+  the real map is on). It comes in pieces on OpenFreeMap's own grid, about 2 km across at street level. The first time
+  you open it, the world's first levels (countries, seas, big cities: about 30 MB) come once; then only the pieces of
+  the places you look at: the 9 around a place, the wider ones above them for zooming out, and while you move the
+  map, the pieces coming onto the screen and one row ahead. Each piece is zipped and encrypted on your device and
+  never downloaded again, unless the map on screen is renewed.
+- **One date per screen.** Pieces from different months may not meet at their edges, so a screen never mixes them:
+  when a newer piece joins older ones, or the screen's map is over a month old and a newer one is out, every piece on
+  the screen is downloaded again and they are swapped at once. The corner says the date of the map you see. Nothing is
+  updated in the background, so no data goes on places you don't look at.
+- **Tidy by itself.** Pieces you haven't looked at for a month are removed (the world's first levels stay).
+  Settings → Maps shows how much is saved and deletes it.
+- **Offline**, the saved pieces show, and where a closer one is missing, the nearest wider one; one line on the map
+  says so. Offline before anything was saved, or on a device without WebGL, the drawn map shows instead, with a line
+  saying why. Failed downloads wait before trying again: seconds, then minutes.
+- **On the map:** at most one place per person: the one you tapped, and the other person's live location while it
+  runs (yours only while you share it live there). A live one glides as it moves and the map follows it; after you
+  move the map by hand, a button brings it back. A rough place has a circle around it. Pinch or two-finger scroll
+  zooms, a drag moves the map.
+- **Sending:** the window keeps watching where you are while it is open, so the place gets more accurate as you wait,
+  and the newest one goes. With the real map, **Choose a place** sends any place: move the map under the pin.
+
 ## Why it is safe and private
 
 - **End-to-end encrypted, always.** WebRTC can't send anything unencrypted:
@@ -166,8 +195,9 @@ hand, without contacts or relays.
 - **Messages never touch a server.** No server or relay ever stores (or sees) them. Only your own device keeps
   them, and only encrypted.
   - Saved in IndexedDB: your contact list (names, their profiles, both public keys, mailbox secrets), your private
-    key for each contact, your settings, your profile (name, picture, mood, phone number, description, birthday), and your chats
-    (messages, files, voice and video messages).
+    key for each contact, your settings, your profile (name, picture, mood, phone number, description, birthday), your chats
+    (messages, files, voice and video messages) and, with the real map on, the map pieces you looked at (each under a
+    random name, so storage doesn't show which places).
   - All of it is encrypted (AES-GCM) with a random data key. The data key is encrypted with your passkey or
     passphrase key; changing the protection only encrypts the data key again. With "no protection" the key that
     opens it is saved right next to it, so anyone with a copy of the browser's files can read everything.
@@ -187,6 +217,12 @@ hand, without contacts or relays.
   map in the chat is drawn by the app (made-up streets, no map pictures are loaded), so no map service learns the
   place. Only the app you open it in (or share it to) gets it. Only the latest spot of a live location is kept, not the
   way it went.
+
+  With the real map on (Settings → Maps), the map pieces for the area you look at are downloaded from OpenFreeMap.
+  They can see which area is shown, when, and your IP address, but not who sent the location or why. The pieces are
+  saved on your device, encrypted like your chats. Pieces you haven't looked at for a month are removed by
+  themselves. What OpenFreeMap does with what it sees is up to them: their [terms](https://openfreemap.org/tos/) and
+  [privacy policy](https://openfreemap.org/privacy/) apply. With the drawn map (the default), nothing is downloaded.
 - **No accounts, analytics, trackers or third-party scripts.**
 
 ## Backups
@@ -226,7 +262,8 @@ Restore (or "Restore from a backup file" on the first screen) brings them back, 
 - **A compromised device.** Malware that can read your screen, keyboard or memory can read anything while the app
   is unlocked. With "no protection", it can also copy your keys from disk. No app can defend against that.
 - **IP addresses.** The other person sees your IP address when the connection is direct. Relays, the STUN server
-  and the TURN relay see it too, as any website would. Relays can also see *when* your app is online.
+  and the TURN relay see it too, as any website would, and so does OpenFreeMap with the real map on. Relays can also
+  see *when* your app is online.
 - **Availability.** If all 4 relays are down or block the app, contacts can't find each other. The manual mode
   still works.
 - **The code you download.** You trust that the files served from GitHub Pages are the ones in this repository.

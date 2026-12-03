@@ -52,8 +52,9 @@ import {
 import type { Contact } from './contacts/types.ts';
 import { infoChosen, pictureChosen } from './profile/profileSlice.ts';
 import type { ProfileState } from './profile/types.ts';
-import { echoGuardChosen, formatsChosen } from './settings/settingsSlice.ts';
-import type { SettingsState } from './settings/types.ts';
+import { echoGuardChosen, formatsChosen, mapChosen, settingsLoaded } from './settings/settingsSlice.ts';
+import { MapChoice, type SettingsState } from './settings/types.ts';
+import { keepMapFiles } from '../core/worker/keepMapFiles.ts';
 import { refreshMailboxes } from './thunks/signal/refreshMailboxes.ts';
 
 type State = { contacts: { list: Contact[] }; chat: ChatState };
@@ -96,9 +97,17 @@ persistence.startListening({
 
 // Saves this device's (encrypted) settings whenever the user changes one.
 persistence.startListening({
-  matcher: isAnyOf(echoGuardChosen, formatsChosen),
+  matcher: isAnyOf(echoGuardChosen, formatsChosen, mapChosen),
   effect: async (_action, api) => {
     await saveSettings((api.getState() as { settings: SettingsState }).settings);
+  },
+});
+
+// The worker keeps the map engine's files only while the real map is on (they are big and unused otherwise).
+persistence.startListening({
+  matcher: isAnyOf(settingsLoaded, mapChosen),
+  effect: (_action, api) => {
+    keepMapFiles((api.getState() as { settings: SettingsState }).settings.map === MapChoice.Real);
   },
 });
 

@@ -18,3 +18,7 @@ export const LIVE_STALE_MS = 2 * 60_000;
 
 // How long finding the place may take before we give up and say so.
 export const FIX_TIMEOUT_MS = 20_000;
+
+// A place found less precisely than this (metres) is drawn on the real map with a circle around it: it is somewhere
+// in there.
+export const ROUGH_ACCURACY_M = 30;
