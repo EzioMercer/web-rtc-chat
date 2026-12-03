@@ -50,7 +50,8 @@ src/
                             real map: one place per person, live ones moving), MapView (RealMap, or the drawn map
                             with a line saying why: no WebGL, offline before anything was saved), RealMap (loaded
                             when needed, loadRealMap: MapLibre with mapEngine's mappiece:// and mapfile:// read from
-                            the saved map, mapStyle.json made by scripts/make-map-style.mjs, keepScreenOneDate,
+                            the saved map, mapStyle.json made by scripts/make-map-style.mjs with colour names that
+                            mapColors fills, light or dark by the device's mode (useDarkDevice), keepScreenOneDate,
                             prefetch, MapDot)
   core/       Engine code with no React in it.
                 webrtc/     sessions (state.ts holds the live RTCPeerConnections), data channels, files, routes,
@@ -107,8 +108,8 @@ src/
               fixed word for each of the app's ideas in each language. "@intl" in a file: CLDR's dates, numbers and
               names for browsers that lack them (Chrome for Azerbaijani), written by scripts/make-intl-words.mjs
               (also src/core/i18n/ownNames.ts): run it after adding a language; never edit them by hand.
-  hooks/      Generic hooks (useT, useFormat, useRtl, useElapsed, useFullScreen, useDragSort, useToday). Feature hooks
-              live in their feature.
+  hooks/      Generic hooks (useT, useFormat, useRtl, useElapsed, useFullScreen, useDragSort, useToday,
+              useDarkDevice). Feature hooks live in their feature.
   utils/      Generic helpers (cx, capitalize, startOfDay, formatLastConnected, hasKeyboard, emojiPanelKeys,
               trackWindowHeight).
 ```
@@ -294,7 +295,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   connect to another browser in the cloud container.)
 - `scripts/e2e-map.mjs` (same dev server, real OpenFreeMap): nothing downloaded with the drawn map and its hint; then
   in Chromium a bubble's tap opening the real map, pieces saved under random names and never downloaded twice, the
-  world's levels (about 30 MB), an old screen renewed, two live places moving, choosing a place, offline with the saved
+  world's levels (about 30 MB), an old screen renewed, two live places moving, dark mode, choosing a place, offline with the saved
   map and before anything was saved, unused pieces removed, Delete saved map; then the map window in Firefox and
   WebKit (the drawn one, saying why, without WebGL); pass a folder to get screenshots.
 - `scripts/e2e-offline.mjs` (builds two versions itself, serves them like GitHub Pages and logs every request):

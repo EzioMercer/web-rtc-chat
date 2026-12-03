@@ -161,7 +161,10 @@ says the map is drawn, with a link to the real one.
   you open it, the world's first levels (countries, seas, big cities: about 30 MB) come once; then only the pieces of
   the places you look at: the 9 around a place, the wider ones above them for zooming out, and while you move the
   map, the pieces coming onto the screen and one row ahead. Each piece is zipped and encrypted on your device and
-  never downloaded again, unless the map on screen is renewed.
+  never downloaded again, unless the map on screen is renewed. While the world comes, a line says how many megabytes
+  are in.
+- **Simple colours**, like the maps people know: pale land, white streets, yellow main roads, blue water, green parks.
+  With the device in dark mode, the same pieces are drawn in dark colours (nothing more is downloaded).
 - **One date per screen.** Pieces from different months may not meet at their edges, so a screen never mixes them:
   when a newer piece joins older ones, or the screen's map is over a month old and a newer one is out, every piece on
   the screen is downloaded again and they are swapped at once. The corner says the date of the map you see. Nothing is
@@ -172,7 +175,8 @@ says the map is drawn, with a link to the real one.
   says so. Offline before anything was saved, or on a device without WebGL, the drawn map shows instead, with a line
   saying why. Failed downloads wait before trying again: seconds, then minutes.
 - **On the map:** at most one place per person: the one you tapped, and the other person's live location while it
-  runs (yours only while you share it live there). A live one glides as it moves and the map follows it; after you
+  runs (yours only while you share it live there). A live one shows the person's picture, or their first letter, and
+  glides as it moves and the map follows it; after you
   move the map by hand, a button brings it back. A rough place has a circle around it. Pinch or two-finger scroll
   zooms, a drag moves the map.
 - **Sending:** the window keeps watching where you are while it is open, so the place gets more accurate as you wait,

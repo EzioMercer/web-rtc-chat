@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import type { GeoJSONSource, Map as MapLibreMap, Marker, StyleSpecification } from 'maplibre-gl';
+import type { AllPaintProperties, GeoJSONSource, Map as MapLibreMap, Marker, StyleSpecification } from 'maplibre-gl';
 import { ROUGH_ACCURACY_M } from '../../../core/location/config.ts';
 import { buildDate } from '../../../core/map/buildDate.ts';
 import { mapNetwork } from '../../../core/map/mapNetwork.ts';
 import { MapStatus } from '../../../core/map/MapStatus.ts';
 import { mapStore } from '../../../core/map/mapStore.ts';
 import { mapWorld } from '../../../core/map/mapWorld.ts';
+import { worldValues } from '../../../core/map/worldValues.ts';
+import { useDarkDevice } from '../../../hooks/useDarkDevice.ts';
 import { useFormat } from '../../../hooks/useFormat.ts';
 import { useT } from '../../../hooks/useT.ts';
 import type { GeoPoint } from '../../../store/chat/types.ts';
@@ -15,6 +17,7 @@ import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
 import { IconButtonVariant } from '../../../ui/IconButton/IconButtonVariant.ts';
 import { accuracyCircle } from './accuracyCircle.ts';
 import { keepScreenOneDate } from './keepScreenOneDate.ts';
+import { mapColors } from './mapColors.ts';
 import { mapEngine } from './mapEngine.ts';
 import { MapDot } from './MapDot.tsx';
 import style from './mapStyle.json';
@@ -48,8 +51,16 @@ const ACCURACY = 'accuracy';
 // The old pieces are removed once a visit, when a map first opens.
 let tidied = false;
 
-// The map's drawing, with labels in the app's language where the map has them (else the local name).
-const localStyle = (language: string): StyleSpecification => {
+type Colors = Record<string, string>;
+
+// A layer's paint with its colour names ("@water") turned into colours.
+const painted = (paint: object, colors: Colors) => Object.fromEntries(Object.entries(paint).map(([key, value]) => (
+  [key, typeof value === 'string' && value.startsWith('@') ? colors[value.slice(1)] : value]
+)));
+
+// The map's drawing in the given colours, with labels in the app's language where the map has them (else the local
+// name).
+const localStyle = (language: string, colors: Colors): StyleSpecification => {
   const code = language.split('-')[0];
   const name = ['coalesce', ['get', `name:${code}`], ['get', 'name']];
   const source = style as unknown as StyleSpecification;
@@ -58,10 +69,15 @@ const localStyle = (language: string): StyleSpecification => {
     ...source,
     layers: source.layers.map((layer) => {
       const field = layer.type === 'symbol' ? layer.layout?.['text-field'] : undefined;
+      const layout = field && JSON.stringify(field).includes('"name')
+        ? { ...layer.layout, 'text-field': name }
+        : layer.layout;
 
-      return field && JSON.stringify(field).includes('"name')
-        ? { ...layer, layout: { ...layer.layout, 'text-field': name } } as typeof layer
-        : layer;
+      return {
+        ...layer,
+        ...(layout ? { layout } : {}),
+        ...(layer.paint ? { paint: painted(layer.paint, colors) } : {}),
+      } as typeof layer;
     }),
   };
 };
@@ -74,6 +90,7 @@ export const RealMap = ({ places, follow = false, onChoose }: Props) => {
   const t = useT();
   const format = useFormat();
   const language = useAppSelector(state => state.app.language);
+  const dark = useDarkDevice();
   const holder = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const shown = useRef(new Map<string, Shown>());
@@ -108,7 +125,7 @@ export const RealMap = ({ places, follow = false, onChoose }: Props) => {
     const start = places[0] as MapPlace | undefined;
     const map = new mapEngine.Map({
       container: holder.current,
-      style: localStyle(language),
+      style: localStyle(language, dark ? mapColors.dark : mapColors.light),
       center: start ? [start.lng, start.lat] : [0, 20],
       zoom: start ? STREET_VIEW_ZOOM : 1,
       maxZoom: 19,
@@ -254,6 +271,26 @@ export const RealMap = ({ places, follow = false, onChoose }: Props) => {
     }
   }, [places, first, follow, following]);
 
+  // The device switched between light and dark: the same map, recoloured.
+  const shownDark = useRef(dark);
+
+  useEffect(() => {
+    const map = mapRef.current;
+
+    if (!map || !ready || shownDark.current === dark) {
+      return;
+    }
+
+    shownDark.current = dark;
+    localStyle(language, dark ? mapColors.dark : mapColors.light).layers.forEach((layer) => {
+      Object.entries(layer.paint ?? {}).forEach(([key, value]) => {
+        if (key.endsWith('-color')) {
+          map.setPaintProperty(layer.id, key as keyof AllPaintProperties, value);
+        }
+      });
+    });
+  }, [dark, ready, language]);
+
   // A circle around each place found only roughly.
   useEffect(() => {
     const source = ready ? mapRef.current?.getSource<GeoJSONSource>(ACCURACY) : undefined;
@@ -289,7 +326,7 @@ export const RealMap = ({ places, follow = false, onChoose }: Props) => {
       return t('map.down');
     }
 
-    return world !== null && world < 1 ? t('maps.world', { percent: Math.floor(world * 100) }) : null;
+    return world !== null && world.part < 1 ? t('maps.world', worldValues(world)) : null;
   };
 
   return (

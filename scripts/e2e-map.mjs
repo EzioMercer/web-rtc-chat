@@ -23,7 +23,12 @@ const user = async (engine) => {
     ? { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' }
     : undefined;
   const browser = await engine.launch({ proxy });
-  const context = await browser.newContext({ viewport: PHONE, geolocation: BAKU, permissions: ['geolocation'] });
+  const context = await browser.newContext({
+    colorScheme: 'light',
+    viewport: PHONE,
+    geolocation: BAKU,
+    permissions: ['geolocation'],
+  });
   const page = await context.newPage();
   const asked = [];
 
@@ -274,6 +279,17 @@ const realMap = async () => {
       updatedAt: Date.now(), rev: 2 } }))`);
     check(await waitFor(async () => await where() !== was, 3000), 'their place moves');
     await shot(a.page, 'map-live');
+
+    // The device in dark mode: the same map, recoloured at once, and the date over it dark too.
+    const dateBackground = () => a.page.getByText(/^Map of /).evaluate(el => getComputedStyle(el).backgroundColor);
+
+    const light = await dateBackground();
+
+    await a.page.emulateMedia({ colorScheme: 'dark' });
+    check(await waitFor(async () => await dateBackground() !== light, 3000), 'dark mode recolours the map\'s date');
+    await a.page.waitForTimeout(500);
+    await shot(a.page, 'map-dark');
+    await a.page.emulateMedia({ colorScheme: 'light' });
     await closeWindow(a.page);
 
     // Choosing a place: the place under the pin is sent, without an accuracy.

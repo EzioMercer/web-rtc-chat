@@ -22,6 +22,7 @@ import styles from './LocationDialog.module.css';
 import { useT } from '../../../hooks/useT.ts';
 import type { PlainKey, TextRef } from '../../../core/i18n/types.ts';
 import { contactName } from '../../../store/contacts/contactName.ts';
+import { ourName } from '../../../store/profile/ourName.ts';
 
 type Props = {
   convKey: string;
@@ -44,6 +45,7 @@ export const LocationDialog = ({ convKey, live, onClose }: Props) => {
   const contact = useAppSelector(state => state.contacts.list.find(c => c.id === convKey));
   const name = contact ? contactName(contact, t) : null;
   const picture = useAppSelector(state => state.profile.picture);
+  const ourLetter = useAppSelector(state => ourName(state.profile));
   const mapChoice = useAppSelector(state => state.settings.map);
   const real = mapChoice === MapChoice.Real;
   const [point, setPoint] = useState<GeoPoint | null>(null);
@@ -90,8 +92,8 @@ export const LocationDialog = ({ convKey, live, onClose }: Props) => {
 
   // Where we are, on the real map: a blue dot, or our picture for a live location.
   const here = useMemo(() => (point
-    ? [{ id: 'here', ...point, here: !live, live: live ? { picture, running: true } : undefined }]
-    : []), [point, live, picture]);
+    ? [{ id: 'here', ...point, here: !live, live: live ? { picture, name: ourLetter, running: true } : undefined }]
+    : []), [point, live, picture, ourLetter]);
 
   const map = () => {
     if (real) {
@@ -111,20 +113,15 @@ export const LocationDialog = ({ convKey, live, onClose }: Props) => {
     }
 
     return (
-      <LocationMap seed={`preview-${convKey}`} live={live ? { picture, running: Boolean(point) } : undefined}>
+      <LocationMap
+        seed={`preview-${convKey}`}
+        live={live ? { picture, name: ourLetter, running: Boolean(point) } : undefined}
+      >
         {!point && (
           <span className={styles.overlay}>{t(error ? 'location.notFound' : 'location.finding')}</span>
         )}
       </LocationMap>
     );
-  };
-
-  const note = () => {
-    if (real) {
-      return name ? t('location.onlyNamedReal', { name }) : t('location.onlyReal');
-    }
-
-    return name ? t('location.onlyNamed', { name }) : t('location.only');
   };
 
   return (
@@ -170,7 +167,6 @@ export const LocationDialog = ({ convKey, live, onClose }: Props) => {
           </p>
         </>
       )}
-      <p className={styles.note}>{note()}</p>
       <div className={styles.buttons}>
         {real && !live && (
           <Button variant={ButtonVariant.Secondary} wide onClick={() => setChoosing(!choosing)}>

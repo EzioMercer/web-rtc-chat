@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { mapStore } from '../../../core/map/mapStore.ts';
 import { mapWorld } from '../../../core/map/mapWorld.ts';
+import { worldValues } from '../../../core/map/worldValues.ts';
 import { ProtectionMode } from '../../../core/identity/types.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { mapChosen } from '../../../store/settings/settingsSlice.ts';
@@ -67,8 +68,8 @@ export const MapsDialog = ({ onBack, onClose }: Props) => {
         <p>
           {size ? t(temporary ? 'maps.savedTemporary' : 'maps.saved', { size: { bytes: size } }) : t('maps.nothing')}
         </p>
-        {world !== null && world < 1 && choice === MapChoice.Real && (
-          <p>{t('maps.world', { percent: Math.floor(world * 100) })}</p>
+        {world !== null && world.part < 1 && choice === MapChoice.Real && (
+          <p>{t('maps.world', worldValues(world))}</p>
         )}
         <p>{t('maps.unused')}</p>
         <div>

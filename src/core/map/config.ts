@@ -13,6 +13,10 @@ export const STREET_ZOOM = 14;
 // first look at the real map, and never removed by themselves: zooming out always works, even offline.
 export const WORLD_MAX_ZOOM = 4;
 
+// About how much the world's first levels take saved (measured: 31.9 million bytes, 30.4 MB as the app counts, in
+// late 2026), to say how far their download got. Only "about": each map build differs a little.
+export const WORLD_BYTES = 30 * 1024 * 1024;
+
 // OpenFreeMap's rule for downloads: no more than 4 at once.
 export const MAX_PARALLEL = 4;
 

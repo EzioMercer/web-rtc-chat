@@ -12,6 +12,7 @@ import { openInMaps } from '../openInMaps.ts';
 import { OpenWithDialog } from '../OpenWithDialog/OpenWithDialog.tsx';
 import type { MapPlace } from '../RealMap/RealMap.tsx';
 import styles from './MapWindow.module.css';
+import { ourName } from '../../../store/profile/ourName.ts';
 
 type Props = {
   chat: string;
@@ -32,6 +33,7 @@ export const MapWindow = ({ chat, id, onClose }: Props) => {
   const messages = useAppSelector(state => state.chat.conversations[chat]);
   const contact = useAppSelector(state => state.contacts.list.find(c => c.id === chat));
   const ourPicture = useAppSelector(state => state.profile.picture);
+  const ourLetter = useAppSelector(state => ourName(state.profile));
   const locations = useMemo(
     () => (messages ?? []).filter((m): m is LocationMessage => m.kind === MessageKind.Location),
     [messages],
@@ -56,7 +58,7 @@ export const MapWindow = ({ chat, id, onClose }: Props) => {
           ? undefined
           : {
               picture: mine ? ourPicture : contact?.picture,
-              name: mine || !contact ? '' : shownName(contact),
+              name: mine ? ourLetter : contact ? shownName(contact) : '',
               running: runs,
             },
       };
@@ -66,7 +68,7 @@ export const MapWindow = ({ chat, id, onClose }: Props) => {
       ...(tapped ? [place(tapped, tappedRuns)] : []),
       ...(other ? [place(other, true)] : []),
     ];
-  }, [tapped, tappedRuns, other, ourPicture, contact]);
+  }, [tapped, tappedRuns, other, ourPicture, ourLetter, contact]);
 
   if (!tapped) {
     return null;

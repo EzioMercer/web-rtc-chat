@@ -20,6 +20,7 @@ import { MapChoice } from '../../../store/settings/types.ts';
 import styles from './LocationBubble.module.css';
 import { useT } from '../../../hooks/useT.ts';
 import { shownName } from '../../../store/contacts/shownName.ts';
+import { ourName } from '../../../store/profile/ourName.ts';
 
 type Props = {
   chat: string;
@@ -40,6 +41,7 @@ export const LocationBubble = ({ chat, location }: Props) => {
   const mine = location.from === MessageAuthor.Me;
   const contact = useAppSelector(state => state.contacts.list.find(c => c.id === chat));
   const ourPicture = useAppSelector(state => state.profile.picture);
+  const ourLetter = useAppSelector(state => ourName(state.profile));
   const live = location.liveUntil !== undefined;
   // A change (a stop, say) shows at once, without waiting for the next tick.
   const now = Math.max(useNow(5_000, live), location.updatedAt ?? 0);
@@ -111,7 +113,7 @@ export const LocationBubble = ({ chat, location }: Props) => {
             live={live
               ? {
                   picture: mine ? ourPicture : contact?.picture,
-                  name: mine || !contact ? '' : shownName(contact),
+                  name: mine ? ourLetter : contact ? shownName(contact) : '',
                   running,
                 }
               : undefined}
