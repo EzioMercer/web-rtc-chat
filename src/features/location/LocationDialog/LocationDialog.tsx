@@ -32,7 +32,8 @@ type Props = {
 // The choice that runs a live location until it is stopped (the others are how long, in ms).
 const UNTIL_STOPPED = 0;
 
-// A choice of how long: "15 min", then whole hours in words ("1 hour", "8 hours").
+// How long, in the note's sentence: "15 min", then whole hours in words ("1 hour", "8 hours"). The choices
+// themselves are short ("1 h", formatLeft), to fit side by side.
 const durationText = (value: number): TextRef => (
   value < 3_600_000 ? formatLeft(value) : { key: 'left.wholeHours', values: { count: value / 3_600_000 } }
 );
@@ -60,7 +61,7 @@ export const LocationDialog = ({ convKey, onClose }: Props) => {
   const [chosen, setChosen] = useState<GeoPoint | null>(null);
   // The times never break ("15 min" on one line), so only "Until I stop" wraps when they don't fit.
   const durations = [
-    ...LIVE_DURATIONS_MS.map(value => ({ value, label: t(durationText(value)).replace(/ /g, '\u00a0') })),
+    ...LIVE_DURATIONS_MS.map(value => ({ value, label: t(formatLeft(value)).replace(/ /g, '\u00a0') })),
     { value: UNTIL_STOPPED, label: t('location.untilStopped') },
   ];
   const picked = live ? null : chosen;
