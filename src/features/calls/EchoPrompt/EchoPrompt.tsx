@@ -6,14 +6,14 @@ import styles from './EchoPrompt.module.css';
 import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
 import { useT } from '../../../hooks/useT.ts';
 
-// Asks once per call, after the other side told us they hear an echo of themselves (see useEchoDetector). Only its
-// buttons answer it (and Escape on a computer): a stray tap must not.
+// Asks once per call, after the other side told us they hear an echo of themselves (see useEchoDetector). Closing it
+// any other way than its buttons means No.
 export const EchoPrompt = () => {
   const dispatch = useAppDispatch();
   const t = useT();
 
   return (
-    <Dialog title={t('echo.title')} dismissible={false} onClose={() => dispatch(echoPromptAnswered(false))}>
+    <Dialog title={t('echo.title')} closeButton={false} onClose={() => dispatch(echoPromptAnswered(false))}>
       <p className={styles.text}>{t('echo.text')}</p>
       <div className={styles.buttons}>
         <Button variant={ButtonVariant.Secondary} onClick={() => dispatch(echoPromptAnswered(false))}>

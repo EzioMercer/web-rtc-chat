@@ -10,10 +10,11 @@ explains the product and its privacy promises; read it before changing anything 
 ```
 src/
   ui/         Reusable building blocks. Look here before writing a new button, dialog or field.
-                Button, IconButton, Icon (+ paths.ts: every icon), Dialog (dismissible={false} for questions that
-                must be answered; onBack for a window that replaces another: ← returns, X closes both; a popup
-                over another window gets only X), ConfirmDialog (a yes/no question: never the browser's
-                confirm/alert/prompt),
+                Button, IconButton, Icon (+ paths.ts: every icon), Dialog (the browser's own <dialog>, showModal:
+                a tap beside, Escape, Android's back or X closes it; busy while working: nothing closes it;
+                closeButton={false} when its own buttons have Cancel; onBack for a window that replaces another:
+                ← returns, X closes both; a popup over another window gets only X), ConfirmDialog (a yes/no
+                question: never the browser's confirm/alert/prompt),
                 TextField, Select (the browser's own list, drawn like our fields), CodeField, CopyButton,
                 SegmentedControl (radio or tabs), Checkbox,
                 MediaVideo (plays a MediaStream), QrCode, QrScanner, Logo, Avatar (a picture, letter or icon),
@@ -349,6 +350,10 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   it, no Clear conversation): the open chat closes and empties, the contact stays in Contacts, their text or ours
   brings it back, opened from Contacts it shows while open, an archived one leaves the Archived row, after a reload,
   the list's words with no chats; Chromium with Chromium and with WebKit; pass a folder to get screenshots.
+- `scripts/e2e-dialog.mjs` (same dev server): the windows in Chromium, Firefox and WebKit: on top, focus (the window,
+  a field with autoFocus, Tab kept inside, back to what opened it; not to a text field on a phone), Escape, X, a tap
+  beside, a window replacing another, a question over a window, a second Escape the browser forces, the backup's
+  progress over a window, over full screen; pass a folder to get screenshots.
 - `scripts/check-turn.mjs`, `scripts/check-relays.mjs`.
 - The e2e scripts print through `scripts/report.mjs`: only failures (under their section) and one last line with the
   counts. `VERBOSE=1 node scripts/e2e-….mjs` prints every check and note.

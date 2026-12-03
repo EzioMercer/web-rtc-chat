@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import { useElapsed } from '../../../hooks/useElapsed.ts';
 import { cancelBackup } from '../../../store/thunks/backup/cancelBackup.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
@@ -11,11 +12,33 @@ import { useT } from '../../../hooks/useT.ts';
 const GUESS_AFTER_MS = 2000;
 
 // Covers the whole app while a backup is made or restored: nothing else can be done meanwhile, and the app is
-// offline.
+// offline. A modal <dialog> like ui/Dialog, opened after the Export or Import window, so it lies on top of it; only
+// its Cancel button stops the backup.
 export const BackupProgress = () => {
   const t = useT();
   const { running, title, done, total, startedAt } = useAppSelector(state => state.backup);
   const elapsed = useElapsed(running ? startedAt : null);
+  const ref = useRef<HTMLDialogElement>(null);
+  // True while it should stay open: the close event our own close() sends at the end mustn't open it again.
+  const shown = useRef(false);
+
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+
+    if (!running || !dialog) {
+      return undefined;
+    }
+
+    dialog.showModal();
+    // The window, not its Cancel button: Enter or Space pressed out of habit mustn't stop the backup.
+    dialog.focus();
+    shown.current = true;
+
+    return () => {
+      shown.current = false;
+      dialog.close();
+    };
+  }, [running]);
 
   if (!running) {
     return null;
@@ -25,7 +48,21 @@ export const BackupProgress = () => {
   const left = elapsed > GUESS_AFTER_MS && fraction > 0.01 ? (elapsed / fraction) * (1 - fraction) : null;
 
   return (
-    <div className={styles.overlay} role="alertdialog" aria-modal="true" aria-label={t(title)}>
+    <dialog
+      ref={ref}
+      className={styles.overlay}
+      role="alertdialog"
+      aria-label={t(title)}
+      tabIndex={-1}
+      // Escape and Android's back do nothing; if the browser closes it anyway (a second one without a tap between),
+      // it opens again while the backup runs.
+      onCancel={e => e.preventDefault()}
+      onClose={(e) => {
+        if (shown.current && !e.currentTarget.open) {
+          e.currentTarget.showModal();
+        }
+      }}
+    >
       <div className={styles.card}>
         <h2 className={styles.title}>{t(title)}</h2>
         <div
@@ -44,6 +81,6 @@ export const BackupProgress = () => {
         <p className={styles.note}>{t('progress.note')}</p>
         <Button variant={ButtonVariant.Secondary} onClick={cancelBackup}>{t('common.cancel')}</Button>
       </div>
-    </div>
+    </dialog>
   );
 };

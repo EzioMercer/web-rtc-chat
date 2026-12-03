@@ -219,7 +219,7 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
 
   return (
     <>
-      <Dialog title={t('export.title')} onClose={onClose} onBack={busy ? undefined : onBack} dismissible={!busy}>
+      <Dialog title={t('export.title')} onClose={onClose} onBack={onBack} busy={busy}>
         <div className={styles.form}>{body()}</div>
       </Dialog>
       {asking && (

@@ -341,7 +341,7 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
 
   return (
     <>
-      <Dialog title={t('import.title')} onClose={onClose} onBack={busy ? undefined : onBack} dismissible={!busy}>
+      <Dialog title={t('import.title')} onClose={onClose} onBack={onBack} busy={busy}>
         <div className={styles.form}>{body()}</div>
       </Dialog>
       {asking && (

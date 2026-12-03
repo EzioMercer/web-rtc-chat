@@ -290,8 +290,6 @@ const testEcho = async (a, b) => {
   check(!await waitForPrompt(b, 25), 'no echo prompt in a normal call (25 s)');
   await makeEcho(b);
   check(await waitForPrompt(b, 25), 'echo is noticed and B is asked');
-  await b.mouse.click(5, 5);
-  check(await b.getByRole('alertdialog').count() === 1, 'a tap beside the prompt does not close it');
   await b.getByRole('button', { name: 'Turn on', exact: true }).click();
 
   const samples = [];

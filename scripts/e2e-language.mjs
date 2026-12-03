@@ -325,11 +325,11 @@ const run = async (type, name) => {
   await page.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('button', { name: /^Profile info/ }).click();
   await page.getByRole('textbox', { name: 'Description' }).fill('Typed, not saved yet');
-  await page.locator('[role="dialog"] > div:last-child').evaluate((body) => {
+  await page.locator('[role="dialog"] > div > div:last-child').evaluate((body) => {
     body.scrollTop = 120;
   });
 
-  const before = await page.locator('[role="dialog"] > div:last-child').evaluate(body => body.scrollTop);
+  const before = await page.locator('[role="dialog"] > div > div:last-child').evaluate(body => body.scrollTop);
 
   for (const code of ['ar', 'ru', 'en']) {
     await page.evaluate(async (language) => {
@@ -344,7 +344,7 @@ const run = async (type, name) => {
   same(
     [
       await page.getByRole('textbox', { name: 'Description' }).inputValue(),
-      await page.locator('[role="dialog"] > div:last-child').evaluate(body => body.scrollTop),
+      await page.locator('[role="dialog"] > div > div:last-child').evaluate(body => body.scrollTop),
     ],
     ['Typed, not saved yet', before],
     `${name}: the window, its text and its scroll kept through Arabic, Russian and English`,

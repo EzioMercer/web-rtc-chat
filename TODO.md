@@ -2,10 +2,6 @@
 
 Only open items. Everything done is described in the README.
 
-- [ ] `ui/Dialog` drawn with the browser's own `<dialog>` (`showModal`): staying on top, keeping focus inside, Esc
-  and blocking the page behind come from the browser instead of our code. Its props stay, so no caller changes. Needs a
-  closing animation (`@starting-style`) and Esc stopped for windows that must be answered (`cancel`). Menus stay ours:
-  placing one next to its button natively (anchor positioning) is only in Safari 26.
 - [ ] Checking only recent messages for resending, giving up and markers, not the whole chat: back until one is older
   than 1.5 hours and more than 50 back. Old waiting ones and markers are handled once, when the chat is loaded.
 - [ ] Going to a date in a chat's history.
