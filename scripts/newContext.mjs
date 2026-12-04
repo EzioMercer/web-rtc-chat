@@ -21,6 +21,15 @@ export const newContext = async (browser, options = {}) => {
   profiles.push(dir);
 
   const context = await type.launchPersistentContext(dir, options);
+  // It runs in a browser of its own: closing the test's browser closes it too, as it would an ordinary context.
+  const close = browser.close.bind(browser);
+
+  browser.close = async (...args) => {
+    await context.close().catch(() => undefined);
+
+    return close(...args);
+  };
+
   // It opens with a blank page, and closing its last page closes it: that page is the first one a test opens.
   let blank = context.pages()[0];
   const newPage = context.newPage.bind(context);
