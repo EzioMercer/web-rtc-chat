@@ -1,5 +1,15 @@
+import { bytesToHex } from '../crypto/bytesToHex.ts';
+import { randomBytes } from '../crypto/randomBytes.ts';
+import { seal } from '../crypto/seal.ts';
+import type { Sealed } from '../crypto/types.ts';
+import { unseal } from '../crypto/unseal.ts';
+import { STORAGE_KEYS } from '../identity/storageKeys.ts';
 import type { Change, Engine, ValueName } from './engineTypes.ts';
 import { createIdbEngine } from './idbEngine.ts';
+import { kv } from './kv.ts';
+import { sqliteEngine } from './sqliteEngine.ts';
+import { StoreKind } from './StoreKind.ts';
+import { wipeFiles } from './wipeFiles.ts';
 import { wipeIdb } from './wipeIdb.ts';
 
 type State = {
@@ -32,6 +42,65 @@ const enqueue = <T>(job: (engine: Engine) => Promise<T>): Promise<T> => {
   return next;
 };
 
+// Deletes both engines' data, the SQLite files and its key.
+const wipeAll = async () => {
+  sqliteEngine.stop();
+  await wipeIdb();
+  await wipeFiles();
+  await kv.delete(STORAGE_KEYS.dbKey);
+  await kv.delete(STORAGE_KEYS.store);
+};
+
+// The SQLite database's key: random, saved encrypted with the data key (so changing the protection doesn't touch it).
+const sqliteKey = async (dataKey: CryptoKey, fresh: boolean): Promise<string> => {
+  const saved = fresh ? undefined : await kv.get<Sealed>(STORAGE_KEYS.dbKey);
+  const raw = saved ? await unseal(dataKey, saved) : randomBytes(32);
+
+  if (!saved) {
+    await kv.set(STORAGE_KEYS.dbKey, await seal(dataKey, raw));
+  }
+
+  const hex = bytesToHex(raw);
+
+  raw.fill(0);
+
+  return hex;
+};
+
+// The engine that holds this identity's data. A new one: SQLite if it starts in time, else IndexedDB (no
+// WebAssembly, as in Apple's Lockdown Mode, SQLite not downloaded, or no file storage, as in private windows).
+const openEngine = async (dataKey: CryptoKey, fresh: boolean): Promise<Engine> => {
+  if (fresh) {
+    await wipeAll();
+  }
+
+  const kind = fresh ? null : await kv.get<StoreKind>(STORAGE_KEYS.store) ?? StoreKind.IndexedDb;
+
+  if (kind === StoreKind.Sqlite) {
+    return sqliteEngine.open(await sqliteKey(dataKey, false));
+  }
+
+  if (kind === null && sqliteEngine.possible()) {
+    try {
+      const engine = await sqliteEngine.open(await sqliteKey(dataKey, true));
+
+      await kv.set(STORAGE_KEYS.store, StoreKind.Sqlite);
+
+      return engine;
+    } catch (err) {
+      console.warn('SQLite could not start: the data is saved in IndexedDB', err);
+      sqliteEngine.stop();
+      await kv.delete(STORAGE_KEYS.dbKey);
+    }
+  }
+
+  if (kind === null) {
+    await kv.set(STORAGE_KEYS.store, StoreKind.IndexedDb);
+  }
+
+  return createIdbEngine(dataKey);
+};
+
 const close = () => {
   generation += 1;
   state.engine?.close();
@@ -40,8 +109,9 @@ const close = () => {
   state.key = null;
 };
 
-// Everything saved after unlock (see engineTypes): opened once per data key, read with fixed reads, written with
-// lists of changes, each all or nothing. A temporary identity never opens it.
+// Everything saved after unlock (see engineTypes), in SQLite or IndexedDB (see openEngine): opened once per data
+// key, read with fixed reads, written with lists of changes, each all or nothing. A temporary identity never opens
+// it.
 export const data = {
   // Opens the saved data with the data key. `fresh`: what was saved before (another identity's) is deleted first.
   open: (key: CryptoKey, fresh = false): Promise<void> => {
@@ -56,11 +126,7 @@ export const data = {
     const run = async (): Promise<Engine> => {
       await queue;
 
-      if (fresh) {
-        await wipeIdb();
-      }
-
-      const opened = await createIdbEngine(key);
+      const opened = await openEngine(key, fresh);
 
       // Closed meanwhile, or opened again.
       if (generation !== mine) {
@@ -107,6 +173,6 @@ export const data = {
   wipe: async () => {
     close();
     await queue;
-    await wipeIdb();
+    await wipeAll();
   },
 };

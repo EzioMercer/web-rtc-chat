@@ -1,0 +1,392 @@
+// The SQLite engine (see engineTypes), in a worker of its own: encrypted SQLite (SQLite3 Multiple Ciphers) in the
+// browser's private file storage, through SQLite's "opfs-sahpool" files (no special server headers needed; one tab
+// at a time, which claimTab ensures). It runs only the fixed statements below: what comes from the page is only ever
+// bound as a value, never written into SQL, and is checked first. Where the browser gives no file storage (Safari's
+// private windows) it doesn't open, and the app uses IndexedDB.
+import sqlite3InitModule, {
+  type Database,
+  type PoolUtil,
+  type Sqlite3,
+  type Sqlite3Error,
+  type SqlValue,
+} from '../../vendor/sqlite3mc/sqlite3.mjs';
+import {
+  SQLITE_CIPHER_CHECK,
+  SQLITE_CIPHER_SETUP,
+  SQLITE_FILE,
+  SQLITE_OPEN_TRIES,
+  SQLITE_POOL,
+  SQLITE_POOL_FILES,
+  SQLITE_RETRY_MS,
+  SQLITE_SCHEMA,
+} from './config.ts';
+import { type Attachment, type BlobRow, type Change, ChangeType, type MessageRow, ValueName } from './engineTypes.ts';
+import {
+  type SqliteAnswer,
+  type SqliteMessage,
+  SqliteOp,
+  type SqliteReply,
+  type SqliteRequest,
+} from './sqliteTypes.ts';
+
+const SQL = {
+  // The key can't be bound in a PRAGMA: it is written in only after checking it is exactly 64 hex digits.
+  key: (key: string) => `PRAGMA hexkey = '${key}'`,
+  check: 'SELECT count(*) FROM sqlite_master',
+  // One tab at a time (claimTab), so SQLite may keep the file to itself; the journal is emptied, not deleted.
+  settings: 'PRAGMA locking_mode = EXCLUSIVE; PRAGMA journal_mode = TRUNCATE',
+  schemaVersion: 'PRAGMA user_version',
+  create: `CREATE TABLE vals (name INTEGER PRIMARY KEY, value TEXT NOT NULL);
+    CREATE TABLE messages (
+      chat TEXT NOT NULL,
+      id TEXT NOT NULL,
+      pos REAL NOT NULL,
+      at INTEGER NOT NULL,
+      data TEXT NOT NULL,
+      UNIQUE (chat, id)
+    );
+    CREATE INDEX messages_order ON messages (chat, pos);
+    CREATE TABLE attachments (chat TEXT NOT NULL, message TEXT NOT NULL, blob TEXT NOT NULL, UNIQUE (chat, message));
+    CREATE INDEX attachments_blob ON attachments (blob);
+    CREATE TABLE blobs (id TEXT NOT NULL UNIQUE, size INTEGER NOT NULL, count INTEGER NOT NULL);
+    CREATE TABLE pieces (blob TEXT NOT NULL, n INTEGER NOT NULL, bytes BLOB NOT NULL, UNIQUE (blob, n));
+    CREATE TABLE map (id TEXT NOT NULL UNIQUE, bytes BLOB NOT NULL);
+    PRAGMA user_version = ${SQLITE_SCHEMA}`,
+  value: 'SELECT value FROM vals WHERE name = ?',
+  setValue: 'INSERT INTO vals (name, value) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value',
+  chats: 'SELECT chat FROM messages UNION SELECT chat FROM attachments',
+  messages: 'SELECT id, pos, at, data FROM messages WHERE chat = ? ORDER BY pos',
+  putMessage: `INSERT INTO messages (chat, id, pos, at, data) VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT (chat, id) DO UPDATE SET pos = excluded.pos, at = excluded.at, data = excluded.data`,
+  deleteMessage: 'DELETE FROM messages WHERE chat = ? AND id = ?',
+  deleteChatMessages: 'DELETE FROM messages WHERE chat = ?',
+  deleteChatAttachments: 'DELETE FROM attachments WHERE chat = ?',
+  attachments: 'SELECT chat, message, blob FROM attachments',
+  attach: `INSERT INTO attachments (chat, message, blob) VALUES (?, ?, ?)
+    ON CONFLICT (chat, message) DO UPDATE SET blob = excluded.blob`,
+  detach: 'DELETE FROM attachments WHERE chat = ? AND message = ?',
+  blobs: 'SELECT id, size, count FROM blobs',
+  putBlob: `INSERT INTO blobs (id, size, count) VALUES (?, ?, ?)
+    ON CONFLICT (id) DO UPDATE SET size = excluded.size, count = excluded.count`,
+  deleteBlob: 'DELETE FROM blobs WHERE id = ?',
+  pieceOwners: 'SELECT DISTINCT blob FROM pieces',
+  piece: 'SELECT bytes FROM pieces WHERE blob = ? AND n = ?',
+  putPiece: `INSERT INTO pieces (blob, n, bytes) VALUES (?, ?, ?)
+    ON CONFLICT (blob, n) DO UPDATE SET bytes = excluded.bytes`,
+  deletePieces: 'DELETE FROM pieces WHERE blob = ?',
+  mapPieceIds: 'SELECT id FROM map',
+  mapPiece: 'SELECT bytes FROM map WHERE id = ?',
+  putMapPiece: 'INSERT INTO map (id, bytes) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET bytes = excluded.bytes',
+  deleteMapPiece: 'DELETE FROM map WHERE id = ?',
+  clearMap: 'DELETE FROM map',
+};
+
+// SQLite's own code, under the name the build gives it (it would look for "sqlite3.wasm" next to this file).
+const WASM_URL = new URL('../../vendor/sqlite3mc/sqlite3.wasm', import.meta.url).href;
+const KEY = /^[0-9a-f]{64}$/;
+// Contact, file and map piece ids are short and random; message ids are short too (nanoid, "p." and theirs, checked
+// when they arrive).
+const MAX_NAME = 64;
+const MAX_ID = 256;
+const VALUE_NAMES = new Set(Object.values(ValueName).filter(value => typeof value === 'number'));
+
+let sqlite3: Sqlite3 | null = null;
+let pool: PoolUtil | null = null;
+let db: Database | null = null;
+
+const fail = (what: string): never => {
+  throw new Error(`Saved data: bad ${what}`);
+};
+
+const isText = (value: unknown, max: number): value is string => typeof value === 'string' && value.length > 0
+  && value.length <= max;
+
+const name = (value: unknown): string => (isText(value, MAX_NAME) ? value : fail('name'));
+
+const id = (value: unknown): string => (isText(value, MAX_ID) ? value : fail('id'));
+
+const count = (value: unknown): number => (Number.isSafeInteger(value) && (value as number) >= 0
+  ? value as number
+  : fail('number'));
+
+const bytes = (value: unknown): Uint8Array<ArrayBuffer> => (value instanceof Uint8Array
+  ? value as Uint8Array<ArrayBuffer>
+  : fail('bytes'));
+
+const list = <T>(value: unknown): T[] => (Array.isArray(value) ? value as T[] : fail('list'));
+
+const valueName = (value: unknown): number => (VALUE_NAMES.has(value as number) ? value as number : fail('value'));
+
+const row = (value: MessageRow): SqlValue[] => {
+  if (!Number.isFinite(value?.pos) || !Number.isSafeInteger(value.at) || typeof value.data !== 'string') {
+    fail('row');
+  }
+
+  return [id(value.id), value.pos, value.at, value.data];
+};
+
+const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+// SQLite, or a failure at once when its code can't be downloaded or run (its own loader would never answer then).
+const load = (): Promise<Sqlite3> => new Promise((resolve, reject) => {
+  sqlite3InitModule({
+    print: () => undefined,
+    printErr: (...args) => console.warn(...args),
+    instantiateWasm: (imports, onSuccess) => {
+      WebAssembly.instantiateStreaming(fetch(WASM_URL, { credentials: 'same-origin' }), imports)
+        .then(({ instance, module }) => onSuccess(instance, module))
+        .catch((err: unknown) => reject(new Error(`SQLite could not start: ${String(err)}`)));
+
+      return {};
+    },
+  }).then(resolve, reject);
+});
+
+// SQLite and its file pool. A tab closed a moment ago may still hold the files, so opening them is tried a few
+// times; no file storage at all (Safari's private windows) is not tried again.
+const start = async (): Promise<Sqlite3> => {
+  if (sqlite3 && pool) {
+    return sqlite3;
+  }
+
+  const loaded = sqlite3 ?? await load();
+
+  sqlite3 = loaded;
+  await navigator.storage.getDirectory();
+
+  for (let attempt = 1; !pool; attempt += 1) {
+    try {
+      pool = await loaded.installOpfsSAHPoolVfs({ name: SQLITE_POOL, initialCapacity: SQLITE_POOL_FILES });
+    } catch (err) {
+      if (attempt >= SQLITE_OPEN_TRIES) {
+        throw err;
+      }
+
+      await wait(SQLITE_RETRY_MS);
+    }
+  }
+
+  if (loaded.capi.sqlite3mc_vfs_create(pool.vfsName, 0) !== 0) {
+    throw new Error('Saved data: encryption could not start');
+  }
+
+  return loaded;
+};
+
+const close = () => {
+  db?.close();
+  db = null;
+};
+
+const rows = (sql: string, bind: SqlValue[] = []) => (db ?? fail('state: not open'))
+  .exec({ sql, bind, rowMode: 'array', returnValue: 'resultRows' });
+
+const open = async (key: string): Promise<SqliteAnswer> => {
+  if (!KEY.test(key)) {
+    fail('key');
+  }
+
+  const loaded = await start();
+
+  close();
+
+  const opened = new loaded.oo1.DB({ filename: SQLITE_FILE, flags: 'c', vfs: `multipleciphers-${pool?.vfsName}` });
+
+  try {
+    // Named, with its settings, so a library update with other defaults still opens the file.
+    SQLITE_CIPHER_SETUP.forEach(sql => opened.exec(sql));
+    SQLITE_CIPHER_CHECK.forEach(([sql, expected]) => {
+      const set = opened.exec({ sql, rowMode: 'array', returnValue: 'resultRows' })[0]?.[0];
+
+      if (Number(set) !== expected) {
+        throw new Error(`Saved data: the encryption setting didn't take (${sql}: ${String(set)})`);
+      }
+    });
+
+    opened.exec(SQL.key(key));
+    // The first read checks the key: a wrong one fails here (SQLITE_NOTADB).
+    opened.exec(SQL.check);
+    opened.exec(SQL.settings);
+  } catch (err) {
+    opened.close();
+    throw err;
+  }
+
+  db = opened;
+
+  const version = rows(SQL.schemaVersion)[0]?.[0];
+
+  if (version === 0) {
+    db.transaction(tx => tx.exec(SQL.create));
+  } else if (version !== SQLITE_SCHEMA) {
+    close();
+    throw new Error(`Saved data: unknown layout ${String(version)}`);
+  }
+
+  return { persistent: true };
+};
+
+// One change, checked, as the statements it runs: [sql, values] pairs.
+const statements = (change: Change): [string, SqlValue[]][] => {
+  switch (change?.type) {
+    case ChangeType.SetValue:
+      return [[SQL.setValue, [valueName(change.name), typeof change.value === 'string' ? change.value : fail('text')]]];
+    case ChangeType.PutMessages: {
+      const chat = name(change.chat);
+
+      return list<MessageRow>(change.rows).map(message => [SQL.putMessage, [chat, ...row(message)]]);
+    }
+    case ChangeType.DeleteMessages: {
+      const chat = name(change.chat);
+
+      return list<string>(change.ids).map(message => [SQL.deleteMessage, [chat, id(message)]]);
+    }
+    case ChangeType.DeleteChat:
+      return [[SQL.deleteChatMessages, [name(change.chat)]], [SQL.deleteChatAttachments, [name(change.chat)]]];
+    case ChangeType.Attach: {
+      const { chat, message, blob } = change.attachment ?? fail('attachment');
+
+      return [[SQL.attach, [name(chat), id(message), name(blob)]]];
+    }
+    case ChangeType.Detach:
+      return [[SQL.detach, [name(change.chat), id(change.message)]]];
+    case ChangeType.PutBlob: {
+      const blob = change.blob ?? fail('blob');
+
+      return [[SQL.putBlob, [name(blob.id), count(blob.size), count(blob.count)]]];
+    }
+    case ChangeType.DeleteBlob:
+      return [[SQL.deleteBlob, [name(change.id)]]];
+    case ChangeType.PutMapPiece:
+      return [[SQL.putMapPiece, [name(change.id), bytes(change.bytes)]]];
+    case ChangeType.DeleteMapPieces:
+      return list<string>(change.ids).map(piece => [SQL.deleteMapPiece, [name(piece)]]);
+    case ChangeType.ClearMap:
+      return [[SQL.clearMap, []]];
+    default:
+      return fail('change');
+  }
+};
+
+// Every change checked first, then all of them in one transaction: all happen, or none.
+const write = (steps: [string, SqlValue[]][]) => {
+  const prepared = new Map<string, ReturnType<Database['prepare']>>();
+
+  (db ?? fail('state: not open')).transaction((tx) => {
+    try {
+      steps.forEach(([sql, values]) => {
+        let statement = prepared.get(sql);
+
+        if (!statement) {
+          statement = tx.prepare(sql);
+          prepared.set(sql, statement);
+        }
+
+        statement.bind(values).stepReset();
+      });
+    } finally {
+      prepared.forEach(statement => statement.finalize());
+    }
+  });
+
+  return null;
+};
+
+const wipe = async () => {
+  close();
+  await start();
+  await pool?.wipeFiles();
+
+  return null;
+};
+
+const firstColumn = (sql: string, bind: SqlValue[] = []) => rows(sql, bind).map(([value]) => String(value));
+
+const blobOf = (sql: string, bind: SqlValue[]): Uint8Array<ArrayBuffer> | null => {
+  const value = rows(sql, bind)[0]?.[0];
+
+  return value instanceof Uint8Array ? value as Uint8Array<ArrayBuffer> : null;
+};
+
+const handle = async (request: SqliteRequest): Promise<SqliteAnswer> => {
+  switch (request.op) {
+    case SqliteOp.Open:
+      return open(request.key);
+    case SqliteOp.Value: {
+      const value = rows(SQL.value, [valueName(request.name)])[0]?.[0];
+
+      return value === undefined ? null : String(value);
+    }
+    case SqliteOp.Chats:
+      return firstColumn(SQL.chats);
+    case SqliteOp.Messages:
+      return rows(SQL.messages, [name(request.chat)])
+        .map(([message, pos, at, data]): MessageRow => ({
+          id: String(message),
+          pos: Number(pos),
+          at: Number(at),
+          data: String(data),
+        }));
+    case SqliteOp.Attachments:
+      return rows(SQL.attachments).map(([chat, message, blob]): Attachment => ({
+        chat: String(chat),
+        message: String(message),
+        blob: String(blob),
+      }));
+    case SqliteOp.Blobs:
+      return rows(SQL.blobs).map(([blob, size, pieces]): BlobRow => ({
+        id: String(blob),
+        size: Number(size),
+        count: Number(pieces),
+      }));
+    case SqliteOp.PieceOwners:
+      return firstColumn(SQL.pieceOwners);
+    case SqliteOp.Piece:
+      return blobOf(SQL.piece, [name(request.blob), count(request.n)]);
+    case SqliteOp.MapPieceIds:
+      return firstColumn(SQL.mapPieceIds);
+    case SqliteOp.MapPiece:
+      return blobOf(SQL.mapPiece, [name(request.id)]);
+    case SqliteOp.Write:
+      return write(list<Change>(request.changes).flatMap(statements));
+    case SqliteOp.PutPieces: {
+      const blob = name(request.blob);
+      const first = count(request.first);
+
+      return write(list<Uint8Array<ArrayBuffer>>(request.pieces)
+        .map((piece, i): [string, SqlValue[]] => [SQL.putPiece, [blob, first + i, bytes(piece)]]));
+    }
+    case SqliteOp.DeletePieces:
+      return write(list<string>(request.blobs).map((blob): [string, SqlValue[]] => [SQL.deletePieces, [name(blob)]]));
+    case SqliteOp.Close:
+      close();
+
+      return null;
+    case SqliteOp.Wipe:
+      return wipe();
+    default:
+      return fail('request');
+  }
+};
+
+const scope = self as unknown as {
+  postMessage: (reply: SqliteReply, transfer?: Transferable[]) => void;
+  onmessage: ((event: MessageEvent<SqliteMessage>) => void) | null;
+};
+let queue: Promise<unknown> = Promise.resolve();
+
+// One request at a time, in order: an open finishes before the writes after it start.
+scope.onmessage = ({ data: { id: number, request } }) => {
+  queue = queue.then(async () => {
+    try {
+      const answer = await handle(request);
+
+      scope.postMessage({ id: number, answer }, answer instanceof Uint8Array ? [answer.buffer] : []);
+    } catch (err) {
+      const code = (err as Sqlite3Error)?.resultCode;
+      const error = String((err as Error)?.message ?? err);
+
+      scope.postMessage({ id: number, error, ...(code === undefined ? {} : { code }) });
+    }
+  });
+};

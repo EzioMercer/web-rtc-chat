@@ -1,11 +1,15 @@
+import { bytesToB64 } from '../crypto/bytesToB64.ts';
+import { randomBytes } from '../crypto/randomBytes.ts';
 import { sealBytes } from '../crypto/sealBytes.ts';
 import { unsealBytes } from '../crypto/unsealBytes.ts';
 import { utf8 } from '../crypto/utf8.ts';
 import { IDB_DATA_NAME, IDB_DATA_VERSION } from './config.ts';
 import { type Attachment, type BlobRow, type Change, ChangeType, type Engine, type MessageRow } from './engineTypes.ts';
 
-// The stores of the database. Names and ids are random or ours (contact ids, message ids, numbers); everything else
-// is encrypted with the data key, with where it is saved bound in, so nothing can be moved to another place.
+// The stores of the database. Chats and messages are found by a keyed hash of their ids (a contact chooses the ids
+// of their messages, so an id could carry words); content ids and map piece ids are our own random ones. Everything
+// else, the real ids too, is encrypted with the data key, with where it is saved bound in, so nothing can be moved
+// to another place.
 const VALUES = 'values';
 const MESSAGES = 'messages';
 const ATTACHMENTS = 'attachments';
@@ -13,9 +17,12 @@ const BLOBS = 'blobs';
 const PIECES = 'pieces';
 const MAP = 'map';
 const ALL = [VALUES, MESSAGES, ATTACHMENTS, BLOBS, PIECES, MAP];
+// Where the hash key is kept, in the values store, encrypted with the data key (ValueName starts at 0).
+const HASH_KEY = -1;
 
-// A message as saved: its place in plain (to read a chat in order), its time and content encrypted.
+// A message as saved: its place in plain (to read a chat in order); its ids, time and content encrypted.
 type StoredRow = { chat: string; id: string; pos: number; box: Uint8Array<ArrayBuffer> };
+type StoredAttachment = { chat: string; message: string; box: Uint8Array<ArrayBuffer> };
 type StoredBlob = { id: string; box: Uint8Array<ArrayBuffer> };
 
 // One step of a write, ready to run inside the transaction (everything encrypted beforehand: the transaction
@@ -27,6 +34,7 @@ const decoder = new TextDecoder();
 const context = {
   value: (name: number) => utf8(`v\n${name}`),
   message: (chat: string, id: string) => utf8(`m\n${chat}\n${id}`),
+  attachment: (chat: string, message: string) => utf8(`a\n${chat}\n${message}`),
   blob: (id: string) => utf8(`b\n${id}`),
   map: (id: string) => utf8(`p\n${id}`),
 };
@@ -48,7 +56,7 @@ const openDb = (): Promise<IDBDatabase> => new Promise((resolve, reject) => {
 
     db.createObjectStore(VALUES);
     db.createObjectStore(MESSAGES, { keyPath: ['chat', 'id'] }).createIndex('order', ['chat', 'pos']);
-    db.createObjectStore(ATTACHMENTS, { keyPath: ['chat', 'message'] }).createIndex('blob', 'blob');
+    db.createObjectStore(ATTACHMENTS, { keyPath: ['chat', 'message'] });
     db.createObjectStore(BLOBS, { keyPath: 'id' });
     db.createObjectStore(PIECES);
     db.createObjectStore(MAP);
@@ -64,24 +72,51 @@ const openDb = (): Promise<IDBDatabase> => new Promise((resolve, reject) => {
   request.onblocked = () => reject(new Error('The saved data is held by another tab'));
 });
 
+// The key that hashes ids: random, made with the database, saved encrypted with the data key.
+const hashKey = async (db: IDBDatabase, key: CryptoKey): Promise<CryptoKey> => {
+  const tx = db.transaction(VALUES, 'readonly');
+  const sealed = await done(tx.objectStore(VALUES).get(HASH_KEY)) as Uint8Array<ArrayBuffer> | undefined;
+  const raw = sealed ? await unsealBytes(key, sealed, context.value(HASH_KEY)) : randomBytes(32);
+
+  if (!sealed) {
+    const stored = await sealBytes(key, raw, context.value(HASH_KEY));
+    const write = db.transaction(VALUES, 'readwrite');
+
+    write.objectStore(VALUES).put(stored, HASH_KEY);
+    await new Promise((resolve, reject) => {
+      write.oncomplete = resolve;
+      write.onerror = () => reject(write.error);
+    });
+  }
+
+  const imported = await crypto.subtle.importKey('raw', raw, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+
+  raw.fill(0);
+
+  return imported;
+};
+
 // Opens the IndexedDB engine, encrypting with `key` (the data key).
 export const createIdbEngine = async (key: CryptoKey): Promise<Engine> => {
   const db = await openDb();
+  const hmac = await hashKey(db, key);
+
+  const hash = async (id: string) => bytesToB64(new Uint8Array(await crypto.subtle.sign('HMAC', hmac, utf8(id))));
 
   const read = async <T>(name: string, action: (stores: (name: string) => IDBObjectStore) => Promise<T>) => {
     const tx = db.transaction(name, 'readonly');
 
-    return action(name => tx.objectStore(name));
+    return action(store => tx.objectStore(store));
   };
 
   const open = async (sealed: Uint8Array<ArrayBuffer>, where: Uint8Array<ArrayBuffer>) => decoder.decode(
     await unsealBytes(key, sealed, where),
   );
 
-  // Distinct first parts of a store's [first, second] keys, without reading the values.
-  const firsts = (store: string): Promise<string[]> => new Promise((resolve, reject) => {
-    const found: string[] = [];
-    const request = db.transaction(store, 'readonly').objectStore(store).openKeyCursor();
+  // The first record of each first part of a store's [first, second] keys.
+  const firsts = <T>(store: string): Promise<T[]> => new Promise((resolve, reject) => {
+    const found: T[] = [];
+    const request = db.transaction(store, 'readonly').objectStore(store).openCursor();
 
     request.onsuccess = () => {
       const cursor = request.result;
@@ -94,11 +129,16 @@ export const createIdbEngine = async (key: CryptoKey): Promise<Engine> => {
 
       const first = (cursor.key as [string, unknown])[0];
 
-      found.push(first);
+      found.push(cursor.value as T);
       cursor.continue([first, []]);
     };
     request.onerror = () => reject(request.error);
   });
+
+  // The real ids of a message or attachment saved as `box` under these hashes.
+  const ids = async (box: Uint8Array<ArrayBuffer>, where: Uint8Array<ArrayBuffer>) => JSON.parse(
+    await open(box, where),
+  ) as string[];
 
   const prepare = async (change: Change): Promise<Step[]> => {
     switch (change.type) {
@@ -108,26 +148,48 @@ export const createIdbEngine = async (key: CryptoKey): Promise<Engine> => {
         return [stores => stores(VALUES).put(sealed, change.name)];
       }
       case ChangeType.PutMessages: {
-        const rows = await Promise.all(change.rows.map(async (row): Promise<StoredRow> => ({
-          chat: change.chat,
-          id: row.id,
-          pos: row.pos,
-          box: await sealBytes(key, utf8(`${row.at}\n${row.data}`), context.message(change.chat, row.id)),
-        })));
+        const chat = await hash(change.chat);
+        const rows = await Promise.all(change.rows.map(async (row): Promise<StoredRow> => {
+          const id = await hash(row.id);
+          const plain = JSON.stringify([change.chat, row.id, row.at, row.data]);
+
+          return { chat, id, pos: row.pos, box: await sealBytes(key, utf8(plain), context.message(chat, id)) };
+        }));
 
         return [stores => rows.forEach(row => stores(MESSAGES).put(row))];
       }
-      case ChangeType.DeleteMessages:
-        return [stores => change.ids.forEach(id => stores(MESSAGES).delete([change.chat, id]))];
-      case ChangeType.DeleteChat:
+      case ChangeType.DeleteMessages: {
+        const chat = await hash(change.chat);
+        const gone = await Promise.all(change.ids.map(hash));
+
+        return [stores => gone.forEach(id => stores(MESSAGES).delete([chat, id]))];
+      }
+      case ChangeType.DeleteChat: {
+        const chat = await hash(change.chat);
+
         return [(stores) => {
-          stores(MESSAGES).delete(under(change.chat));
-          stores(ATTACHMENTS).delete(under(change.chat));
+          stores(MESSAGES).delete(under(chat));
+          stores(ATTACHMENTS).delete(under(chat));
         }];
-      case ChangeType.Attach:
-        return [stores => stores(ATTACHMENTS).put({ ...change.attachment })];
-      case ChangeType.Detach:
-        return [stores => stores(ATTACHMENTS).delete([change.chat, change.message])];
+      }
+      case ChangeType.Attach: {
+        const { chat, message, blob } = change.attachment;
+        const hashed = await hash(chat);
+        const id = await hash(message);
+        const plain = utf8(JSON.stringify([chat, message, blob]));
+        const stored: StoredAttachment = {
+          chat: hashed,
+          message: id,
+          box: await sealBytes(key, plain, context.attachment(hashed, id)),
+        };
+
+        return [stores => stores(ATTACHMENTS).put(stored)];
+      }
+      case ChangeType.Detach: {
+        const where = [await hash(change.chat), await hash(change.message)];
+
+        return [stores => stores(ATTACHMENTS).delete(where)];
+      }
       case ChangeType.PutBlob: {
         const { id, size, count } = change.blob;
         const box = await sealBytes(key, utf8(JSON.stringify({ size, count })), context.blob(id));
@@ -173,16 +235,24 @@ export const createIdbEngine = async (key: CryptoKey): Promise<Engine> => {
 
       return sealed ? open(sealed, context.value(name)) : null;
     }),
-    chats: async () => [...new Set([...await firsts(MESSAGES), ...await firsts(ATTACHMENTS)])],
+    chats: async () => {
+      const fromMessages = (await firsts<StoredRow>(MESSAGES))
+        .map(async row => (await ids(row.box, context.message(row.chat, row.id)))[0]);
+      const fromAttachments = (await firsts<StoredAttachment>(ATTACHMENTS))
+        .map(async row => (await ids(row.box, context.attachment(row.chat, row.message)))[0]);
+
+      return [...new Set(await Promise.all([...fromMessages, ...fromAttachments]))];
+    },
     messages: async (chat) => {
-      const range = IDBKeyRange.bound([chat, -Infinity], [chat, Infinity]);
+      const hashed = await hash(chat);
+      const range = IDBKeyRange.bound([hashed, -Infinity], [hashed, Infinity]);
       const stored = await read(MESSAGES, stores => done(stores(MESSAGES).index('order').getAll(range))) as StoredRow[];
       const rows = await Promise.all(stored.map(async (row): Promise<MessageRow | null> => {
         try {
-          const text = await open(row.box, context.message(chat, row.id));
-          const cut = text.indexOf('\n');
+          const [, id, at, text] = JSON.parse(await open(row.box, context.message(row.chat, row.id))) as
+            [string, string, number, string];
 
-          return { id: row.id, pos: row.pos, at: Number(text.slice(0, cut)), data: text.slice(cut + 1) };
+          return { id, pos: row.pos, at, data: text };
         } catch (err) {
           console.error('A saved message could not be read', err);
 
@@ -192,7 +262,20 @@ export const createIdbEngine = async (key: CryptoKey): Promise<Engine> => {
 
       return rows.filter((row): row is MessageRow => row !== null);
     },
-    attachments: () => read(ATTACHMENTS, stores => done(stores(ATTACHMENTS).getAll())) as Promise<Attachment[]>,
+    attachments: async () => {
+      const stored = await read(ATTACHMENTS, stores => done(stores(ATTACHMENTS).getAll())) as StoredAttachment[];
+      const rows = await Promise.all(stored.map(async (row): Promise<Attachment | null> => {
+        try {
+          const [chat, message, blob] = await ids(row.box, context.attachment(row.chat, row.message));
+
+          return { chat, message, blob };
+        } catch {
+          return null;
+        }
+      }));
+
+      return rows.filter((row): row is Attachment => row !== null);
+    },
     blobs: async () => {
       const stored = await read(BLOBS, stores => done(stores(BLOBS).getAll())) as StoredBlob[];
       const rows = await Promise.all(stored.map(async ({ id, box }): Promise<BlobRow | null> => {
@@ -207,7 +290,26 @@ export const createIdbEngine = async (key: CryptoKey): Promise<Engine> => {
 
       return rows.filter((row): row is BlobRow => row !== null);
     },
-    pieceOwners: () => firsts(PIECES),
+    pieceOwners: () => new Promise((resolve, reject) => {
+      const found: string[] = [];
+      const request = db.transaction(PIECES, 'readonly').objectStore(PIECES).openKeyCursor();
+
+      request.onsuccess = () => {
+        const cursor = request.result;
+
+        if (!cursor) {
+          resolve(found);
+
+          return;
+        }
+
+        const first = (cursor.key as [string, number])[0];
+
+        found.push(first);
+        cursor.continue([first, []]);
+      };
+      request.onerror = () => reject(request.error);
+    }),
     piece: async (blob, n) => {
       const piece = await read(PIECES, stores => done(stores(PIECES).get([blob, n])));
 

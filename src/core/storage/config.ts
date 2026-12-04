@@ -1,23 +1,38 @@
-// The saved chats' database: one encrypted SQLite file in the browser's private file storage (OPFS).
-export const CHAT_DB_FILE = '/chats.db';
+// The SQLite engine's database: one encrypted file in the browser's private file storage (OPFS).
+export const SQLITE_FILE = '/data.db';
 
 // The pool of storage files SQLite keeps for it (the database and its journal), and how many to make at first.
-export const CHAT_DB_POOL = 'chats';
-export const CHAT_DB_POOL_FILES = 4;
+export const SQLITE_POOL = 'data';
+export const SQLITE_POOL_FILES = 4;
 
-// The database's layout (see chatDbWorker). There is no older layout to move from: anything else is started anew.
-export const CHAT_DB_SCHEMA = 1;
+// The database's layout (see sqliteWorker). There is no older layout to move from.
+export const SQLITE_SCHEMA = 1;
+
+// The encryption's settings, written out rather than left to the library's defaults, so a version with other
+// defaults still opens the file: ChaCha20-Poly1305, its key stretched with PBKDF2-SHA256 this many times.
+export const SQLITE_CIPHER = 'chacha20';
+export const SQLITE_KDF_ITER = 64007;
+export const SQLITE_LEGACY = 0;
+
+// The statements that set the encryption up before the key is given, and those that read the settings back (a
+// library that renamed one would ignore it and use its own). Also run by the test that opens an older version's file.
+export const SQLITE_CIPHER_SETUP = [
+  `PRAGMA cipher = '${SQLITE_CIPHER}'`,
+  `PRAGMA kdf_iter = ${SQLITE_KDF_ITER}`,
+  `PRAGMA legacy = ${SQLITE_LEGACY}`,
+];
+export const SQLITE_CIPHER_CHECK: [string, number][] = [
+  ['PRAGMA kdf_iter', SQLITE_KDF_ITER],
+  ['PRAGMA legacy', SQLITE_LEGACY],
+];
 
 // While a closed tab's worker still holds the files, opening them fails: tried again this many times, this far apart.
-export const CHAT_DB_OPEN_TRIES = 6;
-export const CHAT_DB_RETRY_MS = 250;
+export const SQLITE_OPEN_TRIES = 6;
+export const SQLITE_RETRY_MS = 250;
 
-// Opening the database gives up after this long: when SQLite can't load (its file not downloaded), it never answers.
-// Generous, for a slow phone compiling it the first time.
-export const CHAT_DB_START_MS = 30_000;
-
-// Rows written per request when a whole chat is written at once (a restored backup), so no request is huge.
-export const CHAT_DB_ROWS_PER_WRITE = 2000;
+// Opening the database gives up after this long (then IndexedDB is used, for a new identity). Generous, for a slow
+// phone compiling SQLite the first time.
+export const SQLITE_START_MS = 30_000;
 
 // SQLite's codes for "not a database" (the file can't be read with this key) and "database or disk is full".
 export const SQLITE_NOTADB = 26;

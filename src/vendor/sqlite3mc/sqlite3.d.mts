@@ -1,7 +1,7 @@
 // The parts of SQLite's JavaScript API (sqlite3.mjs) the app uses: see https://sqlite.org/wasm/doc/trunk/api-oo1.md
 // and https://sqlite.org/wasm/doc/trunk/persistence.md#vfs-opfs-sahpool. Values are only ever bound, never written
 // into SQL text.
-export type SqlValue = string | number | null;
+export type SqlValue = string | number | null | Uint8Array<ArrayBuffer>;
 
 // A prepared statement: values are bound to its `?`s, then it runs (step) and is ready for the next values (reset).
 export type Statement = {
@@ -46,6 +46,12 @@ declare const sqlite3InitModule: (options?: {
   locateFile?: (path: string, prefix: string) => string;
   print?: (...args: unknown[]) => void;
   printErr?: (...args: unknown[]) => void;
+  // Fetches and starts sqlite3.wasm in its place; `onSuccess` is called once it runs. Its own way never reports a
+  // failed download (the promise above then never settles).
+  instantiateWasm?: (
+    imports: WebAssembly.Imports,
+    onSuccess: (instance: WebAssembly.Instance, module: WebAssembly.Module) => void,
+  ) => object;
 }) => Promise<Sqlite3>;
 
 export default sqlite3InitModule;

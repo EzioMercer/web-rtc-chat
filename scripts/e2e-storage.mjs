@@ -1,0 +1,696 @@
+// The saved data (see core/storage/data): SQLite in Chromium, Firefox and WebKit, IndexedDB where SQLite can't run
+// (WebAssembly off, as in Apple's Lockdown Mode: Chromium's --jitless; SQLite not downloaded; WebKit's private window).
+// Messages, ids, chats and a contact's name shaped like SQL and HTML attacks are saved, shown as plain text and come
+// back the same after a reload; deleting one leaves the rest. The places that keep a chat in order
+// (planMessageWrites). The SQLite worker refuses bad requests without writing anything; NULs and SQL inside ids and
+// chats are kept as values. Nothing readable is on disk or in IndexedDB, and kv keeps only what unlock needs. A key
+// that doesn't open the file, or SQLite not loading, stops the unlock with a note, and the data is back once it
+// loads. A temporary identity never starts either engine. A file made by an older SQLite version still opens. It
+// reaches into the app's modules, which only the dev server serves:
+//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-storage.mjs
+// ENGINES=chromium,webkit limits the engines. MAKE_FIXTURE=1 writes the old version's file anew (only when the
+// SQLite in src/vendor is the version the file is named after).
+import { readFileSync, writeFileSync } from 'node:fs';
+import { chromium, firefox, webkit } from 'playwright';
+import { newContext } from './newContext.mjs';
+import { report } from './report.mjs';
+
+const ORIGIN = 'http://localhost:5173';
+const URL = `${ORIGIN}/web-rtc-chat/`;
+const ENGINES = { chromium, firefox, webkit };
+const engines = (process.env.ENGINES ?? 'chromium,firefox,webkit').split(',');
+// No WebAssembly (and no JIT), as in Apple's Lockdown Mode.
+const NO_WASM = { args: ['--js-flags=--jitless'] };
+const SQLITE = 1;
+const INDEXED_DB = 0;
+const NOT_OPENED = 'Saved data couldn\'t be opened on this device. Reload the app to try again.';
+
+// A database saved by an older SQLite3 Multiple Ciphers, with the app's encryption settings.
+const FIXTURE = new globalThis.URL('./fixtures/sqlite3mc-2.7.1.db', import.meta.url);
+const FIXTURE_KEY = '0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0';
+const FIXTURE_TEXT = 'saved by SQLite3 Multiple Ciphers 2.7.1';
+
+const { check, fail, finish, note, section } = report;
+
+// Texts that would break a query built by gluing strings, or a page that writes HTML.
+const NASTY = [
+  '\'); DROP TABLE messages; --',
+  'Robert\'); DELETE FROM messages WHERE (\'1\' = \'1',
+  '" OR 1=1 --',
+  'x\'; PRAGMA hexkey = \'00\'; --',
+  '%_\\ [] ^ $ * ? {} | ~ ` ;',
+  'nul\u0000inside',
+  '<img src=x onerror="window.__xss = 1">',
+  '<script>window.__xss = 2</script>',
+  'javascript:window.__xss = 3',
+  '😀 👨‍👩‍👧 مرحبا שלום ‮reversed',
+  'long '.repeat(40000),
+];
+
+// Ours may be any string the app makes; these would collide if a NUL cut them short, or break glued SQL.
+const OUR_IDS = ['o\'); DROP TABLE messages; --', 'o\u0000a', 'o\u0000b', 'o" OR "1"="1', 'o%'];
+const NAME = '<b>Eve</b>\'); DROP TABLE messages; --';
+// Text that must never be readable in the files on disk or in IndexedDB.
+const SECRETS = ['DROP TABLE', 'Robert', 'window.__xss', 'long long long', 'SQLite format 3', 'CREATE TABLE', 'Eve'];
+// What kv may keep: only what is needed before unlock.
+const PLAIN_KEYS = ['dbkey', 'deviceKey', 'language', 'languages', 'meta', 'store'];
+
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+const start = async (page, protection = 'No protection') => {
+  await page.goto(URL);
+  await page.getByText(protection, { exact: true }).click();
+  await page.getByRole('button', { name: 'Create my identity' }).click();
+  await page.getByRole('button', { name: 'Settings' }).waitFor({ timeout: 60000 });
+};
+
+const unlocked = page => page.getByRole('button', { name: 'Settings' }).waitFor({ timeout: 60000 });
+
+const kvOf = page => page.evaluate(async () => {
+  const { kv } = await import('/web-rtc-chat/src/core/storage/kv.ts');
+
+  return { store: await kv.get('store'), keys: await kv.keys('') };
+});
+
+// A contact and its chat, put straight into the store: theirs at odd places, ours (with OUR_IDS) at even ones.
+const seed = page => page.evaluate(async ({ nasty, ourIds, name }) => {
+  const { store } = await import('/web-rtc-chat/src/store/store.ts');
+  const chat = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
+  const { contactAdded } = await import('/web-rtc-chat/src/store/contacts/contactsSlice.ts');
+  const { contactKeys } = await import('/web-rtc-chat/src/core/identity/contactKeys.ts');
+  const { newContactKey } = await import('/web-rtc-chat/src/core/identity/newContactKey.ts');
+  const { historySaver } = await import('/web-rtc-chat/src/core/history/historySaver.ts');
+
+  const random = n => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(n))))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+  const id = random(12);
+  const key = await newContactKey();
+  let ours = 0;
+
+  contactKeys.set(id, key);
+  store.dispatch(contactAdded({
+    id,
+    name,
+    favourite: false,
+    blocked: false,
+    archived: false,
+    verified: true,
+    safety: 'test',
+    identity: random(33),
+    myKey: key.publicKey,
+    secrets: [random(32)],
+    sendSecret: random(32),
+    lastConnected: null,
+  }));
+  nasty.forEach((text, i) => {
+    if (i % 2) {
+      store.dispatch(chat.peerTextReceived({ key: id, id: `p.${random(8)}`, text, at: Date.now() }));
+    } else {
+      store.dispatch(chat.messageQueued({ key: id, id: ourIds[ours] ?? random(10), text }));
+      ours += 1;
+    }
+  });
+  await historySaver.flush();
+  // The contact list is saved by a listener a moment after it changes.
+  await new Promise(resolve => setTimeout(resolve, 500));
+
+  return id;
+}, { nasty: NASTY, ourIds: OUR_IDS, name: NAME });
+
+// The chat as the store has it.
+const chatOf = (page, key) => page.evaluate(async (key) => {
+  const { store } = await import('/web-rtc-chat/src/store/store.ts');
+
+  return (store.getState().chat.conversations[key] ?? []).map(m => ({ id: m.id, text: m.text, notice: m.notice }));
+}, key);
+
+// The chat's rows, read from the saved data itself.
+const rowsOf = (page, key) => page.evaluate(async (key) => {
+  const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
+
+  return (await data.messages(key)).map(row => ({ id: row.id, text: JSON.parse(row.data).text }));
+}, key);
+
+// Every file in the origin's private file storage, and every record of the app's IndexedDB databases, read once
+// the app has left the page (so its worker let the files go).
+const savedOnDevice = async (page) => {
+  await page.goto(`${URL}favicon.svg`);
+
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    try {
+      return await page.evaluate(async () => {
+        const files = [];
+        const records = [];
+
+        const text = (value) => {
+          if (value instanceof Uint8Array || value instanceof ArrayBuffer) {
+            return new TextDecoder('latin1').decode(value);
+          }
+
+          return JSON.stringify(value, (_, v) => (v instanceof Uint8Array ? new TextDecoder('latin1').decode(v) : v));
+        };
+
+        const walk = async (dir, path) => {
+          for await (const [name, handle] of dir.entries()) {
+            if (handle.kind === 'directory') {
+              await walk(handle, `${path}${name}/`);
+            } else {
+              const bytes = new Uint8Array(await (await handle.getFile()).arrayBuffer());
+
+              files.push({ path: `${path}${name}`, size: bytes.length, text: text(bytes) });
+            }
+          }
+        };
+
+        // No file storage at all (a private window): nothing there.
+        const root = await navigator.storage.getDirectory().catch(() => null);
+
+        if (root) {
+          await walk(root, '/');
+        }
+
+        for (const name of ['web-rtc-chat', 'web-rtc-chat-data']) {
+          const db = await new Promise((resolve) => {
+            const request = indexedDB.open(name);
+
+            request.onupgradeneeded = () => request.transaction.abort();
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => resolve(null);
+          });
+
+          for (const store of db ? [...db.objectStoreNames] : []) {
+            const all = await new Promise((resolve) => {
+              const tx = db.transaction(store, 'readonly');
+              const values = tx.objectStore(store).getAll();
+              const keys = tx.objectStore(store).getAllKeys();
+
+              tx.oncomplete = () => resolve(values.result.map((value, i) => ({ key: keys.result[i], value })));
+            });
+
+            all.forEach(({ key, value }) => records.push({ db: name, store, key: text(key), text: text(value) }));
+          }
+
+          db?.close();
+        }
+
+        return { files, records };
+      });
+    } catch {
+      await pause(250);
+    }
+  }
+
+  return null;
+};
+
+// planMessageWrites on its own, and its places written to and read back from a scratch chat.
+const planChecks = page => page.evaluate(async () => {
+  const { planMessageWrites } = await import('/web-rtc-chat/src/core/history/planMessageWrites.ts');
+  const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
+  const results = [];
+
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+  const ok = (pass, what) => results.push({ pass: Boolean(pass), what });
+
+  const text = (id, at = 1) => ({ kind: 0, id, from: 'me', text: id, at, status: 2 });
+
+  const chat = 'plan-scratch';
+  let before = [];
+  let saved = new Map();
+  let renumbered = 0;
+
+  // Applies `now` like writeMessages does, to the saved data too.
+  const apply = async (now) => {
+    const plan = planMessageWrites(before, now, saved);
+
+    await data.write([
+      { type: 1, chat, rows: plan.upserts },
+      { type: 2, chat, ids: plan.deletes },
+    ]);
+    before = now;
+    saved = plan.positions;
+
+    return plan;
+  };
+
+  const readBack = async () => (await data.messages(chat)).map(row => row.id);
+
+  const first = Array.from({ length: 10 }, (_, i) => text(`m${i}`));
+  let plan = await apply(first);
+
+  ok(plan.upserts.length === 10 && plan.deletes.length === 0, 'a new chat writes every message once');
+  plan = await apply([...first]);
+  ok(plan.upserts.length === 0 && plan.deletes.length === 0, 'nothing changed: nothing written');
+
+  const middle = [...first.slice(0, 5), text('new'), ...first.slice(5)];
+
+  plan = await apply(middle);
+  ok(plan.upserts.length === 1 && plan.upserts[0].id === 'new', 'one put in the middle: only it is written');
+
+  const edges = [text('start'), ...middle, text('end')];
+
+  plan = await apply(edges);
+  ok(plan.upserts.length === 2, 'at the start and the end: only those two');
+  ok(same(await readBack(), edges.map(m => m.id)), 'read back in order');
+
+  // Very many at one spot, one at a time: each fits between, until the places can't be told apart.
+  let list = edges;
+
+  for (let i = 0; i < 1500; i += 1) {
+    list = [...list.slice(0, 3), text(`s${i}`), ...list.slice(3)];
+    plan = await apply(list);
+
+    if (plan.upserts.length > 1) {
+      renumbered += 1;
+    }
+  }
+
+  ok(renumbered >= 1 && renumbered <= 40, `many at one spot renumber now and then (${renumbered} times)`);
+  ok(same(await readBack(), list.map(m => m.id)), 'and the order read back is right');
+
+  const swapped = [list[1], list[0], ...list.slice(2)];
+
+  plan = await apply(swapped);
+  ok(plan.upserts.length === 1, 'two swapped: one moves');
+  ok(same(await readBack(), swapped.map(m => m.id)), 'swapped order read back');
+
+  const edited = swapped.map((m, i) => (i === 7 ? { ...m, text: 'edited' } : m));
+
+  plan = await apply(edited);
+  ok(plan.upserts.length === 1 && plan.upserts[0].id === edited[7].id, 'a changed message is written again');
+
+  const shorter = edited.filter((_, i) => i % 3);
+
+  plan = await apply(shorter);
+  ok(plan.upserts.length === 0 && plan.deletes.length === edited.length - shorter.length, 'removed ones deleted');
+  ok(same(await readBack(), shorter.map(m => m.id)), 'what is left read back');
+
+  const errors = [];
+  const log = console.error;
+
+  console.error = (...args) => errors.push(args.join(' '));
+  plan = planMessageWrites([], [text('d'), text('d')], new Map());
+  console.error = log;
+  ok(plan.upserts.length === 1 && errors.length === 1, 'the same id twice: written once, and said');
+
+  plan = planMessageWrites([], [text('z', Number.NaN), text('y', 1.7)], new Map());
+  ok(plan.upserts[0].at === 0 && plan.upserts[1].at === 1, 'a time that isn\'t a whole number is made one');
+
+  await data.write([{ type: 3, chat }]);
+
+  return results;
+});
+
+// SQL-shaped values taken as plain values by either engine, and (SQLite) requests the worker must refuse.
+const valueChecks = (page, { key, sqlite }) => page.evaluate(async ({ key, sqlite }) => {
+  const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
+  const results = [];
+
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+  const ok = (pass, what) => results.push({ pass: Boolean(pass), what });
+
+  const refused = promise => promise.then(() => false, () => true);
+
+  const count = async chat => (await data.messages(chat)).length;
+
+  const realRows = await count(key);
+
+  const row = (id, extra = {}) => ({ id, pos: 1, at: 1, data: '{}', ...extra });
+
+  const put = (chat, rows) => ({ type: 1, chat, rows });
+
+  if (sqlite) {
+    const { sqliteEngine } = await import('/web-rtc-chat/src/core/storage/sqliteEngine.ts');
+
+    for (const bad of ['\' OR 1=1 --', 'A'.repeat(64), 'a'.repeat(63), `${'a'.repeat(64)}'`, `${'a'.repeat(63)}\n`]) {
+      ok(await refused(sqliteEngine.open(bad)), `a bad key refused: ${JSON.stringify(bad.slice(0, 12))}`);
+    }
+
+    ok(await count(key) === realRows, 'after the bad keys the data is still open and unchanged');
+
+    const badWrites = [
+      ['a chat too long', [put('x'.repeat(65), [row('a')])]],
+      ['an empty chat', [put('', [row('a')])]],
+      ['a chat that is no text', [put(5, [row('a')])]],
+      ['an empty id', [put('bad', [row('')])]],
+      ['an id too long', [put('bad', [row('x'.repeat(257))])]],
+      ['a place that is no number', [put('bad', [row('a', { pos: Number.NaN })])]],
+      ['an endless place', [put('bad', [row('a', { pos: Infinity })])]],
+      ['a time with a fraction', [put('bad', [row('a', { at: 1.5 })])]],
+      ['data that is no text', [put('bad', [row('a', { data: 5 })])]],
+      ['a good row then a bad one', [put('bad', [row('a'), row('b', { pos: 'x' })])]],
+      ['a good row and a bad delete', [put('bad', [row('a')]), { type: 2, chat: 'bad', ids: [7] }]],
+      ['rows that are no list', [put('bad', 'rows')]],
+      ['an unknown change', [put('bad', [row('a')]), { type: 99 }]],
+      ['an unknown value', [put('bad', [row('a')]), { type: 0, name: 77, value: '1' }]],
+      ['a value that is no text', [put('bad', [row('a')]), { type: 0, name: 4, value: {} }]],
+      ['a file size below 0', [put('bad', [row('a')]), { type: 6, blob: { id: 'b', size: -1, count: 0 } }]],
+      ['a map piece that is no bytes', [put('bad', [row('a')]), { type: 8, id: 'm', bytes: 'x' }]],
+    ];
+
+    for (const [what, changes] of badWrites) {
+      ok(await refused(data.write(changes)), `refused: ${what}`);
+    }
+
+    ok(await count('bad') === 0, 'a refused write wrote nothing');
+    ok(await refused(data.messages('x'.repeat(65))), 'reading a bad chat refused');
+    ok(await refused(data.piece('b', -1)), 'reading a bad piece number refused');
+  }
+
+  const sneaky = '\' OR \'1\'=\'1';
+  const sneakier = 'x\') OR 1=1 --';
+  const sql = '\'); DROP TABLE messages; --';
+
+  await data.write([put(sneaky, [row('a\u0000x', { data: sql }), row('a\u0000y', { pos: 2 })])]);
+  await data.write([put(sneakier, [row(sql)])]);
+  await data.write([put('plain', [row('a')])]);
+
+  const nul = await data.messages(sneaky);
+
+  ok(same(nul.map(r => r.id), ['a\u0000x', 'a\u0000y']), 'ids with a NUL inside kept whole and apart');
+  ok(nul[0].data === sql, 'SQL in the data kept as it is');
+  ok(same((await data.messages(sneakier)).map(r => r.id), [sql]), 'SQL as an id kept as it is');
+
+  await data.write([{ type: 2, chat: sneaky, ids: ['a\u0000x'] }]);
+  ok(same((await data.messages(sneaky)).map(r => r.id), ['a\u0000y']), 'deleting one id with a NUL leaves the other');
+
+  await data.write([{ type: 3, chat: sneaky }]);
+  ok(await count(sneaky) === 0 && await count(sneakier) === 1 && await count('plain') === 1
+    && await count(key) === realRows, 'deleting a chat shaped like SQL deletes only it');
+
+  const chats = await data.chats();
+
+  ok(chats.includes(sneakier) && chats.includes('plain') && !chats.includes(sneaky), 'the chats listed as saved');
+  await data.write([{ type: 3, chat: sneakier }, { type: 3, chat: 'plain' }]);
+
+  return results;
+}, { key, sqlite });
+
+// Opens (or, with no file, makes) a database with an SQLite of the dev server's version and the app's encryption
+// settings, in a file pool of its own.
+const oldFile = (page, bytes) => page.evaluate(async ({ origin, bytes, key, text }) => {
+  const source = `
+    import init from '${origin}/web-rtc-chat/src/vendor/sqlite3mc/sqlite3.mjs';
+    import { SQLITE_CIPHER_CHECK, SQLITE_CIPHER_SETUP } from '${origin}/web-rtc-chat/src/core/storage/config.ts';
+
+    onmessage = async ({ data }) => {
+      try {
+        const sqlite3 = await init({ locateFile: () => '${origin}/web-rtc-chat/src/vendor/sqlite3mc/sqlite3.wasm' });
+        const pool = await sqlite3.installOpfsSAHPoolVfs({ name: 'old-file-test' });
+
+        await pool.wipeFiles();
+        sqlite3.capi.sqlite3mc_vfs_create(pool.vfsName, 0);
+
+        if (data.bytes) {
+          await pool.importDb('/old.db', data.bytes);
+        }
+
+        const db = new sqlite3.oo1.DB({ filename: '/old.db', flags: 'c', vfs: 'multipleciphers-' + pool.vfsName });
+        const read = sql => db.exec({ sql, rowMode: 'array', returnValue: 'resultRows' });
+
+        SQLITE_CIPHER_SETUP.forEach(sql => db.exec(sql));
+
+        const settings = SQLITE_CIPHER_CHECK.every(([sql, want]) => Number(read(sql)[0]?.[0]) === want);
+
+        db.exec("PRAGMA hexkey = '" + data.key + "'");
+
+        if (!data.bytes) {
+          db.exec('CREATE TABLE t (x TEXT)');
+          db.exec({ sql: 'INSERT INTO t VALUES (?)', bind: [data.text] });
+        }
+
+        const rows = read('SELECT x FROM t').map(([x]) => x);
+
+        db.close();
+
+        const made = data.bytes ? null : await pool.exportFile('/old.db');
+
+        await pool.wipeFiles();
+        postMessage({ settings, rows, version: sqlite3.capi.sqlite3mc_version(), made });
+      } catch (err) {
+        postMessage({ error: String(err) });
+      }
+    };
+  `;
+  const worker = new Worker(URL.createObjectURL(new Blob([source], { type: 'text/javascript' })), { type: 'module' });
+  const answer = await new Promise((resolve) => {
+    worker.onmessage = ({ data }) => resolve(data);
+    worker.onerror = event => resolve({ error: event.message || 'worker error' });
+    worker.postMessage({ key, text, bytes: bytes ? new Uint8Array(bytes) : null });
+  });
+
+  worker.terminate();
+
+  return { ...answer, made: answer.made ? [...answer.made] : null };
+}, { origin: ORIGIN, bytes, key: FIXTURE_KEY, text: FIXTURE_TEXT });
+
+const oldVersion = async (engine) => {
+  const browser = await ENGINES[engine].launch();
+  const context = await newContext(browser, {});
+  const page = await context.newPage();
+
+  await page.goto(`${URL}favicon.svg`);
+
+  if (process.env.MAKE_FIXTURE) {
+    const made = await oldFile(page, null);
+
+    if (made.error || !made.made) {
+      fail(`[${engine}] the old version's file not made: ${made.error}`);
+    } else {
+      writeFileSync(FIXTURE, Buffer.from(made.made));
+      note(`[${engine}] made ${FIXTURE.pathname} with ${made.version}`);
+    }
+  }
+
+  const opened = await oldFile(page, [...readFileSync(FIXTURE)]);
+
+  check(!opened.error && opened.settings, `[${engine}] the encryption settings take (${opened.error ?? 'ok'})`);
+  check(same(opened.rows, [FIXTURE_TEXT]), `[${engine}] a file saved by SQLite3 Multiple Ciphers 2.7.1 opens with ${
+    opened.version}`);
+  await browser.close();
+};
+
+// One engine's whole run. `wasm` false: WebAssembly is off, so the data goes to IndexedDB.
+const run = async (engine, { wasm = true } = {}) => {
+  const label = wasm ? engine : `${engine}, no WebAssembly`;
+
+  section(label);
+
+  const browser = await ENGINES[engine].launch(wasm ? {} : NO_WASM);
+  const context = await newContext(browser, { viewport: { width: 1000, height: 800 }, locale: 'en-GB' });
+  const page = await context.newPage();
+  const expected = wasm ? SQLITE : INDEXED_DB;
+
+  page.on('pageerror', err => note(`[${label}] page error: ${err.message}`));
+
+  await start(page);
+
+  const kv = await kvOf(page);
+
+  check(kv.store === expected, `[${label}] saved in ${wasm ? 'SQLite' : 'IndexedDB'} (${kv.store})`);
+
+  const key = await seed(page);
+  const saved = await chatOf(page, key);
+
+  check(saved.length === NASTY.length, `[${label}] every message in the chat (${saved.length})`);
+  check(same(await rowsOf(page, key), saved.map(({ id, text }) => ({ id, text }))), `[${label}] saved in order`);
+
+  // Shown as text: the name and the messages, with nothing run.
+  await page.getByText(NAME, { exact: true }).first().click();
+
+  for (const text of NASTY.slice(0, 9).filter(t => !t.includes('\u0000'))) {
+    if (!await page.getByText(text, { exact: true }).first().isVisible().catch(() => false)) {
+      fail(`[${label}] shown as written: ${text}`);
+    }
+  }
+
+  check(await page.evaluate(() => window.__xss) === undefined, `[${label}] nothing in them ran`);
+
+  await page.reload();
+  await unlocked(page);
+  check(same(await chatOf(page, key), saved), `[${label}] the same after a reload`);
+  check(await page.getByText(NAME, { exact: true }).first().isVisible(), `[${label}] the contact too`);
+
+  // Deleting one of ours (a NUL in its id): only it goes, also after a reload.
+  await page.evaluate(async ({ key, id }) => {
+    const { store } = await import('/web-rtc-chat/src/store/store.ts');
+    const chat = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
+    const { historySaver } = await import('/web-rtc-chat/src/core/history/historySaver.ts');
+
+    store.dispatch(chat.messageDeleted({ key, id }));
+    await historySaver.flush();
+  }, { key, id: OUR_IDS[1] });
+  await page.reload();
+  await unlocked(page);
+
+  const afterDelete = await chatOf(page, key);
+
+  check(same(afterDelete, saved.filter(m => m.id !== OUR_IDS[1])), `[${label}] a deleted one stays deleted`);
+
+  for (const { pass, what } of await planChecks(page)) {
+    check(pass, `[${label}] ${what}`);
+  }
+
+  for (const { pass, what } of await valueChecks(page, { key, sqlite: wasm })) {
+    check(pass, `[${label}] ${what}`);
+  }
+
+  check(same(await chatOf(page, key), afterDelete), `[${label}] the chat untouched by all that`);
+  check((await kvOf(page)).keys.every(name => PLAIN_KEYS.includes(name)), `[${label}] kv keeps only what unlock needs`);
+
+  // On the device: the files and IndexedDB, with no text in them.
+  const device = await savedOnDevice(page);
+  const files = (device?.files ?? []).filter(file => file.size > 0);
+  const records = device?.records ?? [];
+
+  if (wasm) {
+    check(files.reduce((sum, file) => sum + file.size, 0) > 100000, `[${label}] the database is on disk (${
+      files.map(file => `${file.path} ${file.size}`).join(', ')})`);
+    check(!records.some(record => record.db === 'web-rtc-chat-data'), `[${label}] nothing in IndexedDB's data`);
+  } else {
+    check(files.length === 0, `[${label}] nothing in the file storage`);
+
+    const inData = records.filter(record => record.db === 'web-rtc-chat-data').length;
+
+    check(inData > NASTY.length, `[${label}] the data is in IndexedDB (${inData} records)`);
+  }
+
+  for (const secret of SECRETS) {
+    check(!files.some(file => file.text.includes(secret)) && !records.some(record => record.text.includes(secret)
+      || record.key.includes(secret)), `[${label}] "${secret}" can't be read on the device`);
+  }
+
+  if (wasm) {
+    // A key that doesn't open the file: the unlock stops and says so; the right one opens it again.
+    await page.goto(URL);
+    await unlocked(page);
+
+    const rightKey = await page.evaluate(async () => {
+      const { kv } = await import('/web-rtc-chat/src/core/storage/kv.ts');
+      const { seal } = await import('/web-rtc-chat/src/core/crypto/seal.ts');
+      const { vault } = await import('/web-rtc-chat/src/core/identity/vault.ts');
+      const right = await kv.get('dbkey');
+
+      await kv.set('dbkey', await seal(vault.vaultKey, crypto.getRandomValues(new Uint8Array(32))));
+
+      return right;
+    });
+
+    await page.reload();
+    await page.getByText(NOT_OPENED).waitFor({ timeout: 60000 });
+    check(true, `[${label}] another key: the unlock stops and says so`);
+    await page.evaluate(async (right) => {
+      const { kv } = await import('/web-rtc-chat/src/core/storage/kv.ts');
+
+      await kv.set('dbkey', right);
+    }, rightKey);
+    await page.getByRole('button', { name: 'Unlock' }).click();
+    await unlocked(page);
+    check(same(await chatOf(page, key), afterDelete), `[${label}] the right key: all of it back`);
+
+    // SQLite can't load (its file not downloaded): the same. (Playwright's WebKit doesn't stop a worker's requests,
+    // so it can't be made to fail there.)
+    if (engine !== 'webkit') {
+      await context.route('**/*.wasm*', route => route.abort());
+      await page.reload();
+      await page.getByText(NOT_OPENED).waitFor({ timeout: 60000 });
+      check(true, `[${label}] SQLite not loaded: the unlock stops and says so`);
+      await context.unroute('**/*.wasm*');
+      await page.reload();
+      await unlocked(page);
+      check(same(await chatOf(page, key), afterDelete), `[${label}] loaded again: all of it back`);
+    }
+  }
+
+  // A temporary identity saves nothing: neither engine starts.
+  const temporary = await browser.newContext();
+  const tempPage = await temporary.newPage();
+  let started = false;
+
+  tempPage.on('worker', (worker) => {
+    started ||= worker.url().includes('sqliteWorker');
+  });
+  await start(tempPage, 'Temporary');
+  await seed(tempPage);
+  check(!started, `[${label}] a temporary identity never starts SQLite`);
+
+  const tempDevice = await savedOnDevice(tempPage);
+
+  check(tempDevice !== null && tempDevice.files.every(file => file.size === 0)
+    && !tempDevice.records.some(record => record.db === 'web-rtc-chat-data'), `[${label}] and nothing is saved`);
+
+  await browser.close();
+};
+
+// SQLite not downloaded when an identity is made: it is saved in IndexedDB at once, and stays there.
+const notDownloaded = async () => {
+  section('chromium, SQLite not downloaded');
+
+  const browser = await chromium.launch();
+  const context = await browser.newContext();
+
+  await context.route('**/*.wasm*', route => route.abort());
+
+  const page = await context.newPage();
+  const began = Date.now();
+
+  await start(page);
+  check(Date.now() - began < 15000, `IndexedDB used at once (${Date.now() - began} ms)`);
+  check((await kvOf(page)).store === INDEXED_DB, 'saved in IndexedDB');
+
+  const key = await seed(page);
+
+  await page.reload();
+  await unlocked(page);
+  check((await chatOf(page, key)).length === NASTY.length, 'kept after a reload');
+  await browser.close();
+};
+
+// WebKit's private window (like a test context there): no file storage, so IndexedDB keeps the data for the
+// window's life, across reloads.
+const privateWindow = async () => {
+  section('webkit private window');
+
+  const browser = await webkit.launch();
+  const page = await (await browser.newContext()).newPage();
+
+  await start(page);
+  check((await kvOf(page)).store === INDEXED_DB, 'saved in IndexedDB');
+
+  const key = await seed(page);
+  const list = await chatOf(page, key);
+
+  check(list.length === NASTY.length && !list.some(m => m.notice), 'the messages are there, with no note');
+  await page.reload();
+  await unlocked(page);
+  check(same(await chatOf(page, key), list), 'and still there after a reload');
+  await browser.close();
+};
+
+try {
+  for (const engine of engines) {
+    await oldVersion(engine);
+  }
+
+  for (const engine of engines) {
+    await run(engine);
+  }
+
+  if (engines.includes('chromium')) {
+    await run('chromium', { wasm: false });
+    await notDownloaded();
+  }
+
+  if (engines.includes('webkit')) {
+    await privateWindow();
+  }
+} catch (err) {
+  fail(`crashed: ${err.stack ?? err}`);
+}
+
+finish();

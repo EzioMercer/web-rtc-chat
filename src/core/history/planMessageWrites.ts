@@ -1,15 +1,15 @@
 import type { Message } from '../../store/chat/types.ts';
-import type { ChatRow } from '../storage/chatDbTypes.ts';
+import type { MessageRow } from '../storage/engineTypes.ts';
 import { toStored } from './toStored.ts';
 
 export type MessageWrites = {
-  upserts: ChatRow[];
+  upserts: MessageRow[];
   deletes: string[];
   // Every message's place after these writes.
   positions: Map<string, number>;
 };
 
-const row = (message: Message, pos: number): ChatRow => ({
+const row = (message: Message, pos: number): MessageRow => ({
   id: message.id,
   pos,
   at: Number.isFinite(message.at) ? Math.trunc(message.at) : 0,
@@ -90,7 +90,7 @@ export const planMessageWrites = (
   const ordered = places.every((pos, i) => pos !== undefined && Number.isFinite(pos)
     && (i === 0 || pos > (places[i - 1] as number)));
   const final = ordered ? places as number[] : list.map((_, i) => i);
-  const upserts: ChatRow[] = [];
+  const upserts: MessageRow[] = [];
 
   list.forEach((message, i) => {
     if (saved.get(message.id) !== final[i] || old.get(message.id) !== message) {

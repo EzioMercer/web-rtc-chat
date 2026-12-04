@@ -134,13 +134,21 @@ export default tseslint.config(
     },
   },
   {
-    // The encrypted SQLite (the saved chats) is opened in one place: its worker, which runs only fixed statements.
+    // SQLite's worker downloads SQLite's own code from the site that serves the app.
+    files: ['src/core/storage/sqliteWorker.ts'],
+    rules: {
+      'no-restricted-globals': banGlobals(['fetch']),
+      'no-restricted-properties': banProperties(['fetch', 'navigator.storage']),
+    },
+  },
+  {
+    // The encrypted SQLite (the saved data) is opened in one place: its worker, which runs only fixed statements.
     files: ['src/**'],
-    ignores: ['src/core/storage/chatDbWorker.ts'],
+    ignores: ['src/core/storage/sqliteWorker.ts'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [{
         group: ['**/vendor/sqlite3mc/*'],
-        message: 'Only src/core/storage/chatDbWorker.ts loads SQLite: use chatDb.',
+        message: 'Only src/core/storage/sqliteWorker.ts loads SQLite: use data.',
       }] }],
     },
   },
