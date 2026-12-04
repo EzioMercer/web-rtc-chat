@@ -776,7 +776,16 @@ const drawn = async (label, engine, device) => {
 
     await field(page).fill('It was at the lake');
     await shot(page, `${label}-reply-bar`);
-    await field(page).press('Enter');
+
+    // On a phone's keyboard Enter is a new line: the Send button sends. After the swipe's fling has ended: a tap
+    // while one runs only stops it (Chrome), as a person typing in between never sees.
+    if (phone) {
+      await pause(1000);
+      await page.getByRole('button', { name: 'Send' }).tap();
+    } else {
+      await field(page).press('Enter');
+    }
+
     check(!await replyBar(page).isVisible(), `${label}: sent`);
     check(
       (await byText(page, 'It was at the lake'))?.replyTo === 'p.a2',

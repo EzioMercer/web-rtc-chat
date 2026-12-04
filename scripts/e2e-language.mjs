@@ -451,8 +451,8 @@ const run = async (type, name) => {
     .filter(transform => transform.startsWith('matrix(-1')).length);
 
   check(
-    flips === 3,
-    `${name}: Arabic: the Profile, Language and Formats rows' arrows point left (${flips} turned round)`,
+    flips === 4,
+    `${name}: Arabic: the Profile, Language, Formats and Maps rows' arrows point left (${flips} turned round)`,
   );
   await shoot(arPage, `${name}-settings-desktop-ar`);
   await arContext.close();

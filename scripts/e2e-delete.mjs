@@ -243,8 +243,8 @@ const sendPendingIn = page => page.evaluate(async () => {
 // The bubble of a text (it also shows the time, so its text is more than the message's).
 const textBubble = (page, text) => page.locator('[data-id]').filter({ hasText: new RegExp(`^${text}`) });
 
-// The mark next to one of our texts: its label.
-const markOf = (page, text) => page.getByText(text).locator('span[aria-label], span:text("Not sent")').first()
+// The mark in the corner of one of our texts' bubble: its label.
+const markOf = (page, text) => textBubble(page, text).locator('span[aria-label], span:text("Not sent")').first()
   .evaluate(el => el.getAttribute('aria-label') ?? el.textContent);
 
 const run = async (typeB, nameB) => {

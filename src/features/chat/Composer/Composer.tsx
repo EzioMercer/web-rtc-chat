@@ -160,8 +160,9 @@ export const Composer = ({ convKey, connected }: Props) => {
                 className={styles.send}
                 type="submit"
                 disabled={!canType}
-                // Keep the focus (and the phone keyboard) in the message field, like messaging apps do.
-                onPointerDown={e => e.preventDefault()}
+                // Keep the focus (and the phone keyboard) in the message field, like messaging apps do. On mousedown,
+                // not pointerdown: in Safari that would cancel the tap itself, and Send would do nothing.
+                onMouseDown={e => e.preventDefault()}
               >
                 {t('composer.send')}
               </button>
