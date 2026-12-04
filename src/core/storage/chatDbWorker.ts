@@ -100,12 +100,21 @@ const start = async (): Promise<Sqlite3> => {
     printErr: (...args) => console.warn(...args),
   });
 
-  for (let attempt = 1; attempt <= CHAT_DB_OPEN_TRIES && !pool; attempt += 1) {
+  // No file storage at all (Safari's private windows): nothing to try again.
+  const noFiles = (err: unknown) => {
+    console.warn('Saved chats: no file storage here, keeping them in memory', err);
+
+    return false;
+  };
+
+  const files = await Promise.resolve().then(() => navigator.storage.getDirectory()).then(() => true, noFiles);
+
+  for (let attempt = 1; files && attempt <= CHAT_DB_OPEN_TRIES && !pool; attempt += 1) {
     try {
       pool = await loaded.installOpfsSAHPoolVfs({ name: CHAT_DB_POOL, initialCapacity: CHAT_DB_POOL_FILES });
     } catch (err) {
       if (attempt === CHAT_DB_OPEN_TRIES) {
-        console.warn('Saved chats: no file storage here, keeping them in memory', err);
+        console.warn('Saved chats: their files could not be opened, keeping them in memory', err);
       } else {
         await wait(CHAT_DB_RETRY_MS);
       }
