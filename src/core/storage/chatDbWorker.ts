@@ -55,6 +55,8 @@ const SQL = {
   keepSlots: 'DELETE FROM messages WHERE slot NOT IN (SELECT value FROM json_each(?))',
 };
 
+// SQLite's own code, under the name the build gives it (it would look for "sqlite3.wasm" next to this file).
+const WASM_URL = new URL('../../vendor/sqlite3mc/sqlite3.wasm', import.meta.url).href;
 const KEY = /^[0-9a-f]{64}$/;
 // Slots are 12 base64 characters; message ids are short (nanoid, "p." and theirs, checked when they arrive).
 const MAX_SLOT = 64;
@@ -92,7 +94,11 @@ const start = async (): Promise<Sqlite3> => {
     return sqlite3;
   }
 
-  const loaded = await sqlite3InitModule({ print: () => undefined, printErr: (...args) => console.warn(...args) });
+  const loaded = await sqlite3InitModule({
+    locateFile: () => WASM_URL,
+    print: () => undefined,
+    printErr: (...args) => console.warn(...args),
+  });
 
   for (let attempt = 1; attempt <= CHAT_DB_OPEN_TRIES && !pool; attempt += 1) {
     try {

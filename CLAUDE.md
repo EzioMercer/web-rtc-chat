@@ -227,7 +227,9 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   `data`) of the chats' database. A new or moved message gets a `pos` between its neighbours', so no other row is
   rewritten. Rows go first, then the slot list in kv; rows of no listed slot are removed at load (`keepSlots`). The
   database's key is random, sealed under the data key (`dbkey`); a key that doesn't open the file starts it anew, and
-  `wipeChatDb` deletes it (reset, going temporary). Files are saved on `fileCompleted`
+  `wipeChatDb` deletes it (reset, going temporary). Until the slot list and every chat in it were read this session
+  (`slots.loaded`), nothing about the chats is written (`slotListWrites` refuses): if loading fails, the app opens
+  with empty chats and `notice.notLoaded` in each. A restore reads the saved list from kv itself. Files are saved on `fileCompleted`
   from `memoryFiles`. A saved file has `url: null`; `useFileUrl` decrypts it when it comes into view. Peer message
   and file ids are prefixed `p.` (`peerMessageId`), so they can't collide with ours and repeats are dropped after a
   reload too. Each saved record is encrypted with its storage key bound in (`sealRecord`).

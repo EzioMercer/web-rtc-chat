@@ -111,7 +111,9 @@ the build follows.
 6. **Chats stay on your device.** Messages are saved in an encrypted database in the browser's private file
    storage, files in the browser's storage (IndexedDB), encrypted too, and both come back after a reload. With a
    temporary identity they live only in the tab's memory, and so does the manual connection's chat. Safari's private
-   windows give a site no file storage: there the chat says so, and messages stay only in that tab. The app runs in one tab at a time: a second tab waits until the first is closed.
+   windows give a site no file storage: there the chat says so, and messages stay only in that tab. If the saved
+   messages can't be opened (the database didn't load), the app opens all the same, says so in each chat and saves
+   nothing about the chats until a reload opens them, so nothing saved is overwritten. The app runs in one tab at a time: a second tab waits until the first is closed.
    - **Sending while they're offline:** a message, location, file or recording waits (◷) and goes by itself when
      you are both online (✓ sent, ✓✓ they got it). If the connection breaks before ✓✓, it shows ↻ and goes again;
      a file starts over. When the device is back online, the app connects to everyone it has something waiting

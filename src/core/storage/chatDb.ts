@@ -1,4 +1,5 @@
 import { type ChatDbAnswer, ChatDbOp, type ChatDbReply, type ChatDbRequest, type ChatRow } from './chatDbTypes.ts';
+import { CHAT_DB_START_MS } from './config.ts';
 
 type Waiting = { resolve: (answer: ChatDbAnswer) => void; reject: (err: Error) => void };
 
@@ -55,8 +56,15 @@ const ask = <T extends ChatDbAnswer>(request: ChatDbRequest): Promise<T> => new 
 // The saved chats' database (see chatDbWorker), one request at a time. A failed request rejects with SQLite's
 // result code in `code`, when it gave one.
 export const chatDb = {
-  // Opens (or creates) the database with `key` (64 hex digits). `persistent` false: kept in memory only.
-  open: (key: string) => ask<{ persistent: boolean }>({ op: ChatDbOp.Open, key }),
+  // Opens (or creates) the database with `key` (64 hex digits). `persistent` false: kept in memory only. No answer in
+  // time: the worker is stopped (the next request starts a new one).
+  open: (key: string) => {
+    const late = () => failAll(new Error('Saved chats: the database did not start in time'));
+
+    const timer = setTimeout(late, CHAT_DB_START_MS);
+
+    return ask<{ persistent: boolean }>({ op: ChatDbOp.Open, key }).finally(() => clearTimeout(timer));
+  },
   // A chat's rows, in order.
   load: (slot: string) => ask<ChatRow[]>({ op: ChatDbOp.Load, slot }),
   // Deletes and writes rows of a chat in one transaction.

@@ -4,8 +4,9 @@
 // chat in order (planMessageWrites): new ones in between, many at one spot, out of order, the same id twice. The
 // worker refuses bad keys and rows without writing anything, keeps a NUL inside an id, and deletes only the slot
 // asked for. On disk the files hold no readable text. A key that doesn't open the file, or none, starts an empty
-// database that saves again. A temporary identity never starts the database; WebKit's private window keeps the
-// chats in memory and says so. It reaches into the app's modules, which only the dev server serves:
+// database that saves again. When SQLite can't load, the app opens, says so and writes nothing. A temporary identity
+// never starts the database; WebKit's private window keeps the chats in memory and says so. It reaches into the
+// app's modules, which only the dev server serves:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-chat-db.mjs
 // ENGINES=chromium,webkit limits the engines.
 import { chromium, firefox, webkit } from 'playwright';
@@ -444,6 +445,40 @@ const run = async (engine) => {
   await unlocked(page);
   check((await chatOf(page, key)).length === 0, `[${engine}] no key: the chat starts empty`);
   check(same(await again('after no key'), ['after no key']), `[${engine}] and saves again`);
+
+  // SQLite can't load (its file not downloaded): the app opens all the same and every chat says so. Nothing about
+  // the chats is written meanwhile, so once it loads again the saved chat is back as it was. (Playwright's WebKit
+  // doesn't stop a worker's requests, so it can't be made to fail there.)
+  if (engine !== 'webkit') {
+    await context.route('**/*.wasm*', route => route.abort());
+    await page.reload();
+    await page.getByRole('button', { name: 'Settings' }).waitFor({ timeout: 60000 });
+
+    const broken = await chatOf(page, key);
+
+    const said = broken.length === 1 && broken[0].notice?.key === 'notice.notLoaded';
+
+    check(said, `[${engine}] SQLite not loaded: the app opens and the chat says so (${JSON.stringify(broken)})`);
+    await page.evaluate(async (key) => {
+      const { store } = await import('/web-rtc-chat/src/store/store.ts');
+      const chat = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
+      const { historySaver } = await import('/web-rtc-chat/src/core/history/historySaver.ts');
+
+      store.dispatch(chat.messageQueued({ key, id: 'broken1', text: 'while it was not loaded' }));
+      await historySaver.flush();
+    }, key);
+
+    const notes = (await chatOf(page, key)).filter(m => m.notice).length;
+
+    check(notes === 1, `[${engine}] said once (${notes})`);
+    await context.unroute('**/*.wasm*');
+    await page.reload();
+    await unlocked(page);
+
+    const back = (await chatOf(page, key)).map(m => m.text);
+
+    check(same(back, ['after no key']), `[${engine}] loaded again: the saved chat as it was (${JSON.stringify(back)})`);
+  }
 
   // A temporary identity saves nothing: the database never starts.
   const temporary = await newContext(browser, {});

@@ -142,6 +142,7 @@
   "notice.storageFull": "No se guardó en este dispositivo: su almacenamiento está lleno. Libera espacio; hasta entonces, los mensajes nuevos solo quedan en esta pestaña.",
   "notice.saveFailed": "No se guardó en este dispositivo: {detail}.",
   "notice.notKeptHere": "No se guardó en este dispositivo: el navegador no guarda nada aquí (¿una ventana privada?). Los mensajes solo quedan en esta pestaña.",
+  "notice.notLoaded": "No se pudieron abrir los mensajes guardados en este dispositivo, así que los anteriores no se muestran y los nuevos no se guardan. Recarga la app para intentarlo de nuevo.",
   "notice.voiceNotConnected": "Mensaje de voz no enviado: sin conexión.",
   "notice.videoNotConnected": "Videomensaje no enviado: sin conexión.",
   "notice.fileTooBig": "«{name}» ({size}) no enviado: por el relé TURN solo pasan archivos de hasta {limit}. Los más grandes necesitan una conexión directa.",

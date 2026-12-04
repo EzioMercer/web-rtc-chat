@@ -55,6 +55,7 @@ const TYPES = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
+  '.wasm': 'application/wasm',
 };
 let served = builds.v1;
 let requests = [];

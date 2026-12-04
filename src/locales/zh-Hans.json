@@ -140,6 +140,7 @@
   "notice.storageFull": "未保存到此设备：存储空间已满。请释放一些空间；在此之前，新消息只保留在这个标签页中。",
   "notice.saveFailed": "未保存到此设备：{detail}。",
   "notice.notKeptHere": "未保存到此设备：浏览器在这里不保存任何内容（隐私窗口？）。消息只保留在这个标签页中。",
+  "notice.notLoaded": "无法打开此设备上保存的消息，因此不显示以前的消息，新消息也不会保存。请重新加载应用再试一次。",
   "notice.voiceNotConnected": "语音消息未发送：未连接。",
   "notice.videoNotConnected": "视频消息未发送：未连接。",
   "notice.fileTooBig": "“{name}”（{size}）未发送：通过 TURN 中继只能发送不超过 {limit} 的文件。更大的文件需要直接连接。",

@@ -140,6 +140,7 @@
   "notice.storageFull": "이 기기에 저장되지 않음: 저장 공간이 가득 찼습니다. 공간을 확보하세요. 그때까지 새 메시지는 이 탭에만 남습니다.",
   "notice.saveFailed": "이 기기에 저장되지 않음: {detail}.",
   "notice.notKeptHere": "이 기기에 저장되지 않음: 브라우저가 여기에는 아무것도 보관하지 않습니다(비공개 창인가요?). 메시지는 이 탭에만 남습니다.",
+  "notice.notLoaded": "이 기기에 저장된 메시지를 열 수 없어 이전 메시지가 표시되지 않고 새 메시지도 저장되지 않습니다. 다시 시도하려면 앱을 새로고침하세요.",
   "notice.voiceNotConnected": "음성 메시지를 보내지 못함: 연결되어 있지 않습니다.",
   "notice.videoNotConnected": "동영상 메시지를 보내지 못함: 연결되어 있지 않습니다.",
   "notice.fileTooBig": "\"{name}\"({size}) 보내지 못함: TURN 릴레이로는 {limit}까지의 파일만 보낼 수 있습니다. 더 큰 파일은 직접 연결이 필요합니다.",

@@ -6,6 +6,7 @@ import { FILE_CHUNK } from '../history/config.ts';
 import { ensureChatDb } from '../history/ensureChatDb.ts';
 import { fromStored } from '../history/fromStored.ts';
 import { historyKeys } from '../history/historyKeys.ts';
+import { openJsonRecord } from '../history/openJsonRecord.ts';
 import { isSaving } from '../history/isSaving.ts';
 import { memoryFileKey } from '../history/memoryFileKey.ts';
 import { memoryFiles } from '../history/memoryFiles.ts';
@@ -395,8 +396,13 @@ export const restoreBackup = async (
     return { contacts: merged, conversations, profile };
   }
 
-  const oldSlots = [...replaced].map(id => slots.map.get(id)).filter((slot): slot is string => Boolean(slot));
-  const slotMap = new Map([...slots.map].filter(([id]) => !replaced.has(id)));
+  // The saved list, read again: the one in memory may not be it (the saved chats couldn't be read, or none yet).
+  const sealedList = await kv.get<Uint8Array<ArrayBuffer>>(historyKeys.slots);
+  const savedSlots = new Map(Object.entries(sealedList
+    ? await openJsonRecord<Record<string, string>>(historyKeys.slots, sealedList)
+    : {}));
+  const oldSlots = [...replaced].map(id => savedSlots.get(id)).filter((slot): slot is string => Boolean(slot));
+  const slotMap = new Map([...savedSlots].filter(([id]) => !replaced.has(id)));
 
   newSlots.forEach((slot, id) => slotMap.set(id, slot));
 

@@ -141,6 +141,7 @@
   "notice.storageFull": "Bu cihaza kaydedilmedi: depolama alanı dolu. Biraz yer açın; o zamana kadar yeni mesajlar yalnızca bu sekmede kalır.",
   "notice.saveFailed": "Bu cihaza kaydedilmedi: {detail}.",
   "notice.notKeptHere": "Bu cihaza kaydedilmedi: tarayıcı burada hiçbir şey saklamıyor (gizli pencere mi?). Mesajlar yalnızca bu sekmede kalır.",
+  "notice.notLoaded": "Bu cihazda kayıtlı mesajlar açılamadı; bu yüzden eski mesajlar gösterilmiyor ve yeniler kaydedilmiyor. Tekrar denemek için uygulamayı yeniden yükleyin.",
   "notice.voiceNotConnected": "Sesli mesaj gönderilmedi: bağlantı yok.",
   "notice.videoNotConnected": "Görüntülü mesaj gönderilmedi: bağlantı yok.",
   "notice.fileTooBig": "\"{name}\" ({size}) gönderilmedi: TURN aktarıcısı üzerinden en fazla {limit} boyutunda dosya gönderilebilir. Daha büyükleri için doğrudan bağlantı gerekir.",

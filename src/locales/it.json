@@ -142,6 +142,7 @@
   "notice.storageFull": "Non salvato su questo dispositivo: lo spazio è pieno. Libera spazio; fino ad allora i nuovi messaggi restano solo in questa scheda.",
   "notice.saveFailed": "Non salvato su questo dispositivo: {detail}.",
   "notice.notKeptHere": "Non salvato su questo dispositivo: il browser qui non conserva nulla (una finestra privata?). I messaggi restano solo in questa scheda.",
+  "notice.notLoaded": "Non è stato possibile aprire i messaggi salvati su questo dispositivo: quelli precedenti non vengono mostrati e i nuovi non vengono salvati. Ricarica l'app per riprovare.",
   "notice.voiceNotConnected": "Messaggio vocale non inviato: nessuna connessione.",
   "notice.videoNotConnected": "Videomessaggio non inviato: nessuna connessione.",
   "notice.fileTooBig": "«{name}» ({size}) non inviato: tramite il relay TURN passano solo file fino a {limit}. Quelli più grandi richiedono una connessione diretta.",

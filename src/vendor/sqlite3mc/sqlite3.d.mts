@@ -42,6 +42,8 @@ export type Sqlite3 = {
 export type Sqlite3Error = Error & { resultCode?: number };
 
 declare const sqlite3InitModule: (options?: {
+  // Where a file it needs (sqlite3.wasm) is served from.
+  locateFile?: (path: string, prefix: string) => string;
   print?: (...args: unknown[]) => void;
   printErr?: (...args: unknown[]) => void;
 }) => Promise<Sqlite3>;

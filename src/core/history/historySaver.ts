@@ -4,6 +4,7 @@ import { chatDbState } from './chatDbState.ts';
 import { SAVE_DELAY_MS } from './config.ts';
 import { isSaving } from './isSaving.ts';
 import { positions } from './positions.ts';
+import { slots } from './slots.ts';
 import { writeMessages } from './writeMessages.ts';
 
 type Read = () => Message[] | undefined;
@@ -30,6 +31,13 @@ const save = (chat: string, read: Read) => enqueue(async () => {
   const before = saved.get(chat) ?? [];
 
   if (!isSaving() || now === before) {
+    return;
+  }
+
+  // The saved chats couldn't be read: writing this one could replace them.
+  if (!slots.loaded) {
+    onError(chat, new AppError('notice.notLoaded'));
+
     return;
   }
 

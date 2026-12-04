@@ -203,6 +203,6 @@ persistence.startListening({
 persistence.startListening({
   actionCreator: conversationCleared,
   effect: async ({ payload }) => {
-    await deleteChat(payload);
+    await deleteChat(payload).catch((err: unknown) => console.error('Chat not deleted', err));
   },
 });

@@ -12,6 +12,10 @@ export const CHAT_DB_SCHEMA = 1;
 export const CHAT_DB_OPEN_TRIES = 6;
 export const CHAT_DB_RETRY_MS = 250;
 
+// Opening the database gives up after this long: when SQLite can't load (its file not downloaded), it never answers.
+// Generous, for a slow phone compiling it the first time.
+export const CHAT_DB_START_MS = 30_000;
+
 // Rows written per request when a whole chat is written at once (a restored backup), so no request is huge.
 export const CHAT_DB_ROWS_PER_WRITE = 2000;
 

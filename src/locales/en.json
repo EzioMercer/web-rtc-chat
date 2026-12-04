@@ -141,6 +141,7 @@
   "notice.storageFull": "Not saved on this device: its storage is full. Free some space; until then new messages stay only in this tab.",
   "notice.saveFailed": "Not saved on this device: {detail}.",
   "notice.notKeptHere": "Not saved on this device: the browser keeps nothing here (a private window?). Messages stay only in this tab.",
+  "notice.notLoaded": "Saved messages couldn't be opened on this device, so older ones aren't shown and new ones aren't saved. Reload the app to try again.",
   "notice.voiceNotConnected": "Voice message not sent: not connected.",
   "notice.videoNotConnected": "Video message not sent: not connected.",
   "notice.fileTooBig": "\"{name}\" ({size}) not sent: through the TURN relay, files can be up to {limit}. Bigger ones need a direct connection.",

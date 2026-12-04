@@ -62,6 +62,7 @@ const removeLeftovers = async (conversations: Record<string, Message[]>) => {
 // unlocked. A temporary identity has none (and never opens the database).
 export const loadHistory = async (contacts: string[]): Promise<History> => {
   positions.clear();
+  slots.loaded = false;
 
   if (!isSaving()) {
     slots.map = new Map();
@@ -111,6 +112,7 @@ export const loadHistory = async (contacts: string[]): Promise<History> => {
     : {};
 
   await removeLeftovers(conversations);
+  slots.loaded = true;
 
   return {
     conversations,

@@ -43,10 +43,23 @@ export const loadSavedChats = (): AppThunk<Promise<void>> => async (dispatch, ge
     }
   });
 
-  const history = await loadHistory(getState().contacts.list.map(contact => contact.id));
+  const contacts = getState().contacts.list.map(contact => contact.id);
+  const history = await loadHistory(contacts).catch((err: unknown) => {
+    // The app opens all the same, saving nothing about the chats this time (see slots.loaded); every chat says so.
+    console.error('Saved chats could not be loaded', err);
 
-  dispatch(historyLoaded(history));
+    return null;
+  });
+
+  dispatch(historyLoaded(history ?? { conversations: {}, unread: {} }));
   historySaver.loaded(getState().chat.conversations);
+
+  if (!history) {
+    contacts.forEach((chat) => {
+      warned.add(chat);
+      dispatch(addNotice({ key: chat, notice: { key: 'notice.notLoaded' } }));
+    });
+  }
 
   if (vault.mode !== ProtectionMode.Temporary) {
     void requestPersistence();
