@@ -753,6 +753,8 @@
   "restore.noSpace": "No hay espacio suficiente en este dispositivo: faltan unos {size}.",
   "progress.left": "quedan {time}",
   "progress.note": "La aplicación está sin conexión hasta que esto termine. Mantén esta pestaña abierta y la pantalla encendida.",
+  "storage.moving": "Moviendo los datos guardados a un almacenamiento más rápido",
+  "storage.movingNote": "Esto ocurre una sola vez. Si cancelas o cierras la pestaña, la próxima vez seguirá donde se quedó.",
   "export.textOnly": "Solo texto",
   "export.textMedia": "Texto y multimedia",
   "export.text": "Texto",

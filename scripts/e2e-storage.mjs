@@ -5,11 +5,12 @@
 // (planMessageWrites). The SQLite worker refuses bad requests without writing anything; NULs and SQL inside ids and
 // chats are kept as values. Nothing readable is on disk or in IndexedDB, and kv keeps only what unlock needs. A key
 // that doesn't open the file, or SQLite not loading, stops the unlock with a note, and the data is back once it
-// loads. A temporary identity never starts either engine. A file made by an older SQLite version still opens. It
+// loads. A temporary identity never starts either engine. A file made by an older SQLite version still opens. Data
+// saved in IndexedDB moves to SQLite once it loads: Cancel and a closed tab stop it, the next unlock goes on. It
 // reaches into the app's modules, which only the dev server serves:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-storage.mjs
-// ENGINES=chromium,webkit limits the engines. MAKE_FIXTURE=1 writes the old version's file anew (only when the
-// SQLite in src/vendor is the version the file is named after).
+// ENGINES=chromium,webkit limits the engines; ONLY=moving runs only the move. MAKE_FIXTURE=1 writes the old
+// version's file anew (only when the SQLite in src/vendor is the version the file is named after).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright';
 import { newContext } from './newContext.mjs';
@@ -651,6 +652,177 @@ const notDownloaded = async () => {
   await browser.close();
 };
 
+// A file of `size` random bytes in the chat, and a map piece, saved as the app saves them.
+const seedFile = (page, key, size) => page.evaluate(async ({ key, size }) => {
+  const { store } = await import('/web-rtc-chat/src/store/store.ts');
+  const chat = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
+  const { memoryFiles } = await import('/web-rtc-chat/src/core/history/memoryFiles.ts');
+  const { memoryFileKey } = await import('/web-rtc-chat/src/core/history/memoryFileKey.ts');
+  const { historySaver } = await import('/web-rtc-chat/src/core/history/historySaver.ts');
+  const { saveFileBytes } = await import('/web-rtc-chat/src/core/history/saveFileBytes.ts');
+  const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
+
+  const bytes = new Uint8Array(size);
+
+  for (let at = 0; at < size; at += 65536) {
+    crypto.getRandomValues(bytes.subarray(at, Math.min(size, at + 65536)));
+  }
+
+  const blob = new File([bytes], 'big.bin', { type: 'application/octet-stream' });
+  const id = 'file-1';
+
+  memoryFiles.set(memoryFileKey(key, id), blob);
+  store.dispatch(chat.fileAdded({
+    key,
+    file: {
+      id, from: 'me', name: blob.name, size, mime: blob.type, url: URL.createObjectURL(blob), transferred: 0, status: 0,
+      at: Date.now(),
+    },
+  }));
+  store.dispatch(chat.fileCompleted({ key, id, url: URL.createObjectURL(blob) }));
+  await saveFileBytes(key, id, blob);
+  await historySaver.flush();
+  await data.write([{ type: 8, id: 'piece-1', bytes: new TextEncoder().encode('a map piece') }]);
+}, { key, size });
+
+// The chat's texts, the file's hash read back from storage, and the map piece.
+const contentOf = (page, key) => page.evaluate(async (key) => {
+  const { store } = await import('/web-rtc-chat/src/store/store.ts');
+  const { loadFileBlob } = await import('/web-rtc-chat/src/core/history/loadFileBlob.ts');
+  const { memoryFiles } = await import('/web-rtc-chat/src/core/history/memoryFiles.ts');
+  const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
+
+  memoryFiles.clear();
+
+  const list = store.getState().chat.conversations[key] ?? [];
+  const file = list.find(m => m.kind === 1);
+  let hash = null;
+
+  try {
+    const blob = await loadFileBlob(key, file);
+
+    hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))]
+      .map(b => b.toString(16).padStart(2, '0')).join('');
+  } catch (err) {
+    hash = `error: ${err.message}`;
+  }
+
+  const piece = await data.mapPiece('piece-1');
+
+  return {
+    texts: list.filter(m => m.kind !== 1).map(m => m.text),
+    hash,
+    map: piece && new TextDecoder().decode(piece),
+  };
+}, key);
+
+// The IndexedDB databases the app has.
+const idbNames = page => page.evaluate(async () => (await indexedDB.databases()).map(db => db.name));
+
+// Counts the file pieces this page sends to the SQLite worker (a resumed move skips what was copied).
+const countPieces = context => context.addInitScript(() => {
+  const post = Worker.prototype.postMessage;
+
+  window.__pieces = 0;
+  Worker.prototype.postMessage = function (message, ...rest) {
+    if (message?.request?.op === 11) {
+      window.__pieces += message.request.pieces.length;
+    }
+
+    return post.call(this, message, ...rest);
+  };
+});
+
+const BIG = 24 * 1024 * 1024;
+const MOVING = 'Moving saved data to faster storage';
+
+// Data saved in IndexedDB while SQLite couldn't load moves to SQLite once it can: Cancel and a closed tab stop it
+// with the data still in IndexedDB, the next unlock goes on from where it stopped, and the old copy is deleted.
+const moving = async () => {
+  section('chromium, moving from IndexedDB to SQLite');
+
+  const browser = await chromium.launch();
+  const context = await browser.newContext();
+
+  await context.route('**/*.wasm*', route => route.abort());
+
+  await countPieces(context);
+
+  const page = await context.newPage();
+  const cdp = await context.newCDPSession(page);
+
+  await start(page);
+
+  const key = await seed(page);
+
+  await seedFile(page, key, BIG);
+
+  const before = await contentOf(page, key);
+
+  check((await kvOf(page)).store === INDEXED_DB && !before.hash.startsWith('error') && before.map === 'a map piece',
+    'saved in IndexedDB, with a file and a map piece');
+
+  // SQLite loads again; slowed down, so the move can be caught halfway.
+  await context.unroute('**/*.wasm*');
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 8 });
+  await page.reload();
+  await page.getByRole('alertdialog', { name: MOVING }).waitFor({ timeout: 60000 });
+  check(await page.getByText('This happens once.', { exact: false }).isVisible(), 'the progress screen says what it is');
+  await page.waitForFunction(async () => {
+    const { store } = await import('/web-rtc-chat/src/store/store.ts');
+    const { done, total } = store.getState().backup;
+
+    return done > total * 0.3;
+  }, null, { timeout: 60000 });
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await unlocked(page);
+  check((await kvOf(page)).store === INDEXED_DB, 'Cancel: still in IndexedDB');
+  check(same(await contentOf(page, key), before), 'and everything is there');
+
+  const copied = await page.evaluate(() => window.__pieces);
+
+  // Next unlock: closed halfway this time.
+  await page.reload();
+  await page.getByRole('alertdialog', { name: MOVING }).waitFor({ timeout: 60000 });
+  await page.waitForFunction(async () => {
+    const { store } = await import('/web-rtc-chat/src/store/store.ts');
+    const { done, total } = store.getState().backup;
+
+    return done > total * 0.6;
+  }, null, { timeout: 60000 });
+
+  const copied2 = await page.evaluate(() => window.__pieces);
+
+  check((await kvOf(page)).store === INDEXED_DB, 'a closed tab halfway: still in IndexedDB');
+  await page.close();
+
+  const page2 = await context.newPage();
+
+  await page2.goto(URL);
+  await unlocked(page2);
+  await page2.getByRole('alertdialog', { name: MOVING }).waitFor({ state: 'detached', timeout: 120000 });
+  check((await kvOf(page2)).store === SQLITE, 'the next unlock finishes it: now SQLite');
+
+  const copied3 = await page2.evaluate(() => window.__pieces);
+  const pieces = BIG / 1024 / 1024;
+
+  // The closed tab may have sent one piece it never saved.
+  check(copied > 0 && copied < pieces && [pieces, pieces + 1].includes(copied + copied2 + copied3),
+    'each try goes on from where the last stopped: every piece copied once', `${copied} + ${copied2} + ${copied3}`);
+  check(same(await contentOf(page2, key), before), 'everything moved: texts, the file, the map piece');
+  check(!(await idbNames(page2)).includes('web-rtc-chat-data'), 'the old copy is deleted');
+  await page2.reload();
+  await unlocked(page2);
+  await pause(1000);
+  check(!(await page2.getByRole('alertdialog', { name: MOVING }).isVisible()), 'and it doesn\'t move again');
+  check(same(await contentOf(page2, key), before), 'kept after a reload');
+
+  const device = await savedOnDevice(page2);
+
+  check(device !== null && device.files.some(file => file.size > BIG), 'the file is in SQLite\'s storage now');
+  await browser.close();
+};
+
 // WebKit's private window (like a test context there): no file storage, so IndexedDB keeps the data for the
 // window's life, across reloads.
 const privateWindow = async () => {
@@ -673,6 +845,12 @@ const privateWindow = async () => {
 };
 
 try {
+  if (process.env.ONLY === 'moving') {
+    await moving();
+    finish();
+    process.exit();
+  }
+
   for (const engine of engines) {
     await oldVersion(engine);
   }
@@ -684,6 +862,7 @@ try {
   if (engines.includes('chromium')) {
     await run('chromium', { wasm: false });
     await notDownloaded();
+    await moving();
   }
 
   if (engines.includes('webkit')) {

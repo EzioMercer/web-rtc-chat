@@ -745,6 +745,8 @@
   "restore.noSpace": "Bu cihazda yeterli yer yok: yaklaşık {size} daha gerekiyor.",
   "progress.left": "{time} kaldı",
   "progress.note": "Bu bitene kadar uygulama çevrimdışı. Bu sekmeyi açık ve ekranı açık tutun.",
+  "storage.moving": "Kayıtlı veriler daha hızlı depolamaya taşınıyor",
+  "storage.movingNote": "Bu yalnızca bir kez olur. İptal eder veya sekmeyi kapatırsanız, bir dahaki sefere kaldığı yerden devam eder.",
   "export.textOnly": "Yalnızca metin",
   "export.textMedia": "Metin ve medya",
   "export.text": "Metin",

@@ -737,6 +737,8 @@
   "restore.noSpace": "此设备空间不足：还需要约 {size}。",
   "progress.left": "剩余 {time}",
   "progress.note": "完成前应用处于离线状态。请保持此标签页打开、屏幕常亮。",
+  "storage.moving": "正在将保存的数据移到更快的存储中",
+  "storage.movingNote": "这只会进行一次。如果取消或关闭标签页，下次会从中断的地方继续。",
   "export.textOnly": "仅文字",
   "export.textMedia": "文字和媒体",
   "export.text": "文字",

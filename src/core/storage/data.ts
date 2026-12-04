@@ -4,22 +4,27 @@ import { seal } from '../crypto/seal.ts';
 import type { Sealed } from '../crypto/types.ts';
 import { unseal } from '../crypto/unseal.ts';
 import { STORAGE_KEYS } from '../identity/storageKeys.ts';
+import { SQLITE_NOTADB } from './config.ts';
 import type { Change, Engine, ValueName } from './engineTypes.ts';
 import { createIdbEngine } from './idbEngine.ts';
 import { kv } from './kv.ts';
+import { moveData } from './moveData.ts';
 import { sqliteEngine } from './sqliteEngine.ts';
 import { StoreKind } from './StoreKind.ts';
 import { wipeFiles } from './wipeFiles.ts';
 import { wipeIdb } from './wipeIdb.ts';
 
+type Opened = { engine: Engine; kind: StoreKind };
+
 type State = {
   // The data key it was opened with, and the opening (every use waits for it).
   key: CryptoKey | null;
-  opening: Promise<Engine> | null;
+  opening: Promise<Opened> | null;
   engine: Engine | null;
+  kind: StoreKind | null;
 };
 
-const state: State = { key: null, opening: null, engine: null };
+const state: State = { key: null, opening: null, engine: null, kind: null };
 // Counts openings and closings: an opening that finishes after another began (or a close) lets its engine go.
 let generation = 0;
 let queue: Promise<unknown> = Promise.resolve();
@@ -69,7 +74,7 @@ const sqliteKey = async (dataKey: CryptoKey, fresh: boolean): Promise<string> =>
 
 // The engine that holds this identity's data. A new one: SQLite if it starts in time, else IndexedDB (no
 // WebAssembly, as in Apple's Lockdown Mode, SQLite not downloaded, or no file storage, as in private windows).
-const openEngine = async (dataKey: CryptoKey, fresh: boolean): Promise<Engine> => {
+const openEngine = async (dataKey: CryptoKey, fresh: boolean): Promise<Opened> => {
   if (fresh) {
     await wipeAll();
   }
@@ -77,7 +82,12 @@ const openEngine = async (dataKey: CryptoKey, fresh: boolean): Promise<Engine> =
   const kind = fresh ? null : await kv.get<StoreKind>(STORAGE_KEYS.store) ?? StoreKind.IndexedDb;
 
   if (kind === StoreKind.Sqlite) {
-    return sqliteEngine.open(await sqliteKey(dataKey, false));
+    const engine = await sqliteEngine.open(await sqliteKey(dataKey, false));
+
+    // Left over when the tab closed right after a move (see move).
+    await wipeIdb().catch(() => undefined);
+
+    return { engine, kind };
   }
 
   if (kind === null && sqliteEngine.possible()) {
@@ -86,7 +96,7 @@ const openEngine = async (dataKey: CryptoKey, fresh: boolean): Promise<Engine> =
 
       await kv.set(STORAGE_KEYS.store, StoreKind.Sqlite);
 
-      return engine;
+      return { engine, kind: StoreKind.Sqlite };
     } catch (err) {
       console.warn('SQLite could not start: the data is saved in IndexedDB', err);
       sqliteEngine.stop();
@@ -98,13 +108,31 @@ const openEngine = async (dataKey: CryptoKey, fresh: boolean): Promise<Engine> =
     await kv.set(STORAGE_KEYS.store, StoreKind.IndexedDb);
   }
 
-  return createIdbEngine(dataKey);
+  return { engine: await createIdbEngine(dataKey), kind: StoreKind.IndexedDb };
+};
+
+// SQLite for a move, with the key of an earlier try (whose copy goes on), or a new one. A file left by a try whose
+// key is gone is deleted first.
+const moveTarget = async (dataKey: CryptoKey): Promise<Engine> => {
+  try {
+    return await sqliteEngine.open(await sqliteKey(dataKey, false));
+  } catch (err) {
+    if ((err as { code?: number }).code !== SQLITE_NOTADB) {
+      throw err;
+    }
+
+    sqliteEngine.stop();
+    await wipeFiles();
+
+    return sqliteEngine.open(await sqliteKey(dataKey, true));
+  }
 };
 
 const close = () => {
   generation += 1;
   state.engine?.close();
   state.engine = null;
+  state.kind = null;
   state.opening = null;
   state.key = null;
 };
@@ -123,18 +151,19 @@ export const data = {
 
     const mine = generation;
 
-    const run = async (): Promise<Engine> => {
+    const run = async (): Promise<Opened> => {
       await queue;
 
       const opened = await openEngine(key, fresh);
 
       // Closed meanwhile, or opened again.
       if (generation !== mine) {
-        opened.close();
+        opened.engine.close();
         throw new Error('The saved data was closed');
       }
 
-      state.engine = opened;
+      state.engine = opened.engine;
+      state.kind = opened.kind;
 
       return opened;
     };
@@ -152,6 +181,46 @@ export const data = {
     return opening.then(() => undefined);
   },
   isOpen: () => state.engine !== null,
+  // Whether the data is in IndexedDB while SQLite might run here now (see move).
+  movable: () => state.kind === StoreKind.IndexedDb && sqliteEngine.possible(),
+  // Moves the data from IndexedDB to SQLite, if SQLite starts: copies it (see moveData), then switches over and
+  // deletes the old copy. Stopped or failed, the data stays in IndexedDB and the copy so far in SQLite, for the next
+  // try. Resolves with whether it moved. Nothing else is written meanwhile.
+  move: (onProgress: (done: number, total: number) => void, signal: AbortSignal): Promise<boolean> => enqueue(
+    async (from) => {
+      const key = state.key;
+
+      if (state.kind !== StoreKind.IndexedDb || !key || !sqliteEngine.possible()) {
+        return false;
+      }
+
+      let to: Engine;
+
+      try {
+        to = await moveTarget(key);
+      } catch (err) {
+        console.warn('SQLite could not start: the data stays in IndexedDB', err);
+        sqliteEngine.stop();
+
+        return false;
+      }
+
+      try {
+        await moveData(from, to, onProgress, signal);
+        await kv.set(STORAGE_KEYS.store, StoreKind.Sqlite);
+      } catch (err) {
+        sqliteEngine.stop();
+        throw err;
+      }
+
+      from.close();
+      state.engine = to;
+      state.kind = StoreKind.Sqlite;
+      await wipeIdb().catch((err: unknown) => console.warn('The old copy is deleted next time', err));
+
+      return true;
+    },
+  ),
   value: (name: ValueName) => engine().value(name),
   chats: () => engine().chats(),
   messages: (chat: string) => engine().messages(chat),

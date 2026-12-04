@@ -79,6 +79,7 @@ export const sqliteEngine = {
       attachments: () => ask<Attachment[]>({ op: SqliteOp.Attachments }),
       blobs: () => ask<BlobRow[]>({ op: SqliteOp.Blobs }),
       pieceOwners: () => ask<string[]>({ op: SqliteOp.PieceOwners }),
+      pieceCount: blob => ask<number>({ op: SqliteOp.PieceCount, blob }),
       piece: (blob, n) => ask<Uint8Array<ArrayBuffer> | null>({ op: SqliteOp.Piece, blob, n }),
       mapPieceIds: () => ask<string[]>({ op: SqliteOp.MapPieceIds }),
       mapPiece: id => ask<Uint8Array<ArrayBuffer> | null>({ op: SqliteOp.MapPiece, id }),

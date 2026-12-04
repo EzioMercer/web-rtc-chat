@@ -71,6 +71,7 @@ const SQL = {
   deleteBlob: 'DELETE FROM blobs WHERE id = ?',
   pieceOwners: 'SELECT DISTINCT blob FROM pieces',
   piece: 'SELECT bytes FROM pieces WHERE blob = ? AND n = ?',
+  pieceCount: 'SELECT count(*) FROM pieces WHERE blob = ?',
   putPiece: `INSERT INTO pieces (blob, n, bytes) VALUES (?, ?, ?)
     ON CONFLICT (blob, n) DO UPDATE SET bytes = excluded.bytes`,
   deletePieces: 'DELETE FROM pieces WHERE blob = ?',
@@ -79,6 +80,7 @@ const SQL = {
   putMapPiece: 'INSERT INTO map (id, bytes) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET bytes = excluded.bytes',
   deleteMapPiece: 'DELETE FROM map WHERE id = ?',
   clearMap: 'DELETE FROM map',
+  clearRows: ['DELETE FROM vals', 'DELETE FROM messages', 'DELETE FROM attachments', 'DELETE FROM blobs'],
 };
 
 // SQLite's own code, under the name the build gives it (it would look for "sqlite3.wasm" next to this file).
@@ -263,6 +265,8 @@ const statements = (change: Change): [string, SqlValue[]][] => {
       return list<string>(change.ids).map(piece => [SQL.deleteMapPiece, [name(piece)]]);
     case ChangeType.ClearMap:
       return [[SQL.clearMap, []]];
+    case ChangeType.ClearRows:
+      return SQL.clearRows.map((sql): [string, SqlValue[]] => [sql, []]);
     default:
       return fail('change');
   }
@@ -282,7 +286,12 @@ const write = (steps: [string, SqlValue[]][]) => {
           prepared.set(sql, statement);
         }
 
-        statement.bind(values).stepReset();
+        // SQLite refuses a bind on a statement with nothing to bind (the DELETEs of a whole table).
+        if (values.length) {
+          statement.bind(values);
+        }
+
+        statement.stepReset();
       });
     } finally {
       prepared.forEach(statement => statement.finalize());
@@ -343,6 +352,8 @@ const handle = async (request: SqliteRequest): Promise<SqliteAnswer> => {
       return firstColumn(SQL.pieceOwners);
     case SqliteOp.Piece:
       return blobOf(SQL.piece, [name(request.blob), count(request.n)]);
+    case SqliteOp.PieceCount:
+      return Number(rows(SQL.pieceCount, [name(request.blob)])[0]?.[0] ?? 0);
     case SqliteOp.MapPieceIds:
       return firstColumn(SQL.mapPieceIds);
     case SqliteOp.MapPiece:

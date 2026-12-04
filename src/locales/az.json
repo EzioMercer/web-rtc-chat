@@ -745,6 +745,8 @@
   "restore.noSpace": "Bu cihazda kifayət qədər yer yoxdur: təxminən daha {size} lazımdır.",
   "progress.left": "{time} qaldı",
   "progress.note": "Bu bitənə qədər tətbiq oflayndır. Bu tabı açıq, ekranı yanılı saxlayın.",
+  "storage.moving": "Saxlanmış məlumatlar daha sürətli yaddaşa köçürülür",
+  "storage.movingNote": "Bu bir dəfə olur. Ləğv etsəniz və ya tabı bağlasanız, növbəti dəfə dayandığı yerdən davam edəcək.",
   "export.textOnly": "Yalnız mətn",
   "export.textMedia": "Mətn və media",
   "export.text": "Mətn",

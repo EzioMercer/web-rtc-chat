@@ -41,3 +41,9 @@ export const SQLITE_FULL = 13;
 // The IndexedDB engine's database (see idbEngine), apart from kv: it holds everything saved after unlock.
 export const IDB_DATA_NAME = 'web-rtc-chat-data';
 export const IDB_DATA_VERSION = 1;
+
+// Messages copied per transaction when the data moves from IndexedDB to SQLite.
+export const MOVE_ROWS = 2000;
+
+// How much each map piece and chat counts towards a move's progress, which is otherwise the files' bytes.
+export const MOVE_UNIT = 64 * 1024;

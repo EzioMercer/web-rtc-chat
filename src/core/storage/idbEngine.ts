@@ -208,6 +208,14 @@ export const createIdbEngine = async (key: CryptoKey): Promise<Engine> => {
         return [stores => change.ids.forEach(id => stores(MAP).delete(id))];
       case ChangeType.ClearMap:
         return [stores => stores(MAP).clear()];
+      case ChangeType.ClearRows:
+        return [(stores) => {
+          // Every value but the hash key, which sorts before them.
+          stores(VALUES).delete(IDBKeyRange.lowerBound(0));
+          stores(MESSAGES).clear();
+          stores(ATTACHMENTS).clear();
+          stores(BLOBS).clear();
+        }];
       default:
         throw new Error('Unknown change');
     }
@@ -310,6 +318,7 @@ export const createIdbEngine = async (key: CryptoKey): Promise<Engine> => {
       };
       request.onerror = () => reject(request.error);
     }),
+    pieceCount: blob => read(PIECES, stores => done(stores(PIECES).count(under(blob)))),
     piece: async (blob, n) => {
       const piece = await read(PIECES, stores => done(stores(PIECES).get([blob, n])));
 

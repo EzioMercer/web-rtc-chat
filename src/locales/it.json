@@ -753,6 +753,8 @@
   "restore.noSpace": "Spazio insufficiente su questo dispositivo: servono ancora circa {size}.",
   "progress.left": "mancano {time}",
   "progress.note": "L'app resta offline finché non ha finito. Tieni aperta questa scheda e lo schermo acceso.",
+  "storage.moving": "Spostamento dei dati salvati in una memoria più veloce",
+  "storage.movingNote": "Succede una sola volta. Se annulli o chiudi la scheda, la prossima volta riprenderà da dove si era fermato.",
   "export.textOnly": "Solo testo",
   "export.textMedia": "Testo e contenuti multimediali",
   "export.text": "Testo",

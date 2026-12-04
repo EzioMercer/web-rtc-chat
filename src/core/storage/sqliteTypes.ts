@@ -17,6 +17,7 @@ export enum SqliteOp {
   DeletePieces = 12,
   Close = 13,
   Wipe = 14,
+  PieceCount = 15,
 }
 
 export type SqliteRequest =
@@ -28,6 +29,7 @@ export type SqliteRequest =
   | { op: SqliteOp.Blobs }
   | { op: SqliteOp.PieceOwners }
   | { op: SqliteOp.Piece; blob: string; n: number }
+  | { op: SqliteOp.PieceCount; blob: string }
   | { op: SqliteOp.MapPieceIds }
   | { op: SqliteOp.MapPiece; id: string }
   | { op: SqliteOp.Write; changes: Change[] }
@@ -36,7 +38,7 @@ export type SqliteRequest =
   | { op: SqliteOp.Close }
   | { op: SqliteOp.Wipe };
 
-export type SqliteAnswer = null | string | string[] | MessageRow[] | Attachment[] | BlobRow[]
+export type SqliteAnswer = null | number | string | string[] | MessageRow[] | Attachment[] | BlobRow[]
   | Uint8Array<ArrayBuffer> | { persistent: boolean };
 
 export type SqliteMessage = { id: number; request: SqliteRequest };

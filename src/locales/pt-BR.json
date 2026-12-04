@@ -753,6 +753,8 @@
   "restore.noSpace": "Espaço insuficiente neste dispositivo: faltam cerca de {size}.",
   "progress.left": "faltam {time}",
   "progress.note": "O app fica offline até isto terminar. Mantenha esta aba aberta e a tela ligada.",
+  "storage.moving": "Movendo os dados salvos para um armazenamento mais rápido",
+  "storage.movingNote": "Isso acontece uma só vez. Se você cancelar ou fechar a aba, da próxima vez continua de onde parou.",
   "export.textOnly": "Só texto",
   "export.textMedia": "Texto e mídia",
   "export.text": "Texto",

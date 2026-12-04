@@ -745,6 +745,8 @@
   "restore.noSpace": "Nicht genug Platz auf diesem Gerät: Es werden noch etwa {size} benötigt.",
   "progress.left": "noch {time}",
   "progress.note": "Die App ist offline, bis das fertig ist. Lass diesen Tab geöffnet und den Bildschirm an.",
+  "storage.moving": "Gespeicherte Daten werden in schnelleren Speicher verschoben",
+  "storage.movingNote": "Das passiert nur einmal. Wenn du abbrichst oder den Tab schließt, geht es beim nächsten Mal dort weiter, wo es aufgehört hat.",
   "export.textOnly": "Nur Text",
   "export.textMedia": "Text und Medien",
   "export.text": "Text",

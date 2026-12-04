@@ -55,6 +55,8 @@ export enum ChangeType {
   PutMapPiece = 8,
   DeleteMapPieces = 9,
   ClearMap = 10,
+  // Every value, message, attachment and content row (not the pieces or the map): a move starts from nothing.
+  ClearRows = 11,
 }
 
 export type Change =
@@ -68,7 +70,8 @@ export type Change =
   | { type: ChangeType.DeleteBlob; id: string }
   | { type: ChangeType.PutMapPiece; id: string; bytes: Uint8Array<ArrayBuffer> }
   | { type: ChangeType.DeleteMapPieces; ids: string[] }
-  | { type: ChangeType.ClearMap };
+  | { type: ChangeType.ClearMap }
+  | { type: ChangeType.ClearRows };
 
 // One storage engine. Rows change only through `write`, a transaction. A file's pieces are its content, written
 // before its row (putPieces) and deleted after it (deletePieces), so a closed tab leaves at most pieces that no row
@@ -83,6 +86,8 @@ export type Engine = {
   blobs: () => Promise<BlobRow[]>;
   // The blobs that have pieces saved.
   pieceOwners: () => Promise<string[]>;
+  // How many pieces of a blob are saved (they are saved in order).
+  pieceCount: (blob: string) => Promise<number>;
   // A piece as putPieces saved it, or null.
   piece: (blob: string, n: number) => Promise<Uint8Array<ArrayBuffer> | null>;
   mapPieceIds: () => Promise<string[]>;

@@ -11,12 +11,12 @@ import { useT } from '../../../hooks/useT.ts';
 // Wait this long before guessing the time left: the first moments (the password's key) say nothing about speed.
 const GUESS_AFTER_MS = 2000;
 
-// Covers the whole app while a backup is made or restored: nothing else can be done meanwhile, and the app is
-// offline. A modal <dialog> like ui/Dialog, opened after the Export or Import window, so it lies on top of it; only
-// its Cancel button stops the backup.
+// Covers the whole app while a backup is made or restored (or the saved data moves): nothing else can be done
+// meanwhile, and the app is offline. A modal <dialog> like ui/Dialog, opened after the Export or Import window, so it
+// lies on top of it; only its Cancel button stops the backup.
 export const BackupProgress = () => {
   const t = useT();
-  const { running, title, done, total, startedAt } = useAppSelector(state => state.backup);
+  const { running, title, note, done, total, startedAt } = useAppSelector(state => state.backup);
   const elapsed = useElapsed(running ? startedAt : null);
   const ref = useRef<HTMLDialogElement>(null);
   // True while it should stay open: the close event our own close() sends at the end mustn't open it again.
@@ -78,7 +78,7 @@ export const BackupProgress = () => {
           {`${Math.round(fraction * 100)}%`}
           {left !== null && ` · ${t('progress.left', { time: formatWait(left) })}`}
         </p>
-        <p className={styles.note}>{t('progress.note')}</p>
+        <p className={styles.note}>{t(note)}</p>
         <Button variant={ButtonVariant.Secondary} onClick={cancelBackup}>{t('common.cancel')}</Button>
       </div>
     </dialog>

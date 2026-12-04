@@ -761,6 +761,8 @@
   "restore.noSpace": "Za mało miejsca na tym urządzeniu: potrzeba jeszcze około {size}.",
   "progress.left": "zostało {time}",
   "progress.note": "Aplikacja jest offline, dopóki to się nie skończy. Nie zamykaj tej karty i nie wyłączaj ekranu.",
+  "storage.moving": "Przenoszenie zapisanych danych do szybszej pamięci",
+  "storage.movingNote": "Dzieje się to tylko raz. Jeśli anulujesz lub zamkniesz kartę, następnym razem będzie kontynuowane od miejsca, w którym się zatrzymało.",
   "export.textOnly": "Tylko tekst",
   "export.textMedia": "Tekst i multimedia",
   "export.text": "Tekst",

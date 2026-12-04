@@ -737,6 +737,8 @@
   "restore.noSpace": "このデバイスの空き容量が足りません：あと約 {size} 必要です。",
   "progress.left": "残り {time}",
   "progress.note": "終わるまでアプリはオフラインです。このタブを開いたまま、画面をつけたままにしてください。",
+  "storage.moving": "保存したデータをより速いストレージに移動しています",
+  "storage.movingNote": "これは一度だけ行われます。キャンセルしたりタブを閉じたりしても、次回は止まったところから続きます。",
   "export.textOnly": "テキストのみ",
   "export.textMedia": "テキストとメディア",
   "export.text": "テキスト",

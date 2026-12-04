@@ -753,6 +753,8 @@
   "restore.noSpace": "Pas assez d'espace sur cet appareil : il faut encore environ {size}.",
   "progress.left": "encore {time}",
   "progress.note": "L'application est hors ligne jusqu'à la fin. Gardez cet onglet ouvert et l'écran allumé.",
+  "storage.moving": "Déplacement des données enregistrées vers un stockage plus rapide",
+  "storage.movingNote": "Cela n'arrive qu'une fois. Si vous annulez ou fermez l'onglet, cela reprendra la prochaine fois là où cela s'est arrêté.",
   "export.textOnly": "Texte seulement",
   "export.textMedia": "Texte et médias",
   "export.text": "Texte",
