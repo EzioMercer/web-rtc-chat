@@ -6,6 +6,7 @@
 // themselves. It reaches into the app's modules, which only the dev server serves, so run it against that:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-profile.mjs
 import { chromium, firefox, webkit } from 'playwright';
+import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
 const URL = 'http://localhost:5173/web-rtc-chat/';
@@ -30,7 +31,7 @@ const waitFor = async (what, seconds, test) => {
 // guessed from.
 const user = async (type, name, place = { timezoneId: 'Asia/Baku', locale: 'en-US' }) => {
   const browser = await type.launch();
-  const page = await browser.newPage({ viewport: { width: 1000, height: 800 }, ...place });
+  const page = await (await newContext(browser, { viewport: { width: 1000, height: 800 }, ...place })).newPage();
 
   page.on('pageerror', err => note(`[${name} error] ${err.message}`));
   await page.goto(URL);

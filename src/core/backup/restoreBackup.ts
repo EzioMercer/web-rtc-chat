@@ -2,7 +2,8 @@ import { b64ToBytes } from '../crypto/b64ToBytes.ts';
 import { bytesToB64 } from '../crypto/bytesToB64.ts';
 import { randomBytes } from '../crypto/randomBytes.ts';
 import { seal } from '../crypto/seal.ts';
-import { FILE_CHUNK, PAGE_FORMAT, PAGE_SIZE } from '../history/config.ts';
+import { FILE_CHUNK } from '../history/config.ts';
+import { ensureChatDb } from '../history/ensureChatDb.ts';
 import { fromStored } from '../history/fromStored.ts';
 import { historyKeys } from '../history/historyKeys.ts';
 import { isSaving } from '../history/isSaving.ts';
@@ -11,7 +12,7 @@ import { memoryFiles } from '../history/memoryFiles.ts';
 import { sealJsonRecord } from '../history/sealJsonRecord.ts';
 import { sealRecord } from '../history/sealRecord.ts';
 import { slots } from '../history/slots.ts';
-import type { StoredMessage, StoredPage } from '../history/types.ts';
+import type { StoredMessage } from '../history/types.ts';
 import { contactKeys } from '../identity/contactKeys.ts';
 import { contactsWrites } from '../identity/contactsWrites.ts';
 import { importSigningKey } from '../identity/importSigningKey.ts';
@@ -24,6 +25,8 @@ import { isMood } from '../profile/isMood.ts';
 import { isName } from '../profile/isName.ts';
 import { isPhone } from '../profile/isPhone.ts';
 import { isPicture } from '../profile/isPicture.ts';
+import { chatDb } from '../storage/chatDb.ts';
+import { CHAT_DB_ROWS_PER_WRITE } from '../storage/config.ts';
 import { kv, type KvWrite } from '../storage/kv.ts';
 import type { Contact } from '../../store/contacts/types.ts';
 import { EMPTY_PROFILE } from '../../store/profile/profileSlice.ts';
@@ -124,17 +127,27 @@ const mergeContacts = (current: Contact[], restored: Map<string, Contact>, remov
   return merged;
 };
 
-const pageWrites = async (slot: string, messages: StoredMessage[]): Promise<KvWrite[]> => {
-  const writes: KvWrite[] = [];
+// A restored chat's messages as rows of its new slot, in order (nothing points to the slot yet, so they needn't go
+// in one transaction).
+const writeRows = async (slot: string, messages: StoredMessage[]) => {
+  for (let start = 0; start < messages.length; start += CHAT_DB_ROWS_PER_WRITE) {
+    const rows = messages.slice(start, start + CHAT_DB_ROWS_PER_WRITE).map((message, i) => ({
+      id: message.id,
+      pos: start + i,
+      at: Number.isFinite(message.at) ? Math.trunc(message.at) : 0,
+      data: JSON.stringify(message),
+    }));
 
-  for (let start = 0, page = 0; start < messages.length; start += PAGE_SIZE, page += 1) {
-    const key = historyKeys.page(slot, page);
-    const value: StoredPage = { format: PAGE_FORMAT, messages: messages.slice(start, start + PAGE_SIZE) };
-
-    writes.push({ key, value: await sealJsonRecord(key, value) });
+    await chatDb.write(slot, rows, []);
   }
+};
 
-  return writes;
+// Deletes what a restore wrote under its new slots (it failed or was stopped).
+const removeSlots = async (slots: Iterable<string>) => {
+  for (const slot of slots) {
+    await chatDb.deleteSlot(slot).catch(() => undefined);
+    await kv.deletePrefix(historyKeys.filesOf(slot)).catch(() => undefined);
+  }
 };
 
 // Restores the chosen chats from a backup (opened with readBackupPreview's `key`) into this identity: into storage,
@@ -329,10 +342,7 @@ export const restoreBackup = async (
     reader.cancel();
 
     if (toStorage) {
-      for (const slot of newSlots.values()) {
-        await kv.deletePrefix(historyKeys.pagesOf(slot)).catch(() => undefined);
-        await kv.deletePrefix(historyKeys.filesOf(slot)).catch(() => undefined);
-      }
+      await removeSlots(newSlots.values());
     }
 
     throw err;
@@ -391,8 +401,10 @@ export const restoreBackup = async (
   newSlots.forEach((slot, id) => slotMap.set(id, slot));
 
   try {
+    await ensureChatDb();
+
     for (const [chat, list] of chats) {
-      await kv.batch(await pageWrites(newSlots.get(chat) as string, list));
+      await writeRows(newSlots.get(chat) as string, list);
     }
 
     const unread = Object.fromEntries(Object.entries(current.unread).filter(([id]) => !replaced.has(id)));
@@ -406,11 +418,7 @@ export const restoreBackup = async (
     ]);
   } catch (err) {
     before.forEach((contactKey, id) => (contactKey ? contactKeys.set(id, contactKey) : contactKeys.delete(id)));
-
-    for (const slot of newSlots.values()) {
-      await kv.deletePrefix(historyKeys.pagesOf(slot)).catch(() => undefined);
-      await kv.deletePrefix(historyKeys.filesOf(slot)).catch(() => undefined);
-    }
+    await removeSlots(newSlots.values());
 
     throw err;
   }
@@ -419,7 +427,7 @@ export const restoreBackup = async (
   dropMemoryFiles();
 
   for (const slot of oldSlots) {
-    await kv.deletePrefix(historyKeys.pagesOf(slot));
+    await chatDb.deleteSlot(slot);
     await kv.deletePrefix(historyKeys.filesOf(slot));
   }
 

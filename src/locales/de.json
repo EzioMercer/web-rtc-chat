@@ -140,6 +140,7 @@
   "notice.keysChangedVerified": "⚠ Die Schlüssel von {name} haben sich geändert. Vergleiche den Sicherheitscode erneut, bevor du diesem Chat vertraust.",
   "notice.storageFull": "Nicht auf diesem Gerät gespeichert: Der Speicher ist voll. Gib Platz frei; bis dahin bleiben neue Nachrichten nur in diesem Tab.",
   "notice.saveFailed": "Nicht auf diesem Gerät gespeichert: {detail}.",
+  "notice.notKeptHere": "Nicht auf diesem Gerät gespeichert: Der Browser behält hier nichts (ein privates Fenster?). Nachrichten bleiben nur in diesem Tab.",
   "notice.voiceNotConnected": "Sprachnachricht nicht gesendet: nicht verbunden.",
   "notice.videoNotConnected": "Videonachricht nicht gesendet: nicht verbunden.",
   "notice.fileTooBig": "„{name}“ ({size}) nicht gesendet: Über das TURN-Relay gehen nur Dateien bis {limit}. Größere brauchen eine direkte Verbindung.",

@@ -36,8 +36,8 @@ Only open items. Everything done is described in the README.
 - [ ] Sending photos and videos in a lower resolution (the original is not kept).
 - [ ] Link previews, if free: a server would fetch the page (and see the link). The sender makes the preview and sends
   it, so the receiver's browser never visits the site.
-- [ ] Loading long chats a page at a time as you scroll, instead of all at start. Replies need a message found by
-  id without loading its page (linking a reply, unlinking on delete, a tap on a quote).
+- [ ] Loading long chats a part at a time as you scroll, instead of all at start. The database allows reading any part,
+  or one message by its id, without the rest (replies need that: linking, unlinking on delete, a tap on a quote).
 - [ ] Threads: a message's replies on their own (each message already lists them, `replies`).
 - [ ] Video calls showing both cameras and shared screens at once (like Google Meet).
 - [ ] Sorting chats into categories or with tags (not decided which).

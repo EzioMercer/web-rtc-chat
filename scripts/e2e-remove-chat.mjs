@@ -11,6 +11,7 @@
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-remove-chat.mjs [screenshot folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, webkit } from 'playwright';
+import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
 const URL = 'http://localhost:5173/web-rtc-chat/';
@@ -53,7 +54,7 @@ const user = async (type, name) => {
   const browser = await type.launch(type === chromium
     ? { args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] }
     : {});
-  const context = await browser.newContext({ viewport: WIDE, locale: 'en-GB', deviceScaleFactor: SHOTS ? 2 : 1 });
+  const context = await newContext(browser, { viewport: WIDE, locale: 'en-GB', deviceScaleFactor: SHOTS ? 2 : 1 });
   const page = await context.newPage();
 
   page.on('pageerror', err => note(`[${name} error] ${err.message}`));

@@ -61,8 +61,10 @@ src/
                 signaling/  what goes through relays (types.ts), sealing and invite links
                 nostr/      relay pool, mailboxes, listen/publish
                 identity/   keys, the encrypted vault (a data key under the protection's key), contacts, settings
-                history/    saved chats: pages of messages and files in 1 MB pieces, under a random slot per chat
-                            (historyKeys), historySaver (debounced, one queue), memoryFiles (this session's files)
+                history/    saved chats: messages as rows of the chats' database (writeMessages: only those that
+                            changed, planMessageWrites: a place each that sorts them) and files in 1 MB pieces in kv,
+                            under a random slot per chat (historyKeys), ensureChatDb (its key, sealed under the data
+                            key), historySaver (debounced, one queue), memoryFiles (this session's files)
                 backup/     the .p2pchat file: createBackupWriter / createRecordReader, writeBackup, restoreBackup,
                             openStreamDownload (+ public/sw.js, which streams it to disk)
                 tab/        claimTab: one tab at a time (Web Locks)
@@ -85,7 +87,11 @@ src/
                             formatPattern, withoutYear), formatLocale (the device's region when it speaks the app's
                             language), Intl's words through intlFallback where the browser lacks them
                 storage/    kv.ts: the ONLY module allowed to touch browser storage (lint enforces it), with batch
-                            (all-or-nothing) writes and prefix reads/deletes
+                            (all-or-nothing) writes and prefix reads/deletes; except the messages: chatDb, the client
+                            of chatDbWorker (encrypted SQLite in OPFS, the only importer of vendor/sqlite3mc: lint
+                            enforces it). The worker runs only its fixed SQL; every value is bound, never written into
+                            SQL, and checked first. In memory where the browser gives no file storage (Safari's private
+                            windows: `notice.notKeptHere`)
                 turn/, update/, map/fetchMapFile.ts  the only modules allowed to fetch (lint enforces it)
                 map/        the real map's pieces from OpenFreeMap: mapStore (zipped and encrypted under random ids,
                             an encrypted list of what each holds, when last seen; memory only when temporary),
@@ -114,6 +120,8 @@ src/
               useDarkDevice). Feature hooks live in their feature.
   utils/      Generic helpers (cx, capitalize, startOfDay, formatLastConnected, hasKeyboard, emojiPanelKeys,
               trackWindowHeight).
+  vendor/     Code from others kept as released: sqlite3mc (SQLite3 Multiple Ciphers' WebAssembly build, fetched and
+              checked by scripts/get-sqlite.mjs; its README says the version and how to update).
 ```
 
 Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
@@ -208,13 +216,18 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   (`EchoPrompt`) and its `useEchoGuard` turns the microphone off while they talk. Both only read
   `getStats()` levels: no Web Audio during calls (it breaks phones' echo filters).
 - **Nothing a user writes is ever stored on a server or relay.** The device may store anything the app needs,
-  encrypted with the vault key (`core/identity`, through `core/storage/kv.ts`): the contacts, our key for each
-  contact, device settings, and the chats (`core/history`: messages, files, what is unread). Temporary identities
+  encrypted with the vault key (`core/identity`, through `core/storage/kv.ts`; the messages in the chats' database,
+  under its own key sealed with the vault key): the contacts, our key for each contact, device settings, and the chats
+  (`core/history`: messages, files, what is unread). Temporary identities
   and the manual connection save nothing. Settings are per device: never synced, never in backups.
 - **Vault key:** `vault.vaultKey` is a random data key; `StoredMeta.dataKey` keeps it encrypted with the passkey,
   passphrase or device key. Changing protection only re-encrypts that (`changeProtection`).
-- **Saved chats** (`core/history`): `persistence.ts` schedules a save on every chat change; `writePages` rewrites
-  only pages whose message objects changed (the store never mutates in place). Files are saved on `fileCompleted`
+- **Saved chats** (`core/history`): `persistence.ts` schedules a save on every chat change; `writeMessages` writes
+  only the messages whose objects changed (the store never mutates in place), each a row (`slot`, `id`, `pos`, `at`,
+  `data`) of the chats' database. A new or moved message gets a `pos` between its neighbours', so no other row is
+  rewritten. Rows go first, then the slot list in kv; rows of no listed slot are removed at load (`keepSlots`). The
+  database's key is random, sealed under the data key (`dbkey`); a key that doesn't open the file starts it anew, and
+  `wipeChatDb` deletes it (reset, going temporary). Files are saved on `fileCompleted`
   from `memoryFiles`. A saved file has `url: null`; `useFileUrl` decrypts it when it comes into view. Peer message
   and file ids are prefixed `p.` (`peerMessageId`), so they can't collide with ours and repeats are dropped after a
   reload too. Each saved record is encrypted with its storage key bound in (`sealRecord`).
@@ -354,13 +367,19 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   a field with autoFocus, Tab kept inside, back to what opened it; not to a text field on a phone), Escape, X, a tap
   beside, a window replacing another, a question over a window, a second Escape the browser forces, the backup's
   progress over a window, over full screen; pass a folder to get screenshots.
+- `scripts/e2e-chat-db.mjs` (same dev server): the chats' database in Chromium, Firefox and WebKit: messages, ids,
+  slots and a name shaped like SQL and HTML attacks saved, shown as text and kept after a reload, a deletion, the
+  places that keep the order, the worker refusing bad keys and rows, a NUL inside an id, no readable text on disk,
+  another key or none starting anew, a temporary identity never starting it, WebKit's private window in memory.
 - `scripts/check-turn.mjs`, `scripts/check-relays.mjs`.
 - The e2e scripts print through `scripts/report.mjs`: only failures (under their section) and one last line with the
   counts. `VERBOSE=1 node scripts/e2e-….mjs` prints every check and note.
 - Scripts import `playwright`. In the cloud container it is preinstalled outside the project: link it with
   `ln -sfn /opt/node-tools/node_modules/playwright node_modules/playwright` (never run `playwright install`).
   Firefox and WebKit (Safari's engine) are installed too, by the environment's setup script: use `firefox` /
-  `webkit` from `playwright` to check a feature in other browsers.
+  `webkit` from `playwright` to check a feature in other browsers. WebKit's ordinary test contexts have no file
+  storage (like Safari's private windows): a test whose chats must survive a reload opens its windows through
+  `scripts/newContext.mjs`.
 - Tricks: `--use-fake-device-for-media-stream` and `--use-file-for-fake-audio-capture=x.wav` for a fake
   camera/microphone; in the dev server, `await import('/web-rtc-chat/src/core/webrtc/state.ts')` from
   `page.evaluate` reaches the live sessions (e.g. set `session.route = SessionRoute.Relay` to test the TURN limit).

@@ -9,6 +9,7 @@
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-block.mjs [screenshot folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, webkit } from 'playwright';
+import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
 const URL = 'http://localhost:5173/web-rtc-chat/';
@@ -56,7 +57,7 @@ const user = async (type, name, options = {}) => {
         ],
       }
     : {});
-  const context = await browser.newContext({
+  const context = await newContext(browser, {
     viewport: { width: 1000, height: 700 },
     locale: 'en-GB',
     // Sharp screenshots for people to look at.

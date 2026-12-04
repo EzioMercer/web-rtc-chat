@@ -9,6 +9,7 @@ import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, firefox, webkit } from 'playwright';
+import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
 const URL = 'http://localhost:5173/web-rtc-chat/';
@@ -33,7 +34,7 @@ const browserFor = async (engine) => {
 // A new device: a fresh browser profile with the app open on the setup screen.
 const device = async (engine) => {
   const browser = await browserFor(engine);
-  const context = await browser.newContext({ acceptDownloads: true });
+  const context = await newContext(browser, { acceptDownloads: true });
   const page = await context.newPage();
 
   page.on('pageerror', err => note(`[${engine}] page error: ${err.message}`));
@@ -254,7 +255,8 @@ const exportBackup = async (page, options) => {
     page.waitForEvent('download', { timeout: 120000 }),
     page.getByRole('button', { name: 'Make backup' }).click(),
   ]);
-  const path = join(dir, file ?? `${page.context().browser().browserType().name()}-${Date.now()}.p2pchat`);
+  // A WebKit window with its own profile has no browser object (see newContext).
+  const path = join(dir, file ?? `${page.context().browser()?.browserType().name() ?? 'webkit'}-${Date.now()}.p2pchat`);
 
   await download.saveAs(path);
   await page.getByRole('button', { name: 'Done' }).waitFor({ timeout: 120000 });
@@ -641,18 +643,19 @@ const device2 = async (engine) => {
 
   // A full device: the chat says once that it wasn't saved.
   const notes = await second.evaluate(async () => {
-    const { kv } = await import('/web-rtc-chat/src/core/storage/kv.ts');
+    const { chatDb } = await import('/web-rtc-chat/src/core/storage/chatDb.ts');
     const { store } = await import('/web-rtc-chat/src/store/store.ts');
     const chat = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
-    const batch = kv.batch;
+    const write = chatDb.write;
     const key = store.getState().contacts.list[0].id;
 
-    kv.batch = () => Promise.reject(new DOMException('full', 'QuotaExceededError'));
+    // SQLite's "database or disk is full".
+    chatDb.write = () => Promise.reject(Object.assign(new Error('full'), { code: 13 }));
     store.dispatch(chat.messageQueued({ key, id: 'q1', text: 'no room' }));
     await new Promise(resolve => setTimeout(resolve, 1000));
     store.dispatch(chat.messageQueued({ key, id: 'q2', text: 'still no room' }));
     await new Promise(resolve => setTimeout(resolve, 1000));
-    kv.batch = batch;
+    chatDb.write = write;
 
     const saveNotes = ['notice.storageFull', 'notice.saveFailed'];
 

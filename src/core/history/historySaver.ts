@@ -1,12 +1,15 @@
 import type { Message } from '../../store/chat/types.ts';
+import { AppError } from '../i18n/AppError.ts';
+import { chatDbState } from './chatDbState.ts';
 import { SAVE_DELAY_MS } from './config.ts';
 import { isSaving } from './isSaving.ts';
-import { writePages } from './writePages.ts';
+import { positions } from './positions.ts';
+import { writeMessages } from './writeMessages.ts';
 
 type Read = () => Message[] | undefined;
 
 // What each chat looked like when it was last saved (the store's own arrays: unchanged messages are the same
-// objects, see writePages).
+// objects, see planMessageWrites).
 const saved = new Map<string, Message[]>();
 const timers = new Map<string, { timer: number; read: Read }>();
 let queue: Promise<unknown> = Promise.resolve();
@@ -31,17 +34,24 @@ const save = (chat: string, read: Read) => enqueue(async () => {
   }
 
   try {
-    await writePages(chat, before, now);
+    await writeMessages(chat, before, now);
     saved.set(chat, now);
   } catch (err) {
     onError(chat, err);
+
+    return;
+  }
+
+  // Written, but only into memory: the browser gives no file storage here (a private window).
+  if (!chatDbState.persistent) {
+    onError(chat, new AppError('notice.notKeptHere'));
   }
 });
 
 // Saves chats a moment after they change (see SAVE_DELAY_MS). Everything goes through one queue, so writes never
 // overtake each other.
 export const historySaver = {
-  // Called when a save fails, e.g. because the device is full.
+  // Called when a save fails, e.g. because the device is full, or keeps the chat only in memory.
   setErrorHandler: (handler: typeof onError) => {
     onError = handler;
   },
@@ -93,11 +103,13 @@ export const historySaver = {
     }
 
     saved.delete(chat);
+    positions.delete(chat);
   },
   // Forgets everything (a different identity, or everything is saved again from scratch).
   reset: () => {
     timers.forEach(({ timer }) => window.clearTimeout(timer));
     timers.clear();
     saved.clear();
+    positions.clear();
   },
 };

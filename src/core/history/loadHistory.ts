@@ -1,10 +1,14 @@
 import { type Message, MessageKind, type Unread } from '../../store/chat/types.ts';
+import { chatDb } from '../storage/chatDb.ts';
 import { kv } from '../storage/kv.ts';
+import { ensureChatDb } from './ensureChatDb.ts';
 import { fromStored } from './fromStored.ts';
 import { historyKeys } from './historyKeys.ts';
+import { isSaving } from './isSaving.ts';
 import { openJsonRecord } from './openJsonRecord.ts';
+import { positions } from './positions.ts';
 import { slots } from './slots.ts';
-import type { StoredPage } from './types.ts';
+import type { StoredMessage } from './types.ts';
 
 type History = {
   conversations: Record<string, Message[]>;
@@ -31,15 +35,15 @@ const keepUnread = (saved: Record<string, Unread>, conversations: Record<string,
 };
 
 // Deletes what belongs to no chat (left over when the tab closed while a chat was deleted or replaced), and the
-// pieces of files that belong to no message (a message deleted, or a file not yet in a saved page, when it closed).
+// pieces of files that belong to no message (a message deleted, or a file not yet saved, when it closed).
 const removeLeftovers = async (conversations: Record<string, Message[]>) => {
   const known = new Set(slots.map.values());
-  const pageKeys = await kv.keys(historyKeys.pages);
   const fileKeys = await kv.keys(historyKeys.files);
-  const orphans = new Set([...pageKeys, ...fileKeys].map(historyKeys.slotOf).filter(slot => !known.has(slot)));
+  const orphans = new Set(fileKeys.map(historyKeys.slotOf).filter(slot => !known.has(slot)));
+
+  await chatDb.keepSlots([...known]);
 
   for (const slot of orphans) {
-    await kv.deletePrefix(historyKeys.pagesOf(slot));
     await kv.deletePrefix(historyKeys.filesOf(slot));
   }
 
@@ -54,8 +58,19 @@ const removeLeftovers = async (conversations: Record<string, Message[]>) => {
   }
 };
 
-// Reads the saved chats of `contacts` (a page that can't be read is skipped). Must run once the vault is unlocked.
+// Reads the saved chats of `contacts` (a message that can't be read is skipped). Must run once the vault is
+// unlocked. A temporary identity has none (and never opens the database).
 export const loadHistory = async (contacts: string[]): Promise<History> => {
+  positions.clear();
+
+  if (!isSaving()) {
+    slots.map = new Map();
+
+    return { conversations: {}, unread: {} };
+  }
+
+  await ensureChatDb();
+
   const sealedSlots = await kv.get<Uint8Array<ArrayBuffer>>(historyKeys.slots);
   const sealedUnread = await kv.get<Uint8Array<ArrayBuffer>>(historyKeys.unread);
   const saved = sealedSlots ? await openJsonRecord<Record<string, string>>(historyKeys.slots, sealedSlots) : {};
@@ -68,18 +83,23 @@ export const loadHistory = async (contacts: string[]): Promise<History> => {
   const conversations: Record<string, Message[]> = {};
 
   for (const [chat, slot] of slots.map) {
-    const pages = await kv.entries<Uint8Array<ArrayBuffer>>(historyKeys.pagesOf(slot));
     const messages: Message[] = [];
+    const places = new Map<string, number>();
 
-    for (const [key, sealed] of pages) {
+    for (const row of await chatDb.load(slot)) {
       try {
-        const page = await openJsonRecord<StoredPage>(key, sealed);
+        const message = fromStored(JSON.parse(row.data) as StoredMessage);
 
-        messages.push(...page.messages.map(fromStored));
+        if (message.id === row.id) {
+          messages.push(message);
+          places.set(row.id, row.pos);
+        }
       } catch (err) {
-        console.error('A saved page could not be read', err);
+        console.error('A saved message could not be read', err);
       }
     }
+
+    positions.set(chat, places);
 
     if (messages.length) {
       conversations[chat] = messages;

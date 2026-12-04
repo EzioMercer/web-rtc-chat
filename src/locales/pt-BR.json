@@ -141,6 +141,7 @@
   "notice.keysChangedVerified": "⚠ As chaves de {name} mudaram. Compare o código de segurança de novo antes de confiar nesta conversa.",
   "notice.storageFull": "Não salvo neste dispositivo: o armazenamento está cheio. Libere espaço; até lá, as novas mensagens ficam só nesta aba.",
   "notice.saveFailed": "Não salvo neste dispositivo: {detail}.",
+  "notice.notKeptHere": "Não salvo neste dispositivo: o navegador não guarda nada aqui (uma janela privada?). As mensagens ficam só nesta aba.",
   "notice.voiceNotConnected": "Mensagem de voz não enviada: sem conexão.",
   "notice.videoNotConnected": "Mensagem de vídeo não enviada: sem conexão.",
   "notice.fileTooBig": "\"{name}\" ({size}) não enviado: pelo relay TURN só passam arquivos de até {limit}. Os maiores precisam de uma conexão direta.",

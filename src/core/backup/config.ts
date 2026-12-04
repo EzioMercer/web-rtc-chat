@@ -16,6 +16,9 @@ export const MAX_RECORD_BYTES = 4 * 1024 * 1024;
 // "zip bomb".
 export const MAX_UNZIPPED_BYTES = 64 * 1024 * 1024;
 
+// Messages per Page record: a chat's messages are written in records of this many.
+export const MESSAGES_PER_PAGE = 200;
+
 // How often progress is reported to the screen.
 export const PROGRESS_MS = 250;
 

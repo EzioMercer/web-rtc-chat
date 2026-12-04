@@ -10,6 +10,7 @@
 // into the app's modules, which only the dev server serves, so run it against that:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-delete.mjs
 import { chromium, webkit } from 'playwright';
+import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
 const URL = 'http://localhost:5173/web-rtc-chat/';
@@ -38,7 +39,7 @@ const user = async (type, name) => {
   const browser = await type.launch(type === chromium
     ? { args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] }
     : {});
-  const context = await browser.newContext({
+  const context = await newContext(browser, {
     viewport: { width: 1000, height: 800 },
     permissions: type === chromium ? ['geolocation', 'clipboard-read', 'clipboard-write'] : ['geolocation'],
     geolocation: { latitude: 40.4093, longitude: 49.8671, accuracy: 10 },

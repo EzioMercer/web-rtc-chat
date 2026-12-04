@@ -3,8 +3,8 @@ import { historyKeys } from './historyKeys.ts';
 import { sealJsonRecord } from './sealJsonRecord.ts';
 import { slots } from './slots.ts';
 
-// The slot list, if it changed since it was saved, to be written together with the pages or file that need it.
-// `done` marks it saved once that write went through.
+// The slot list, if it changed since it was saved, to be written with (or right after) the messages or file that
+// need it. `done` marks it saved once that write went through.
 export const slotListWrites = async (): Promise<{ writes: KvWrite[]; done: () => void }> => {
   const version = slots.version;
 

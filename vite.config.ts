@@ -108,5 +108,7 @@ export default defineConfig({
       },
     },
   },
+  // Workers are modules (the saved chats' database worker imports SQLite).
+  worker: { format: 'es' },
   define: { __APP_VERSION__: JSON.stringify(version) },
 });

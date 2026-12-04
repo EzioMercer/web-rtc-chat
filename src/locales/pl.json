@@ -142,6 +142,7 @@
   "notice.keysChangedVerified": "⚠ Klucze kontaktu {name} się zmieniły. Ponownie porównaj kod bezpieczeństwa, zanim zaufasz temu czatowi.",
   "notice.storageFull": "Nie zapisano na tym urządzeniu: pamięć jest pełna. Zwolnij miejsce; do tego czasu nowe wiadomości są tylko w tej karcie.",
   "notice.saveFailed": "Nie zapisano na tym urządzeniu: {detail}.",
+  "notice.notKeptHere": "Nie zapisano na tym urządzeniu: przeglądarka niczego tu nie zachowuje (okno prywatne?). Wiadomości są tylko w tej karcie.",
   "notice.voiceNotConnected": "Nie wysłano wiadomości głosowej: brak połączenia.",
   "notice.videoNotConnected": "Nie wysłano wiadomości wideo: brak połączenia.",
   "notice.fileTooBig": "Nie wysłano „{name}” ({size}): przez przekaźnik TURN można wysyłać pliki do {limit}. Większe wymagają połączenia bezpośredniego.",

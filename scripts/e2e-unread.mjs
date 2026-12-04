@@ -9,6 +9,7 @@
 // modules, which only the dev server serves, so run it against that:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-unread.mjs [screenshot folder]
 import { chromium, webkit } from 'playwright';
+import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
 const URL = 'http://localhost:5173/web-rtc-chat/';
@@ -45,7 +46,7 @@ const user = async (type, name, options = {}) => {
   const browser = await type.launch(type === chromium
     ? { args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] }
     : {});
-  const context = await browser.newContext({ viewport: { width: 1000, height: 800 }, locale: 'en-GB', ...options });
+  const context = await newContext(browser, { viewport: { width: 1000, height: 800 }, locale: 'en-GB', ...options });
   const page = await context.newPage();
 
   page.on('pageerror', err => note(`[${name} error] ${err.message}`));

@@ -140,6 +140,7 @@
   "notice.keysChangedVerified": "⚠ {name} kişisinin anahtarları değişti. Bu sohbete güvenmeden önce güvenlik kodunu yeniden karşılaştırın.",
   "notice.storageFull": "Bu cihaza kaydedilmedi: depolama alanı dolu. Biraz yer açın; o zamana kadar yeni mesajlar yalnızca bu sekmede kalır.",
   "notice.saveFailed": "Bu cihaza kaydedilmedi: {detail}.",
+  "notice.notKeptHere": "Bu cihaza kaydedilmedi: tarayıcı burada hiçbir şey saklamıyor (gizli pencere mi?). Mesajlar yalnızca bu sekmede kalır.",
   "notice.voiceNotConnected": "Sesli mesaj gönderilmedi: bağlantı yok.",
   "notice.videoNotConnected": "Görüntülü mesaj gönderilmedi: bağlantı yok.",
   "notice.fileTooBig": "\"{name}\" ({size}) gönderilmedi: TURN aktarıcısı üzerinden en fazla {limit} boyutunda dosya gönderilebilir. Daha büyükleri için doğrudan bağlantı gerekir.",

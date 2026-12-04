@@ -140,6 +140,7 @@
   "notice.keysChangedVerified": "⚠ {name} kontaktının açarları dəyişdi. Bu söhbətə etibar etməzdən əvvəl təhlükəsizlik kodunu yenidən müqayisə edin.",
   "notice.storageFull": "Bu cihazda saxlanmadı: yaddaş doludur. Yer boşaldın; o vaxta qədər yeni mesajlar yalnız bu tabda qalır.",
   "notice.saveFailed": "Bu cihazda saxlanmadı: {detail}.",
+  "notice.notKeptHere": "Bu cihazda saxlanmadı: brauzer burada heç nə saxlamır (gizli pəncərə?). Mesajlar yalnız bu tabda qalır.",
   "notice.voiceNotConnected": "Səsli mesaj göndərilmədi: bağlantı yoxdur.",
   "notice.videoNotConnected": "Video mesaj göndərilmədi: bağlantı yoxdur.",
   "notice.fileTooBig": "\"{name}\" ({size}) göndərilmədi: TURN ötürücüsü ilə yalnız {limit} həcmə qədər fayl göndərmək olar. Daha böyükləri üçün birbaşa bağlantı lazımdır.",

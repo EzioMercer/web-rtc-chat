@@ -141,6 +141,7 @@
   "notice.keysChangedVerified": "⚠ Les clés de {name} ont changé. Comparez à nouveau le code de sécurité avant de faire confiance à cette discussion.",
   "notice.storageFull": "Non enregistré sur cet appareil : son stockage est plein. Libérez de l'espace ; en attendant, les nouveaux messages restent uniquement dans cet onglet.",
   "notice.saveFailed": "Non enregistré sur cet appareil : {detail}.",
+  "notice.notKeptHere": "Non enregistré sur cet appareil : le navigateur ne garde rien ici (une fenêtre privée ?). Les messages restent uniquement dans cet onglet.",
   "notice.voiceNotConnected": "Message vocal non envoyé : pas de connexion.",
   "notice.videoNotConnected": "Message vidéo non envoyé : pas de connexion.",
   "notice.fileTooBig": "« {name} » ({size}) non envoyé : via le relais TURN, les fichiers sont limités à {limit}. Les plus gros nécessitent une connexion directe.",

@@ -108,9 +108,10 @@ the build follows.
    app sends two fingerprints (hashes): one of the picture, one of the name, mood, phone, description and birthday. Only
    for a part that differs do they ask, over the direct link. A change reaches connected contacts right away, the others
    when they connect next.
-6. **Chats stay on your device.** Messages and files are saved in the browser (IndexedDB), encrypted, and come back
-   after a reload. With a temporary identity they live only in the tab's memory, and so does the manual connection's
-   chat. The app runs in one tab at a time: a second tab waits until the first is closed.
+6. **Chats stay on your device.** Messages are saved in an encrypted database in the browser's private file
+   storage, files in the browser's storage (IndexedDB), encrypted too, and both come back after a reload. With a
+   temporary identity they live only in the tab's memory, and so does the manual connection's chat. Safari's private
+   windows give a site no file storage: there the chat says so, and messages stay only in that tab. The app runs in one tab at a time: a second tab waits until the first is closed.
    - **Sending while they're offline:** a message, location, file or recording waits (◷) and goes by itself when
      you are both online (✓ sent, ✓✓ they got it). If the connection breaks before ✓✓, it shows ↻ and goes again;
      a file starts over. When the device is back online, the app connects to everyone it has something waiting
@@ -207,9 +208,15 @@ says the map is drawn, with a link to the real one.
 - **Messages never touch a server.** No server or relay ever stores (or sees) them. Only your own device keeps
   them, and only encrypted.
   - Saved in IndexedDB: your contact list (names, their profiles, both public keys, mailbox secrets), your private
-    key for each contact, your settings, your profile (name, picture, mood, phone number, description, birthday), your chats
-    (messages, files, voice and video messages) and, with the real map on, the map pieces you looked at (each under a
-    random name, so storage doesn't show which places).
+    key for each contact, your settings, your profile (name, picture, mood, phone number, description, birthday), the
+    files of your chats (files, voice and video messages) and, with the real map on, the map pieces you looked at (each
+    under a random name, so storage doesn't show which places).
+  - Saved in the browser's private file storage (OPFS): your messages, in one SQLite database. Its whole file is
+    encrypted, 4 KB at a time, with ChaCha20-Poly1305 by
+    [SQLite3 Multiple Ciphers](https://utelle.github.io/SQLite3MultipleCiphers/) (MIT and public domain, built into
+    the app), under a random key that is saved encrypted with the data key below. A changed byte makes that part
+    unreadable instead of wrong. The app sends it only fixed queries: what a message
+    or a contact contains is always passed as a value, never written into a query.
   - All of it is encrypted (AES-GCM) with a random data key. The data key is encrypted with your passkey or
     passphrase key; changing the protection only encrypts the data key again. With "no protection" the key that
     opens it is saved right next to it, so anyone with a copy of the browser's files can read everything.

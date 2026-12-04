@@ -58,7 +58,8 @@ const vars = ['const', 'let', 'var'];
 const TEXT_PROPS = 'title|subtitle|label|aria-label|placeholder|alt|hint|confirmLabel|submitLabel|cancelLabel';
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules'] },
+  // Third-party code, kept as its authors built it (src/vendor/*/README.md).
+  { ignores: ['dist', 'node_modules', 'src/vendor/**/*.mjs'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -130,6 +131,17 @@ export default tseslint.config(
     rules: {
       'no-restricted-globals': banGlobals(['indexedDB']),
       'no-restricted-properties': banProperties(['indexedDB', 'navigator.storage']),
+    },
+  },
+  {
+    // The encrypted SQLite (the saved chats) is opened in one place: its worker, which runs only fixed statements.
+    files: ['src/**'],
+    ignores: ['src/core/storage/chatDbWorker.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [{
+        group: ['**/vendor/sqlite3mc/*'],
+        message: 'Only src/core/storage/chatDbWorker.ts loads SQLite: use chatDb.',
+      }] }],
     },
   },
   {

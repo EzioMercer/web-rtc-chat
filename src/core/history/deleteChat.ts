@@ -1,4 +1,6 @@
+import { chatDb } from '../storage/chatDb.ts';
 import { kv } from '../storage/kv.ts';
+import { ensureChatDb } from './ensureChatDb.ts';
 import { historyKeys } from './historyKeys.ts';
 import { historySaver } from './historySaver.ts';
 import { isSaving } from './isSaving.ts';
@@ -33,7 +35,8 @@ export const deleteChat = (chat: string): Promise<void> => {
 
     await kv.batch(list.writes);
     list.done();
-    await kv.deletePrefix(historyKeys.pagesOf(slot));
+    await ensureChatDb();
+    await chatDb.deleteSlot(slot);
     await kv.deletePrefix(historyKeys.filesOf(slot));
   });
 };

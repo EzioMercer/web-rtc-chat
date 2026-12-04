@@ -2,7 +2,7 @@ import { bytesToB64 } from '../crypto/bytesToB64.ts';
 import { unseal } from '../crypto/unseal.ts';
 import { isCompressible } from '../compression/isCompressible.ts';
 import { MIN_FILE_SAVING } from '../compression/config.ts';
-import { FILE_CHUNK, PAGE_SIZE } from '../history/config.ts';
+import { FILE_CHUNK } from '../history/config.ts';
 import { readFileChunk } from '../history/readFileChunk.ts';
 import { toStored } from '../history/toStored.ts';
 import { contactKeys } from '../identity/contactKeys.ts';
@@ -11,6 +11,7 @@ import type { Contact } from '../../store/contacts/types.ts';
 import type { ProfileState } from '../../store/profile/types.ts';
 import { FileError, type Message, FileStatus, MessageKind } from '../../store/chat/types.ts';
 import type { ByteSink } from './ByteSink.ts';
+import { MESSAGES_PER_PAGE } from './config.ts';
 import { savedFiles } from './savedFiles.ts';
 import { createBackupWriter } from './createBackupWriter.ts';
 import { RecordType } from './RecordType.ts';
@@ -137,8 +138,8 @@ export const writeBackup = async (
       return { ...saved, status: FileStatus.Failed, error: media ? FileError.MissingInBackup : FileError.LeftOut };
     });
 
-    for (let start = 0; start < stored.length; start += PAGE_SIZE) {
-      const page: PageRecord = { chat, messages: stored.slice(start, start + PAGE_SIZE) };
+    for (let start = 0; start < stored.length; start += MESSAGES_PER_PAGE) {
+      const page: PageRecord = { chat, messages: stored.slice(start, start + MESSAGES_PER_PAGE) };
 
       signal.throwIfAborted();
       await writer.json(RecordType.Page, page);
