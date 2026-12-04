@@ -1,5 +1,3 @@
-import type { Sealed } from '../crypto/types.ts';
-import { unsealJson } from '../crypto/unsealJson.ts';
 import { DEFAULT_SETTINGS } from '../../store/settings/settingsSlice.ts';
 import { checkPattern } from '../format/checkPattern.ts';
 import { DEFAULT_FORMATS } from '../format/config.ts';
@@ -12,9 +10,8 @@ import {
   type SettingsState,
   TimeFormat,
 } from '../../store/settings/types.ts';
-import { kv } from '../storage/kv.ts';
-import { STORAGE_KEYS } from './storageKeys.ts';
-import { vault } from './vault.ts';
+import { ValueName } from '../storage/engineTypes.ts';
+import { readValue } from '../storage/readValue.ts';
 
 const toEchoGuard = (value: unknown): EchoGuardSetting => (
   Object.values(EchoGuardSetting).includes(value as EchoGuardSetting)
@@ -39,17 +36,15 @@ const toFormats = (saved: Partial<Formats> = {}): Formats => ({
   digits: oneOf(Digits, saved.digits, DEFAULT_FORMATS.digits),
 });
 
-// This device's saved settings, once the identity is unlocked. Anything missing, unreadable or unknown (e.g. after
-// restoring a backup, which was made with another key) falls back to the default.
+// This device's saved settings, once the identity is unlocked. Anything missing, unreadable or unknown falls back to
+// the default.
 export const loadSettings = async (): Promise<SettingsState> => {
-  const sealed = await kv.get<Sealed>(STORAGE_KEYS.settings);
-
-  if (!sealed || !vault.vaultKey) {
-    return DEFAULT_SETTINGS;
-  }
-
   try {
-    const saved = await unsealJson<Partial<SettingsState>>(vault.vaultKey, sealed);
+    const saved = await readValue<Partial<SettingsState>>(ValueName.Settings);
+
+    if (!saved) {
+      return DEFAULT_SETTINGS;
+    }
 
     return {
       echoGuard: toEchoGuard(saved.echoGuard),

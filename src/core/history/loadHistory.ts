@@ -1,13 +1,13 @@
 import { type Message, MessageKind, type Unread } from '../../store/chat/types.ts';
-import { chatDb } from '../storage/chatDb.ts';
-import { kv } from '../storage/kv.ts';
-import { ensureChatDb } from './ensureChatDb.ts';
+import { data } from '../storage/data.ts';
+import { type Change, ChangeType, ValueName } from '../storage/engineTypes.ts';
+import { readValue } from '../storage/readValue.ts';
+import { fileIndex } from './fileIndex.ts';
 import { fromStored } from './fromStored.ts';
-import { historyKeys } from './historyKeys.ts';
+import { historyState } from './historyState.ts';
 import { isSaving } from './isSaving.ts';
-import { openJsonRecord } from './openJsonRecord.ts';
+import { memoryFileKey } from './memoryFileKey.ts';
 import { positions } from './positions.ts';
-import { slots } from './slots.ts';
 import type { StoredMessage } from './types.ts';
 
 type History = {
@@ -34,60 +34,70 @@ const keepUnread = (saved: Record<string, Unread>, conversations: Record<string,
   return unread;
 };
 
-// Deletes what belongs to no chat (left over when the tab closed while a chat was deleted or replaced), and the
-// pieces of files that belong to no message (a message deleted, or a file not yet saved, when it closed).
-const removeLeftovers = async (conversations: Record<string, Message[]>) => {
-  const known = new Set(slots.map.values());
-  const fileKeys = await kv.keys(historyKeys.files);
-  const orphans = new Set(fileKeys.map(historyKeys.slotOf).filter(slot => !known.has(slot)));
+// Deletes what belongs to no chat (a contact deleted while the tab closed), the saved content of messages that
+// aren't files any more, content no message uses, and pieces no content names (the tab closed while they were
+// written or deleted). What is left is the file index.
+const removeLeftovers = async (conversations: Record<string, Message[]>, strays: string[]) => {
+  const changes: Change[] = strays.map(chat => ({ type: ChangeType.DeleteChat, chat }));
+  const files = new Set(Object.entries(conversations).flatMap(([chat, messages]) => messages
+    .filter(message => message.kind === MessageKind.File).map(message => memoryFileKey(chat, message.id))));
+  const gone = new Set(strays);
+  const blobs = new Map((await data.blobs()).map(blob => [blob.id, blob]));
+  const used = new Set<string>();
 
-  await chatDb.keepSlots([...known]);
+  (await data.attachments()).forEach(({ chat, message, blob }) => {
+    const key = memoryFileKey(chat, message);
 
-  for (const slot of orphans) {
-    await kv.deletePrefix(historyKeys.filesOf(slot));
-  }
-
-  for (const [chat, slot] of slots.map) {
-    const files = new Set((conversations[chat] ?? []).filter(m => m.kind === MessageKind.File).map(m => m.id));
-    const gone = new Set(fileKeys.filter(key => historyKeys.slotOf(key) === slot).map(historyKeys.fileOf)
-      .filter(id => !files.has(id)));
-
-    for (const id of gone) {
-      await kv.deletePrefix(historyKeys.chunksOf(slot, id));
+    if (gone.has(chat)) {
+      return;
     }
-  }
+
+    if (files.has(key) && blobs.has(blob)) {
+      fileIndex.byMessage.set(key, blob);
+      used.add(blob);
+    } else {
+      changes.push({ type: ChangeType.Detach, chat, message });
+    }
+  });
+
+  blobs.forEach((blob, id) => {
+    if (used.has(id)) {
+      fileIndex.blobs.set(id, blob);
+    } else {
+      changes.push({ type: ChangeType.DeleteBlob, id });
+    }
+  });
+
+  await data.write(changes);
+  await data.deletePieces((await data.pieceOwners()).filter(id => !fileIndex.blobs.has(id)));
 };
 
 // Reads the saved chats of `contacts` (a message that can't be read is skipped). Must run once the vault is
-// unlocked. A temporary identity has none (and never opens the database).
+// unlocked and the saved data open. A temporary identity has none.
 export const loadHistory = async (contacts: string[]): Promise<History> => {
   positions.clear();
-  slots.loaded = false;
+  fileIndex.byMessage.clear();
+  fileIndex.blobs.clear();
+  historyState.loaded = false;
 
   if (!isSaving()) {
-    slots.map = new Map();
-
     return { conversations: {}, unread: {} };
   }
 
-  await ensureChatDb();
-
-  const sealedSlots = await kv.get<Uint8Array<ArrayBuffer>>(historyKeys.slots);
-  const sealedUnread = await kv.get<Uint8Array<ArrayBuffer>>(historyKeys.unread);
-  const saved = sealedSlots ? await openJsonRecord<Record<string, string>>(historyKeys.slots, sealedSlots) : {};
   const wanted = new Set(contacts);
-
-  slots.map = new Map(Object.entries(saved).filter(([chat]) => wanted.has(chat)));
-  slots.version = 0;
-  slots.saved = slots.map.size === Object.keys(saved).length ? 0 : -1;
-
   const conversations: Record<string, Message[]> = {};
+  const strays: string[] = [];
 
-  for (const [chat, slot] of slots.map) {
+  for (const chat of await data.chats()) {
+    if (!wanted.has(chat)) {
+      strays.push(chat);
+      continue;
+    }
+
     const messages: Message[] = [];
     const places = new Map<string, number>();
 
-    for (const row of await chatDb.load(slot)) {
+    for (const row of await data.messages(chat)) {
       try {
         const message = fromStored(JSON.parse(row.data) as StoredMessage);
 
@@ -107,12 +117,10 @@ export const loadHistory = async (contacts: string[]): Promise<History> => {
     }
   }
 
-  const unread = sealedUnread
-    ? await openJsonRecord<Record<string, Unread>>(historyKeys.unread, sealedUnread).catch(() => null) ?? {}
-    : {};
+  const unread = await readValue<Record<string, Unread>>(ValueName.Unread).catch(() => null) ?? {};
 
-  await removeLeftovers(conversations);
-  slots.loaded = true;
+  await removeLeftovers(conversations, strays);
+  historyState.loaded = true;
 
   return {
     conversations,

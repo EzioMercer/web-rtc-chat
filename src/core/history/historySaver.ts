@@ -1,10 +1,9 @@
 import type { Message } from '../../store/chat/types.ts';
 import { AppError } from '../i18n/AppError.ts';
-import { chatDbState } from './chatDbState.ts';
 import { SAVE_DELAY_MS } from './config.ts';
+import { historyState } from './historyState.ts';
 import { isSaving } from './isSaving.ts';
 import { positions } from './positions.ts';
-import { slots } from './slots.ts';
 import { writeMessages } from './writeMessages.ts';
 
 type Read = () => Message[] | undefined;
@@ -35,7 +34,7 @@ const save = (chat: string, read: Read) => enqueue(async () => {
   }
 
   // The saved chats couldn't be read: writing this one could replace them.
-  if (!slots.loaded) {
+  if (!historyState.loaded) {
     onError(chat, new AppError('notice.notLoaded'));
 
     return;
@@ -46,20 +45,13 @@ const save = (chat: string, read: Read) => enqueue(async () => {
     saved.set(chat, now);
   } catch (err) {
     onError(chat, err);
-
-    return;
-  }
-
-  // Written, but only into memory: the browser gives no file storage here (a private window).
-  if (!chatDbState.persistent) {
-    onError(chat, new AppError('notice.notKeptHere'));
   }
 });
 
 // Saves chats a moment after they change (see SAVE_DELAY_MS). Everything goes through one queue, so writes never
 // overtake each other.
 export const historySaver = {
-  // Called when a save fails, e.g. because the device is full, or keeps the chat only in memory.
+  // Called when a save fails, e.g. because the device is full.
   setErrorHandler: (handler: typeof onError) => {
     onError = handler;
   },

@@ -45,7 +45,7 @@ export const loadSavedChats = (): AppThunk<Promise<void>> => async (dispatch, ge
 
   const contacts = getState().contacts.list.map(contact => contact.id);
   const history = await loadHistory(contacts).catch((err: unknown) => {
-    // The app opens all the same, saving nothing about the chats this time (see slots.loaded); every chat says so.
+    // The app opens all the same, saving nothing about the chats this time (see historyState); every chat says so.
     console.error('Saved chats could not be loaded', err);
 
     return null;

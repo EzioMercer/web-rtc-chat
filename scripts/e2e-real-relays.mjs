@@ -81,13 +81,14 @@ const add = async ([a, aName], [b, bName]) => {
   return codeA;
 };
 
-const savedKeys = page => page.evaluate(() => new Promise((resolve) => {
+// What the app keeps outside its encrypted storage (only what is needed before unlock).
+const plainKeys = page => page.evaluate(() => new Promise((resolve) => {
   const request = indexedDB.open('web-rtc-chat');
 
   request.onsuccess = () => {
-    const get = request.result.transaction('kv').objectStore('kv').get('keys');
+    const get = request.result.transaction('kv').objectStore('kv').getAllKeys();
 
-    get.onsuccess = () => resolve(Object.keys(get.result ?? {}).length);
+    get.onsuccess = () => resolve(get.result.map(String).sort());
   };
 }));
 
@@ -102,8 +103,9 @@ if (codeB === codeC) {
   fail('two contacts have the same safety code');
 }
 
-if (await savedKeys(a) !== 2) {
-  fail('Alice should have saved one key per contact');
+// Our keys for the contacts are saved encrypted with the rest; the reconnect after the reload below signs with them.
+if ((await plainKeys(a)).some(key => !['deviceKey', 'language', 'languages', 'meta'].includes(key))) {
+  fail('only what is needed before unlock is kept unencrypted');
 }
 
 await a.getByRole('button', { name: /Bob/ }).first().click();

@@ -1,31 +1,29 @@
-import type { Message } from '../../store/chat/types.ts';
-import { chatDb } from '../storage/chatDb.ts';
-import { kv } from '../storage/kv.ts';
-import { ensureChatDb } from './ensureChatDb.ts';
-import { ensureSlot } from './ensureSlot.ts';
+import { type Message, MessageKind } from '../../store/chat/types.ts';
+import { data } from '../storage/data.ts';
+import { type Change, ChangeType } from '../storage/engineTypes.ts';
+import { detachFiles } from './detachFiles.ts';
 import { planMessageWrites } from './planMessageWrites.ts';
 import { positions } from './positions.ts';
-import { slotListWrites } from './slotListWrites.ts';
 
-// Saves `chat` as `now`, given `before`, what was written last: only the messages that changed, in one transaction.
-// The rows go first and then the slot list that points to them: if the tab closes between the two, the rows belong
-// to no one and are removed at the next unlock (see loadHistory).
+// Saves `chat` as `now`, given `before`, what was written last: only the messages that changed, in one transaction,
+// with the saved content of file messages that left (or stopped being files).
 export const writeMessages = async (chat: string, before: Message[], now: Message[]) => {
-  await ensureChatDb();
-
-  const slot = ensureSlot(chat);
   const plan = planMessageWrites(before, now, positions.get(chat) ?? new Map());
+  const kinds = new Map(now.map(message => [message.id, message.kind]));
+  const files = detachFiles(chat, [
+    ...plan.deletes,
+    ...plan.upserts.map(row => row.id).filter(id => kinds.get(id) !== MessageKind.File),
+  ]);
+  const changes: Change[] = [
+    ...(plan.upserts.length ? [{ type: ChangeType.PutMessages, chat, rows: plan.upserts } as const] : []),
+    ...(plan.deletes.length ? [{ type: ChangeType.DeleteMessages, chat, ids: plan.deletes } as const] : []),
+    ...files.changes,
+  ];
 
-  if (plan.upserts.length || plan.deletes.length) {
-    await chatDb.write(slot, plan.upserts, plan.deletes);
-  }
-
-  const list = await slotListWrites();
-
-  if (list.writes.length) {
-    await kv.batch(list.writes);
-    list.done();
-  }
-
+  await data.write(changes);
   positions.set(chat, plan.positions);
+
+  if (files.freed.length) {
+    await data.deletePieces(files.freed);
+  }
 };

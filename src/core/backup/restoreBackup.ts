@@ -2,17 +2,13 @@ import { b64ToBytes } from '../crypto/b64ToBytes.ts';
 import { bytesToB64 } from '../crypto/bytesToB64.ts';
 import { randomBytes } from '../crypto/randomBytes.ts';
 import { seal } from '../crypto/seal.ts';
+import { sealBytes } from '../crypto/sealBytes.ts';
 import { FILE_CHUNK } from '../history/config.ts';
-import { ensureChatDb } from '../history/ensureChatDb.ts';
+import { filePieceContext } from '../history/filePieceContext.ts';
 import { fromStored } from '../history/fromStored.ts';
-import { historyKeys } from '../history/historyKeys.ts';
-import { openJsonRecord } from '../history/openJsonRecord.ts';
 import { isSaving } from '../history/isSaving.ts';
 import { memoryFileKey } from '../history/memoryFileKey.ts';
 import { memoryFiles } from '../history/memoryFiles.ts';
-import { sealJsonRecord } from '../history/sealJsonRecord.ts';
-import { sealRecord } from '../history/sealRecord.ts';
-import { slots } from '../history/slots.ts';
 import type { StoredMessage } from '../history/types.ts';
 import { contactKeys } from '../identity/contactKeys.ts';
 import { contactsWrites } from '../identity/contactsWrites.ts';
@@ -26,9 +22,10 @@ import { isMood } from '../profile/isMood.ts';
 import { isName } from '../profile/isName.ts';
 import { isPhone } from '../profile/isPhone.ts';
 import { isPicture } from '../profile/isPicture.ts';
-import { chatDb } from '../storage/chatDb.ts';
-import { CHAT_DB_ROWS_PER_WRITE } from '../storage/config.ts';
-import { kv, type KvWrite } from '../storage/kv.ts';
+import { data } from '../storage/data.ts';
+import { type BlobRow, type Change, ChangeType, ValueName } from '../storage/engineTypes.ts';
+import { kv } from '../storage/kv.ts';
+import { setValue } from '../storage/setValue.ts';
 import type { Contact } from '../../store/contacts/types.ts';
 import { EMPTY_PROFILE } from '../../store/profile/profileSlice.ts';
 import type { ProfileState } from '../../store/profile/types.ts';
@@ -63,17 +60,19 @@ type Incoming = {
   received: number;
   // Written to storage / kept in memory; neither when it is skipped.
   keep: boolean;
-  slot: string;
+  // Its saved content's new id, and how many pieces it has.
+  blob: string;
+  count: number;
   pending: Uint8Array<ArrayBuffer>[];
   pendingBytes: number;
   next: number;
-  writes: KvWrite[];
+  writes: Uint8Array<ArrayBuffer>[];
   parts: Uint8Array<ArrayBuffer>[];
 };
 
 const flushWrites = async (file: Incoming) => {
   if (file.writes.length) {
-    await kv.batch(file.writes);
+    await data.putPieces(file.blob, file.next - file.writes.length, file.writes);
     file.writes = [];
   }
 };
@@ -100,10 +99,12 @@ const storePieces = async (file: Incoming, last: boolean) => {
 
     file.pendingBytes -= size;
 
-    const key = historyKeys.chunk(file.slot, file.id, file.next);
+    if (!vault.vaultKey) {
+      throw new Error('Identity is locked');
+    }
 
+    file.writes.push(await sealBytes(vault.vaultKey, piece, filePieceContext(file.blob, file.next, file.count)));
     file.next += 1;
-    file.writes.push({ key, value: await sealRecord(key, piece) });
 
     if (file.writes.length >= CHUNKS_PER_WRITE) {
       await flushWrites(file);
@@ -128,32 +129,23 @@ const mergeContacts = (current: Contact[], restored: Map<string, Contact>, remov
   return merged;
 };
 
-// A restored chat's messages as rows of its new slot, in order (nothing points to the slot yet, so they needn't go
-// in one transaction).
-const writeRows = async (slot: string, messages: StoredMessage[]) => {
-  for (let start = 0; start < messages.length; start += CHAT_DB_ROWS_PER_WRITE) {
-    const rows = messages.slice(start, start + CHAT_DB_ROWS_PER_WRITE).map((message, i) => ({
-      id: message.id,
-      pos: start + i,
-      at: Number.isFinite(message.at) ? Math.trunc(message.at) : 0,
-      data: JSON.stringify(message),
-    }));
-
-    await chatDb.write(slot, rows, []);
-  }
-};
-
-// Deletes what a restore wrote under its new slots (it failed or was stopped).
-const removeSlots = async (slots: Iterable<string>) => {
-  for (const slot of slots) {
-    await chatDb.deleteSlot(slot).catch(() => undefined);
-    await kv.deletePrefix(historyKeys.filesOf(slot)).catch(() => undefined);
-  }
-};
+// A restored chat's messages as rows, in order.
+const rowsOf = (chat: string, messages: StoredMessage[]): Change => ({
+  type: ChangeType.PutMessages,
+  chat,
+  rows: messages.map((message, i) => ({
+    id: message.id,
+    pos: i,
+    at: Number.isFinite(message.at) ? Math.trunc(message.at) : 0,
+    data: JSON.stringify(message),
+  })),
+});
 
 // Restores the chosen chats from a backup (opened with readBackupPreview's `key`) into this identity: into storage,
-// or into memory for a temporary one. The whole file is read and checked first; only then, in one write, the
-// restored chats take the place of the old ones, so a damaged file or a closed tab changes nothing. Reports how many
+// or into memory for a temporary one. The whole file is read and checked first (files' content is written meanwhile,
+// under new ids nothing names yet); only then, in one write, the restored chats take the place of the old ones, so a
+// damaged file or a closed tab changes nothing. The old chats' files no message uses any more go when the saved
+// chats are loaded again (see loadHistory). Reports how many
 // bytes of the file were read. Returns the new contact list, in memory the restored chats, and our profile from
 // the backup.
 export const restoreBackup = async (
@@ -169,15 +161,24 @@ export const restoreBackup = async (
   const records = createRecordReader(reader, key);
   const contacts = new Map<string, Contact>();
   const keys = new Map<string, ContactKey>();
-  const newSlots = new Map<string, string>();
   const messages = new Map<string, StoredMessage[]>();
   const restoredFiles = new Set<string>();
+  // The saved content of restored files, and which message each belongs to.
+  const newBlobs: BlobRow[] = [];
+  const attachments: Change[] = [];
   // Restored files kept in memory (temporary identity), until the restore is complete.
   const blobs = new Map<string, Blob>();
   let incoming: Incoming | null = null;
   let ended = false;
   // Our profile, from the Info record.
   let profile: ProfileState = EMPTY_PROFILE;
+
+  // Deletes the content this restore wrote (it failed or was stopped): nothing names it.
+  const removeBlobs = async () => {
+    const ids = [...newBlobs.map(blob => blob.id), ...(incoming ? [incoming.blob] : [])];
+
+    await data.deletePieces(ids).catch(() => undefined);
+  };
 
   const finishFile = async () => {
     if (!incoming) {
@@ -198,6 +199,8 @@ export const restoreBackup = async (
 
     if (toStorage) {
       await storePieces(done, true);
+      newBlobs.push({ id: done.blob, size: done.size, count: done.count });
+      attachments.push({ type: ChangeType.Attach, attachment: { chat: done.chat, message: done.id, blob: done.blob } });
     } else {
       blobs.set(memoryFileKey(done.chat, done.id), new Blob(done.parts));
     }
@@ -218,7 +221,6 @@ export const restoreBackup = async (
 
     contacts.set(contact.id, contact);
     messages.set(contact.id, []);
-    newSlots.set(contact.id, bytesToB64(randomBytes(9)));
 
     if (record.key && vault.vaultKey) {
       const pkcs8 = b64ToBytes(record.key);
@@ -245,7 +247,8 @@ export const restoreBackup = async (
       size,
       received: 0,
       keep: plan.media && contacts.has(chat),
-      slot: newSlots.get(chat) ?? '',
+      blob: bytesToB64(randomBytes(12)),
+      count: Math.ceil(size / FILE_CHUNK),
       pending: [],
       pendingBytes: 0,
       next: 0,
@@ -343,7 +346,7 @@ export const restoreBackup = async (
     reader.cancel();
 
     if (toStorage) {
-      await removeSlots(newSlots.values());
+      await removeBlobs();
     }
 
     throw err;
@@ -357,7 +360,7 @@ export const restoreBackup = async (
     return missing ? { ...message, status: FileStatus.Failed, error: FileError.LeftOut } : message;
   })]));
 
-  // Commit: our keys, the contact list and the chats' slots switch over together.
+  // Commit: our keys, the contact list and the chats switch over together.
   const replaced = new Set([...contacts.keys(), ...plan.remove]);
   const before = new Map([...replaced].map(id => [id, contactKeys.get(id)]));
   const merged = mergeContacts(current.contacts, contacts, plan.remove);
@@ -396,46 +399,30 @@ export const restoreBackup = async (
     return { contacts: merged, conversations, profile };
   }
 
-  // The saved list, read again: the one in memory may not be it (the saved chats couldn't be read, or none yet).
-  const sealedList = await kv.get<Uint8Array<ArrayBuffer>>(historyKeys.slots);
-  const savedSlots = new Map(Object.entries(sealedList
-    ? await openJsonRecord<Record<string, string>>(historyKeys.slots, sealedList)
-    : {}));
-  const oldSlots = [...replaced].map(id => savedSlots.get(id)).filter((slot): slot is string => Boolean(slot));
-  const slotMap = new Map([...savedSlots].filter(([id]) => !replaced.has(id)));
-
-  newSlots.forEach((slot, id) => slotMap.set(id, slot));
+  const unread = Object.fromEntries(Object.entries(current.unread).filter(([id]) => !replaced.has(id)));
 
   try {
-    await ensureChatDb();
-
-    for (const [chat, list] of chats) {
-      await writeRows(newSlots.get(chat) as string, list);
-    }
-
-    const unread = Object.fromEntries(Object.entries(current.unread).filter(([id]) => !replaced.has(id)));
-
-    await kv.batch([
-      ...await contactsWrites(merged),
-      { key: historyKeys.slots, value: await sealJsonRecord(historyKeys.slots, Object.fromEntries(slotMap)) },
-      { key: historyKeys.unread, value: await sealJsonRecord(historyKeys.unread, unread) },
-      // A new identity (restoring on the setup screen) becomes real only now.
-      ...(vault.meta ? [{ key: STORAGE_KEYS.meta, value: vault.meta }] : []),
+    await data.write([
+      ...[...replaced].map((chat): Change => ({ type: ChangeType.DeleteChat, chat })),
+      ...[...chats].map(([chat, list]) => rowsOf(chat, list)),
+      ...newBlobs.map((blob): Change => ({ type: ChangeType.PutBlob, blob })),
+      ...attachments,
+      ...contactsWrites(merged),
+      setValue(ValueName.Unread, unread),
     ]);
+
+    // A new identity (restoring on the setup screen) becomes real only now.
+    if (vault.meta) {
+      await kv.set(STORAGE_KEYS.meta, vault.meta);
+    }
   } catch (err) {
     before.forEach((contactKey, id) => (contactKey ? contactKeys.set(id, contactKey) : contactKeys.delete(id)));
-    await removeSlots(newSlots.values());
+    await removeBlobs();
 
     throw err;
   }
 
-  slots.map = slotMap;
   dropMemoryFiles();
-
-  for (const slot of oldSlots) {
-    await chatDb.deleteSlot(slot);
-    await kv.deletePrefix(historyKeys.filesOf(slot));
-  }
 
   return { contacts: merged, conversations: {}, profile };
 };

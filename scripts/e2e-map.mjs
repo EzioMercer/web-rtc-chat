@@ -199,17 +199,17 @@ const realMap = async () => {
 
     // Saved under random names, the list of them encrypted: storage doesn't show which places.
     const keys = await app(a.page, async () => {
-      const { kv } = await import('/web-rtc-chat/src/core/storage/kv.ts');
+      const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
 
-      return { keys: await kv.keys('map:'), list: await kv.get('map:list') };
+      return { keys: await data.mapPieceIds() };
     });
 
     await waitFor(async () => (await app(a.page, async () => {
-      const { kv } = await import('/web-rtc-chat/src/core/storage/kv.ts');
+      const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
 
-      return Boolean(await kv.get('map:list'));
+      return Boolean(await data.value(5));
     })), 8000);
-    check(keys.keys.length > 0 && keys.keys.every(key => key === 'map:list' || /^map:p:[\w-]{16}$/.test(key)), 'pieces under random names');
+    check(keys.keys.length > 0 && keys.keys.every(key => /^[\w-]{16}$/.test(key)), 'pieces under random names');
     check(!JSON.stringify(keys).includes('14/'), 'no place in storage keys');
 
     // The world's first levels come once, after what the screen needs.

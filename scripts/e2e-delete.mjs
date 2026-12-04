@@ -159,19 +159,26 @@ const deleteWhenSeen = (page, test) => page.evaluate(async (source) => {
   look();
 }, test.toString());
 
-// Saved pieces of a file, or every piece in the chat's slot.
+// Saved pieces of a file of the chat.
 const savedPieces = (page, id) => page.evaluate(async (fileId) => {
-  const { kv } = await import('/web-rtc-chat/src/core/storage/kv.ts');
-  const { historyKeys } = await import('/web-rtc-chat/src/core/history/historyKeys.ts');
-  const { slots } = await import('/web-rtc-chat/src/core/history/slots.ts');
-  const slot = slots.map.get('manual');
+  const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
+  let count = 0;
 
-  if (!slot) {
-    return -1;
+  for (const { blob } of (await data.attachments()).filter(a => a.chat === 'manual' && a.message === fileId)) {
+    while (await data.piece(blob, count)) {
+      count += 1;
+    }
   }
 
-  return (await kv.keys(fileId ? historyKeys.chunksOf(slot, fileId) : historyKeys.filesOf(slot))).length;
+  return count;
 }, id);
+
+// Whether pieces are saved under this content id.
+const hasPieces = (page, blob) => page.evaluate(async (id) => {
+  const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
+
+  return (await data.pieceOwners()).includes(id);
+}, blob);
 
 const inMemory = (page, id) => page.evaluate(async (fileId) => {
   const { memoryFiles } = await import('/web-rtc-chat/src/core/history/memoryFiles.ts');
@@ -611,15 +618,13 @@ const run = async (typeB, nameB) => {
 
   // After a reload: still deleted, nothing comes back, and pieces left by no message are removed.
   await b.page.evaluate(async () => {
-    const { kv } = await import('/web-rtc-chat/src/core/storage/kv.ts');
-    const { historyKeys } = await import('/web-rtc-chat/src/core/history/historyKeys.ts');
+    const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
     const { historySaver } = await import('/web-rtc-chat/src/core/history/historySaver.ts');
-    const { slots } = await import('/web-rtc-chat/src/core/history/slots.ts');
 
     await historySaver.flush();
-    await kv.set(historyKeys.chunk(slots.map.get('manual'), 'leftover', 0), new Uint8Array(10));
+    await data.putPieces('leftover', 0, [new Uint8Array(10)]);
   });
-  check(await savedPieces(b.page, 'leftover') === 1, 'a left-over piece is there before the reload');
+  check(await hasPieces(b.page, 'leftover'), 'a left-over piece is there before the reload');
   await b.page.reload();
   await b.page.getByRole('button', { name: 'Settings' }).waitFor();
 
@@ -629,7 +634,7 @@ const run = async (typeB, nameB) => {
   check(!after.some(m => m.text === 'first text' || m.text === 'second text' || m.text === 'from B'
     || m.name === 'notes.txt' || m.name === 'big-in.bin'), 'deleted messages stay deleted');
   check(after.some(m => m.id === first.id && m.kind === DELETED), 'their markers are kept for now');
-  check(await savedPieces(b.page, 'leftover') === 0, 'pieces that belong to no message are removed');
+  check(!await hasPieces(b.page, 'leftover'), 'pieces that belong to no message are removed');
 
   // Once their retries are over, the markers go too.
   await dispatchIn(b.page, slice, 'messagesExpired', Date.now() + 2 * 60 * 60_000);

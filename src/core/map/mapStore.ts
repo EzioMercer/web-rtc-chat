@@ -2,20 +2,17 @@ import { deflateBlob } from '../compression/deflateBlob.ts';
 import { inflateBlob } from '../compression/inflateBlob.ts';
 import { bytesToB64 } from '../crypto/bytesToB64.ts';
 import { randomBytes } from '../crypto/randomBytes.ts';
-import { sealJson } from '../crypto/sealJson.ts';
-import type { Sealed } from '../crypto/types.ts';
-import { unsealJson } from '../crypto/unsealJson.ts';
-import { openRecord } from '../history/openRecord.ts';
-import { sealRecord } from '../history/sealRecord.ts';
 import { ProtectionMode } from '../identity/types.ts';
 import { vault } from '../identity/vault.ts';
-import { kv, type KvWrite } from '../storage/kv.ts';
+import { data } from '../storage/data.ts';
+import { ChangeType, ValueName } from '../storage/engineTypes.ts';
+import { readValue } from '../storage/readValue.ts';
+import { setValue } from '../storage/setValue.ts';
 import { MAX_PIECE_BYTES, SAVE_LIST_DELAY_MS, UNUSED_MS } from './config.ts';
-import { mapKeys } from './mapKeys.ts';
 
 // One saved piece: a map piece ("14/8800/5400") or one of the map's files (a font's letters, the icons).
 export type SavedPiece = {
-  // Where its bytes are saved (mapKeys.piece).
+  // Where its bytes are saved: a random id, so nothing in storage shows which places were looked at.
   id: string;
   // The map build it came from ('' for files, which don't change with the map).
   build: string;
@@ -50,24 +47,21 @@ const toBytes = async (blob: Blob) => new Uint8Array(await blob.arrayBuffer());
 // The list of saved pieces, for this identity. Saved pieces the list doesn't know (the tab closed before it was
 // written) are deleted; an unreadable list (a backup restored with another key) loses all of them.
 const readList = async (): Promise<MapList> => {
-  const sealed = await kv.get<Sealed>(mapKeys.list);
-  let list: MapList = { pieces: {} };
+  let list: MapList;
 
   try {
-    if (sealed && vault.vaultKey) {
-      list = await unsealJson<MapList>(vault.vaultKey, sealed);
-    }
+    list = await readValue<MapList>(ValueName.MapList) ?? { pieces: {} };
   } catch {
-    await kv.deletePrefix(mapKeys.all);
+    await data.write([{ type: ChangeType.ClearMap }]);
 
-    return list;
+    return { pieces: {} };
   }
 
-  const known = new Set(Object.values(list.pieces).map(piece => mapKeys.piece(piece.id)));
-  const strays = (await kv.keys(mapKeys.pieces)).filter(key => !known.has(key));
+  const known = new Set(Object.values(list.pieces).map(piece => piece.id));
+  const strays = (await data.mapPieceIds()).filter(id => !known.has(id));
 
   if (strays.length) {
-    await kv.batch(strays.map(key => ({ key })));
+    await data.write([{ type: ChangeType.DeleteMapPieces, ids: strays }]);
   }
 
   return list;
@@ -106,7 +100,7 @@ const saveList = (state: State) => {
 
   saveTimer = window.setTimeout(() => {
     if (current === state) {
-      void sealJson(state.key, state.list).then(sealed => kv.set(mapKeys.list, sealed)).catch(() => undefined);
+      void data.write([setValue(ValueName.MapList, state.list)]).catch(() => undefined);
     }
   }, SAVE_LIST_DELAY_MS);
 };
@@ -118,7 +112,7 @@ const deleteBytes = (state: State, ids: string[]): Promise<void> => {
     return Promise.resolve();
   }
 
-  return kv.batch(ids.map((id): KvWrite => ({ key: mapKeys.piece(id) })));
+  return data.write([{ type: ChangeType.DeleteMapPieces, ids }]);
 };
 
 // The saved map: pieces zipped and encrypted like the chats, each unzipped only when a screen needs it.
@@ -137,9 +131,7 @@ export const mapStore = {
     }
 
     try {
-      const key = mapKeys.piece(piece.id);
-      const sealed = state.memory ? null : await kv.get<Uint8Array<ArrayBuffer>>(key);
-      const zipped = state.memory ? state.memory.get(piece.id) : sealed && await openRecord(key, sealed);
+      const zipped = state.memory ? state.memory.get(piece.id) : await data.mapPiece(piece.id);
 
       if (!zipped) {
         throw new Error('Not saved');
@@ -169,7 +161,7 @@ export const mapStore = {
     if (state.memory) {
       state.memory.set(id, zipped);
     } else {
-      await kv.set(mapKeys.piece(id), await sealRecord(mapKeys.piece(id), zipped));
+      await data.write([{ type: ChangeType.PutMapPiece, id, bytes: zipped }]);
     }
 
     if (current !== state) {
@@ -220,7 +212,7 @@ export const mapStore = {
     state.memory?.clear();
 
     if (!state.memory) {
-      await kv.deletePrefix(mapKeys.all);
+      await data.write([{ type: ChangeType.ClearMap }, setValue(ValueName.MapList, state.list)]);
     }
   },
 };

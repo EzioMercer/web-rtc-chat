@@ -4,6 +4,7 @@ import { contactKeys } from '../../../core/identity/contactKeys.ts';
 import { createIdentity } from '../../../core/identity/createIdentity.ts';
 import type { ProtectionChoice } from '../../../core/identity/types.ts';
 import { vault } from '../../../core/identity/vault.ts';
+import { data } from '../../../core/storage/data.ts';
 import { storageUsage } from '../../../core/storage/storageUsage.ts';
 import { keepScreenOn } from '../../../utils/keepScreenOn.ts';
 import { backupEnded, backupStarted } from '../../backup/backupSlice.ts';
@@ -23,8 +24,10 @@ import { profileInfo } from '../../profile/profileInfo.ts';
 // Room to spare beyond the backup's size: storage needs a little more than the file.
 const SPACE_MARGIN = 1.1;
 
-// Forgets a new identity whose restore failed, so the setup screen starts clean.
+// Forgets a new identity whose restore failed, so the setup screen starts clean (what it saved is deleted when the
+// next identity is made).
 const forgetIdentity = () => {
+  data.close();
   vault.mode = null;
   vault.meta = null;
   vault.vaultKey = null;

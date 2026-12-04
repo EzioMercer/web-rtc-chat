@@ -22,3 +22,7 @@ export const CHAT_DB_ROWS_PER_WRITE = 2000;
 // SQLite's codes for "not a database" (the file can't be read with this key) and "database or disk is full".
 export const SQLITE_NOTADB = 26;
 export const SQLITE_FULL = 13;
+
+// The IndexedDB engine's database (see idbEngine), apart from kv: it holds everything saved after unlock.
+export const IDB_DATA_NAME = 'web-rtc-chat-data';
+export const IDB_DATA_VERSION = 1;

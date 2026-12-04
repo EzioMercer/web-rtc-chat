@@ -5,7 +5,7 @@ import { unseal } from '../crypto/unseal.ts';
 import type { Contact } from '../../store/contacts/types.ts';
 import type { ProfileState } from '../../store/profile/types.ts';
 import type { SettingsState } from '../../store/settings/types.ts';
-import { wipeChatDb } from '../history/wipeChatDb.ts';
+import { data } from '../storage/data.ts';
 import { kv } from '../storage/kv.ts';
 import { contactKeys } from './contactKeys.ts';
 import { keyForChoice } from './keyForChoice.ts';
@@ -38,7 +38,7 @@ export const changeProtection = async (
     vault.meta = null;
     vault.wrapKey = null;
     await kv.clear();
-    await wipeChatDb();
+    await data.wipe();
 
     return false;
   }
@@ -61,6 +61,7 @@ export const changeProtection = async (
     }
 
     vault.vaultKey = dataKey;
+    await data.open(dataKey, true);
   }
 
   const meta: StoredMeta = { version: 1, mode: choice.mode, dataKey: await seal(wrapKey, raw), ...keyMeta };

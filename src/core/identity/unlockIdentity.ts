@@ -1,30 +1,39 @@
-import type { Sealed } from '../crypto/types.ts';
-import { unsealJson } from '../crypto/unsealJson.ts';
 import type { Contact } from '../../store/contacts/types.ts';
-import { kv } from '../storage/kv.ts';
+import { data } from '../storage/data.ts';
+import { ValueName } from '../storage/engineTypes.ts';
+import { readValue } from '../storage/readValue.ts';
 import { loadContactKeys } from './loadContactKeys.ts';
 import { openDataKey } from './openDataKey.ts';
 import { readMeta } from './readMeta.ts';
-import { STORAGE_KEYS } from './storageKeys.ts';
 import { vault } from './vault.ts';
 import { AppError } from '../i18n/AppError.ts';
 
-// Unlocks the vault and returns the decrypted contact list.
+// Unlocks the vault, opens the saved data and returns the contact list.
 export const unlockIdentity = async (passphrase?: string): Promise<Contact[]> => {
   const meta = await readMeta();
-  const sealedContacts = await kv.get<Sealed>(STORAGE_KEYS.contacts);
 
-  if (!meta || !sealedContacts) {
+  if (!meta) {
     throw new AppError('errors.noIdentity');
   }
 
   const { dataKey, wrapKey } = await openDataKey(meta, passphrase);
-  let contacts: Contact[];
+  let contacts: Contact[] | null;
 
   try {
-    contacts = await unsealJson<Contact[]>(dataKey, sealedContacts);
+    await data.open(dataKey);
+  } catch (err) {
+    console.error('The saved data could not be opened', err);
+    throw new AppError('errors.dataNotOpened');
+  }
+
+  try {
+    contacts = await readValue<Contact[]>(ValueName.Contacts);
   } catch {
     throw new AppError('errors.contactsDamaged');
+  }
+
+  if (!contacts) {
+    throw new AppError('errors.noIdentity');
   }
 
   await loadContactKeys(dataKey, contacts);

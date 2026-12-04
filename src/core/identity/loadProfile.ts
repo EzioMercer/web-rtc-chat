@@ -1,5 +1,3 @@
-import type { Sealed } from '../crypto/types.ts';
-import { unsealJson } from '../crypto/unsealJson.ts';
 import { isAbout } from '../profile/isAbout.ts';
 import { isBirthday } from '../profile/isBirthday.ts';
 import { isMood } from '../profile/isMood.ts';
@@ -8,20 +6,17 @@ import { isPhone } from '../profile/isPhone.ts';
 import { isPicture } from '../profile/isPicture.ts';
 import { EMPTY_PROFILE } from '../../store/profile/profileSlice.ts';
 import type { ProfileState } from '../../store/profile/types.ts';
-import { kv } from '../storage/kv.ts';
-import { STORAGE_KEYS } from './storageKeys.ts';
-import { vault } from './vault.ts';
+import { ValueName } from '../storage/engineTypes.ts';
+import { readValue } from '../storage/readValue.ts';
 
 // What our contacts see of us, once the identity is unlocked. Anything missing or unreadable means none.
 export const loadProfile = async (): Promise<ProfileState> => {
-  const sealed = await kv.get<Sealed>(STORAGE_KEYS.profile);
-
-  if (!sealed || !vault.vaultKey) {
-    return EMPTY_PROFILE;
-  }
-
   try {
-    const saved = await unsealJson<Partial<ProfileState>>(vault.vaultKey, sealed);
+    const saved = await readValue<Partial<ProfileState>>(ValueName.Profile);
+
+    if (!saved) {
+      return EMPTY_PROFILE;
+    }
 
     return {
       picture: isPicture(saved.picture) ? saved.picture : null,

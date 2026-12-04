@@ -1,14 +1,14 @@
 import type { Sealed } from '../crypto/types.ts';
 import { unseal } from '../crypto/unseal.ts';
 import type { Contact } from '../../store/contacts/types.ts';
-import { kv } from '../storage/kv.ts';
+import { ValueName } from '../storage/engineTypes.ts';
+import { readValue } from '../storage/readValue.ts';
 import { contactKeys } from './contactKeys.ts';
 import { importSigningKey } from './importSigningKey.ts';
-import { STORAGE_KEYS } from './storageKeys.ts';
 
 // Decrypts our saved key for each contact, ready to sign.
 export const loadContactKeys = async (vaultKey: CryptoKey, contacts: Contact[]) => {
-  const saved = await kv.get<Record<string, Sealed>>(STORAGE_KEYS.keys) ?? {};
+  const saved = await readValue<Record<string, Sealed>>(ValueName.Keys) ?? {};
 
   contactKeys.clear();
 

@@ -1,15 +1,20 @@
-import { kv } from '../storage/kv.ts';
+import { data } from '../storage/data.ts';
+import { detachFiles } from './detachFiles.ts';
 import { fileWrites } from './fileWrites.ts';
-import { historyKeys } from './historyKeys.ts';
+import { historyState } from './historyState.ts';
 import { isSaving } from './isSaving.ts';
-import { slots } from './slots.ts';
 
-// Deletes a file's saved content (its message was deleted). If the tab closes first, what is left belongs to no
-// message and is removed at the next unlock (see loadHistory).
+// Deletes a file's saved content (its message was deleted), once a save of it still running is done. If the tab
+// closes first, what is left belongs to no message and is removed at the next unlock (see loadHistory).
 export const deleteFileBytes = (chat: string, id: string): Promise<void> => fileWrites(async () => {
-  const slot = slots.map.get(chat);
+  if (!isSaving() || !historyState.loaded) {
+    return;
+  }
 
-  if (slot && isSaving()) {
-    await kv.deletePrefix(historyKeys.chunksOf(slot, id));
+  const files = detachFiles(chat, [id]);
+
+  if (files.changes.length) {
+    await data.write(files.changes);
+    await data.deletePieces(files.freed);
   }
 });

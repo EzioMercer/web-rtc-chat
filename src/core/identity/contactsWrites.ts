@@ -1,18 +1,12 @@
-import { sealJson } from '../crypto/sealJson.ts';
 import type { Sealed } from '../crypto/types.ts';
 import type { Contact } from '../../store/contacts/types.ts';
-import type { KvWrite } from '../storage/kv.ts';
+import { type Change, ValueName } from '../storage/engineTypes.ts';
+import { setValue } from '../storage/setValue.ts';
 import { contactKeys } from './contactKeys.ts';
-import { STORAGE_KEYS } from './storageKeys.ts';
-import { vault } from './vault.ts';
 
-// The writes that save the contact list (encrypted) and our key for each of them (already encrypted, see
-// newContactKey), to be written together.
-export const contactsWrites = async (contacts: Contact[]): Promise<KvWrite[]> => {
-  if (!vault.vaultKey) {
-    throw new Error('Identity is locked');
-  }
-
+// The changes that save the contact list and our key for each of them (already encrypted, see newContactKey), to be
+// written together.
+export const contactsWrites = (contacts: Contact[]): Change[] => {
   const keys: Record<string, Sealed> = {};
 
   contacts.forEach((contact) => {
@@ -23,8 +17,5 @@ export const contactsWrites = async (contacts: Contact[]): Promise<KvWrite[]> =>
     }
   });
 
-  return [
-    { key: STORAGE_KEYS.contacts, value: await sealJson(vault.vaultKey, contacts) },
-    { key: STORAGE_KEYS.keys, value: keys },
-  ];
+  return [setValue(ValueName.Contacts, contacts), setValue(ValueName.Keys, keys)];
 };

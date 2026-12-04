@@ -643,19 +643,19 @@ const device2 = async (engine) => {
 
   // A full device: the chat says once that it wasn't saved.
   const notes = await second.evaluate(async () => {
-    const { chatDb } = await import('/web-rtc-chat/src/core/storage/chatDb.ts');
+    const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
     const { store } = await import('/web-rtc-chat/src/store/store.ts');
     const chat = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
-    const write = chatDb.write;
+    const write = data.write;
     const key = store.getState().contacts.list[0].id;
 
-    // SQLite's "database or disk is full".
-    chatDb.write = () => Promise.reject(Object.assign(new Error('full'), { code: 13 }));
+    // The browser's "storage is full".
+    data.write = () => Promise.reject(new DOMException('full', 'QuotaExceededError'));
     store.dispatch(chat.messageQueued({ key, id: 'q1', text: 'no room' }));
     await new Promise(resolve => setTimeout(resolve, 1000));
     store.dispatch(chat.messageQueued({ key, id: 'q2', text: 'still no room' }));
     await new Promise(resolve => setTimeout(resolve, 1000));
-    chatDb.write = write;
+    data.write = write;
 
     const saveNotes = ['notice.storageFull', 'notice.saveFailed'];
 
