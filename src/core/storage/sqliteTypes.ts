@@ -8,16 +8,11 @@ export enum SqliteOp {
   Messages = 3,
   Attachments = 4,
   Blobs = 5,
-  PieceOwners = 6,
-  Piece = 7,
-  MapPieceIds = 8,
-  MapPiece = 9,
-  Write = 10,
-  PutPieces = 11,
-  DeletePieces = 12,
-  Close = 13,
-  Wipe = 14,
-  PieceCount = 15,
+  MapPieceIds = 6,
+  MapPiece = 7,
+  Write = 8,
+  Close = 9,
+  Wipe = 10,
 }
 
 export type SqliteRequest =
@@ -27,14 +22,9 @@ export type SqliteRequest =
   | { op: SqliteOp.Messages; chat: string }
   | { op: SqliteOp.Attachments }
   | { op: SqliteOp.Blobs }
-  | { op: SqliteOp.PieceOwners }
-  | { op: SqliteOp.Piece; blob: string; n: number }
-  | { op: SqliteOp.PieceCount; blob: string }
   | { op: SqliteOp.MapPieceIds }
   | { op: SqliteOp.MapPiece; id: string }
   | { op: SqliteOp.Write; changes: Change[] }
-  | { op: SqliteOp.PutPieces; blob: string; first: number; pieces: Uint8Array<ArrayBuffer>[] }
-  | { op: SqliteOp.DeletePieces; blobs: string[] }
   | { op: SqliteOp.Close }
   | { op: SqliteOp.Wipe };
 

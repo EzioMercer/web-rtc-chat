@@ -33,11 +33,14 @@ export type Attachment = {
   blob: string;
 };
 
-// A saved file's content: `count` pieces of FILE_CHUNK bytes (the last one shorter), each encrypted on its own.
+// A saved file's content, kept once however many messages use it: `count` pieces of FILE_CHUNK bytes (the last one
+// shorter), each encrypted on its own (see fileStore). `hash` is its fingerprint (see fileOps), which finds the same
+// content when it comes again; it is only ever saved encrypted.
 export type BlobRow = {
   id: string;
   size: number;
   count: number;
+  hash: string;
 };
 
 // Saved as numbers only in memory, between the app and a worker: still written out, like every enum.
@@ -50,12 +53,12 @@ export enum ChangeType {
   Attach = 4,
   Detach = 5,
   PutBlob = 6,
-  // Only the row: its pieces go with deletePieces, after the row (see Engine).
+  // Only the row: its content goes after it (see Engine).
   DeleteBlob = 7,
   PutMapPiece = 8,
   DeleteMapPieces = 9,
   ClearMap = 10,
-  // Every value, message, attachment and content row (not the pieces or the map): a move starts from nothing.
+  // Every value, message, attachment and content row (not the map): a move starts from nothing.
   ClearRows = 11,
 }
 
@@ -73,9 +76,9 @@ export type Change =
   | { type: ChangeType.ClearMap }
   | { type: ChangeType.ClearRows };
 
-// One storage engine. Rows change only through `write`, a transaction. A file's pieces are its content, written
-// before its row (putPieces) and deleted after it (deletePieces), so a closed tab leaves at most pieces that no row
-// names, which are removed at the next unlock.
+// One storage engine. Rows change only through `write`, a transaction. A file's content is saved apart (see
+// fileStore), before its row, and deleted after it, so a closed tab leaves at most content that no row names, which
+// is removed at the next unlock.
 export type Engine = {
   value: (name: ValueName) => Promise<string | null>;
   // The chats that have messages or attachments.
@@ -84,17 +87,8 @@ export type Engine = {
   messages: (chat: string) => Promise<MessageRow[]>;
   attachments: () => Promise<Attachment[]>;
   blobs: () => Promise<BlobRow[]>;
-  // The blobs that have pieces saved.
-  pieceOwners: () => Promise<string[]>;
-  // How many pieces of a blob are saved (they are saved in order).
-  pieceCount: (blob: string) => Promise<number>;
-  // A piece as putPieces saved it, or null.
-  piece: (blob: string, n: number) => Promise<Uint8Array<ArrayBuffer> | null>;
   mapPieceIds: () => Promise<string[]>;
   mapPiece: (id: string) => Promise<Uint8Array<ArrayBuffer> | null>;
   write: (changes: Change[]) => Promise<void>;
-  // Pieces `first`, `first + 1`, … of a blob, already encrypted (see filePieceContext).
-  putPieces: (blob: string, first: number, pieces: Uint8Array<ArrayBuffer>[]) => Promise<void>;
-  deletePieces: (blobs: string[]) => Promise<void>;
   close: () => void;
 };

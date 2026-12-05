@@ -78,22 +78,11 @@ export const sqliteEngine = {
       messages: chat => ask<MessageRow[]>({ op: SqliteOp.Messages, chat }),
       attachments: () => ask<Attachment[]>({ op: SqliteOp.Attachments }),
       blobs: () => ask<BlobRow[]>({ op: SqliteOp.Blobs }),
-      pieceOwners: () => ask<string[]>({ op: SqliteOp.PieceOwners }),
-      pieceCount: blob => ask<number>({ op: SqliteOp.PieceCount, blob }),
-      piece: (blob, n) => ask<Uint8Array<ArrayBuffer> | null>({ op: SqliteOp.Piece, blob, n }),
       mapPieceIds: () => ask<string[]>({ op: SqliteOp.MapPieceIds }),
       mapPiece: id => ask<Uint8Array<ArrayBuffer> | null>({ op: SqliteOp.MapPiece, id }),
       write: async (changes) => {
         if (changes.length) {
           await ask({ op: SqliteOp.Write, changes });
-        }
-      },
-      putPieces: async (blob, first, pieces) => {
-        await ask({ op: SqliteOp.PutPieces, blob, first, pieces });
-      },
-      deletePieces: async (blobs) => {
-        if (blobs.length) {
-          await ask({ op: SqliteOp.DeletePieces, blobs });
         }
       },
       close: () => {

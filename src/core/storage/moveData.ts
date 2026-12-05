@@ -1,11 +1,14 @@
 import { MOVE_ROWS, MOVE_UNIT } from './config.ts';
 import { type Change, ChangeType, type Engine, ValueName } from './engineTypes.ts';
+import { fileStore } from './fileStore.ts';
+import { StoreKind } from './StoreKind.ts';
 
 const VALUE_NAMES = Object.values(ValueName).filter((value): value is ValueName => typeof value === 'number');
 
-// Copies everything saved in `from` into `to`: the rows table by table (from nothing each time, so `to` ends up the
-// same as `from` even if `from` changed since an earlier try), then the map pieces and the files' pieces one by one,
-// skipping those an earlier try already copied (they never change: a changed file is new content). Stops between
+// Copies everything saved in `from` (IndexedDB) into `to` (SQLite): the rows table by table (from nothing each time,
+// so `to` ends up the same as `from` even if `from` changed since an earlier try), then the map pieces, and the
+// files' pieces one by one into their files (see fileStore), skipping those an earlier try already copied (they
+// never change: a changed file is new content). Stops between
 // pieces when `signal` is aborted; what is copied stays for the next try. Reports progress as `done` of `total`
 // (mostly the files' bytes).
 export const moveData = async (
@@ -69,20 +72,19 @@ export const moveData = async (
 
   await to.write([{ type: ChangeType.DeleteMapPieces, ids: [...had].filter(id => !keep.has(id)) }]);
 
-  for (const blob of blobs) {
-    const first = await to.pieceCount(blob.id);
+  const ids = new Set(blobs.map(blob => blob.id));
 
-    step(Math.min(blob.size, first * (blob.size / Math.max(1, blob.count))));
+  // Content an earlier try copied whose message is gone since.
+  await fileStore.remove((await fileStore.owners(StoreKind.Sqlite)).filter(id => !ids.has(id)), StoreKind.Sqlite);
 
-    for (let n = first; n < blob.count; n += 1) {
-      const piece = await from.piece(blob.id, n);
+  for (const { id: blob, size, count } of blobs) {
+    const shape = { blob, size, count };
+    const first = await fileStore.have(shape, StoreKind.Sqlite);
 
-      // A piece that was lost stays lost: the file shows as missing, as it would have.
-      if (piece) {
-        await to.putPieces(blob.id, n, [piece]);
-      }
+    step(Math.min(size, first * (size / Math.max(1, count))));
 
-      step(piece?.length ?? 0);
+    for (let n = first; n < count; n += 1) {
+      step(await fileStore.copy(shape, n));
     }
   }
 };

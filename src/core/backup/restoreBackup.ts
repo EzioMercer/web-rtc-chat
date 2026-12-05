@@ -1,10 +1,11 @@
 import { b64ToBytes } from '../crypto/b64ToBytes.ts';
 import { bytesToB64 } from '../crypto/bytesToB64.ts';
 import { randomBytes } from '../crypto/randomBytes.ts';
+import { bytesToHex } from '../crypto/bytesToHex.ts';
 import { seal } from '../crypto/seal.ts';
-import { sealBytes } from '../crypto/sealBytes.ts';
+import { sha256 } from '../crypto/sha256.ts';
 import { FILE_CHUNK } from '../history/config.ts';
-import { filePieceContext } from '../history/filePieceContext.ts';
+import { fileIndex } from '../history/fileIndex.ts';
 import { fromStored } from '../history/fromStored.ts';
 import { isSaving } from '../history/isSaving.ts';
 import { memoryFileKey } from '../history/memoryFileKey.ts';
@@ -24,6 +25,7 @@ import { isPhone } from '../profile/isPhone.ts';
 import { isPicture } from '../profile/isPicture.ts';
 import { data } from '../storage/data.ts';
 import { type BlobRow, type Change, ChangeType, ValueName } from '../storage/engineTypes.ts';
+import { fileStore } from '../storage/fileStore.ts';
 import { kv } from '../storage/kv.ts';
 import { setValue } from '../storage/setValue.ts';
 import type { Contact } from '../../store/contacts/types.ts';
@@ -49,9 +51,6 @@ export type RestorePlan = {
   remove: Set<string>;
 };
 
-// Storage pieces written per transaction.
-const CHUNKS_PER_WRITE = 4;
-
 // A file being restored: its pieces arrive in Chunk records.
 type Incoming = {
   chat: string;
@@ -66,15 +65,9 @@ type Incoming = {
   pending: Uint8Array<ArrayBuffer>[];
   pendingBytes: number;
   next: number;
-  writes: Uint8Array<ArrayBuffer>[];
+  // Each stored piece's SHA-256, for its fingerprint (see fileOps).
+  digests: Uint8Array<ArrayBuffer>;
   parts: Uint8Array<ArrayBuffer>[];
-};
-
-const flushWrites = async (file: Incoming) => {
-  if (file.writes.length) {
-    await data.putPieces(file.blob, file.next - file.writes.length, file.writes);
-    file.writes = [];
-  }
 };
 
 // Cuts what arrived into storage pieces of FILE_CHUNK bytes (the backup's pieces may be another size).
@@ -98,21 +91,9 @@ const storePieces = async (file: Incoming, last: boolean) => {
     }
 
     file.pendingBytes -= size;
-
-    if (!vault.vaultKey) {
-      throw new Error('Identity is locked');
-    }
-
-    file.writes.push(await sealBytes(vault.vaultKey, piece, filePieceContext(file.blob, file.next, file.count)));
+    file.digests.set(await sha256(piece), file.next * 32);
+    await fileStore.writePiece({ blob: file.blob, size: file.size, count: file.count }, file.next, piece);
     file.next += 1;
-
-    if (file.writes.length >= CHUNKS_PER_WRITE) {
-      await flushWrites(file);
-    }
-  }
-
-  if (last) {
-    await flushWrites(file);
   }
 };
 
@@ -166,6 +147,8 @@ export const restoreBackup = async (
   // The saved content of restored files, and which message each belongs to.
   const newBlobs: BlobRow[] = [];
   const attachments: Change[] = [];
+  // Every content this restore wrote, kept or not (see removeBlobs).
+  const written: string[] = [];
   // Restored files kept in memory (temporary identity), until the restore is complete.
   const blobs = new Map<string, Blob>();
   let incoming: Incoming | null = null;
@@ -175,9 +158,9 @@ export const restoreBackup = async (
 
   // Deletes the content this restore wrote (it failed or was stopped): nothing names it.
   const removeBlobs = async () => {
-    const ids = [...newBlobs.map(blob => blob.id), ...(incoming ? [incoming.blob] : [])];
+    const ids = [...written, ...(incoming ? [incoming.blob] : [])];
 
-    await data.deletePieces(ids).catch(() => undefined);
+    await fileStore.remove(ids).catch(() => undefined);
   };
 
   const finishFile = async () => {
@@ -198,9 +181,21 @@ export const restoreBackup = async (
     }
 
     if (toStorage) {
+      written.push(done.blob);
       await storePieces(done, true);
-      newBlobs.push({ id: done.blob, size: done.size, count: done.count });
-      attachments.push({ type: ChangeType.Attach, attachment: { chat: done.chat, message: done.id, blob: done.blob } });
+
+      const hash = bytesToHex(await sha256(done.digests));
+      // Content this device or this backup already has is kept once.
+      const same = [...fileIndex.blobs.values(), ...newBlobs].find(row => row.hash === hash && row.size === done.size);
+      const blob = same?.id ?? done.blob;
+
+      if (same) {
+        await fileStore.remove([done.blob]);
+      } else {
+        newBlobs.push({ id: done.blob, size: done.size, count: done.count, hash });
+      }
+
+      attachments.push({ type: ChangeType.Attach, attachment: { chat: done.chat, message: done.id, blob } });
     } else {
       blobs.set(memoryFileKey(done.chat, done.id), new Blob(done.parts));
     }
@@ -252,7 +247,7 @@ export const restoreBackup = async (
       pending: [],
       pendingBytes: 0,
       next: 0,
-      writes: [],
+      digests: new Uint8Array(Math.ceil(size / FILE_CHUNK) * 32),
       parts: [],
     };
   };

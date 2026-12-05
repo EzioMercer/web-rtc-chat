@@ -1,9 +1,6 @@
-import { unsealBytes } from '../crypto/unsealBytes.ts';
-import { vault } from '../identity/vault.ts';
-import { data } from '../storage/data.ts';
+import { fileStore } from '../storage/fileStore.ts';
 import { FILE_CHUNK } from './config.ts';
 import { fileIndex } from './fileIndex.ts';
-import { filePieceContext } from './filePieceContext.ts';
 import { memoryFileKey } from './memoryFileKey.ts';
 import { memoryFiles } from './memoryFiles.ts';
 import { AppError } from '../i18n/AppError.ts';
@@ -19,11 +16,10 @@ export const readFileChunk = async (chat: string, id: string, n: number): Promis
 
   const blob = fileIndex.byMessage.get(memoryFileKey(chat, id));
   const row = blob === undefined ? undefined : fileIndex.blobs.get(blob);
-  const sealed = row && vault.vaultKey && n < row.count ? await data.piece(row.id, n) : null;
 
-  if (!row || !sealed || !vault.vaultKey) {
+  if (!row) {
     throw new AppError('file.missing');
   }
 
-  return unsealBytes(vault.vaultKey, sealed, filePieceContext(row.id, n, row.count));
+  return fileStore.read({ blob: row.id, size: row.size, count: row.count }, n);
 };

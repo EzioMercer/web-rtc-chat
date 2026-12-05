@@ -6,6 +6,7 @@ import { unseal } from '../crypto/unseal.ts';
 import { STORAGE_KEYS } from '../identity/storageKeys.ts';
 import { SQLITE_NOTADB } from './config.ts';
 import type { Change, Engine, ValueName } from './engineTypes.ts';
+import { fileStore } from './fileStore.ts';
 import { createIdbEngine } from './idbEngine.ts';
 import { kv } from './kv.ts';
 import { moveData } from './moveData.ts';
@@ -50,6 +51,7 @@ const enqueue = <T>(job: (engine: Engine) => Promise<T>): Promise<T> => {
 // Deletes both engines' data, the SQLite files and its key.
 const wipeAll = async () => {
   sqliteEngine.stop();
+  fileStore.close();
   await wipeIdb();
   await wipeFiles();
   await kv.delete(STORAGE_KEYS.dbKey);
@@ -131,6 +133,7 @@ const moveTarget = async (dataKey: CryptoKey): Promise<Engine> => {
 const close = () => {
   generation += 1;
   state.engine?.close();
+  fileStore.close();
   state.engine = null;
   state.kind = null;
   state.opening = null;
@@ -164,6 +167,7 @@ export const data = {
 
       state.engine = opened.engine;
       state.kind = opened.kind;
+      await fileStore.open(key, opened.kind);
 
       return opened;
     };
@@ -216,6 +220,7 @@ export const data = {
       from.close();
       state.engine = to;
       state.kind = StoreKind.Sqlite;
+      await fileStore.open(key, StoreKind.Sqlite);
       await wipeIdb().catch((err: unknown) => console.warn('The old copy is deleted next time', err));
 
       return true;
@@ -226,15 +231,9 @@ export const data = {
   messages: (chat: string) => engine().messages(chat),
   attachments: () => engine().attachments(),
   blobs: () => engine().blobs(),
-  pieceOwners: () => engine().pieceOwners(),
-  piece: (blob: string, n: number) => engine().piece(blob, n),
   mapPieceIds: () => engine().mapPieceIds(),
   mapPiece: (id: string) => engine().mapPiece(id),
   write: (changes: Change[]) => enqueue(opened => opened.write(changes)),
-  putPieces: (blob: string, first: number, pieces: Uint8Array<ArrayBuffer>[]) => enqueue(
-    opened => opened.putPieces(blob, first, pieces),
-  ),
-  deletePieces: (blobs: string[]) => enqueue(opened => opened.deletePieces(blobs)),
   // Lets go of it (a failed restore's new identity, or going temporary).
   close,
   // Deletes everything saved after unlock. If that fails what is left stays encrypted with a key that is gone with

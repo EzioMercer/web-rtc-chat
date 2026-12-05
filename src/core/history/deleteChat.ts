@@ -1,4 +1,5 @@
 import { data } from '../storage/data.ts';
+import { fileStore } from '../storage/fileStore.ts';
 import { ChangeType } from '../storage/engineTypes.ts';
 import { detachFiles } from './detachFiles.ts';
 import { fileIndex } from './fileIndex.ts';
@@ -25,6 +26,6 @@ export const deleteChat = (chat: string): Promise<void> => {
     const files = detachFiles(chat, ids);
 
     await data.write([{ type: ChangeType.DeleteChat, chat }, ...files.changes]);
-    await data.deletePieces(files.freed);
+    await fileStore.remove(files.freed);
   });
 };

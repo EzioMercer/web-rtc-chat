@@ -48,8 +48,7 @@ const SQL = {
     CREATE INDEX messages_order ON messages (chat, pos);
     CREATE TABLE attachments (chat TEXT NOT NULL, message TEXT NOT NULL, blob TEXT NOT NULL, UNIQUE (chat, message));
     CREATE INDEX attachments_blob ON attachments (blob);
-    CREATE TABLE blobs (id TEXT NOT NULL UNIQUE, size INTEGER NOT NULL, count INTEGER NOT NULL);
-    CREATE TABLE pieces (blob TEXT NOT NULL, n INTEGER NOT NULL, bytes BLOB NOT NULL, UNIQUE (blob, n));
+    CREATE TABLE blobs (id TEXT NOT NULL UNIQUE, size INTEGER NOT NULL, count INTEGER NOT NULL, hash TEXT NOT NULL);
     CREATE TABLE map (id TEXT NOT NULL UNIQUE, bytes BLOB NOT NULL);
     PRAGMA user_version = ${SQLITE_SCHEMA}`,
   value: 'SELECT value FROM vals WHERE name = ?',
@@ -65,16 +64,10 @@ const SQL = {
   attach: `INSERT INTO attachments (chat, message, blob) VALUES (?, ?, ?)
     ON CONFLICT (chat, message) DO UPDATE SET blob = excluded.blob`,
   detach: 'DELETE FROM attachments WHERE chat = ? AND message = ?',
-  blobs: 'SELECT id, size, count FROM blobs',
-  putBlob: `INSERT INTO blobs (id, size, count) VALUES (?, ?, ?)
-    ON CONFLICT (id) DO UPDATE SET size = excluded.size, count = excluded.count`,
+  blobs: 'SELECT id, size, count, hash FROM blobs',
+  putBlob: `INSERT INTO blobs (id, size, count, hash) VALUES (?, ?, ?, ?)
+    ON CONFLICT (id) DO UPDATE SET size = excluded.size, count = excluded.count, hash = excluded.hash`,
   deleteBlob: 'DELETE FROM blobs WHERE id = ?',
-  pieceOwners: 'SELECT DISTINCT blob FROM pieces',
-  piece: 'SELECT bytes FROM pieces WHERE blob = ? AND n = ?',
-  pieceCount: 'SELECT count(*) FROM pieces WHERE blob = ?',
-  putPiece: `INSERT INTO pieces (blob, n, bytes) VALUES (?, ?, ?)
-    ON CONFLICT (blob, n) DO UPDATE SET bytes = excluded.bytes`,
-  deletePieces: 'DELETE FROM pieces WHERE blob = ?',
   mapPieceIds: 'SELECT id FROM map',
   mapPiece: 'SELECT bytes FROM map WHERE id = ?',
   putMapPiece: 'INSERT INTO map (id, bytes) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET bytes = excluded.bytes',
@@ -86,6 +79,8 @@ const SQL = {
 // SQLite's own code, under the name the build gives it (it would look for "sqlite3.wasm" next to this file).
 const WASM_URL = new URL('../../vendor/sqlite3mc/sqlite3.wasm', import.meta.url).href;
 const KEY = /^[0-9a-f]{64}$/;
+// A content's fingerprint: SHA-256 in hex.
+const FINGERPRINT = /^[0-9a-f]{64}$/;
 // Contact, file and map piece ids are short and random; message ids are short too (nanoid, "p." and theirs, checked
 // when they arrive).
 const MAX_NAME = 64;
@@ -114,6 +109,10 @@ const count = (value: unknown): number => (Number.isSafeInteger(value) && (value
 const bytes = (value: unknown): Uint8Array<ArrayBuffer> => (value instanceof Uint8Array
   ? value as Uint8Array<ArrayBuffer>
   : fail('bytes'));
+
+const fingerprint = (value: unknown): string => (typeof value === 'string' && FINGERPRINT.test(value)
+  ? value
+  : fail('fingerprint'));
 
 const list = <T>(value: unknown): T[] => (Array.isArray(value) ? value as T[] : fail('list'));
 
@@ -255,7 +254,7 @@ const statements = (change: Change): [string, SqlValue[]][] => {
     case ChangeType.PutBlob: {
       const blob = change.blob ?? fail('blob');
 
-      return [[SQL.putBlob, [name(blob.id), count(blob.size), count(blob.count)]]];
+      return [[SQL.putBlob, [name(blob.id), count(blob.size), count(blob.count), fingerprint(blob.hash)]]];
     }
     case ChangeType.DeleteBlob:
       return [[SQL.deleteBlob, [name(change.id)]]];
@@ -343,32 +342,18 @@ const handle = async (request: SqliteRequest): Promise<SqliteAnswer> => {
         blob: String(blob),
       }));
     case SqliteOp.Blobs:
-      return rows(SQL.blobs).map(([blob, size, pieces]): BlobRow => ({
+      return rows(SQL.blobs).map(([blob, size, pieces, hash]): BlobRow => ({
         id: String(blob),
         size: Number(size),
         count: Number(pieces),
+        hash: String(hash),
       }));
-    case SqliteOp.PieceOwners:
-      return firstColumn(SQL.pieceOwners);
-    case SqliteOp.Piece:
-      return blobOf(SQL.piece, [name(request.blob), count(request.n)]);
-    case SqliteOp.PieceCount:
-      return Number(rows(SQL.pieceCount, [name(request.blob)])[0]?.[0] ?? 0);
     case SqliteOp.MapPieceIds:
       return firstColumn(SQL.mapPieceIds);
     case SqliteOp.MapPiece:
       return blobOf(SQL.mapPiece, [name(request.id)]);
     case SqliteOp.Write:
       return write(list<Change>(request.changes).flatMap(statements));
-    case SqliteOp.PutPieces: {
-      const blob = name(request.blob);
-      const first = count(request.first);
-
-      return write(list<Uint8Array<ArrayBuffer>>(request.pieces)
-        .map((piece, i): [string, SqlValue[]] => [SQL.putPiece, [blob, first + i, bytes(piece)]]));
-    }
-    case SqliteOp.DeletePieces:
-      return write(list<string>(request.blobs).map((blob): [string, SqlValue[]] => [SQL.deletePieces, [name(blob)]]));
     case SqliteOp.Close:
       close();
 

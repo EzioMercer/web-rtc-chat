@@ -47,3 +47,16 @@ export const MOVE_ROWS = 2000;
 
 // How much each map piece and chat counts towards a move's progress, which is otherwise the files' bytes.
 export const MOVE_UNIT = 64 * 1024;
+
+// Saved files' content (see fileStore): with SQLite, one file per content in this folder of the browser's private
+// file storage, named by the content's random id; with IndexedDB, the pieces in a database of their own.
+export const FILES_DIR = 'files';
+export const IDB_FILES_NAME = 'web-rtc-chat-files';
+export const IDB_FILES_VERSION = 1;
+
+// What encryption adds to each piece: its 12-byte IV and 16-byte tag (see sealBytes). Pieces lie one after another
+// in a file, each at a place worked out from its number.
+export const PIECE_SEAL_EXTRA = 28;
+
+// Pieces written per IndexedDB transaction: big enough to be quick, small enough not to hold much memory.
+export const PIECES_PER_WRITE = 4;

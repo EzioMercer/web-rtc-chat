@@ -3,6 +3,7 @@ import { AppError } from '../i18n/AppError.ts';
 import { SAVE_DELAY_MS } from './config.ts';
 import { historyState } from './historyState.ts';
 import { isSaving } from './isSaving.ts';
+import { fileIndex } from './fileIndex.ts';
 import { positions } from './positions.ts';
 import { writeMessages } from './writeMessages.ts';
 
@@ -111,5 +112,8 @@ export const historySaver = {
     timers.clear();
     saved.clear();
     positions.clear();
+    // What is saved of files is known again from storage (see loadHistory), or starts empty.
+    fileIndex.byMessage.clear();
+    fileIndex.blobs.clear();
   },
 };

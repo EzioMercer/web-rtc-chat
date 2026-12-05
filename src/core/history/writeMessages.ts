@@ -1,5 +1,6 @@
 import { type Message, MessageKind } from '../../store/chat/types.ts';
 import { data } from '../storage/data.ts';
+import { fileStore } from '../storage/fileStore.ts';
 import { type Change, ChangeType } from '../storage/engineTypes.ts';
 import { detachFiles } from './detachFiles.ts';
 import { planMessageWrites } from './planMessageWrites.ts';
@@ -24,6 +25,6 @@ export const writeMessages = async (chat: string, before: Message[], now: Messag
   positions.set(chat, plan.positions);
 
   if (files.freed.length) {
-    await data.deletePieces(files.freed);
+    await fileStore.remove(files.freed);
   }
 };

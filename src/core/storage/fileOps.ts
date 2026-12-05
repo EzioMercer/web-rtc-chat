@@ -1,0 +1,299 @@
+import { sealBytes } from '../crypto/sealBytes.ts';
+import { unsealBytes } from '../crypto/unsealBytes.ts';
+import { FILE_CHUNK } from '../history/config.ts';
+import { filePieceContext } from '../history/filePieceContext.ts';
+import { FILES_DIR, IDB_FILES_NAME, IDB_FILES_VERSION, PIECE_SEAL_EXTRA, PIECES_PER_WRITE } from './config.ts';
+import type { FileShape } from './fileTypes.ts';
+import { MissingPiece } from './MissingPiece.ts';
+import { StoreKind } from './StoreKind.ts';
+
+// The browser's synchronous file access, only in workers (not in TypeScript's page types).
+type SyncHandle = {
+  read: (buffer: Uint8Array, options: { at: number }) => number;
+  write: (buffer: Uint8Array, options: { at: number }) => number;
+  truncate: (size: number) => void;
+  getSize: () => number;
+  flush: () => void;
+  close: () => void;
+};
+type SyncFile = FileSystemFileHandle & { createSyncAccessHandle: () => Promise<SyncHandle> };
+
+const PIECES = 'pieces';
+// Where piece n starts in a content's file: every piece before it is whole.
+const STRIDE = FILE_CHUNK + PIECE_SEAL_EXTRA;
+
+const sealedLength = ({ size, count }: FileShape, n: number) => (
+  (n < count - 1 ? FILE_CHUNK : size - (count - 1) * FILE_CHUNK) + PIECE_SEAL_EXTRA
+);
+
+const hex = (bytes: ArrayBuffer) => [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('');
+
+const done = <T>(request: IDBRequest<T>): Promise<T> => new Promise((resolve, reject) => {
+  request.onsuccess = () => resolve(request.result);
+  request.onerror = () => reject(request.error);
+});
+
+const committed = (tx: IDBTransaction): Promise<void> => new Promise((resolve, reject) => {
+  tx.oncomplete = () => resolve();
+  tx.onerror = () => reject(tx.error);
+  tx.onabort = () => reject(tx.error ?? new Error('Saving was cancelled.'));
+});
+
+// Every piece of a content: [blob] sorts before [blob, n], and [blob, []] after it.
+const under = (blob: string) => IDBKeyRange.bound([blob], [blob, []]);
+
+// What saves, reads and fingerprints files' content, in the file worker (or on the page where there are no
+// workers). Each piece is encrypted with the data key, bound to its content id, number and count (filePieceContext),
+// so pieces move between the two places as they are. Work on one content runs one step at a time.
+export const createFileOps = () => {
+  let key: CryptoKey | null = null;
+  let place = StoreKind.IndexedDb;
+  let idb: Promise<IDBDatabase> | null = null;
+  const locks = new Map<string, Promise<unknown>>();
+
+  const locked = <T>(blob: string, job: () => Promise<T>): Promise<T> => {
+    const result = (locks.get(blob) ?? Promise.resolve()).then(job);
+    const tail = result.catch(() => undefined);
+
+    locks.set(blob, tail);
+    void tail.then(() => {
+      if (locks.get(blob) === tail) {
+        locks.delete(blob);
+      }
+    });
+
+    return result;
+  };
+
+  const dataKey = () => key ?? (() => {
+    throw new Error('Saved files: not open');
+  })();
+
+  const database = (): Promise<IDBDatabase> => {
+    idb ??= new Promise((resolve, reject) => {
+      const request = indexedDB.open(IDB_FILES_NAME, IDB_FILES_VERSION);
+
+      request.onupgradeneeded = () => request.result.createObjectStore(PIECES);
+      request.onsuccess = () => {
+        const db = request.result;
+
+        // Deleting the database (wipeIdb) waits for this connection: let it go.
+        db.onversionchange = () => {
+          db.close();
+          idb = null;
+        };
+        resolve(db);
+      };
+      request.onerror = () => {
+        idb = null;
+        reject(request.error);
+      };
+    });
+
+    return idb;
+  };
+
+  // Looked up each time: a wipe may have deleted the folder.
+  const folder = async (create: boolean) => (await navigator.storage.getDirectory())
+    .getDirectoryHandle(FILES_DIR, { create });
+
+  const withFile = async <T>(blob: string, create: boolean, use: (handle: SyncHandle) => T): Promise<T | null> => {
+    let file: SyncFile;
+
+    try {
+      file = await (await folder(create)).getFileHandle(blob, { create }) as SyncFile;
+    } catch (err) {
+      if (!create && (err as DOMException)?.name === 'NotFoundError') {
+        return null;
+      }
+
+      throw err;
+    }
+
+    const handle = await file.createSyncAccessHandle();
+
+    try {
+      return use(handle);
+    } finally {
+      handle.close();
+    }
+  };
+
+  const seal = async (shape: FileShape, n: number, plain: BufferSource) => sealBytes(
+    dataKey(),
+    plain,
+    filePieceContext(shape.blob, n, shape.count),
+  );
+
+  // The sealed piece as saved in `where`, or null.
+  const sealedPiece = async (shape: FileShape, n: number, where: StoreKind) => {
+    if (where === StoreKind.IndexedDb) {
+      const db = await database();
+      const piece = await done(db.transaction(PIECES, 'readonly').objectStore(PIECES).get([shape.blob, n]));
+
+      return piece instanceof Uint8Array ? piece as Uint8Array<ArrayBuffer> : null;
+    }
+
+    return withFile(shape.blob, false, (handle) => {
+      const piece = new Uint8Array(sealedLength(shape, n));
+
+      return handle.read(piece, { at: n * STRIDE }) === piece.length ? piece : null;
+    });
+  };
+
+  const putSealed = async (blob: string, first: number, pieces: Uint8Array<ArrayBuffer>[], where: StoreKind) => {
+    if (where === StoreKind.IndexedDb) {
+      const tx = (await database()).transaction(PIECES, 'readwrite');
+
+      pieces.forEach((piece, i) => tx.objectStore(PIECES).put(piece, [blob, first + i]));
+      await committed(tx);
+
+      return;
+    }
+
+    await withFile(blob, true, (handle) => {
+      pieces.forEach((piece, i) => handle.write(piece, { at: (first + i) * STRIDE }));
+      handle.flush();
+    });
+  };
+
+  return {
+    open: (opened: CryptoKey, where: StoreKind) => {
+      key = opened;
+      place = where;
+
+      return null;
+    },
+    // SHA-256 of each FILE_CHUNK piece, then of that list: the same content always gives the same fingerprint,
+    // read one piece at a time.
+    fingerprint: async (file: Blob) => {
+      const count = Math.ceil(file.size / FILE_CHUNK);
+      const list = new Uint8Array(count * 32);
+
+      for (let n = 0; n < count; n += 1) {
+        const piece = await file.slice(n * FILE_CHUNK, (n + 1) * FILE_CHUNK).arrayBuffer();
+
+        list.set(new Uint8Array(await crypto.subtle.digest('SHA-256', piece)), n * 32);
+      }
+
+      return hex(await crypto.subtle.digest('SHA-256', list));
+    },
+    // Saves a file's content under `blob`, piece by piece; resolves with how many pieces.
+    write: (blob: string, file: Blob) => locked(blob, async () => {
+      const shape = { blob, size: file.size, count: Math.ceil(file.size / FILE_CHUNK) };
+
+      for (let first = 0; first < shape.count; first += PIECES_PER_WRITE) {
+        const pieces: Uint8Array<ArrayBuffer>[] = [];
+
+        for (let n = first; n < Math.min(shape.count, first + PIECES_PER_WRITE); n += 1) {
+          pieces.push(await seal(shape, n, await file.slice(n * FILE_CHUNK, (n + 1) * FILE_CHUNK).arrayBuffer()));
+        }
+
+        await putSealed(blob, first, pieces, place);
+      }
+
+      return shape.count;
+    }),
+    writePiece: (shape: FileShape, n: number, plain: Uint8Array<ArrayBuffer>) => locked(shape.blob, async () => {
+      await putSealed(shape.blob, n, [await seal(shape, n, plain)], place);
+
+      return null;
+    }),
+    read: (shape: FileShape, n: number) => locked(shape.blob, async () => {
+      const sealed = n >= 0 && n < shape.count ? await sealedPiece(shape, n, place) : null;
+
+      if (!sealed) {
+        throw new MissingPiece(`Saved files: piece ${n} missing`);
+      }
+
+      return unsealBytes(dataKey(), sealed, filePieceContext(shape.blob, n, shape.count));
+    }),
+    // How many whole pieces of a content are saved in `where`, from the first (they are written in order).
+    have: (shape: FileShape, where: StoreKind) => locked(shape.blob, async () => {
+      if (where === StoreKind.IndexedDb) {
+        const db = await database();
+
+        return done(db.transaction(PIECES, 'readonly').objectStore(PIECES).count(under(shape.blob)));
+      }
+
+      const size = await withFile(shape.blob, false, handle => handle.getSize()) ?? 0;
+      const whole = Math.min(shape.count, Math.floor(size / STRIDE));
+
+      return whole === shape.count - 1 && size >= whole * STRIDE + sealedLength(shape, whole) ? shape.count : whole;
+    }),
+    // Copies piece n from IndexedDB to the content's file, as it is (moving to SQLite). Resolves with its size: 0
+    // if it was lost (the file shows as missing, as it would have).
+    copy: (shape: FileShape, n: number) => locked(shape.blob, async () => {
+      const piece = await sealedPiece(shape, n, StoreKind.IndexedDb);
+
+      if (piece) {
+        await putSealed(shape.blob, n, [piece], StoreKind.Sqlite);
+      }
+
+      return piece?.length ?? 0;
+    }),
+    // The contents that have something saved in `where`.
+    owners: async (where: StoreKind): Promise<string[]> => {
+      if (where === StoreKind.Sqlite) {
+        const names: string[] = [];
+        const dir = await folder(false).catch(() => null);
+
+        for await (const name of dir ? (dir as unknown as { keys: () => AsyncIterable<string> }).keys() : []) {
+          names.push(name);
+        }
+
+        return names;
+      }
+
+      const db = await database();
+
+      return new Promise((resolve, reject) => {
+        const found: string[] = [];
+        const request = db.transaction(PIECES, 'readonly').objectStore(PIECES).openKeyCursor();
+
+        request.onsuccess = () => {
+          const cursor = request.result;
+
+          if (!cursor) {
+            resolve(found);
+
+            return;
+          }
+
+          const first = (cursor.key as [string, number])[0];
+
+          found.push(first);
+          cursor.continue([first, []]);
+        };
+        request.onerror = () => reject(request.error);
+      });
+    },
+    remove: async (where: StoreKind, blobs: string[]) => {
+      await Promise.all(blobs.map(blob => locked(blob, async () => {
+        if (where === StoreKind.IndexedDb) {
+          const tx = (await database()).transaction(PIECES, 'readwrite');
+
+          tx.objectStore(PIECES).delete(under(blob));
+          await committed(tx);
+        } else {
+          const dir = await folder(false).catch(() => null);
+
+          await dir?.removeEntry(blob).catch((err: unknown) => {
+            if ((err as DOMException)?.name !== 'NotFoundError') {
+              throw err;
+            }
+          });
+        }
+      })));
+
+      return null;
+    },
+    close: () => {
+      key = null;
+      void idb?.then(db => db.close()).catch(() => undefined);
+      idb = null;
+
+      return null;
+    },
+  };
+};

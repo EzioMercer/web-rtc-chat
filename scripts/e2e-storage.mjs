@@ -325,6 +325,8 @@ const valueChecks = (page, { key, sqlite }) => page.evaluate(async ({ key, sqlit
 
   const put = (chat, rows) => ({ type: 1, chat, rows });
 
+  const hash = 'ab'.repeat(32);
+
   if (sqlite) {
     const { sqliteEngine } = await import('/web-rtc-chat/src/core/storage/sqliteEngine.ts');
 
@@ -350,7 +352,11 @@ const valueChecks = (page, { key, sqlite }) => page.evaluate(async ({ key, sqlit
       ['an unknown change', [put('bad', [row('a')]), { type: 99 }]],
       ['an unknown value', [put('bad', [row('a')]), { type: 0, name: 77, value: '1' }]],
       ['a value that is no text', [put('bad', [row('a')]), { type: 0, name: 4, value: {} }]],
-      ['a file size below 0', [put('bad', [row('a')]), { type: 6, blob: { id: 'b', size: -1, count: 0 } }]],
+      ['a file size below 0', [put('bad', [row('a')]), { type: 6, blob: { id: 'b', size: -1, count: 0, hash } }]],
+      ['a fingerprint that is no hash', [
+        put('bad', [row('a')]),
+        { type: 6, blob: { id: 'b', size: 1, count: 1, hash: 'x'.repeat(64) } },
+      ]],
       ['a map piece that is no bytes', [put('bad', [row('a')]), { type: 8, id: 'm', bytes: 'x' }]],
     ];
 
@@ -360,7 +366,6 @@ const valueChecks = (page, { key, sqlite }) => page.evaluate(async ({ key, sqlit
 
     ok(await count('bad') === 0, 'a refused write wrote nothing');
     ok(await refused(data.messages('x'.repeat(65))), 'reading a bad chat refused');
-    ok(await refused(data.piece('b', -1)), 'reading a bad piece number refused');
   }
 
   const sneaky = '\' OR \'1\'=\'1';
@@ -675,7 +680,14 @@ const seedFile = (page, key, size) => page.evaluate(async ({ key, size }) => {
   store.dispatch(chat.fileAdded({
     key,
     file: {
-      id, from: 'me', name: blob.name, size, mime: blob.type, url: URL.createObjectURL(blob), transferred: 0, status: 0,
+      id,
+      from: 'me',
+      name: blob.name,
+      size,
+      mime: blob.type,
+      url: URL.createObjectURL(blob),
+      transferred: 0,
+      status: 0,
       at: Date.now(),
     },
   }));
@@ -696,7 +708,7 @@ const contentOf = (page, key) => page.evaluate(async (key) => {
 
   const list = store.getState().chat.conversations[key] ?? [];
   const file = list.find(m => m.kind === 1);
-  let hash = null;
+  let hash;
 
   try {
     const blob = await loadFileBlob(key, file);
@@ -719,14 +731,201 @@ const contentOf = (page, key) => page.evaluate(async (key) => {
 // The IndexedDB databases the app has.
 const idbNames = page => page.evaluate(async () => (await indexedDB.databases()).map(db => db.name));
 
-// Counts the file pieces this page sends to the SQLite worker (a resumed move skips what was copied).
+// A file in a chat whose content comes from `seed` (the same seed, the same bytes), saved as the app saves files.
+const addFile = (page, key, id, seed, size = 2.5 * 1024 * 1024) => page.evaluate(async ({ key, id, seed, size }) => {
+  const { store } = await import('/web-rtc-chat/src/store/store.ts');
+  const chat = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
+  const { memoryFiles } = await import('/web-rtc-chat/src/core/history/memoryFiles.ts');
+  const { memoryFileKey } = await import('/web-rtc-chat/src/core/history/memoryFileKey.ts');
+  const { saveFileBytes } = await import('/web-rtc-chat/src/core/history/saveFileBytes.ts');
+  const { historySaver } = await import('/web-rtc-chat/src/core/history/historySaver.ts');
+
+  const bytes = new Uint8Array(size);
+  let x = seed * 2654435761 >>> 0 || 1;
+
+  for (let i = 0; i < size; i += 1) {
+    x ^= x << 13;
+    x ^= x >>> 17;
+    x ^= x << 5;
+    bytes[i] = x & 255;
+  }
+
+  const blob = new File([bytes], `${id}.bin`, { type: 'application/octet-stream' });
+
+  memoryFiles.set(memoryFileKey(key, id), blob);
+  store.dispatch(chat.fileAdded({
+    key,
+    file: {
+      id,
+      from: 'me',
+      name: blob.name,
+      size,
+      mime: blob.type,
+      url: URL.createObjectURL(blob),
+      transferred: 0,
+      status: 0,
+      at: Date.now(),
+    },
+  }));
+  store.dispatch(chat.fileCompleted({ key, id, url: URL.createObjectURL(blob) }));
+  await saveFileBytes(key, id, blob);
+  await historySaver.flush();
+}, { key, id, seed, size });
+
+// What is saved of files: content rows, which message uses which, the contents that have something saved, and a
+// hash of each file as read back from storage.
+const filesOf = (page, files) => page.evaluate(async (files) => {
+  const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
+  const { fileStore } = await import('/web-rtc-chat/src/core/storage/fileStore.ts');
+  const { readFileChunk } = await import('/web-rtc-chat/src/core/history/readFileChunk.ts');
+  const { memoryFiles } = await import('/web-rtc-chat/src/core/history/memoryFiles.ts');
+  const { fileWrites } = await import('/web-rtc-chat/src/core/history/fileWrites.ts');
+
+  await fileWrites(async () => undefined);
+  memoryFiles.clear();
+
+  const hashes = {};
+
+  for (const [chat, id] of files) {
+    try {
+      const parts = [];
+
+      for (let n = 0; n < 3; n += 1) {
+        parts.push(await readFileChunk(chat, id, n));
+      }
+
+      hashes[id] = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await new Blob(parts).arrayBuffer()))]
+        .map(b => b.toString(16).padStart(2, '0')).join('');
+    } catch (err) {
+      hashes[id] = `error: ${err.message}`;
+    }
+  }
+
+  return {
+    blobs: await data.blobs(),
+    attachments: await data.attachments(),
+    owners: await fileStore.owners(),
+    hashes,
+  };
+}, files);
+
+const deleteFile = (page, key, id) => page.evaluate(async ({ key, id }) => {
+  const { store } = await import('/web-rtc-chat/src/store/store.ts');
+  const { deleteMessage } = await import('/web-rtc-chat/src/store/thunks/chat/deleteMessage.ts');
+  const { historySaver } = await import('/web-rtc-chat/src/core/history/historySaver.ts');
+
+  store.dispatch(deleteMessage(key, id));
+  await historySaver.flush();
+}, { key, id });
+
+// The same content in three messages of two chats is saved once, with one row; each message reads it; it stays
+// while any of them does, and goes with the last. With SQLite it is one file named by a random id; its fingerprint
+// can't be read on the device.
+const filesOnce = async (engine, { wasm = true } = {}) => {
+  const label = wasm ? engine : `${engine}, no WebAssembly`;
+
+  section(`${label}: files kept once`);
+
+  const browser = await ENGINES[engine].launch(wasm ? {} : NO_WASM);
+  // WebKit's ordinary test context has no file storage (see newContext).
+  const context = wasm ? await newContext(browser) : await browser.newContext();
+  const page = await context.newPage();
+
+  await start(page);
+
+  const sqlite = (await kvOf(page)).store === SQLITE;
+
+  check(sqlite === wasm, `[${label}] saved in ${sqlite ? 'SQLite' : 'IndexedDB'}`);
+
+  const a = await seed(page);
+  const b = await seed(page);
+  const files = [[a, 'f1'], [a, 'f2'], [b, 'f3'], [b, 'f4']];
+
+  await addFile(page, a, 'f1', 7);
+  await addFile(page, a, 'f2', 7);
+  await addFile(page, b, 'f3', 7);
+  await addFile(page, b, 'f4', 8);
+
+  const saved = await filesOf(page, files);
+  const shared = saved.hashes.f1;
+
+  check(
+    saved.blobs.length === 2 && saved.attachments.length === 4,
+    `[${label}] 4 files, 2 contents saved (${saved.blobs.length} contents, ${saved.attachments.length} files)`,
+  );
+  check(
+    new Set(saved.attachments.filter(x => x.message !== 'f4').map(x => x.blob)).size === 1,
+    `[${label}] the three with the same content share it, across chats`,
+  );
+  check(!shared.startsWith('error') && saved.hashes.f2 === shared && saved.hashes.f3 === shared
+    && saved.hashes.f4 !== shared && !saved.hashes.f4.startsWith('error'), `[${label}] each file reads back right`);
+  check(
+    saved.blobs.length > 0 && saved.blobs.every(row => /^[0-9a-f]{64}$/.test(row.hash)),
+    `[${label}] each content has its fingerprint`,
+  );
+  check(
+    same(saved.owners.toSorted(), saved.blobs.map(row => row.id).toSorted()),
+    `[${label}] content is saved for exactly the rows`,
+  );
+
+  await page.reload();
+  await unlocked(page);
+
+  const reloaded = await filesOf(page, files);
+
+  check(same(reloaded.hashes, saved.hashes) && reloaded.blobs.length === 2, `[${label}] the same after a reload`);
+
+  await deleteFile(page, a, 'f1');
+  await deleteFile(page, b, 'f3');
+
+  const left = await filesOf(page, [[a, 'f2'], [b, 'f4']]);
+
+  check(
+    left.blobs.length === 2 && left.hashes.f2 === shared,
+    `[${label}] deleting two of the three keeps it for the last`,
+  );
+  await deleteFile(page, a, 'f2');
+
+  const last = await filesOf(page, [[b, 'f4']]);
+
+  check(
+    last.blobs.length === 1 && last.owners.length === 1 && last.hashes.f4 === saved.hashes.f4,
+    `[${label}] deleting the last one deletes the content`,
+  );
+
+  const fingerprints = last.blobs.map(row => row.hash);
+  const device = await savedOnDevice(page);
+
+  if (sqlite) {
+    const named = device.files.filter(file => file.path.startsWith('/files/'));
+
+    check(
+      named.length === 1 && named[0].path === `/files/${last.blobs[0].id}` && named[0].size > 2.5 * 1024 * 1024,
+      `[${label}] one file on disk, named by its random id`,
+      named.map(file => file.path).join(', '),
+    );
+  }
+
+  const readable = hash => device.files.some(file => file.text.includes(hash))
+    || device.records.some(record => record.text.includes(hash) || record.key.includes(hash));
+
+  check(!fingerprints.some(readable), `[${label}] the fingerprint can't be read on the device`);
+  await browser.close();
+};
+
+// Counts the file pieces this page asks the file worker to copy (a resumed move skips what was copied), and sends
+// each a moment late, so the move can be caught halfway.
 const countPieces = context => context.addInitScript(() => {
   const post = Worker.prototype.postMessage;
 
   window.__pieces = 0;
   Worker.prototype.postMessage = function (message, ...rest) {
-    if (message?.request?.op === 11) {
-      window.__pieces += message.request.pieces.length;
+    // FileOp.Copy, to the file worker.
+    if (message?.request?.op === 6 && message.request.shape) {
+      window.__pieces += 1;
+      setTimeout(() => post.call(this, message, ...rest), 150);
+
+      return undefined;
     }
 
     return post.call(this, message, ...rest);
@@ -749,7 +948,6 @@ const moving = async () => {
   await countPieces(context);
 
   const page = await context.newPage();
-  const cdp = await context.newCDPSession(page);
 
   await start(page);
 
@@ -759,21 +957,20 @@ const moving = async () => {
 
   const before = await contentOf(page, key);
 
-  check((await kvOf(page)).store === INDEXED_DB && !before.hash.startsWith('error') && before.map === 'a map piece',
-    'saved in IndexedDB, with a file and a map piece');
+  check(
+    (await kvOf(page)).store === INDEXED_DB && !before.hash.startsWith('error') && before.map === 'a map piece',
+    'saved in IndexedDB, with a file and a map piece',
+  );
 
-  // SQLite loads again; slowed down, so the move can be caught halfway.
+  // SQLite loads again.
   await context.unroute('**/*.wasm*');
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 8 });
   await page.reload();
   await page.getByRole('alertdialog', { name: MOVING }).waitFor({ timeout: 60000 });
-  check(await page.getByText('This happens once.', { exact: false }).isVisible(), 'the progress screen says what it is');
-  await page.waitForFunction(async () => {
-    const { store } = await import('/web-rtc-chat/src/store/store.ts');
-    const { done, total } = store.getState().backup;
-
-    return done > total * 0.3;
-  }, null, { timeout: 60000 });
+  check(
+    await page.getByText('This happens once.', { exact: false }).isVisible(),
+    'the progress screen says what it is',
+  );
+  await page.waitForFunction(() => window.__pieces >= 8, null, { timeout: 60000 });
   await page.getByRole('button', { name: 'Cancel' }).click();
   await unlocked(page);
   check((await kvOf(page)).store === INDEXED_DB, 'Cancel: still in IndexedDB');
@@ -784,12 +981,7 @@ const moving = async () => {
   // Next unlock: closed halfway this time.
   await page.reload();
   await page.getByRole('alertdialog', { name: MOVING }).waitFor({ timeout: 60000 });
-  await page.waitForFunction(async () => {
-    const { store } = await import('/web-rtc-chat/src/store/store.ts');
-    const { done, total } = store.getState().backup;
-
-    return done > total * 0.6;
-  }, null, { timeout: 60000 });
+  await page.waitForFunction(() => window.__pieces >= 6, null, { timeout: 60000 });
 
   const copied2 = await page.evaluate(() => window.__pieces);
 
@@ -807,8 +999,10 @@ const moving = async () => {
   const pieces = BIG / 1024 / 1024;
 
   // The closed tab may have sent one piece it never saved.
-  check(copied > 0 && copied < pieces && [pieces, pieces + 1].includes(copied + copied2 + copied3),
-    'each try goes on from where the last stopped: every piece copied once', `${copied} + ${copied2} + ${copied3}`);
+  check(
+    copied > 0 && copied < pieces && [pieces, pieces + 1].includes(copied + copied2 + copied3),
+    `each try goes on from where the last stopped: every piece copied once (${copied} + ${copied2} + ${copied3})`,
+  );
   check(same(await contentOf(page2, key), before), 'everything moved: texts, the file, the map piece');
   check(!(await idbNames(page2)).includes('web-rtc-chat-data'), 'the old copy is deleted');
   await page2.reload();
@@ -845,6 +1039,13 @@ const privateWindow = async () => {
 };
 
 try {
+  if (process.env.ONLY === 'files') {
+    await filesOnce('chromium');
+    await filesOnce('chromium', { wasm: false });
+    finish();
+    process.exit();
+  }
+
   if (process.env.ONLY === 'moving') {
     await moving();
     finish();
@@ -857,10 +1058,12 @@ try {
 
   for (const engine of engines) {
     await run(engine);
+    await filesOnce(engine);
   }
 
   if (engines.includes('chromium')) {
     await run('chromium', { wasm: false });
+    await filesOnce('chromium', { wasm: false });
     await notDownloaded();
     await moving();
   }

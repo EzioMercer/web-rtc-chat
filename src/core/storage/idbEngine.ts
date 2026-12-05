@@ -14,9 +14,8 @@ const VALUES = 'values';
 const MESSAGES = 'messages';
 const ATTACHMENTS = 'attachments';
 const BLOBS = 'blobs';
-const PIECES = 'pieces';
 const MAP = 'map';
-const ALL = [VALUES, MESSAGES, ATTACHMENTS, BLOBS, PIECES, MAP];
+const ALL = [VALUES, MESSAGES, ATTACHMENTS, BLOBS, MAP];
 // Where the hash key is kept, in the values store, encrypted with the data key (ValueName starts at 0).
 const HASH_KEY = -1;
 
@@ -58,7 +57,6 @@ const openDb = (): Promise<IDBDatabase> => new Promise((resolve, reject) => {
     db.createObjectStore(MESSAGES, { keyPath: ['chat', 'id'] }).createIndex('order', ['chat', 'pos']);
     db.createObjectStore(ATTACHMENTS, { keyPath: ['chat', 'message'] });
     db.createObjectStore(BLOBS, { keyPath: 'id' });
-    db.createObjectStore(PIECES);
     db.createObjectStore(MAP);
   };
   request.onsuccess = () => {
@@ -191,8 +189,8 @@ export const createIdbEngine = async (key: CryptoKey): Promise<Engine> => {
         return [stores => stores(ATTACHMENTS).delete(where)];
       }
       case ChangeType.PutBlob: {
-        const { id, size, count } = change.blob;
-        const box = await sealBytes(key, utf8(JSON.stringify({ size, count })), context.blob(id));
+        const { id, size, count, hash: fingerprint } = change.blob;
+        const box = await sealBytes(key, utf8(JSON.stringify({ size, count, hash: fingerprint })), context.blob(id));
         const stored: StoredBlob = { id, box };
 
         return [stores => stores(BLOBS).put(stored)];
@@ -288,41 +286,16 @@ export const createIdbEngine = async (key: CryptoKey): Promise<Engine> => {
       const stored = await read(BLOBS, stores => done(stores(BLOBS).getAll())) as StoredBlob[];
       const rows = await Promise.all(stored.map(async ({ id, box }): Promise<BlobRow | null> => {
         try {
-          const { size, count } = JSON.parse(await open(box, context.blob(id))) as Omit<BlobRow, 'id'>;
+          const { size, count, hash: fingerprint } = JSON.parse(await open(box, context.blob(id))) as
+            Omit<BlobRow, 'id'>;
 
-          return { id, size, count };
+          return { id, size, count, hash: fingerprint };
         } catch {
           return null;
         }
       }));
 
       return rows.filter((row): row is BlobRow => row !== null);
-    },
-    pieceOwners: () => new Promise((resolve, reject) => {
-      const found: string[] = [];
-      const request = db.transaction(PIECES, 'readonly').objectStore(PIECES).openKeyCursor();
-
-      request.onsuccess = () => {
-        const cursor = request.result;
-
-        if (!cursor) {
-          resolve(found);
-
-          return;
-        }
-
-        const first = (cursor.key as [string, number])[0];
-
-        found.push(first);
-        cursor.continue([first, []]);
-      };
-      request.onerror = () => reject(request.error);
-    }),
-    pieceCount: blob => read(PIECES, stores => done(stores(PIECES).count(under(blob)))),
-    piece: async (blob, n) => {
-      const piece = await read(PIECES, stores => done(stores(PIECES).get([blob, n])));
-
-      return piece instanceof Uint8Array ? piece as Uint8Array<ArrayBuffer> : null;
     },
     mapPieceIds: async () => (await read(MAP, stores => done(stores(MAP).getAllKeys()))).map(String),
     mapPiece: async (id) => {
@@ -343,12 +316,6 @@ export const createIdbEngine = async (key: CryptoKey): Promise<Engine> => {
 
       await commit(ALL, steps);
     },
-    putPieces: (blob, first, pieces) => commit([PIECES], [(stores) => {
-      pieces.forEach((piece, i) => stores(PIECES).put(piece, [blob, first + i]));
-    }]),
-    deletePieces: blobs => (blobs.length
-      ? commit([PIECES], [stores => blobs.forEach(blob => stores(PIECES).delete(under(blob)))])
-      : Promise.resolve()),
     close: () => db.close(),
   };
 };

@@ -1,6 +1,7 @@
 import { type Message, MessageKind, type Unread } from '../../store/chat/types.ts';
 import { data } from '../storage/data.ts';
 import { type Change, ChangeType, ValueName } from '../storage/engineTypes.ts';
+import { fileStore } from '../storage/fileStore.ts';
 import { readValue } from '../storage/readValue.ts';
 import { fileIndex } from './fileIndex.ts';
 import { fromStored } from './fromStored.ts';
@@ -35,7 +36,7 @@ const keepUnread = (saved: Record<string, Unread>, conversations: Record<string,
 };
 
 // Deletes what belongs to no chat (a contact deleted while the tab closed), the saved content of messages that
-// aren't files any more, content no message uses, and pieces no content names (the tab closed while they were
+// aren't files any more, content no message uses, and saved content no row names (the tab closed while it was
 // written or deleted). What is left is the file index.
 const removeLeftovers = async (conversations: Record<string, Message[]>, strays: string[]) => {
   const changes: Change[] = strays.map(chat => ({ type: ChangeType.DeleteChat, chat }));
@@ -69,7 +70,7 @@ const removeLeftovers = async (conversations: Record<string, Message[]>, strays:
   });
 
   await data.write(changes);
-  await data.deletePieces((await data.pieceOwners()).filter(id => !fileIndex.blobs.has(id)));
+  await fileStore.remove((await fileStore.owners()).filter(id => !fileIndex.blobs.has(id)));
 };
 
 // Reads the saved chats of `contacts` (a message that can't be read is skipped). Must run once the vault is

@@ -1,4 +1,5 @@
 import { data } from '../storage/data.ts';
+import { fileStore } from '../storage/fileStore.ts';
 import { detachFiles } from './detachFiles.ts';
 import { fileWrites } from './fileWrites.ts';
 import { historyState } from './historyState.ts';
@@ -15,6 +16,6 @@ export const deleteFileBytes = (chat: string, id: string): Promise<void> => file
 
   if (files.changes.length) {
     await data.write(files.changes);
-    await data.deletePieces(files.freed);
+    await fileStore.remove(files.freed);
   }
 });
