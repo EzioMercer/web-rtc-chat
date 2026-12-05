@@ -910,6 +910,27 @@ const filesOnce = async (engine, { wasm = true } = {}) => {
     || device.records.some(record => record.text.includes(hash) || record.key.includes(hash));
 
   check(!fingerprints.some(readable), `[${label}] the fingerprint can't be read on the device`);
+
+  // Delete everything (Settings): both databases and every file go, the map too.
+  await page.goto(URL);
+  await unlocked(page);
+  await page.evaluate(async () => {
+    const { mapStore } = await import('/web-rtc-chat/src/core/map/mapStore.ts');
+
+    await mapStore.write('14/1/1', new Uint8Array(1000), 'build');
+  });
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Delete identity, contacts and chats' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('button', { name: 'Create my identity' }).waitFor({ timeout: 30000 });
+
+  const names = await idbNames(page);
+  const remains = await savedOnDevice(page);
+  const keys = (await kvOf(page)).keys;
+  const empty = !names.includes('web-rtc-chat-data') && !names.includes('web-rtc-chat-files')
+    && remains?.files.length === 0 && remains.records.length === 0 && keys.length === 0;
+
+  check(empty, `[${label}] Delete everything leaves nothing: ${JSON.stringify({ names, remains, keys })}`);
   await browser.close();
 };
 
