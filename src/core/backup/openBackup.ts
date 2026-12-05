@@ -19,9 +19,9 @@ export const openBackup = async (file: Blob) => {
   const format = view.getUint16(MAGIC.length);
   const length = view.getUint32(MAGIC.length + 2);
 
-  if (format > BACKUP_FORMAT) {
+  if (format !== BACKUP_FORMAT) {
     reader.cancel();
-    throw new AppError('errors.backupNewer');
+    throw new AppError(format > BACKUP_FORMAT ? 'errors.backupNewer' : NOT_A_BACKUP);
   }
 
   const bytes = length <= MAX_HEADER_BYTES ? await reader.read(length) : null;

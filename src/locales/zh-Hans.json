@@ -750,6 +750,7 @@
   "export.oneDeviceBold": "同一时间只使用一台设备。",
   "export.done": "完成",
   "export.intro": "文件中的所有内容都会用你现在设置的密码加密。设置保留在此设备上。",
+  "export.map": "包含已保存的地图（{size}）",
   "export.perChat": "为每个聊天单独选择",
   "export.chosen": "已选择：{total}",
   "export.offline": "{bold}正在传输的文件会停止，完成前不会收到新内容。请保持此标签页打开、屏幕常亮。",

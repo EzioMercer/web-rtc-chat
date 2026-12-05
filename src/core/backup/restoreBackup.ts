@@ -26,17 +26,26 @@ import { isPicture } from '../profile/isPicture.ts';
 import { data } from '../storage/data.ts';
 import { type BlobRow, type Change, ChangeType, ValueName } from '../storage/engineTypes.ts';
 import { fileStore } from '../storage/fileStore.ts';
+import { type MapList, mapStore, type SavedPiece } from '../map/mapStore.ts';
 import { kv } from '../storage/kv.ts';
 import { setValue } from '../storage/setValue.ts';
 import type { Contact } from '../../store/contacts/types.ts';
 import { EMPTY_PROFILE } from '../../store/profile/profileSlice.ts';
 import type { ProfileState } from '../../store/profile/types.ts';
 import { FileError, type Message, FileStatus, MessageKind, type Unread } from '../../store/chat/types.ts';
-import { DAMAGED, MAX_RECORD_BYTES } from './config.ts';
+import { DAMAGED, MAX_RECORD_BYTES, MAX_UNZIPPED_BYTES } from './config.ts';
 import { createRecordReader } from './createRecordReader.ts';
 import { openBackup } from './openBackup.ts';
 import { RecordType } from './RecordType.ts';
-import type { BackupInfo, ContactRecord, FileRecord, PageRecord } from './types.ts';
+import type {
+  BackupInfo,
+  ContactRecord,
+  ContentRecord,
+  FileRecord,
+  MapPieceRecord,
+  MapRecord,
+  PageRecord,
+} from './types.ts';
 import { unzipBytes } from './unzipBytes.ts';
 import { validContact } from './validContact.ts';
 import { validMessages } from './validMessages.ts';
@@ -52,9 +61,30 @@ export type RestorePlan = {
 };
 
 // A file being restored: its pieces arrive in Chunk records.
+// A map piece's name or build longer than this is not from this app.
+const MAX_TEXT = 256;
+
+const concat = (parts: Uint8Array<ArrayBuffer>[], size: number) => {
+  const out = new Uint8Array(size);
+  let at = 0;
+
+  parts.forEach((part) => {
+    out.set(part, at);
+    at += part.length;
+  });
+
+  return out;
+};
+
+// The saved map in a backup being restored: the device's list, and the pieces restored under new ids (written as
+// they come, so a failed restore deletes them).
+type RestoredMap = { device: MapList; build?: string; pieces: Record<string, SavedPiece>; ids: string[] };
+
+// A content or map piece being restored: its pieces arrive in Chunk records.
 type Incoming = {
-  chat: string;
-  id: string;
+  // The content's number in the backup, or the map piece.
+  content: number | null;
+  piece: MapPieceRecord | null;
   size: number;
   received: number;
   // Written to storage / kept in memory; neither when it is skipped.
@@ -151,19 +181,45 @@ export const restoreBackup = async (
   const written: string[] = [];
   // Restored files kept in memory (temporary identity), until the restore is complete.
   const blobs = new Map<string, Blob>();
+  // Each content announced, by its number: where it went (a saved content's id, or in memory), if it was kept.
+  const contents = new Map<number, { blob: string } | { memory: Blob } | null>();
+  // The saved map, when the backup has it (only for a saving identity).
+  let map: RestoredMap | null = null;
   let incoming: Incoming | null = null;
   let ended = false;
   // Our profile, from the Info record.
   let profile: ProfileState = EMPTY_PROFILE;
 
-  // Deletes the content this restore wrote (it failed or was stopped): nothing names it.
+  // Deletes the content and map pieces this restore wrote (it failed or was stopped): nothing names them.
   const removeBlobs = async () => {
-    const ids = [...written, ...(incoming ? [incoming.blob] : [])];
+    const ids = [...written, ...(incoming?.content === null ? [] : [incoming?.blob ?? ''])].filter(Boolean);
 
     await fileStore.remove(ids).catch(() => undefined);
+
+    if (map?.ids.length) {
+      await data.write([{ type: ChangeType.DeleteMapPieces, ids: map.ids }]).catch(() => undefined);
+    }
   };
 
-  const finishFile = async () => {
+  const finishMapPiece = async (done: Incoming, piece: MapPieceRecord) => {
+    if (!done.keep || !map) {
+      return;
+    }
+
+    const id = bytesToB64(randomBytes(12));
+
+    map.ids.push(id);
+    await data.write([{ type: ChangeType.PutMapPiece, id, bytes: concat(done.parts, done.size) }]);
+    map.pieces[piece.name] = {
+      id,
+      build: piece.build,
+      seen: piece.seen,
+      size: piece.size,
+      ...(piece.keep ? { keep: true } : {}),
+    };
+  };
+
+  const finishIncoming = async () => {
     if (!incoming) {
       return;
     }
@@ -176,31 +232,40 @@ export const restoreBackup = async (
       throw new AppError(DAMAGED);
     }
 
-    if (!done.keep) {
+    if (done.piece) {
+      await finishMapPiece(done, done.piece);
+
       return;
     }
 
-    if (toStorage) {
-      written.push(done.blob);
-      await storePieces(done, true);
+    const content = done.content as number;
 
-      const hash = bytesToHex(await sha256(done.digests));
-      // Content this device or this backup already has is kept once.
-      const same = [...fileIndex.blobs.values(), ...newBlobs].find(row => row.hash === hash && row.size === done.size);
-      const blob = same?.id ?? done.blob;
+    if (!done.keep) {
+      contents.set(content, null);
 
-      if (same) {
-        await fileStore.remove([done.blob]);
-      } else {
-        newBlobs.push({ id: done.blob, size: done.size, count: done.count, hash });
-      }
-
-      attachments.push({ type: ChangeType.Attach, attachment: { chat: done.chat, message: done.id, blob } });
-    } else {
-      blobs.set(memoryFileKey(done.chat, done.id), new Blob(done.parts));
+      return;
     }
 
-    restoredFiles.add(memoryFileKey(done.chat, done.id));
+    if (!toStorage) {
+      contents.set(content, { memory: new Blob(done.parts) });
+
+      return;
+    }
+
+    written.push(done.blob);
+    await storePieces(done, true);
+
+    const hash = bytesToHex(await sha256(done.digests));
+    // Content this device or this backup already has is kept once.
+    const same = [...fileIndex.blobs.values(), ...newBlobs].find(row => row.hash === hash && row.size === done.size);
+
+    if (same) {
+      await fileStore.remove([done.blob]);
+    } else {
+      newBlobs.push({ id: done.blob, size: done.size, count: done.count, hash });
+    }
+
+    contents.set(content, { blob: same?.id ?? done.blob });
   };
 
   const readContact = async (record: ContactRecord) => {
@@ -229,27 +294,81 @@ export const restoreBackup = async (
     }
   };
 
-  const startFile = (record: FileRecord) => {
-    const { chat, id, size } = record;
-
-    if (typeof id !== 'string' || !/^[\w.-]{1,70}$/.test(id) || !Number.isSafeInteger(size) || size < 0) {
-      throw new AppError(DAMAGED);
-    }
-
+  const startIncoming = (size: number, keep: boolean, content: number | null, piece: MapPieceRecord | null) => {
     incoming = {
-      chat,
-      id,
+      content,
+      piece,
       size,
       received: 0,
-      keep: plan.media && contacts.has(chat),
+      keep,
       blob: bytesToB64(randomBytes(12)),
       count: Math.ceil(size / FILE_CHUNK),
       pending: [],
       pendingBytes: 0,
       next: 0,
-      digests: new Uint8Array(Math.ceil(size / FILE_CHUNK) * 32),
+      digests: new Uint8Array(piece ? 0 : Math.ceil(size / FILE_CHUNK) * 32),
       parts: [],
     };
+  };
+
+  const startContent = (record: ContentRecord) => {
+    const { id, size, chats } = record;
+
+    if (!Number.isSafeInteger(id) || id < 0 || contents.has(id) || !Number.isSafeInteger(size) || size < 0
+      || !Array.isArray(chats) || !chats.every(chat => typeof chat === 'string')) {
+      throw new AppError(DAMAGED);
+    }
+
+    startIncoming(size, plan.media && chats.some(chat => contacts.has(chat)), id, null);
+  };
+
+  // A file message of a restored chat takes its content, if it was kept.
+  const readFile = (record: FileRecord) => {
+    const { chat, id, content } = record;
+
+    if (typeof chat !== 'string' || typeof id !== 'string' || !/^[\w.-]{1,70}$/.test(id) || !contents.has(content)) {
+      throw new AppError(DAMAGED);
+    }
+
+    const kept = contents.get(content);
+
+    if (!kept || !contacts.has(chat)) {
+      return;
+    }
+
+    if ('blob' in kept) {
+      attachments.push({ type: ChangeType.Attach, attachment: { chat, message: id, blob: kept.blob } });
+    } else {
+      blobs.set(memoryFileKey(chat, id), kept.memory);
+    }
+
+    restoredFiles.add(memoryFileKey(chat, id));
+  };
+
+  const startMap = async (record: MapRecord) => {
+    if (map || (record.build !== undefined && (typeof record.build !== 'string' || record.build.length > MAX_TEXT))) {
+      throw new AppError(DAMAGED);
+    }
+
+    // A temporary identity keeps its map in memory: a restored one isn't put there.
+    map = toStorage
+      ? { device: structuredClone(await mapStore.list()), build: record.build, pieces: {}, ids: [] }
+      : null;
+  };
+
+  const startMapPiece = (record: MapPieceRecord) => {
+    const { name, build, seen, size, keep } = record;
+
+    if (typeof name !== 'string' || !name || name.length > MAX_TEXT || typeof build !== 'string'
+      || build.length > MAX_TEXT || !Number.isFinite(seen) || !Number.isSafeInteger(size) || size < 0
+      || size > MAX_UNZIPPED_BYTES || (keep !== undefined && typeof keep !== 'boolean')) {
+      throw new AppError(DAMAGED);
+    }
+
+    const mine = map?.device.pieces[name];
+
+    // The newer of the two is kept.
+    startIncoming(size, Boolean(map) && (!mine || mine.seen < seen), null, record);
   };
 
   const addPiece = async (piece: Uint8Array<ArrayBuffer>) => {
@@ -267,7 +386,7 @@ export const restoreBackup = async (
       return;
     }
 
-    if (toStorage) {
+    if (toStorage && !incoming.piece) {
       incoming.pending.push(piece);
       incoming.pendingBytes += piece.length;
       await storePieces(incoming, false);
@@ -289,7 +408,7 @@ export const restoreBackup = async (
       }
 
       if (type !== RecordType.Chunk && type !== RecordType.ZippedChunk) {
-        await finishFile();
+        await finishIncoming();
       }
 
       switch (type) {
@@ -310,8 +429,17 @@ export const restoreBackup = async (
         case RecordType.Contact:
           await readContact(await records.json<ContactRecord>(plain));
           break;
+        case RecordType.Content:
+          startContent(await records.json<ContentRecord>(plain));
+          break;
         case RecordType.File:
-          startFile(await records.json<FileRecord>(plain));
+          readFile(await records.json<FileRecord>(plain));
+          break;
+        case RecordType.Map:
+          await startMap(await records.json<MapRecord>(plain));
+          break;
+        case RecordType.MapPiece:
+          startMapPiece(await records.json<MapPieceRecord>(plain));
           break;
         case RecordType.Chunk:
           await addPiece(plain);
@@ -395,6 +523,12 @@ export const restoreBackup = async (
   }
 
   const unread = Object.fromEntries(Object.entries(current.unread).filter(([id]) => !replaced.has(id)));
+  // Set while the file was read (TypeScript can't see that through the calls).
+  const restoredMap = map as RestoredMap | null;
+  const mapList: MapList | null = restoredMap && {
+    pieces: { ...restoredMap.device.pieces, ...restoredMap.pieces },
+    build: restoredMap.device.build ?? restoredMap.build,
+  };
 
   try {
     await data.write([
@@ -404,6 +538,8 @@ export const restoreBackup = async (
       ...attachments,
       ...contactsWrites(merged),
       setValue(ValueName.Unread, unread),
+      // The device's map and the backup's, the newer of each piece; the ones replaced go when the map is next read.
+      ...(mapList ? [setValue(ValueName.MapList, mapList)] : []),
     ]);
 
     // A new identity (restoring on the setup screen) becomes real only now.
@@ -418,6 +554,10 @@ export const restoreBackup = async (
   }
 
   dropMemoryFiles();
+
+  if (mapList) {
+    mapStore.forget();
+  }
 
   return { contacts: merged, conversations: {}, profile };
 };

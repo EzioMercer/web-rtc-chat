@@ -1,8 +1,9 @@
 // The first bytes of every backup file: "P2PCHAT" and a zero byte.
 export const MAGIC = new Uint8Array([0x50, 0x32, 0x50, 0x43, 0x48, 0x41, 0x54, 0x00]);
 
-// The file layout's version. A newer app reads older layouts it still knows; an older app refuses newer ones.
-export const BACKUP_FORMAT = 1;
+// The file layout's version: 2 keeps each file's content once. An older app refuses newer layouts; this one reads
+// only its own (there is no older layout anyone kept).
+export const BACKUP_FORMAT = 2;
 
 export const EXTENSION = 'p2pchat';
 

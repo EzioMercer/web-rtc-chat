@@ -766,6 +766,7 @@
   "export.oneDeviceBold": "Use um dispositivo por vez.",
   "export.done": "Concluído",
   "export.intro": "Tudo no arquivo é criptografado com uma senha que você escolhe agora. As configurações ficam neste dispositivo.",
+  "export.map": "Incluir o mapa salvo ({size})",
   "export.perChat": "Escolher para cada conversa",
   "export.chosen": "Selecionado: {total}",
   "export.offline": "{bold} Os arquivos a caminho param e nada novo chega até terminar. Mantenha esta aba aberta e a tela ligada.",

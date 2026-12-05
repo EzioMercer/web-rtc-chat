@@ -5,6 +5,7 @@ import { openMemoryDownload } from '../../../core/backup/openMemoryDownload.ts';
 import { openStreamDownload } from '../../../core/backup/openStreamDownload.ts';
 import type { ChatChoice } from '../../../core/backup/types.ts';
 import { writeBackup } from '../../../core/backup/writeBackup.ts';
+import { mapStore } from '../../../core/map/mapStore.ts';
 import { keepScreenOn } from '../../../utils/keepScreenOn.ts';
 import { backupEnded, backupStarted } from '../../backup/backupSlice.ts';
 import type { AppThunk } from '../../store.ts';
@@ -15,12 +16,13 @@ import { goOnline } from './goOnline.ts';
 import { progressReporter } from './progressReporter.ts';
 import type { TextRef } from '../../../core/i18n/types.ts';
 
-// Makes a backup of the chosen chats, locked with `password`, and downloads it. The app is offline meanwhile.
-// Resolves with what went wrong, or null when it worked.
-export const exportBackup = (choices: ChatChoice[], password: string): AppThunk<Promise<TextRef | null>> => async (
-  dispatch,
-  getState,
-) => {
+// Makes a backup of the chosen chats (and the saved map, `map`), locked with `password`, and downloads it. The app
+// is offline meanwhile. Resolves with what went wrong, or null when it worked.
+export const exportBackup = (
+  choices: ChatChoice[],
+  password: string,
+  map = false,
+): AppThunk<Promise<TextRef | null>> => async (dispatch, getState) => {
   const controller = new AbortController();
   const release = await keepScreenOn();
   let sink: ByteSink | null = null;
@@ -32,10 +34,11 @@ export const exportBackup = (choices: ChatChoice[], password: string): AppThunk<
     await dispatch(goOffline());
 
     const { contacts, chat, profile } = getState();
-    const source = { contacts: contacts.list, conversations: chat.conversations, choices, profile };
+    const source = { contacts: contacts.list, conversations: chat.conversations, choices, profile, map };
     const name = backupFileName();
+    const mapBytes = map ? await mapStore.size() : 0;
 
-    dispatch(backupStarted({ title: 'backup.making', total: backupWork(source) }));
+    dispatch(backupStarted({ title: 'backup.making', total: backupWork(source, mapBytes) }));
     sink = await openStreamDownload(name) ?? openMemoryDownload(name);
     await writeBackup(sink, password, source, progressReporter(dispatch), controller.signal);
 

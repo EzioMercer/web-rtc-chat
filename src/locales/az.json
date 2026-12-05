@@ -758,6 +758,7 @@
   "export.oneDeviceBold": "Eyni anda bir cihazdan istifadə edin.",
   "export.done": "Hazırdır",
   "export.intro": "Fayldakı hər şey indi seçdiyiniz parolla şifrələnir. Ayarlar bu cihazda qalır.",
+  "export.map": "Saxlanılmış xəritəni daxil et ({size})",
   "export.perChat": "Hər söhbət üçün ayrıca seç",
   "export.chosen": "Seçilib: {total}",
   "export.offline": "{bold} Yolda olan fayllar dayanır və bitənə qədər yeni heç nə gəlmir. Bu tabı açıq, ekranı yanılı saxlayın.",

@@ -750,6 +750,7 @@
   "export.oneDeviceBold": "一度に使うデバイスは 1 台だけにしてください。",
   "export.done": "完了",
   "export.intro": "ファイルの中身はすべて、ここで決めるパスワードで暗号化されます。設定はこのデバイスに残ります。",
+  "export.map": "保存済みの地図を含める（{size}）",
   "export.perChat": "チャットごとに選ぶ",
   "export.chosen": "選択中：{total}",
   "export.offline": "{bold}送受信中のファイルは止まり、終わるまで新しいものは届きません。このタブを開いたまま、画面をつけたままにしてください。",

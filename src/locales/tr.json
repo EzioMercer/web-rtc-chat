@@ -758,6 +758,7 @@
   "export.oneDeviceBold": "Aynı anda tek cihaz kullanın.",
   "export.done": "Bitti",
   "export.intro": "Dosyadaki her şey, şimdi seçeceğiniz bir parolayla şifrelenir. Ayarlar bu cihazda kalır.",
+  "export.map": "Kayıtlı haritayı ekle ({size})",
   "export.perChat": "Her sohbet için ayrı seç",
   "export.chosen": "Seçilen: {total}",
   "export.offline": "{bold} Yoldaki dosyalar durur ve bitene kadar yeni bir şey gelmez. Bu sekmeyi açık ve ekranı açık tutun.",

@@ -758,6 +758,7 @@
   "export.oneDeviceBold": "Nutze immer nur ein Gerät.",
   "export.done": "Fertig",
   "export.intro": "Alles in der Datei wird mit einem Passwort verschlüsselt, das du jetzt wählst. Einstellungen bleiben auf diesem Gerät.",
+  "export.map": "Gespeicherte Karte einschließen ({size})",
   "export.perChat": "Für jeden Chat einzeln wählen",
   "export.chosen": "Ausgewählt: {total}",
   "export.offline": "{bold} Dateien, die unterwegs sind, stoppen, und bis zum Ende kommt nichts Neues an. Lass diesen Tab geöffnet und den Bildschirm an.",

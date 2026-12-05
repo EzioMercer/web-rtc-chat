@@ -766,6 +766,7 @@
   "export.oneDeviceBold": "Utilisez un seul appareil à la fois.",
   "export.done": "Terminé",
   "export.intro": "Tout le contenu du fichier est chiffré avec un mot de passe que vous choisissez maintenant. Les paramètres restent sur cet appareil.",
+  "export.map": "Inclure la carte enregistrée ({size})",
   "export.perChat": "Choisir pour chaque discussion",
   "export.chosen": "Sélection : {total}",
   "export.offline": "{bold} Les fichiers en route s'arrêtent et rien de nouveau n'arrive avant la fin. Gardez cet onglet ouvert et l'écran allumé.",

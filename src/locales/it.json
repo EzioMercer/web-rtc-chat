@@ -766,6 +766,7 @@
   "export.oneDeviceBold": "Usa un dispositivo alla volta.",
   "export.done": "Fatto",
   "export.intro": "Tutto il contenuto del file è cifrato con una password che scegli ora. Le impostazioni restano su questo dispositivo.",
+  "export.map": "Includi la mappa salvata ({size})",
   "export.perChat": "Scegli per ogni chat",
   "export.chosen": "Selezionato: {total}",
   "export.offline": "{bold} I file in viaggio si fermano e non arriva nulla di nuovo finché non ha finito. Tieni aperta questa scheda e lo schermo acceso.",

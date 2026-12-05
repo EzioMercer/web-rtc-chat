@@ -24,7 +24,7 @@ export type SavedPiece = {
   keep?: boolean;
 };
 
-type MapList = {
+export type MapList = {
   pieces: Record<string, SavedPiece>;
   // The newest map build we know of, for when OpenFreeMap can't be asked.
   build?: string;
@@ -203,6 +203,19 @@ export const mapStore = {
   // How much the saved map takes, zipped.
   size: async (): Promise<number> => Object.values((await load()).list.pieces)
     .reduce((sum, piece) => sum + piece.size, 0),
+  // The list as it is, and a piece's bytes as saved (zipped) by its id: for a backup.
+  list: async (): Promise<MapList> => (await load()).list,
+  saved: async (id: string): Promise<Uint8Array<ArrayBuffer> | null> => {
+    const state = await load();
+
+    return state.memory ? state.memory.get(id) ?? null : data.mapPiece(id);
+  },
+  // Forgets what was read (a restore saved another list): it is read again when next needed.
+  forget: () => {
+    window.clearTimeout(saveTimer);
+    current = null;
+    loading = null;
+  },
   // Deletes the whole saved map, the world's levels too.
   clear: async (): Promise<void> => {
     const state = await load();

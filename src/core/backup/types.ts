@@ -30,6 +30,8 @@ export type BackupInfo = {
   phone?: string;
   about?: string;
   birthday?: string;
+  // The saved map's size, when it is in the backup.
+  map?: number;
 };
 
 export type ContactRecord = {
@@ -43,10 +45,32 @@ export type PageRecord = {
   messages: StoredMessage[];
 };
 
+// A file message of `chat` and the content it uses (a ContentRecord's id).
 export type FileRecord = {
   chat: string;
   id: string;
+  content: number;
+};
+
+// A file's content, numbered in this backup; `chats` use it (so a restore knows whether it is wanted).
+export type ContentRecord = {
+  id: number;
   size: number;
+  chats: string[];
+};
+
+export type MapRecord = {
+  // The newest map build the device knew of.
+  build?: string;
+};
+
+// A saved map piece, as mapStore lists it, and the size of its bytes as saved.
+export type MapPieceRecord = {
+  name: string;
+  build: string;
+  seen: number;
+  size: number;
+  keep?: boolean;
 };
 
 // What to put into a backup, per chat.

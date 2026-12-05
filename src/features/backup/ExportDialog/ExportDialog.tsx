@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { measureBackup } from '../../../core/backup/measureBackup.ts';
+import { type ContentSize, measureBackup } from '../../../core/backup/measureBackup.ts';
+import { mapStore } from '../../../core/map/mapStore.ts';
 import { ProtectionMode } from '../../../core/identity/types.ts';
 import { MessageKind } from '../../../store/chat/types.ts';
 import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
@@ -50,6 +51,9 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
   const manual = useAppSelector(state => state.manual.status === ManualStatus.Connected);
   const [confirmed, setConfirmed] = useState(mode !== ProtectionMode.Passkey && mode !== ProtectionMode.Passphrase);
   const [estimate, setEstimate] = useState<Estimate | null>(null);
+  // The saved map's size (0: none), and whether it goes in: off unless chosen, as it is only pictures of places.
+  const [mapBytes, setMapBytes] = useState(0);
+  const [withMap, setWithMap] = useState(false);
   const [media, setMedia] = useState(true);
   const [perChat, setPerChat] = useState(false);
   const [choices, setChoices] = useState<Record<string, Choice>>({});
@@ -65,6 +69,7 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
     const chats = Object.fromEntries(contacts.map(contact => [contact.id, conversations[contact.id] ?? []]));
 
     void measureBackup(chats).then(setEstimate);
+    void mapStore.size().then(setMapBytes, () => setMapBytes(0));
     // Measured once, when the dialog opens: the app goes offline before the backup, so nothing changes meanwhile.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -73,24 +78,36 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
 
   const chosen = contacts.filter(contact => choiceFor(contact.id).include);
 
-  const sizeOf = (id: string, withMedia: boolean) => {
-    const size = estimate?.sizes[id];
+  // Chats' text and content, each content once however many messages of the chosen chats use it.
+  const measure = (picks: [string, boolean][]) => {
+    const contents = new Map<string, ContentSize>();
+    let size = 0;
+    let work = 0;
 
-    return size ? size.text + (withMedia ? size.media : 0) : 0;
-  };
+    picks.forEach(([id, withMedia]) => {
+      const chat = estimate?.sizes[id];
 
-  const workOf = (id: string, withMedia: boolean) => {
-    const size = estimate?.sizes[id];
+      size += chat?.text ?? 0;
+      work += chat?.textWork ?? 0;
 
-    return size ? size.work - (withMedia ? 0 : size.media) : 0;
+      if (chat && withMedia) {
+        Object.entries(chat.contents).forEach(([key, content]) => contents.set(key, content));
+      }
+    });
+    contents.forEach((content) => {
+      size += content.size;
+      work += content.work;
+    });
+
+    return { size, work };
   };
 
   const total = (pick: (id: string) => boolean | null) => {
-    const ids = contacts.map(contact => contact.id).filter(id => pick(id) !== null);
-    const bytes = ids.reduce((sum, id) => sum + sizeOf(id, Boolean(pick(id))), 0);
-    const work = ids.reduce((sum, id) => sum + workOf(id, Boolean(pick(id))), 0);
-
-    const time = formatWait(START_MS + work / (estimate?.speed ?? 1));
+    const map = withMap ? mapBytes : 0;
+    const { size, work } = measure(contacts.map(contact => contact.id).filter(id => pick(id) !== null)
+      .map(id => [id, Boolean(pick(id))]));
+    const bytes = size + map;
+    const time = formatWait(START_MS + (work + map) / (estimate?.speed ?? 1));
 
     return t('export.estimate', { size: { bytes }, time });
   };
@@ -102,7 +119,7 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
 
     const shown = conversations[id]?.some(message => message.kind !== MessageKind.Deleted);
 
-    return shown ? format.bytes(sizeOf(id, choice.media)) : t('export.noMessages');
+    return shown ? format.bytes(measure([[id, choice.media]]).size) : t('export.noMessages');
   };
 
   // Changing the main choice applies it to every chat again.
@@ -121,6 +138,7 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
     setResult(await dispatch(exportBackup(
       chosen.map(contact => ({ id: contact.id, media: choiceFor(contact.id).media })),
       password,
+      withMap && mapBytes > 0,
     )));
     setBusy(false);
   };
@@ -157,6 +175,11 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
           <dt>{t('export.textMedia')}</dt>
           <dd>{estimate ? total(() => true) : '…'}</dd>
         </dl>
+        {mapBytes > 0 && (
+          <Checkbox checked={withMap} onChange={setWithMap}>
+            {t('export.map', { size: { bytes: mapBytes } })}
+          </Checkbox>
+        )}
         <Checkbox checked={perChat} onChange={setPerChat}>{t('export.perChat')}</Checkbox>
         {perChat && (
           <div className={styles.chats}>

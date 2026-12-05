@@ -774,6 +774,7 @@
   "export.oneDeviceBold": "Używaj jednego urządzenia naraz.",
   "export.done": "Gotowe",
   "export.intro": "Wszystko w pliku jest szyfrowane hasłem, które teraz wybierzesz. Ustawienia zostają na tym urządzeniu.",
+  "export.map": "Dołącz zapisaną mapę ({size})",
   "export.perChat": "Wybierz dla każdego czatu",
   "export.chosen": "Wybrano: {total}",
   "export.offline": "{bold} Pliki w drodze się zatrzymają i nic nowego nie dotrze, dopóki to się nie skończy. Nie zamykaj tej karty i nie wyłączaj ekranu.",

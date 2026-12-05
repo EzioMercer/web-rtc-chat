@@ -4,6 +4,7 @@
 // streams to disk. It reaches into the app's modules, which only the dev server serves, so run it against that:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-backup.mjs
 // ENGINES=chromium,firefox limits the engines; BIG_MB sets the big backup's size (default 1024, Chromium only).
+// ONLY=once runs only the section on files kept once and the saved map.
 import { execSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -205,7 +206,7 @@ const openSettings = async (page) => {
 
 // Makes a backup through the dialog and returns the downloaded file's path. `perChat`: { name: { include, media } }.
 const exportBackup = async (page, options) => {
-  const { password, media = true, perChat, passphrase, file, cancelAfterMs, whileRunning } = options;
+  const { password, media = true, perChat, passphrase, file, cancelAfterMs, whileRunning, map } = options;
 
   await openSettings(page);
   await page.getByRole('button', { name: 'Back up' }).click();
@@ -231,6 +232,18 @@ const exportBackup = async (page, options) => {
       if (choice.media !== undefined) {
         await row.getByRole('radio', { name: choice.media ? 'Media' : 'Text' }).click();
       }
+    }
+  }
+
+  // `map`: the "Include the saved map" box is seen (how it was found goes to `map.seen`), then set to `map.include`.
+  if (map) {
+    const box = page.getByRole('checkbox', { name: /Include the saved map/ });
+
+    await box.waitFor({ timeout: 5000 }).catch(() => undefined);
+    map.seen = { visible: await box.isVisible(), checked: await box.isVisible() && await box.isChecked() };
+
+    if (map.include) {
+      await box.check();
     }
   }
 
@@ -761,58 +774,256 @@ const big = async () => {
   check(same((await snapshot(b.page)).chats, (await snapshot(a.page)).chats), '[chromium] big files restored exactly');
 };
 
-try {
-  const runs = {};
+// Which storage this device uses, how many contents it keeps, and its saved map's piece names.
+const stored = page => page.evaluate(async () => {
+  const { kv } = await import('/web-rtc-chat/src/core/storage/kv.ts');
+  const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
+  const { mapStore } = await import('/web-rtc-chat/src/core/map/mapStore.ts');
 
-  for (const engine of engines) {
-    section(`${engine}`);
-    runs[engine] = await roundTrip(engine);
-    await errors(runs[engine]);
-    await clashes({ engine, ...runs[engine] });
-    await device2(engine);
-  }
+  return {
+    // StoreKind: 0 IndexedDB, 1 SQLite.
+    kind: await kv.get('store'),
+    blobs: (await data.blobs()).length,
+    attachments: (await data.attachments()).length,
+    pieces: Object.keys(await mapStore.all()).sort(),
+  };
+});
 
-  // Across engines: each engine's backup restores in the next one.
-  for (const [i, from] of engines.entries()) {
-    const to = engines[(i + 1) % engines.length];
+// A backup keeps a content once however many messages hold it, and the saved map only when asked; restored into a
+// device with SQLite, one where SQLite wasn't downloaded (IndexedDB) and a WebKit private window (IndexedDB).
+const filesOnce = async () => {
+  section('files kept once, and the saved map');
 
-    if (to === from) {
+  const a = await device('chromium');
+
+  await create(a.page);
+
+  const ids = await seed(a.page, [{ name: 'Erin', texts: ['hi', 'hello'] }, { name: 'Frank', texts: ['yo'] }]);
+
+  // One 1.5 MB content in three messages of two chats, a 0.5 MB one, and two saved map pieces of 200 KB.
+  await a.page.evaluate(async (ids) => {
+    const { store } = await import('/web-rtc-chat/src/store/store.ts');
+    const chat = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
+    const { memoryFiles } = await import('/web-rtc-chat/src/core/history/memoryFiles.ts');
+    const { memoryFileKey } = await import('/web-rtc-chat/src/core/history/memoryFileKey.ts');
+    const { historySaver } = await import('/web-rtc-chat/src/core/history/historySaver.ts');
+    const { saveFileBytes } = await import('/web-rtc-chat/src/core/history/saveFileBytes.ts');
+    const { mapStore } = await import('/web-rtc-chat/src/core/map/mapStore.ts');
+
+    const random = (n) => {
+      const bytes = new Uint8Array(n);
+
+      for (let at = 0; at < n; at += 65536) {
+        crypto.getRandomValues(bytes.subarray(at, Math.min(n, at + 65536)));
+      }
+
+      return bytes;
+    };
+
+    const shared = random(1.5 * 1024 * 1024);
+    const other = random(512 * 1024);
+    const files = [
+      [ids[0], 'a.bin', shared],
+      [ids[0], 'b.bin', shared],
+      [ids[1], 'c.bin', shared],
+      [ids[1], 'd.bin', other],
+    ];
+
+    for (const [i, [key, name, bytes]] of files.entries()) {
+      const blob = new File([bytes], name, { type: 'application/octet-stream' });
+      const id = `f${i}${Math.random().toString(36).slice(2, 8)}`;
+
+      memoryFiles.set(memoryFileKey(key, id), blob);
+      store.dispatch(chat.fileAdded({
+        key,
+        file: {
+          id,
+          from: 'me',
+          name,
+          size: blob.size,
+          mime: blob.type,
+          url: URL.createObjectURL(blob),
+          transferred: 0,
+          status: 0,
+          at: Date.now(),
+        },
+      }));
+      store.dispatch(chat.fileCompleted({ key, id, url: URL.createObjectURL(blob) }));
+      await saveFileBytes(key, id, blob);
+    }
+
+    await historySaver.flush();
+    await mapStore.write('14/8800/5400', random(200 * 1024), 'test-build');
+    await mapStore.write('fonts/x', random(200 * 1024), '', true);
+    await mapStore.noteBuild('test-build');
+  }, ids);
+  // The map's list is saved a moment after a change (SAVE_LIST_DELAY_MS).
+  await a.page.waitForTimeout(3500);
+
+  const source = await stored(a.page);
+  const before = await snapshot(a.page);
+
+  const sourceOk = source.kind === 1 && source.blobs === 2 && source.attachments === 4;
+
+  check(sourceOk, `the source keeps 2 contents for 4 files in SQLite: ${JSON.stringify(source)}`);
+
+  const MB = 1024 * 1024;
+  const plainBox = {};
+  const plain = await exportBackup(a.page, { password: 'once once once once', map: plainBox });
+
+  const unchecked = plainBox.seen?.visible && !plainBox.seen.checked;
+
+  check(unchecked, `the map box is there, unchecked: ${JSON.stringify(plainBox)}`);
+
+  const plainSize = statSync(plain).size;
+
+  check(plainSize > 2 * MB && plainSize < 2.2 * MB, `a content held by 3 messages is in the backup once: ${plainSize}`);
+
+  const withMap = await exportBackup(a.page, {
+    password: 'once once once once',
+    map: { include: true },
+    file: 'with-map.p2pchat',
+  });
+  const mapSize = statSync(withMap).size - plainSize;
+
+  check(mapSize > 400 * 1024 && mapSize < 440 * 1024, `the map adds its 400 KB: ${mapSize}`);
+
+  const targets = [
+    ['SQLite (Chromium)', 1, async () => device('chromium')],
+    // Not without WebAssembly (Lockdown Mode): the backup's password needs it (Argon2id).
+    ['IndexedDB (Chromium, SQLite not downloaded)', 0, async () => {
+      const browser = await browserFor('chromium');
+      const context = await browser.newContext({ acceptDownloads: true });
+      const page = await context.newPage();
+
+      await context.route('**/*.wasm*', route => route.abort());
+      await page.goto(URL);
+      await page.getByRole('button', { name: 'Create my identity' }).waitFor();
+
+      return { page };
+    }],
+    ['IndexedDB (WebKit private window)', 0, async () => {
+      const browser = await browserFor('webkit');
+      const context = await browser.newContext({ acceptDownloads: true });
+      const page = await context.newPage();
+
+      await page.goto(URL);
+      await page.getByRole('button', { name: 'Create my identity' }).waitFor();
+
+      return { page };
+    }],
+  ];
+
+  for (const [name, kind, open] of targets) {
+    if (name.includes('WebKit') && !engines.includes('webkit')) {
       continue;
     }
 
-    const target = await device(to);
+    const b = await open();
+    const noMap = await importBackup(b.page, plain, { password: 'once once once once', protection: 'No protection' });
+    const first = await stored(b.page);
 
-    const restored = await importBackup(target.page, runs[from].full, {
-      password: 'correct horse battery staple',
-      protection: 'No protection',
+    check(noMap === null && same((await snapshot(b.page)).chats, before.chats), `[${name}] chats and files restored`);
+
+    const firstOk = first.kind === kind && first.blobs === 2 && first.attachments === 4;
+
+    check(firstOk, `[${name}] 2 contents for 4 files: ${JSON.stringify(first)}`);
+    check(first.pieces.length === 0, `[${name}] a backup without the map restores none`);
+
+    const again = await importBackup(b.page, withMap, { password: 'once once once once' });
+    const second = await stored(b.page);
+
+    check(again === null && same((await snapshot(b.page)).chats, before.chats), `[${name}] restored again over itself`);
+    check(second.blobs === 2 && second.attachments === 4, `[${name}] still 2 contents: ${JSON.stringify(second)}`);
+    check(same(second.pieces, source.pieces), `[${name}] the map's pieces restored: ${second.pieces}`);
+
+    const piece = await b.page.evaluate(async () => {
+      const { mapStore } = await import('/web-rtc-chat/src/core/map/mapStore.ts');
+      const read = await mapStore.read('14/8800/5400');
+
+      return { size: read?.bytes.length, build: read?.build, latest: await mapStore.build() };
     });
 
-    const ok = restored === null && same((await snapshot(target.page)).chats, runs[from].before.chats);
+    const pieceOk = piece.size === 200 * 1024 && piece.build === 'test-build' && piece.latest === 'test-build';
 
-    check(ok, `a ${from} backup restores in ${to}`);
+    check(pieceOk, `[${name}] a restored piece reads back: ${JSON.stringify(piece)}`);
   }
 
-  // Without the service worker (blocked here, as in some private windows) the backup is built in memory.
-  for (const engine of engines) {
-    const browser = await browserFor(engine);
-    const context = await browser.newContext({ acceptDownloads: true, serviceWorkers: 'block' });
-    const page = await context.newPage();
+  // On the setup screen too, where the identity is new.
+  const fresh = await device('chromium');
+  const onSetup = await importBackup(fresh.page, withMap, {
+    password: 'once once once once',
+    protection: 'No protection',
+  });
+  const setupStored = await stored(fresh.page);
 
-    await page.goto(URL);
-    await create(page);
-    await seed(page, [CHATS[1]]);
+  const setupOk = onSetup === null && same(setupStored.pieces, source.pieces) && setupStored.blobs === 2;
 
-    const before = await snapshot(page);
-    const path = await exportBackup(page, { password: 'no worker here at all' });
-    const target = await device(engine);
+  check(setupOk, `the map restored on the setup screen: ${onSetup} ${JSON.stringify(setupStored)}`);
+};
 
-    check(await importBackup(target.page, path, { password: 'no worker here at all', protection: 'No protection' })
-      === null && same((await snapshot(target.page)).chats, before.chats), `[${engine}] backup without service worker`);
+try {
+  // ONLY=once: only the files-once section.
+  if (process.env.ONLY !== 'once') {
+    const runs = {};
+
+    for (const engine of engines) {
+      section(`${engine}`);
+      runs[engine] = await roundTrip(engine);
+      await errors(runs[engine]);
+      await clashes({ engine, ...runs[engine] });
+      await device2(engine);
+    }
+
+    // Across engines: each engine's backup restores in the next one.
+    for (const [i, from] of engines.entries()) {
+      const to = engines[(i + 1) % engines.length];
+
+      if (to === from) {
+        continue;
+      }
+
+      const target = await device(to);
+
+      const restored = await importBackup(target.page, runs[from].full, {
+        password: 'correct horse battery staple',
+        protection: 'No protection',
+      });
+
+      const ok = restored === null && same((await snapshot(target.page)).chats, runs[from].before.chats);
+
+      check(ok, `a ${from} backup restores in ${to}`);
+    }
+
+    // Without the service worker (blocked here, as in some private windows) the backup is built in memory.
+    for (const engine of engines) {
+      const browser = await browserFor(engine);
+      const context = await browser.newContext({ acceptDownloads: true, serviceWorkers: 'block' });
+      const page = await context.newPage();
+
+      await page.goto(URL);
+      await create(page);
+      await seed(page, [CHATS[1]]);
+
+      const before = await snapshot(page);
+      const path = await exportBackup(page, { password: 'no worker here at all' });
+      const target = await device(engine);
+
+      const restored = await importBackup(target.page, path, {
+        password: 'no worker here at all',
+        protection: 'No protection',
+      });
+      const ok = restored === null && same((await snapshot(target.page)).chats, before.chats);
+
+      check(ok, `[${engine}] backup without service worker`);
+    }
+
+    if (engines.includes('chromium') && BIG_MB > 0) {
+      await big();
+    }
   }
 
-  if (engines.includes('chromium') && BIG_MB > 0) {
-    await big();
-  }
+  await filesOnce();
 } catch (err) {
   fail(`crashed: ${err.stack ?? err}`);
 } finally {

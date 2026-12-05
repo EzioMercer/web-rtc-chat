@@ -758,6 +758,7 @@
   "export.oneDeviceBold": "Use one device at a time.",
   "export.done": "Done",
   "export.intro": "Everything in the file is encrypted with a password you choose now. Settings stay on this device.",
+  "export.map": "Include the saved map ({size})",
   "export.perChat": "Choose for each chat",
   "export.chosen": "Chosen: {total}",
   "export.offline": "{bold} Files on their way stop and nothing new comes in until it is done. Keep this tab open and the screen on.",
