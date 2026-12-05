@@ -1,6 +1,6 @@
 // A browser window for a test. In WebKit an ordinary test context is like Safari's private window: it gives no file
-// storage, so the saved chats would live only in memory and be gone after a reload. There the window gets a
-// profile of its own on disk instead, like a normal Safari window; it is deleted when the script ends.
+// storage, so the app would save in IndexedDB instead of SQLite. There the window gets a profile of its own on disk
+// instead, like a normal Safari window; it is deleted when the script ends.
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

@@ -104,18 +104,24 @@ if (codeB === codeC) {
 }
 
 // Our keys for the contacts are saved encrypted with the rest; the reconnect after the reload below signs with them.
-if ((await plainKeys(a)).some(key => !['deviceKey', 'language', 'languages', 'meta'].includes(key))) {
+// Besides the protection and languages: SQLite's key (itself encrypted with the data key) and which engine is used.
+const PLAIN = ['dbkey', 'deviceKey', 'language', 'languages', 'meta', 'store'];
+
+if ((await plainKeys(a)).some(key => !PLAIN.includes(key))) {
   fail('only what is needed before unlock is kept unencrypted');
 }
 
-await a.getByRole('button', { name: /Bob/ }).first().click();
+// The chat list shows chats with messages: an empty one opens from Contacts.
+await a.getByRole('button', { name: 'Contacts', exact: true }).click();
+await a.getByRole('dialog', { name: 'Contacts' }).getByRole('button', { name: /Bob/ }).click();
 await a.getByPlaceholder('Type a message…').fill('hello Bob');
 await a.keyboard.press('Enter');
 await b.getByText('hello Bob').waitFor({ timeout: 15000 });
 check(true, 'a text arrived');
 
 await a.reload();
-await a.getByRole('button', { name: /Carol/ }).first().click();
+await a.getByRole('button', { name: 'Contacts', exact: true }).click();
+await a.getByRole('dialog', { name: 'Contacts' }).getByRole('button', { name: /Carol/ }).click();
 await a.getByText('online', { exact: true }).waitFor({ timeout: 60000 });
 await a.getByPlaceholder('Type a message…').fill('after reload');
 await a.keyboard.press('Enter');

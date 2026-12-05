@@ -4,12 +4,15 @@
 // match their fingerprint (a lying sender) arrive damaged, and our copy stays as it was. Zipped files too, and all of
 // it after a reload. Chromium sends to Chromium and to WebKit. It reaches into the app's modules, which only the dev
 // server serves:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-known-files.mjs
+//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-known-files.mjs [folder]
+// With a folder, the receiver's chat is saved there as a screenshot.
+import { join } from 'node:path';
 import { chromium, webkit } from 'playwright';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
 const URL = 'http://localhost:5173/web-rtc-chat/';
+const SHOTS = process.argv[2];
 const SIZE = 3 * 1024 * 1024;
 const DONE = 1;
 const FAILED = 2;
@@ -317,6 +320,10 @@ const pair = async (typeB) => {
   const liar2 = await fileIn(b.page, 'liar2.bin');
 
   check(liar2?.error === DAMAGED, `[${label}] a new file that isn't what it claims: damaged`);
+
+  if (SHOTS) {
+    await b.page.screenshot({ path: join(SHOTS, `known-files-${typeB.name()}.png`) });
+  }
 
   // 6. A zipped file we have from elsewhere: unzipped, checked, thrown away.
   await keepFromElsewhere(b.page, { name: 'notes.txt', seed: 6, text: true, size: 2 * 1024 * 1024 });

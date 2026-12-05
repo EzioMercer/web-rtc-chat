@@ -308,7 +308,11 @@ const flow = async (type, name) => {
 
   check(blocked.blocked === true, 'the contact is blocked');
   check(!blocked.session && blocked.status === 'Idle', `the connection is closed (${blocked.status})`);
-  check(!blocked.listening, 'we no longer listen on their mailboxes');
+
+  // The mailboxes are worked out again right away, which takes a moment.
+  const stopped = await waitFor('not listening', 5, async () => !(await state(a.page)).listening);
+
+  check(stopped, 'we no longer listen on their mailboxes');
 
   if (calls) {
     check(blocked.call === 'Idle', 'the call ended on our side');

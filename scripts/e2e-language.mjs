@@ -310,6 +310,12 @@ const run = async (type, name) => {
   await page.getByRole('heading', { name: 'Language' }).waitFor();
   same(await html(page), { lang: 'en', dir: 'ltr' }, `${name}: back to the device's language`);
   await page.getByRole('button', { name: 'Remove Russian from this device' }).click();
+  // The list of languages on this device is saved a moment later.
+  await page.waitForFunction(async () => {
+    const { kv } = await import('/web-rtc-chat/src/core/storage/kv.ts');
+
+    return !(await kv.get('languages'))?.includes('ru');
+  });
   await page.reload();
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Language English' }).click();

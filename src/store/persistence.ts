@@ -84,14 +84,13 @@ persistence.startListening({
   effect: async (action, api) => {
     const { list } = (api.getState() as State).contacts;
 
-    await saveContacts(list);
-
-    if (contactSeen.match(action)) {
-      return;
+    // Listening follows the list at once (a blocked contact isn't heard while the save is still being written).
+    // Typed loosely here to avoid a circular type between the store and its listeners.
+    if (!contactSeen.match(action)) {
+      api.dispatch(refreshMailboxes() as never);
     }
 
-    // Typed loosely here to avoid a circular type between the store and its listeners.
-    api.dispatch(refreshMailboxes() as never);
+    await saveContacts(list);
   },
 });
 

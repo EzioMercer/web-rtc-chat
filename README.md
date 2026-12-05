@@ -108,12 +108,17 @@ the build follows.
    app sends two fingerprints (hashes): one of the picture, one of the name, mood, phone, description and birthday. Only
    for a part that differs do they ask, over the direct link. A change reaches connected contacts right away, the others
    when they connect next.
-6. **Chats stay on your device.** Messages are saved in an encrypted database in the browser's private file
-   storage, files in the browser's storage (IndexedDB), encrypted too, and both come back after a reload. With a
-   temporary identity they live only in the tab's memory, and so does the manual connection's chat. Safari's private
-   windows give a site no file storage: there the chat says so, and messages stay only in that tab. If the saved
-   messages can't be opened (the database didn't load), the app opens all the same, says so in each chat and saves
-   nothing about the chats until a reload opens them, so nothing saved is overwritten. The app runs in one tab at a time: a second tab waits until the first is closed.
+6. **Chats stay on your device.** Everything is saved encrypted and comes back after a reload: in an SQLite
+   database in the browser's private file storage, or, where that can't run (no WebAssembly, as in Apple's Lockdown
+   Mode, or in a private window), in the browser's IndexedDB. When SQLite becomes possible later, the app moves the
+   saved data there once, showing its progress; a move that is stopped goes on next time, and the old copy is deleted
+   at the end. With a temporary identity everything lives only in the tab's memory, and so does the manual
+   connection's chat. If the saved data can't be opened, the unlock screen says why and nothing is overwritten. The
+   app runs in one tab at a time: a second tab waits until the first is closed.
+   - **A file is kept once.** The same file, photo or recording sent or received in several chats is saved once on
+     the device; deleting the last message that holds it deletes it. A file this contact and you already exchanged
+     isn't sent again: it shows at once. One you have from someone else comes like any other, its bytes checked
+     against what you have and thrown away (a file whose bytes don't match what it claims to be arrives damaged).
    - **Sending while they're offline:** a message, location, file or recording waits (◷) and goes by itself when
      you are both online (✓ sent, ✓✓ they got it). If the connection breaks before ✓✓, it shows ↻ and goes again;
      a file starts over. When the device is back online, the app connects to everyone it has something waiting
@@ -209,25 +214,29 @@ says the map is drawn, with a link to the real one.
   that change daily. They don't see who talks to whom, or any content, and they don't store the notes.
 - **Messages never touch a server.** No server or relay ever stores (or sees) them. Only your own device keeps
   them, and only encrypted.
-  - Saved in IndexedDB: your contact list (names, their profiles, both public keys, mailbox secrets), your private
-    key for each contact, your settings, your profile (name, picture, mood, phone number, description, birthday), the
-    files of your chats (files, voice and video messages) and, with the real map on, the map pieces you looked at (each
-    under a random name, so storage doesn't show which places).
-  - Saved in the browser's private file storage (OPFS): your messages, in one SQLite database. Its whole file is
-    encrypted, 4 KB at a time, with ChaCha20-Poly1305 by
-    [SQLite3 Multiple Ciphers](https://utelle.github.io/SQLite3MultipleCiphers/) (MIT and public domain, built into
-    the app), under a random key that is saved encrypted with the data key below. A changed byte makes that part
-    unreadable instead of wrong. The app sends it only fixed queries: what a message
-    or a contact contains is always passed as a value, never written into a query.
-  - All of it is encrypted (AES-GCM) with a random data key. The data key is encrypted with your passkey or
-    passphrase key; changing the protection only encrypts the data key again. With "no protection" the key that
-    opens it is saved right next to it, so anyone with a copy of the browser's files can read everything.
+  - What is saved: your contact list (names, their profiles, both public keys, mailbox secrets), your private key for
+    each contact, your settings, your profile (name, picture, mood, phone number, description, birthday), your
+    messages, the files of your chats (files, voice and video messages), what is unread and, with the real map on, the
+    map pieces you looked at (each under a random name, so storage doesn't show which places).
+  - Where: in one SQLite database in the browser's private file storage (OPFS), its whole file encrypted, 4 KB at a
+    time, with ChaCha20-Poly1305 by [SQLite3 Multiple Ciphers](https://utelle.github.io/SQLite3MultipleCiphers/) (MIT
+    and public domain, built into the app), under a random key saved encrypted with the data key below. A changed
+    byte makes that part unreadable instead of wrong. The app sends it only fixed queries: what a message or a contact
+    contains is always passed as a value, never written into a query. Where SQLite can't run, the same rows are saved
+    in IndexedDB, each encrypted, chats and messages found by keyed hashes rather than their ids.
+  - Files are saved apart from the rows, in 1 MB encrypted pieces: one file per content in the private file storage,
+    named by a random id, or in IndexedDB. A content's fingerprint (a hash, to find a file already kept) is saved only
+    inside the encrypted database.
+  - All of it is encrypted (AES-GCM, or the database's own cipher) with a random data key. The data key is encrypted
+    with your passkey or passphrase key; changing the protection only encrypts the data key again. With "no
+    protection" the key that opens it is saved right next to it, so anyone with a copy of the browser's files can read
+    everything. **Delete identity, contacts and chats** (Settings) deletes both databases and every saved file.
   - Only the app's language, if you chose one, is saved unencrypted, because the first screen needs it before
     unlocking. It is the app's setting, nothing you wrote. So is the list of languages downloaded to the device.
     The language files come from the app's own site (GitHub Pages), like the rest of the app, so it can see which
     one was downloaded; nothing is sent anywhere else.
-  - Each saved piece is bound to its place, so pieces can't be swapped around. Files are saved in 1 MB pieces, and
-    a saved file is decrypted only when it scrolls into view.
+  - Each saved record and piece is bound to its place, so they can't be swapped around. A saved file is decrypted
+    only when it scrolls into view.
   - Browsers may delete a site's data when the device runs low on space. The app asks the browser to keep it
     ("persistent storage"); installed apps usually get that. Safari on iPhone and iPad deletes the data of sites
     not visited for 7 days, unless the app is added to the Home Screen. Keep a backup.
@@ -253,8 +262,11 @@ profile and your chats. Settings →
 Restore (or "Restore from a backup file" on the first screen) brings them back, on this device or another one.
 
 - **You choose what goes in:** text only or with media, for all chats or each chat on its own, and chats to leave
-  out. The dialog shows the size and time for each choice. Settings are never in a backup: they belong to the
-  device.
+  out; and the saved map (off unless you tick it). The dialog shows the size and time for each choice. Settings are
+  never in a backup: they belong to the device.
+- **Each file once.** A file held by several messages, in one chat or many, is in the backup once. A restore saves it
+  once too, in whichever storage the device uses (SQLite or IndexedDB), and keeps a file the device already has
+  only once.
 - **Locked with its own password.** A random key encrypts the file, and the password (through Argon2id, like the
   passphrase) encrypts that key. It works on any device, whatever protection either device uses. Before a backup,
   the app asks for the passkey or passphrase again, so someone holding your unlocked phone can't take your chats.
@@ -267,7 +279,7 @@ Restore (or "Restore from a backup file" on the first screen) brings them back, 
 - **Offline meanwhile.** While a backup is made or restored, the app stops the relays and closes its connections,
   so nothing changes halfway. Then it reconnects by itself.
 - **Restoring adds and replaces.** A chat from the backup replaces the same chat on the device; others are added;
-  chats only on the device stay. Your picture, and your name, mood, phone number, description and birthday, come back from the backup only
+  chats only on the device stay. A saved map is joined to the device's, the newer of each piece kept. Your picture, and your name, mood, phone number, description and birthday, come back from the backup only
   if the device has none. If a
   different contact here has the same name, you choose: keep this device's, the backup's, or both. A restore is all or nothing: the whole file is checked and written first, and only then
   switched in at once.
