@@ -164,7 +164,7 @@
   "file.error.tooBigForRelay": "Gönderilmedi: TURN aktarıcısı üzerinden en fazla {limit} boyutunda dosya gönderilebilir.",
   "file.error.movedToRelay": "Durdu: bağlantı, en fazla {limit} boyutunda dosyaların geçebildiği TURN aktarıcısına geçti.",
   "file.error.tooBigToReceive": "TURN aktarıcısı için fazla büyük (en fazla {limit}). Doğrudan bağlantı gerekir.",
-  "file.error.damaged": "Bozuk geldi (açılamadı).",
+  "file.error.damaged": "Bozuk geldi.",
   "file.error.notOpened": "Açılamadı.",
   "file.error.notSent": "Gönderilmedi.",
   "file.sending": "Gönderiliyor… %{percent}",

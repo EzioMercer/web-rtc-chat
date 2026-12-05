@@ -163,7 +163,7 @@
   "file.error.tooBigForRelay": "未送信：TURN リレー経由で送れるのは {limit} までのファイルです。",
   "file.error.movedToRelay": "中断：接続が TURN リレーに切り替わりました。リレー経由で送れるのは {limit} までのファイルです。",
   "file.error.tooBigToReceive": "TURN リレーには大きすぎます（{limit} まで）。直接接続が必要です。",
-  "file.error.damaged": "破損した状態で届きました（展開できませんでした）。",
+  "file.error.damaged": "破損した状態で届きました。",
   "file.error.notOpened": "開けませんでした。",
   "file.error.notSent": "未送信。",
   "file.sending": "送信中… {percent}%",

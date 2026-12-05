@@ -72,6 +72,12 @@ export const TURN_FILE_LIMIT = 10 * 1024 * 1024;
 // Receiver's acknowledgement that the whole file arrived.
 export const FILE_DONE = 'done';
 
+// Receiver's answer to a file's first message when it carries a fingerprint: send it (also when this device has the
+// content from someone else: the bytes come and are checked, so the sender can't tell), or don't, as this contact
+// and we already exchanged that content (they know we have it).
+export const FILE_GO = 'go';
+export const FILE_HAVE = 'have';
+
 // Addresses found within this long of each other go through relays in one event.
 export const LATE_CANDIDATE_BATCH_MS = 500;
 

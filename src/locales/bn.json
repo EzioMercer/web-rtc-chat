@@ -164,7 +164,7 @@
   "file.error.tooBigForRelay": "পাঠানো হয়নি: TURN রিলে দিয়ে সর্বোচ্চ {limit} পর্যন্ত ফাইল যায়।",
   "file.error.movedToRelay": "থেমে গেছে: সংযোগ TURN রিলেতে চলে গেছে, যেখান দিয়ে সর্বোচ্চ {limit} পর্যন্ত ফাইল যায়।",
   "file.error.tooBigToReceive": "TURN রিলের জন্য খুব বড় ({limit} পর্যন্ত)। সরাসরি সংযোগ লাগবে।",
-  "file.error.damaged": "নষ্ট অবস্থায় পৌঁছেছে (আনজিপ করা যায়নি)।",
+  "file.error.damaged": "নষ্ট অবস্থায় পৌঁছেছে।",
   "file.error.notOpened": "খোলা যায়নি।",
   "file.error.notSent": "পাঠানো হয়নি।",
   "file.sending": "পাঠানো হচ্ছে… {percent}%",

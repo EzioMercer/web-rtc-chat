@@ -163,7 +163,7 @@
   "file.error.tooBigForRelay": "未发送：通过 TURN 中继只能发送不超过 {limit} 的文件。",
   "file.error.movedToRelay": "已停止：连接切换到了 TURN 中继，而通过它只能发送不超过 {limit} 的文件。",
   "file.error.tooBigToReceive": "文件太大，无法通过 TURN 中继（上限 {limit}）。需要直接连接。",
-  "file.error.damaged": "收到的文件已损坏（无法解压）。",
+  "file.error.damaged": "收到的文件已损坏。",
   "file.error.notOpened": "无法打开。",
   "file.error.notSent": "未发送。",
   "file.sending": "正在发送… {percent}%",

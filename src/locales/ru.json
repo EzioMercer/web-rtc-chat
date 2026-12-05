@@ -166,7 +166,7 @@
   "file.error.tooBigForRelay": "Не отправлено: через ретранслятор TURN можно отправлять файлы до {limit}.",
   "file.error.movedToRelay": "Остановлено: соединение перешло на ретранслятор TURN, а через него можно отправлять файлы до {limit}.",
   "file.error.tooBigToReceive": "Слишком большой для ретранслятора TURN (до {limit}). Нужно прямое соединение.",
-  "file.error.damaged": "Пришёл повреждённым (не удалось распаковать).",
+  "file.error.damaged": "Пришёл повреждённым.",
   "file.error.notOpened": "Не удалось открыть.",
   "file.error.notSent": "Не отправлено.",
   "file.sending": "Отправка… {percent}%",

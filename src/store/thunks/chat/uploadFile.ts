@@ -1,4 +1,5 @@
 import { packFile } from '../../../core/compression/packFile.ts';
+import { fileFingerprint } from '../../../core/history/fileFingerprint.ts';
 import { loadFileBlob } from '../../../core/history/loadFileBlob.ts';
 import { memoryFileKey } from '../../../core/history/memoryFileKey.ts';
 import { fileTransfers } from '../../../core/webrtc/fileTransfers.ts';
@@ -25,7 +26,8 @@ type Prepared = { file: File; zipped: Blob | null };
 // Sends our waiting file `id` from the start over its own data channel: right after it is chosen, again when the
 // connection opens after it broke, or after Send again. Its content comes from this session's memory, or from
 // storage after a reload. Text-like files are zipped first; through the TURN relay only small ones go (counted
-// zipped). If the connection breaks, it waits for the next one (see sendPending).
+// zipped). It goes with its fingerprint, so content they and we already exchanged isn't sent again. If the
+// connection breaks, it waits for the next one (see sendPending).
 export const uploadFile = (key: string, id: string, prepared?: Prepared): AppThunk<Promise<void>> => async (
   dispatch,
   getState,
@@ -75,6 +77,8 @@ export const uploadFile = (key: string, id: string, prepared?: Prepared): AppThu
     }
 
     const zipped = prepared ? prepared.zipped : await packFile(file);
+    // So they can say they have it, or check what they got (see receiveFile).
+    const hash = await fileFingerprint(key, id, file);
     // What actually travels.
     const wireSize = zipped?.size ?? file.size;
     let reported = 0;
@@ -116,6 +120,7 @@ export const uploadFile = (key: string, id: string, prepared?: Prepared): AppThu
       waited: Math.max(0, Date.now() - message.at),
       // As it is now: the message it answers may have been deleted meanwhile.
       ...replyField(find() ?? message),
+      hash,
     });
     dispatch(fileCompleted({ key, id, url: find()?.url ?? null }));
   } catch (err) {

@@ -164,7 +164,7 @@
   "file.error.tooBigForRelay": "नहीं भेजी गई: TURN रिले से सिर्फ़ {limit} तक की फ़ाइलें जा सकती हैं।",
   "file.error.movedToRelay": "रुक गया: कनेक्शन TURN रिले पर चला गया, जहां से सिर्फ़ {limit} तक की फ़ाइलें जा सकती हैं।",
   "file.error.tooBigToReceive": "TURN रिले के लिए बहुत बड़ी है ({limit} तक)। इसके लिए सीधा कनेक्शन चाहिए।",
-  "file.error.damaged": "खराब होकर पहुंची (अनज़िप नहीं हो सकी)।",
+  "file.error.damaged": "खराब होकर पहुंची।",
   "file.error.notOpened": "खुल नहीं सकी।",
   "file.error.notSent": "नहीं भेजी गई।",
   "file.sending": "भेजी जा रही है… {percent}%",

@@ -165,7 +165,7 @@
   "file.error.tooBigForRelay": "Não enviado: pelo relay TURN só passam arquivos de até {limit}.",
   "file.error.movedToRelay": "Interrompido: a conexão passou para o relay TURN, por onde só passam arquivos de até {limit}.",
   "file.error.tooBigToReceive": "Grande demais para o relay TURN (até {limit}). Precisa de uma conexão direta.",
-  "file.error.damaged": "Chegou danificado (não foi possível descompactar).",
+  "file.error.damaged": "Chegou danificado.",
   "file.error.notOpened": "Não foi possível abrir.",
   "file.error.notSent": "Não enviado.",
   "file.sending": "Enviando… {percent}%",

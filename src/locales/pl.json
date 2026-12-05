@@ -166,7 +166,7 @@
   "file.error.tooBigForRelay": "Nie wysłano: przez przekaźnik TURN można wysyłać pliki do {limit}.",
   "file.error.movedToRelay": "Zatrzymano: połączenie przeszło na przekaźnik TURN, przez który można wysyłać pliki do {limit}.",
   "file.error.tooBigToReceive": "Za duży dla przekaźnika TURN (do {limit}). Wymaga połączenia bezpośredniego.",
-  "file.error.damaged": "Dotarł uszkodzony (nie udało się rozpakować).",
+  "file.error.damaged": "Dotarł uszkodzony.",
   "file.error.notOpened": "Nie udało się otworzyć.",
   "file.error.notSent": "Nie wysłano.",
   "file.sending": "Wysyłanie… {percent}%",

@@ -164,7 +164,7 @@
   "file.error.tooBigForRelay": "Göndərilmədi: TURN ötürücüsü ilə yalnız {limit} həcmə qədər fayl göndərmək olar.",
   "file.error.movedToRelay": "Dayandı: bağlantı TURN ötürücüsünə keçdi, orada isə yalnız {limit} həcmə qədər fayl keçir.",
   "file.error.tooBigToReceive": "TURN ötürücüsü üçün çox böyükdür ({limit} həcmə qədər). Birbaşa bağlantı lazımdır.",
-  "file.error.damaged": "Zədələnmiş gəldi (açmaq olmadı).",
+  "file.error.damaged": "Zədələnmiş gəldi.",
   "file.error.notOpened": "Açmaq olmadı.",
   "file.error.notSent": "Göndərilmədi.",
   "file.sending": "Göndərilir… {percent}%",

@@ -164,7 +164,7 @@
   "file.error.tooBigForRelay": "Not sent: through the TURN relay, files can be up to {limit}.",
   "file.error.movedToRelay": "Stopped: the connection moved to the TURN relay, where files can be up to {limit}.",
   "file.error.tooBigToReceive": "Too big for the TURN relay (up to {limit}). It needs a direct connection.",
-  "file.error.damaged": "Arrived damaged (could not unzip it).",
+  "file.error.damaged": "Arrived damaged.",
   "file.error.notOpened": "Could not open it.",
   "file.error.notSent": "Not sent.",
   "file.sending": "Sending… {percent}%",

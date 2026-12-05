@@ -502,11 +502,13 @@ const run = async (typeB, nameB) => {
   // A big file deleted by B while it is still arriving: A waits, and its retry is just confirmed.
   await deleteWhenSeen(b.page, m => m.name === 'big-in.bin' && m.status === 0);
   await sendFile(a.page, 'big-in.bin', 40 * 1024 * 1024, true);
+  // It starts arriving once A has its fingerprint.
+  await waitFor('B deletes it', 30, async () => await b.page.evaluate(() => window.deletedWhile) !== undefined);
+  check(await b.page.evaluate(() => window.deletedWhile) === 0, 'it was deleted while still arriving');
   check(
     await waitFor('A waits', 30, async () => (await find(a.page, m => m.name === 'big-in.bin'))?.status === 3),
     'deleting a file while it arrives stops it on their side',
   );
-  check(await b.page.evaluate(() => window.deletedWhile) === 0, 'it was deleted while still arriving');
   check(!(await b.page.getByText('big-in.bin').count()), 'and it is gone here');
   await sendPendingIn(a.page);
   check(

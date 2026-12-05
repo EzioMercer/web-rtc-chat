@@ -1,0 +1,363 @@
+// Files whose content the receiver already has (see receiveFile): sent with their fingerprint. Content this contact
+// and we already exchanged isn't sent again; content we have from another chat comes like any file (its progress
+// follows the bytes) but is only checked and thrown away, and the message points to our copy; bytes that don't
+// match their fingerprint (a lying sender) arrive damaged, and our copy stays as it was. Zipped files too, and all of
+// it after a reload. Chromium sends to Chromium and to WebKit. It reaches into the app's modules, which only the dev
+// server serves:
+//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-known-files.mjs
+import { chromium, webkit } from 'playwright';
+import { newContext } from './newContext.mjs';
+import { report } from './report.mjs';
+
+const URL = 'http://localhost:5173/web-rtc-chat/';
+const SIZE = 3 * 1024 * 1024;
+const DONE = 1;
+const FAILED = 2;
+// FileError.Damaged.
+const DAMAGED = 7;
+
+const { check, fail, finish, note, section } = report;
+
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+const waitFor = async (what, seconds, test) => {
+  for (const end = Date.now() + seconds * 1000; Date.now() < end; await pause(200)) {
+    if (await test()) {
+      return true;
+    }
+  }
+
+  fail(`timed out: ${what}`);
+
+  return false;
+};
+
+// Counts the bytes of files this page sends, and the progress its received files show.
+const watch = context => context.addInitScript(() => {
+  const send = RTCDataChannel.prototype.send;
+
+  window.__sent = 0;
+  RTCDataChannel.prototype.send = function (data) {
+    if (this.label === 'file' && data instanceof ArrayBuffer) {
+      window.__sent += data.byteLength;
+    }
+
+    return send.call(this, data);
+  };
+});
+
+const user = async (type, name) => {
+  // Chromium hides its addresses behind names WebKit can't look up.
+  const browser = await type.launch(type === chromium
+    ? { args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] }
+    : {});
+  const context = await newContext(browser, { viewport: { width: 1000, height: 800 } });
+
+  await watch(context);
+
+  const page = await context.newPage();
+
+  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
+  await page.goto(URL);
+  await page.getByText('No protection', { exact: true }).click();
+  await page.getByRole('button', { name: 'Create my identity' }).click();
+  await page.getByRole('button', { name: 'Settings' }).waitFor();
+
+  return { browser, page };
+};
+
+const openManual = async (page) => {
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Connect manually' }).click();
+};
+
+const connect = async (a, b) => {
+  const code = page => page.waitForFunction(() => document.querySelectorAll('textarea')[1]?.value.length > 10)
+    .then(() => page.locator('textarea').nth(1).inputValue());
+
+  await openManual(a);
+  await openManual(b);
+  await a.getByRole('button', { name: 'Host' }).click();
+  await b.locator('textarea').first().fill(await code(a));
+  await b.getByRole('button', { name: 'Join' }).click();
+  await a.locator('textarea').first().fill(await code(b));
+  await a.getByRole('button', { name: 'Connect', exact: true }).click();
+  await a.getByText('Connected. Say hi!').last().waitFor({ timeout: 30000 });
+  await b.getByText('Connected. Say hi!').last().waitFor({ timeout: 30000 });
+  await a.keyboard.press('Escape');
+  await b.keyboard.press('Escape');
+};
+
+// Contacts with these ids, so their chats are saved like a contact's: the manual connection's, and another.
+const pretendContacts = page => page.evaluate(async () => {
+  const { store } = await import('/web-rtc-chat/src/store/store.ts');
+  const { contactAdded } = await import('/web-rtc-chat/src/store/contacts/contactsSlice.ts');
+  const { newContactKey } = await import('/web-rtc-chat/src/core/identity/newContactKey.ts');
+  const { contactKeys } = await import('/web-rtc-chat/src/core/identity/contactKeys.ts');
+
+  for (const id of ['manual', 'other']) {
+    const key = await newContactKey();
+
+    contactKeys.set(id, key);
+    store.dispatch(contactAdded({
+      id,
+      name: id,
+      favourite: false,
+      blocked: false,
+      archived: false,
+      verified: true,
+      safety: 'test',
+      identity: 'x',
+      myKey: key.publicKey,
+      secrets: ['s'.repeat(43)],
+      sendSecret: 's'.repeat(43),
+      lastConnected: null,
+    }));
+  }
+});
+
+// The same seed makes the same bytes: binary (not zipped) or text (zipped on the way).
+const MAKE = `
+  const make = (name, seed, text, size) => {
+    const bytes = new Uint8Array(size);
+    let x = seed * 2654435761 >>> 0 || 1;
+
+    for (let i = 0; i < size; i += 1) {
+      x ^= x << 13;
+      x ^= x >>> 17;
+      x ^= x << 5;
+      bytes[i] = text ? 97 + (x & 7) : x & 255;
+    }
+
+    return new File([bytes], name, { type: text ? 'text/plain' : 'application/octet-stream' });
+  };
+`;
+
+const run = (page, source, arg) => page.evaluate(
+  async ({ s, a }) => new Function('a', `return (async () => { ${s} })();`)(a),
+  { s: source, a: arg },
+);
+
+// Sends a file to the manual contact; `lie`: the fingerprint of another seed goes with it.
+const sendFile = (page, file) => run(page, `${MAKE}
+  const { store } = await import('/web-rtc-chat/src/store/store.ts');
+  const { sendFiles } = await import('/web-rtc-chat/src/store/thunks/chat/sendFiles.ts');
+  const { fingerprints } = await import('/web-rtc-chat/src/core/history/fingerprints.ts');
+  const size = a.size ?? ${SIZE};
+  const file = make(a.name, a.seed, a.text, size);
+
+  if (a.lie !== undefined) {
+    fingerprints.remember(file, await fingerprints.of(make('x', a.lie, a.text, size)));
+  }
+
+  window.__sent = 0;
+  void store.dispatch(sendFiles('manual', [file]));
+`, file);
+
+// A file saved in the other chat, as one that came from someone else.
+const keepFromElsewhere = (page, file) => run(page, `${MAKE}
+  const { store } = await import('/web-rtc-chat/src/store/store.ts');
+  const chat = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
+  const { memoryFiles } = await import('/web-rtc-chat/src/core/history/memoryFiles.ts');
+  const { memoryFileKey } = await import('/web-rtc-chat/src/core/history/memoryFileKey.ts');
+  const { saveFileBytes } = await import('/web-rtc-chat/src/core/history/saveFileBytes.ts');
+  const { historySaver } = await import('/web-rtc-chat/src/core/history/historySaver.ts');
+  const blob = make(a.name, a.seed, a.text, a.size ?? ${SIZE});
+  const id = 'p.' + a.name;
+
+  memoryFiles.set(memoryFileKey('other', id), blob);
+  store.dispatch(chat.fileAdded({ key: 'other', file: {
+    id, from: 'peer', name: blob.name, size: blob.size, mime: blob.type, url: null, transferred: 0, status: 0,
+    at: Date.now(),
+  } }));
+  store.dispatch(chat.fileCompleted({ key: 'other', id, url: URL.createObjectURL(blob) }));
+  await saveFileBytes('other', id, blob);
+  await historySaver.flush();
+  memoryFiles.delete(memoryFileKey('other', id));
+`, file);
+
+// Every progress a received file showed, by name.
+const watchProgress = page => run(page, `
+  const { store } = await import('/web-rtc-chat/src/store/store.ts');
+
+  window.__progress = {};
+  store.subscribe(() => {
+    for (const m of store.getState().chat.conversations.manual ?? []) {
+      if (m.kind === 1 && m.from === 'peer') {
+        const seen = (window.__progress[m.name] ??= []);
+
+        if (seen.at(-1) !== m.transferred) {
+          seen.push(m.transferred);
+        }
+      }
+    }
+  });
+`);
+
+const fileIn = (page, name) => run(page, `
+  const { store } = await import('/web-rtc-chat/src/store/store.ts');
+
+  return (store.getState().chat.conversations.manual ?? []).find(m => m.kind === 1 && m.name === a) ?? null;
+`, name);
+
+// What is saved of files, and the hash of a file as the app reads it (from memory, else storage).
+const savedOf = (page, names) => run(page, `
+  const { store } = await import('/web-rtc-chat/src/store/store.ts');
+  const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
+  const { loadFileBlob } = await import('/web-rtc-chat/src/core/history/loadFileBlob.ts');
+  const { memoryFiles } = await import('/web-rtc-chat/src/core/history/memoryFiles.ts');
+  const { memoryFileKey } = await import('/web-rtc-chat/src/core/history/memoryFileKey.ts');
+  const { fileWrites } = await import('/web-rtc-chat/src/core/history/fileWrites.ts');
+  const { historySaver } = await import('/web-rtc-chat/src/core/history/historySaver.ts');
+
+  await historySaver.flush();
+  await fileWrites(async () => undefined);
+
+  const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  const all = Object.entries(store.getState().chat.conversations)
+    .flatMap(([chat, list]) => list.filter(m => m.kind === 1).map(m => ({ chat, m })));
+  const files = {};
+
+  for (const { chat, m } of all.filter(({ m }) => a.includes(m.name))) {
+    let hash = null;
+
+    try {
+      hash = hex(await crypto.subtle.digest('SHA-256', await (await loadFileBlob(chat, m)).arrayBuffer()));
+    } catch (err) {
+      hash = 'error: ' + err.message;
+    }
+
+    files[chat + '/' + m.name] = { hash, inMemory: memoryFiles.has(memoryFileKey(chat, m.id)), status: m.status };
+  }
+
+  return { blobs: (await data.blobs()).length, attachments: (await data.attachments()).length, files };
+`, names);
+
+const sentBytes = page => page.evaluate(() => window.__sent);
+
+const arrived = (page, name, status = DONE) => waitFor(`${name} arrives`, 60, async () => (
+  await fileIn(page, name))?.status === status);
+
+const pair = async (typeB) => {
+  const label = `chromium → ${typeB.name()}`;
+
+  section(label);
+
+  const a = await user(chromium, 'A');
+  const b = await user(typeB, 'B');
+
+  await connect(a.page, b.page);
+  await pretendContacts(a.page);
+  await pretendContacts(b.page);
+  await watchProgress(b.page);
+
+  // 1. A new file: sent whole, checked against its fingerprint, kept.
+  await sendFile(a.page, { name: 'one.bin', seed: 1 });
+  await arrived(b.page, 'one.bin');
+
+  const first = await savedOf(b.page, ['one.bin']);
+
+  check(await sentBytes(a.page) >= SIZE, `[${label}] a new file is sent whole`);
+  check(first.blobs === 1 && !first.files['manual/one.bin'].hash.startsWith('error'), `[${label}] and kept`);
+
+  // 2. The same content again, from the same contact: they say they have it, nothing is sent.
+  await sendFile(a.page, { name: 'one again.bin', seed: 1 });
+  await arrived(b.page, 'one again.bin');
+  await waitFor('A sees it sent', 15, async () => (await fileIn(a.page, 'one again.bin'))?.status === DONE);
+
+  const again = await savedOf(b.page, ['one.bin', 'one again.bin']);
+
+  const resent = await sentBytes(a.page);
+
+  check(resent === 0, `[${label}] the same content again from them: not sent (${resent} bytes)`);
+
+  const pointed = again.blobs === 1 && again.attachments === 2
+    && again.files['manual/one again.bin'].hash === first.files['manual/one.bin'].hash;
+
+  check(pointed, `[${label}] it points to the copy we have`);
+
+  // 3. Content we have from another chat: it comes like any file, and is thrown away.
+  await keepFromElsewhere(b.page, { name: 'two.bin', seed: 2 });
+
+  const before = await savedOf(b.page, ['two.bin']);
+
+  await sendFile(a.page, { name: 'two.bin', seed: 2 });
+  await arrived(b.page, 'two.bin');
+
+  const known = await savedOf(b.page, ['two.bin']);
+  const steps = await b.page.evaluate(() => window.__progress['two.bin']);
+
+  check(await sentBytes(a.page) >= SIZE, `[${label}] content we have from someone else: they send it all`);
+
+  const between = steps.filter(n => n > 0 && n < SIZE).length;
+
+  check(between >= 3, `[${label}] its progress follows the bytes (${steps.length} steps)`);
+  check(known.blobs === before.blobs, `[${label}] no second copy is saved`);
+  check(known.files['manual/two.bin'].hash === before.files['other/two.bin'].hash
+    && !known.files['manual/two.bin'].inMemory, `[${label}] it reads our copy, and its bytes weren't kept`);
+
+  // 4. A lying fingerprint: the bytes of seed 3 claiming to be seed 7's, which we have from elsewhere only.
+  await keepFromElsewhere(b.page, { name: 'seven.bin', seed: 7 });
+
+  const seven = await savedOf(b.page, ['seven.bin']);
+
+  await sendFile(a.page, { name: 'liar.bin', seed: 3, lie: 7 });
+  await arrived(b.page, 'liar.bin', FAILED);
+  check((await fileIn(b.page, 'liar.bin'))?.error === DAMAGED, `[${label}] bytes that aren't what they claim: damaged`);
+
+  const after = await savedOf(b.page, ['seven.bin']);
+  const untouched = after.files['other/seven.bin'].hash === seven.files['other/seven.bin'].hash;
+
+  check(after.blobs === seven.blobs && untouched, `[${label}] and our copy is untouched`);
+
+  // 5. A lying fingerprint for content we don't have: checked too.
+  await sendFile(a.page, { name: 'liar2.bin', seed: 4, lie: 5 });
+  await arrived(b.page, 'liar2.bin', FAILED);
+
+  const liar2 = await fileIn(b.page, 'liar2.bin');
+
+  check(liar2?.error === DAMAGED, `[${label}] a new file that isn't what it claims: damaged`);
+
+  // 6. A zipped file we have from elsewhere: unzipped, checked, thrown away.
+  await keepFromElsewhere(b.page, { name: 'notes.txt', seed: 6, text: true, size: 2 * 1024 * 1024 });
+
+  const textBefore = await savedOf(b.page, ['notes.txt']);
+
+  await sendFile(a.page, { name: 'notes.txt', seed: 6, text: true, size: 2 * 1024 * 1024 });
+  await arrived(b.page, 'notes.txt');
+
+  const textAfter = await savedOf(b.page, ['notes.txt']);
+
+  check(await sentBytes(a.page) < 2 * 1024 * 1024, `[${label}] a text file goes zipped`);
+
+  const zippedKnown = textAfter.blobs === textBefore.blobs
+    && textAfter.files['manual/notes.txt'].hash === textBefore.files['other/notes.txt'].hash;
+
+  check(zippedKnown, `[${label}] zipped content we have: checked and pointed to our copy`);
+
+  // 7. After a reload everything reads back from storage.
+  const names = ['one.bin', 'one again.bin', 'two.bin', 'notes.txt'];
+  const saved = await savedOf(b.page, names);
+
+  await b.page.reload();
+  await b.page.getByRole('button', { name: 'Settings' }).waitFor();
+
+  const reloaded = await savedOf(b.page, names);
+
+  check(JSON.stringify(Object.values(reloaded.files).map(f => f.hash))
+    === JSON.stringify(Object.values(saved.files).map(f => f.hash))
+    && Object.values(reloaded.files).every(f => !f.hash.startsWith('error')), `[${label}] all of it after a reload`);
+  check(reloaded.blobs === saved.blobs, `[${label}] still one copy of each content (${reloaded.blobs})`);
+
+  await a.browser.close();
+  await b.browser.close();
+};
+
+try {
+  await pair(chromium);
+  await pair(webkit);
+} catch (err) {
+  fail(`crashed: ${err.stack ?? err}`);
+}
+
+finish();

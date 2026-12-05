@@ -165,7 +165,7 @@
   "file.error.tooBigForRelay": "Non envoyé : via le relais TURN, les fichiers sont limités à {limit}.",
   "file.error.movedToRelay": "Arrêté : la connexion est passée par le relais TURN, où les fichiers sont limités à {limit}.",
   "file.error.tooBigToReceive": "Trop gros pour le relais TURN (jusqu'à {limit}). Une connexion directe est nécessaire.",
-  "file.error.damaged": "Arrivé endommagé (décompression impossible).",
+  "file.error.damaged": "Arrivé endommagé.",
   "file.error.notOpened": "Ouverture impossible.",
   "file.error.notSent": "Non envoyé.",
   "file.sending": "Envoi… {percent} %",

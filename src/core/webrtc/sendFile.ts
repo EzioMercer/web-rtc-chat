@@ -1,5 +1,13 @@
 import type { MediaNote } from '../../store/chat/types.ts';
-import { FILE_BUFFER_HIGH, FILE_BUFFER_LOW, FILE_CHUNK_SIZE, FILE_DONE, FILE_LABEL } from './config.ts';
+import {
+  FILE_BUFFER_HIGH,
+  FILE_BUFFER_LOW,
+  FILE_CHUNK_SIZE,
+  FILE_DONE,
+  FILE_GO,
+  FILE_HAVE,
+  FILE_LABEL,
+} from './config.ts';
 import type { FileMeta } from './types.ts';
 import { trackFileChannel } from './trackFileChannel.ts';
 import { waitForDrain } from './waitForDrain.ts';
@@ -15,15 +23,17 @@ type Options = {
   waited?: number;
   // The message it answers, as they know it (see FileMeta).
   replyTo?: string;
+  // Its fingerprint (see FileMeta): then it goes only once they say so.
+  hash?: string;
 };
 
 // Streams `file` (or its zipped form) over its own data channel. Resolves once the peer confirms it received
-// everything.
+// everything, or, with a fingerprint, that they have it already (nothing is sent then).
 export const sendFile = (
   peer: RTCPeerConnection,
   id: string,
   file: File,
-  { note, zipped, onProgress, shouldStop, waited, replyTo }: Options,
+  { note, zipped, onProgress, shouldStop, waited, replyTo, hash }: Options,
 ): Promise<void> => new Promise((resolve, reject) => {
   const channel = peer.createDataChannel(FILE_LABEL, { ordered: true });
 
@@ -39,22 +49,36 @@ export const sendFile = (
     ...(zipped ? { packed: zipped.size } : {}),
     ...(waited ? { waited } : {}),
     ...(replyTo === undefined ? {} : { replyTo }),
+    ...(hash ? { hash } : {}),
   };
   let confirmed = false;
   let stopped: string | null = null;
+
+  let go: () => void = () => undefined;
+
+  // With a fingerprint, the bytes wait for their answer.
+  const answered = hash
+    ? new Promise<void>((resolve) => {
+        go = resolve;
+      })
+    : Promise.resolve();
 
   channel.binaryType = 'arraybuffer';
   channel.bufferedAmountLowThreshold = FILE_BUFFER_LOW;
 
   channel.onmessage = (e) => {
-    if (e.data === FILE_DONE) {
+    if (e.data === FILE_DONE || e.data === FILE_HAVE) {
       confirmed = true;
       resolve();
       channel.close();
+    } else if (e.data === FILE_GO) {
+      go();
     }
   };
 
   channel.onclose = () => {
+    go();
+
     if (!confirmed) {
       reject(new Error(stopped ?? 'Transfer interrupted'));
     }
@@ -63,6 +87,12 @@ export const sendFile = (
   channel.onopen = async () => {
     try {
       channel.send(JSON.stringify(meta));
+      await answered;
+
+      // They have it, or the channel closed while it waited.
+      if (confirmed || channel.readyState !== 'open') {
+        return;
+      }
 
       for (let offset = 0; offset < data.size; offset += FILE_CHUNK_SIZE) {
         if (channel.bufferedAmount > FILE_BUFFER_HIGH) {

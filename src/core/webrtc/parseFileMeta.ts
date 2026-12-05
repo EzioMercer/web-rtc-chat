@@ -6,6 +6,8 @@ import type { FileMeta } from './types.ts';
 const MAX_NOTE_MS = 24 * 60 * 60 * 1000;
 const MAX_WAVE_BARS = 64;
 const MAX_WAVE_LEVEL = 31;
+// A file's fingerprint: SHA-256 in hex.
+const FINGERPRINT = /^[0-9a-f]{64}$/;
 
 const isLevel = (value: unknown) => Number.isInteger(value) && (value as number) >= 0
   && (value as number) <= MAX_WAVE_LEVEL;
@@ -41,14 +43,15 @@ export const parseFileMeta = (data: unknown): FileMeta | null => {
       && meta.size >= 0
       && typeof meta.mime === 'string'
       // Zipped: how many bytes come (without it the data couldn't be read, so the file is refused).
-      && (meta.packed === undefined || (Number.isSafeInteger(meta.packed) && meta.packed > 0));
+      && (meta.packed === undefined || (Number.isSafeInteger(meta.packed) && meta.packed > 0))
+      && (meta.hash === undefined || (typeof meta.hash === 'string' && FINGERPRINT.test(meta.hash)));
 
     if (!valid) {
       return null;
     }
 
     const note = parseNote(meta.note);
-    const { id, name, size, mime, packed, waited } = meta as FileMeta;
+    const { id, name, size, mime, packed, waited, hash } = meta as FileMeta;
     const replyTo = parseReplyTo(meta.replyTo);
     const delay = typeof waited === 'number' && Number.isFinite(waited) && waited > 0 ? waited : 0;
 
@@ -61,6 +64,7 @@ export const parseFileMeta = (data: unknown): FileMeta | null => {
       ...(packed ? { packed } : {}),
       ...(delay ? { waited: delay } : {}),
       ...(replyTo === undefined ? {} : { replyTo }),
+      ...(hash === undefined ? {} : { hash }),
     };
   } catch {
     return null;

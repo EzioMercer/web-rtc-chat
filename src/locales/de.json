@@ -164,7 +164,7 @@
   "file.error.tooBigForRelay": "Nicht gesendet: Über das TURN-Relay gehen nur Dateien bis {limit}.",
   "file.error.movedToRelay": "Gestoppt: Die Verbindung ist auf das TURN-Relay gewechselt, über das nur Dateien bis {limit} gehen.",
   "file.error.tooBigToReceive": "Zu groß für das TURN-Relay (bis {limit}). Dafür braucht es eine direkte Verbindung.",
-  "file.error.damaged": "Beschädigt angekommen (konnte nicht entpackt werden).",
+  "file.error.damaged": "Beschädigt angekommen.",
   "file.error.notOpened": "Konnte nicht geöffnet werden.",
   "file.error.notSent": "Nicht gesendet.",
   "file.sending": "Wird gesendet… {percent} %",

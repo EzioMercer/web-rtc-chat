@@ -133,6 +133,9 @@ export type FileMeta = {
   waited?: number;
   // The message it answers, as the receiver knows it (see ReplyLinks, toTheirId).
   replyTo?: string;
+  // Its fingerprint (see fileOps): the sender then waits for FILE_GO or FILE_HAVE. A file whose bytes don't match it
+  // arrives damaged.
+  hash?: string;
 };
 
 // One direct connection, to a contact (key = contact id) or the manual one (key = MANUAL_KEY).

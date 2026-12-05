@@ -165,7 +165,7 @@
   "file.error.tooBigForRelay": "No enviado: por el relé TURN solo pasan archivos de hasta {limit}.",
   "file.error.movedToRelay": "Detenido: la conexión pasó al relé TURN, por el que solo pasan archivos de hasta {limit}.",
   "file.error.tooBigToReceive": "Demasiado grande para el relé TURN (hasta {limit}). Necesita una conexión directa.",
-  "file.error.damaged": "Llegó dañado (no se pudo descomprimir).",
+  "file.error.damaged": "Llegó dañado.",
   "file.error.notOpened": "No se pudo abrir.",
   "file.error.notSent": "No enviado.",
   "file.sending": "Enviando… {percent} %",

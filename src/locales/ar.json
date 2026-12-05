@@ -168,7 +168,7 @@
   "file.error.tooBigForRelay": "لم يُرسل: عبر خادم الترحيل TURN لا تُرسل إلا الملفات حتى {limit}.",
   "file.error.movedToRelay": "توقف: انتقل الاتصال إلى خادم الترحيل TURN، ولا تمرّ عبره إلا الملفات حتى {limit}.",
   "file.error.tooBigToReceive": "أكبر من أن يمرّ عبر خادم الترحيل TURN (حتى {limit}). يحتاج إلى اتصال مباشر.",
-  "file.error.damaged": "وصل تالفًا (تعذّر فك ضغطه).",
+  "file.error.damaged": "وصل تالفًا.",
   "file.error.notOpened": "تعذّر فتحه.",
   "file.error.notSent": "لم يُرسل.",
   "file.sending": "جارٍ الإرسال… {percent}%",

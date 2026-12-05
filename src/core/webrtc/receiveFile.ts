@@ -1,4 +1,8 @@
 import { inflateBlob } from '../compression/inflateBlob.ts';
+import { attachSaved } from '../history/attachSaved.ts';
+import { createFingerprinter } from '../history/createFingerprinter.ts';
+import { fileIndex } from '../history/fileIndex.ts';
+import { fingerprints } from '../history/fingerprints.ts';
 import { memoryFileKey } from '../history/memoryFileKey.ts';
 import { memoryFiles } from '../history/memoryFiles.ts';
 import { fileAdded, fileCompleted, fileFailed, fileProgress, fileRestarted } from '../../store/chat/chatSlice.ts';
@@ -6,7 +10,8 @@ import { peerMessageId } from '../../store/chat/peerMessageId.ts';
 import type { AppDispatch } from '../../store/store.ts';
 import { noteUnread } from '../../store/thunks/chat/noteUnread.ts';
 import { findMessage } from '../../store/thunks/chat/findMessage.ts';
-import { FILE_DONE, RESEND_MS } from './config.ts';
+import { savedAs } from '../history/savedAs.ts';
+import { FILE_DONE, FILE_GO, FILE_HAVE, RESEND_MS } from './config.ts';
 import { fileTransfers } from './fileTransfers.ts';
 import { overRelayLimit } from './overRelayLimit.ts';
 import { parseFileMeta } from './parseFileMeta.ts';
@@ -24,6 +29,10 @@ const wireSize = (file: FileMeta) => file.packed ?? file.size;
 // conversation, where its time belongs if it waited on their side. They send a file again when the connection broke
 // before we confirmed it: one that broke here comes again into the same message, and one we have (or deleted) is
 // just confirmed.
+// With its fingerprint, content this device keeps once (see saveFileBytes): content we and this contact already
+// exchanged isn't sent (FILE_HAVE); content we have from elsewhere comes like any file, but its bytes are only
+// checked against the fingerprint and thrown away, and the message points to our copy. Bytes that don't match their
+// fingerprint arrive damaged.
 // A big file is refused while the connection goes through the TURN relay, also if the path changes mid-way: the
 // sender stops it too, but the relay's traffic is ours to pay for, so this side doesn't rely on that.
 export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppDispatch) => {
@@ -39,11 +48,31 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
   // A copy of a file we have: confirmed, and the rest of it ignored.
   let ignoring = false;
   let error: FileError | undefined;
+  // We have its content: the bytes are checked and thrown away (zipped ones are kept to be unzipped first).
+  let discard = false;
+  const fingerprinter = createFingerprinter();
 
   const stop = () => {
     deleted = true;
     chunks.length = 0;
     channel.close();
+  };
+
+  // The bytes matched content we have: the message points to it. Gone meanwhile: not confirmed, so it comes again.
+  const finishKnown = async (file: FileMeta, hash: string) => {
+    if (deleted) {
+      return;
+    }
+
+    if (!await attachSaved(key, id, hash, file.size)) {
+      done = false;
+      channel.close();
+
+      return;
+    }
+
+    dispatch(fileCompleted({ key, id, url: null }));
+    channel.send(FILE_DONE);
   };
 
   const finish = async (file: FileMeta) => {
@@ -52,11 +81,32 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
     done = true;
 
     try {
+      if (discard && file.hash && file.packed === undefined) {
+        if (received !== file.size || await fingerprinter.result() !== file.hash) {
+          throw new Error('Not what its fingerprint says');
+        }
+
+        await finishKnown(file, file.hash);
+
+        return;
+      }
+
       // Unzipped, it must be exactly the size they announced: no more (a "zip bomb") and no less.
       const content = file.packed === undefined ? arrived : await inflateBlob(arrived, file.size, file.mime);
 
       if (content.size !== file.size) {
         throw new Error('Wrong size after unzipping');
+      }
+
+      if (file.hash && await fingerprints.of(content) !== file.hash) {
+        throw new Error('Not what its fingerprint says');
+      }
+
+      if (discard && file.hash) {
+        chunks.length = 0;
+        await finishKnown(file, file.hash);
+
+        return;
       }
 
       // Deleted while it was being unzipped.
@@ -82,6 +132,42 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
     channel.close();
 
     return true;
+  };
+
+  // Content this contact and we already exchanged, as a message of this chat that arrived or went.
+  const exchanged = (hash: string, size: number) => dispatch((_, getState) => (
+    getState().chat.conversations[key] ?? []
+  ).some((message) => {
+    const blob = message.kind === MessageKind.File && message.status === FileStatus.Done
+      ? fileIndex.byMessage.get(memoryFileKey(key, message.id))
+      : undefined;
+    const row = blob === undefined ? undefined : fileIndex.blobs.get(blob);
+
+    return row?.hash === hash && row.size === size;
+  }));
+
+  // The answer to a file with a fingerprint (see the top).
+  const answer = async (file: FileMeta, hash: string) => {
+    if (exchanged(hash, file.size) && await attachSaved(key, id, hash, file.size)) {
+      done = true;
+      ignoring = true;
+      dispatch(fileCompleted({ key, id, url: null }));
+      channel.send(FILE_HAVE);
+
+      return;
+    }
+
+    discard = savedAs(hash, file.size) !== undefined;
+
+    if (deleted || channel.readyState !== 'open') {
+      return;
+    }
+
+    channel.send(FILE_GO);
+
+    if (wireSize(file) === 0) {
+      void finish(file);
+    }
   };
 
   channel.binaryType = 'arraybuffer';
@@ -159,16 +245,17 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
     }
 
     if (!meta) {
-      if (!start(e.data) || !meta) {
+      // start() sets it (TypeScript can't see that through the call).
+      const file = start(e.data) ? meta as FileMeta | null : null;
+
+      if (!file || refuseIfTooBig(file)) {
         return;
       }
 
-      if (refuseIfTooBig(meta)) {
-        return;
-      }
-
-      if (wireSize(meta) === 0) {
-        void finish(meta);
+      if (file.hash) {
+        void answer(file, file.hash);
+      } else if (wireSize(file) === 0) {
+        void finish(file);
       }
 
       return;
@@ -178,7 +265,12 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
       return;
     }
 
-    chunks.push(e.data);
+    if (discard && meta.packed === undefined) {
+      fingerprinter.add(new Uint8Array(e.data));
+    } else {
+      chunks.push(e.data);
+    }
+
     received += e.data.byteLength;
 
     if (received >= wireSize(meta)) {
