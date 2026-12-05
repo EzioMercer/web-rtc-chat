@@ -11,6 +11,7 @@ import { afterUnlock } from './afterUnlock.ts';
 import { errorMessage } from './errorMessage.ts';
 import { loadSavedChats } from './loadSavedChats.ts';
 import { moveSavedData } from './moveSavedData.ts';
+import { moveSavedFiles } from './moveSavedFiles.ts';
 import { ProtectionMode } from '../../../core/identity/types.ts';
 
 // `quiet`: the passkey asked for on its own when the app opens. If that fails (the browser wants a tap first, or the
@@ -32,4 +33,5 @@ export const unlockApp = (passphrase?: string, quiet = false): AppThunk<Promise<
 
   dispatch(unlocked(vault.mode ?? ProtectionMode.Device));
   dispatch(afterUnlock());
+  void dispatch(moveSavedFiles());
 };

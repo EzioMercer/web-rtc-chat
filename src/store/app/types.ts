@@ -35,4 +35,6 @@ export type AppState = {
   languageLoading: string | null;
   // A language whose download failed, to say so where it was chosen.
   languageFailed: string | null;
+  // Saved files being copied to faster storage in the background (see moveSavedFiles): bytes done of total.
+  filesMoving: { done: number; total: number } | null;
 };

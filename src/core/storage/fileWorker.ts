@@ -9,7 +9,7 @@ const ops = createFileOps();
 const handle = (request: FileRequest): Promise<FileAnswer> | FileAnswer => {
   switch (request.op) {
     case FileOp.Open:
-      return ops.open(request.key, request.place);
+      return ops.open(request.key, request.place, request.moving);
     case FileOp.Fingerprint:
       return ops.fingerprint(request.file);
     case FileOp.Write:

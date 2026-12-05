@@ -18,7 +18,7 @@ export enum FileOp {
 export type FileShape = { blob: string; size: number; count: number };
 
 export type FileRequest =
-  | { op: FileOp.Open; key: CryptoKey; place: StoreKind }
+  | { op: FileOp.Open; key: CryptoKey; place: StoreKind; moving: boolean }
   | { op: FileOp.Fingerprint; file: Blob }
   | { op: FileOp.Write; blob: string; file: Blob }
   | { op: FileOp.WritePiece; shape: FileShape; n: number; plain: Uint8Array<ArrayBuffer> }

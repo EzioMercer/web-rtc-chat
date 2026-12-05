@@ -739,6 +739,8 @@
   "progress.note": "끝날 때까지 앱은 오프라인입니다. 이 탭을 열어 두고 화면을 켜 두세요.",
   "storage.moving": "저장된 데이터를 더 빠른 저장소로 옮기는 중",
   "storage.movingNote": "한 번만 진행됩니다. 취소하거나 탭을 닫으면 다음에 멈춘 곳부터 이어서 진행합니다.",
+  "storage.movingFiles": "파일을 더 빠른 저장소로 옮기는 중: {done} / {total}",
+  "storage.movingFilesBar": "파일 옮기는 중",
   "export.textOnly": "텍스트만",
   "export.textMedia": "텍스트와 미디어",
   "export.text": "텍스트",

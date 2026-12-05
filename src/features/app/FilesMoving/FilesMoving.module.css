@@ -1,0 +1,25 @@
+.moving {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 16px 4px;
+}
+
+.text {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.track {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+/* Only its width changes: it grows from the start of the line in either direction of text. */
+.bar {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.3s ease;
+}

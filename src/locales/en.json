@@ -747,6 +747,8 @@
   "progress.note": "The app is offline until this finishes. Keep this tab open and the screen on.",
   "storage.moving": "Moving saved data to faster storage",
   "storage.movingNote": "This happens once. If you cancel or close the tab, it goes on from where it stopped next time.",
+  "storage.movingFiles": "Moving files to faster storage: {done} of {total}",
+  "storage.movingFilesBar": "Moving files",
   "export.textOnly": "Text only",
   "export.textMedia": "Text and media",
   "export.text": "Text",

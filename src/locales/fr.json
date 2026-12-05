@@ -755,6 +755,8 @@
   "progress.note": "L'application est hors ligne jusqu'à la fin. Gardez cet onglet ouvert et l'écran allumé.",
   "storage.moving": "Déplacement des données enregistrées vers un stockage plus rapide",
   "storage.movingNote": "Cela n'arrive qu'une fois. Si vous annulez ou fermez l'onglet, cela reprendra la prochaine fois là où cela s'est arrêté.",
+  "storage.movingFiles": "Déplacement des fichiers vers un stockage plus rapide : {done} sur {total}",
+  "storage.movingFilesBar": "Déplacement des fichiers",
   "export.textOnly": "Texte seulement",
   "export.textMedia": "Texte et médias",
   "export.text": "Texte",

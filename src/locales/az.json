@@ -747,6 +747,8 @@
   "progress.note": "Bu bitənə qədər tətbiq oflayndır. Bu tabı açıq, ekranı yanılı saxlayın.",
   "storage.moving": "Saxlanmış məlumatlar daha sürətli yaddaşa köçürülür",
   "storage.movingNote": "Bu bir dəfə olur. Ləğv etsəniz və ya tabı bağlasanız, növbəti dəfə dayandığı yerdən davam edəcək.",
+  "storage.movingFiles": "Fayllar daha sürətli yaddaşa köçürülür: {done} / {total}",
+  "storage.movingFilesBar": "Faylların köçürülməsi",
   "export.textOnly": "Yalnız mətn",
   "export.textMedia": "Mətn və media",
   "export.text": "Mətn",

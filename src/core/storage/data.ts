@@ -4,18 +4,22 @@ import { seal } from '../crypto/seal.ts';
 import type { Sealed } from '../crypto/types.ts';
 import { unseal } from '../crypto/unseal.ts';
 import { STORAGE_KEYS } from '../identity/storageKeys.ts';
-import { SQLITE_NOTADB } from './config.ts';
+import { IDB_DATA_NAME, IDB_FILES_NAME, SQLITE_NOTADB } from './config.ts';
+import { deleteIdb } from './deleteIdb.ts';
 import type { Change, Engine, ValueName } from './engineTypes.ts';
 import { fileStore } from './fileStore.ts';
 import { createIdbEngine } from './idbEngine.ts';
+import { idbExists } from './idbExists.ts';
 import { kv } from './kv.ts';
 import { moveData } from './moveData.ts';
+import { moveFiles } from './moveFiles.ts';
 import { sqliteEngine } from './sqliteEngine.ts';
 import { StoreKind } from './StoreKind.ts';
 import { wipeFiles } from './wipeFiles.ts';
 import { wipeIdb } from './wipeIdb.ts';
 
-type Opened = { engine: Engine; kind: StoreKind };
+// `moving`: files are still being copied from IndexedDB to SQLite's file storage (see moveFiles).
+type Opened = { engine: Engine; kind: StoreKind; moving: boolean };
 
 type State = {
   // The data key it was opened with, and the opening (every use waits for it).
@@ -23,9 +27,10 @@ type State = {
   opening: Promise<Opened> | null;
   engine: Engine | null;
   kind: StoreKind | null;
+  moving: boolean;
 };
 
-const state: State = { key: null, opening: null, engine: null, kind: null };
+const state: State = { key: null, opening: null, engine: null, kind: null, moving: false };
 // Counts openings and closings: an opening that finishes after another began (or a close) lets its engine go.
 let generation = 0;
 let queue: Promise<unknown> = Promise.resolve();
@@ -86,10 +91,10 @@ const openEngine = async (dataKey: CryptoKey, fresh: boolean): Promise<Opened> =
   if (kind === StoreKind.Sqlite) {
     const engine = await sqliteEngine.open(await sqliteKey(dataKey, false));
 
-    // Left over when the tab closed right after a move (see move).
-    await wipeIdb().catch(() => undefined);
+    // Left over when the tab closed right after a move (see move); files still to copy stay until they are.
+    await deleteIdb(IDB_DATA_NAME).catch(() => undefined);
 
-    return { engine, kind };
+    return { engine, kind, moving: await idbExists(IDB_FILES_NAME).catch(() => false) };
   }
 
   if (kind === null && sqliteEngine.possible()) {
@@ -98,7 +103,7 @@ const openEngine = async (dataKey: CryptoKey, fresh: boolean): Promise<Opened> =
 
       await kv.set(STORAGE_KEYS.store, StoreKind.Sqlite);
 
-      return { engine, kind: StoreKind.Sqlite };
+      return { engine, kind: StoreKind.Sqlite, moving: false };
     } catch (err) {
       console.warn('SQLite could not start: the data is saved in IndexedDB', err);
       sqliteEngine.stop();
@@ -110,7 +115,7 @@ const openEngine = async (dataKey: CryptoKey, fresh: boolean): Promise<Opened> =
     await kv.set(STORAGE_KEYS.store, StoreKind.IndexedDb);
   }
 
-  return { engine: await createIdbEngine(dataKey), kind: StoreKind.IndexedDb };
+  return { engine: await createIdbEngine(dataKey), kind: StoreKind.IndexedDb, moving: false };
 };
 
 // SQLite for a move, with the key of an earlier try (whose copy goes on), or a new one. A file left by a try whose
@@ -136,6 +141,7 @@ const close = () => {
   fileStore.close();
   state.engine = null;
   state.kind = null;
+  state.moving = false;
   state.opening = null;
   state.key = null;
 };
@@ -167,7 +173,8 @@ export const data = {
 
       state.engine = opened.engine;
       state.kind = opened.kind;
-      await fileStore.open(key, opened.kind);
+      state.moving = opened.moving;
+      await fileStore.open(key, opened.kind, opened.moving);
 
       return opened;
     };
@@ -187,9 +194,10 @@ export const data = {
   isOpen: () => state.engine !== null,
   // Whether the data is in IndexedDB while SQLite might run here now (see move).
   movable: () => state.kind === StoreKind.IndexedDb && sqliteEngine.possible(),
-  // Moves the data from IndexedDB to SQLite, if SQLite starts: copies it (see moveData), then switches over and
-  // deletes the old copy. Stopped or failed, the data stays in IndexedDB and the copy so far in SQLite, for the next
-  // try. Resolves with whether it moved. Nothing else is written meanwhile.
+  // Moves the data from IndexedDB to SQLite, if SQLite starts: copies the rows and the map (see moveData), then
+  // switches over and deletes the old rows; the files follow in the background (see moveFiles). Stopped or failed,
+  // the data stays in IndexedDB and the copy so far in SQLite, for the next try. Resolves with whether it moved.
+  // Nothing else is written meanwhile.
   move: (onProgress: (done: number, total: number) => void, signal: AbortSignal): Promise<boolean> => enqueue(
     async (from) => {
       const key = state.key;
@@ -220,12 +228,35 @@ export const data = {
       from.close();
       state.engine = to;
       state.kind = StoreKind.Sqlite;
-      await fileStore.open(key, StoreKind.Sqlite);
-      await wipeIdb().catch((err: unknown) => console.warn('The old copy is deleted next time', err));
+      state.moving = true;
+      await fileStore.open(key, StoreKind.Sqlite, true);
+      await deleteIdb(IDB_DATA_NAME).catch((err: unknown) => console.warn('The old rows are deleted next time', err));
 
       return true;
     },
   ),
+  // Whether files are still to be copied from IndexedDB (see moveFiles).
+  filesMoving: () => state.moving,
+  // Copies them in the background, giving way to everything else, then deletes their old copy. Resolves when done;
+  // stops (rejects) when the data is closed, to go on at the next unlock.
+  moveFiles: async (onProgress: (done: number, total: number) => void): Promise<void> => {
+    const { key } = state;
+    const mine = generation;
+
+    if (!state.moving || !key) {
+      return;
+    }
+
+    await moveFiles(await engine().blobs(), onProgress, () => generation !== mine);
+
+    if (generation !== mine) {
+      throw new Error('The saved data was closed');
+    }
+
+    state.moving = false;
+    await fileStore.open(key, StoreKind.Sqlite, false);
+    await deleteIdb(IDB_FILES_NAME).catch((err: unknown) => console.warn('The old files are deleted next time', err));
+  },
   value: (name: ValueName) => engine().value(name),
   chats: () => engine().chats(),
   messages: (chat: string) => engine().messages(chat),

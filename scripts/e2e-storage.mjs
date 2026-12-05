@@ -934,17 +934,27 @@ const filesOnce = async (engine, { wasm = true } = {}) => {
   await browser.close();
 };
 
-// Counts the file pieces this page asks the file worker to copy (a resumed move skips what was copied), and sends
-// each a moment late, so the move can be caught halfway.
-const countPieces = context => context.addInitScript(() => {
+// Slows the move down so it can be caught halfway: each SQLite write (the rows' move) and each file piece copied is
+// sent a moment late, and counted (a resumed move skips what was copied). `window.__slowRows = false` ends the first.
+const slowMove = context => context.addInitScript(() => {
   const post = Worker.prototype.postMessage;
 
+  window.__rows = 0;
   window.__pieces = 0;
+  window.__slowRows = true;
   Worker.prototype.postMessage = function (message, ...rest) {
-    // FileOp.Copy, to the file worker.
+    // SqliteOp.Write, to the SQLite worker.
+    if (window.__slowRows && message?.request?.op === 8 && message.request.changes) {
+      window.__rows += 1;
+      setTimeout(() => post.call(this, message, ...rest), 400);
+
+      return undefined;
+    }
+
+    // FileOp.Copy, to the file worker: only the big file's pieces are counted.
     if (message?.request?.op === 6 && message.request.shape) {
-      window.__pieces += 1;
-      setTimeout(() => post.call(this, message, ...rest), 150);
+      window.__pieces += message.request.shape.size === 24 * 1024 * 1024 ? 1 : 0;
+      setTimeout(() => post.call(this, message, ...rest), 250);
 
       return undefined;
     }
@@ -955,9 +965,25 @@ const countPieces = context => context.addInitScript(() => {
 
 const BIG = 24 * 1024 * 1024;
 const MOVING = 'Moving saved data to faster storage';
+const MOVING_FILES = /^Moving files to faster storage/;
 
-// Data saved in IndexedDB while SQLite couldn't load moves to SQLite once it can: Cancel and a closed tab stop it
-// with the data still in IndexedDB, the next unlock goes on from where it stopped, and the old copy is deleted.
+// Whether this page's files are still moving, and whether the content of message `id` is all in its file yet.
+const moveState = (page, key, id) => page.evaluate(async ({ key, id }) => {
+  const { store } = await import('/web-rtc-chat/src/store/store.ts');
+  const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
+  const { fileStore } = await import('/web-rtc-chat/src/core/storage/fileStore.ts');
+
+  const attachment = (await data.attachments()).find(a => a.chat === key && a.message === id);
+  const row = attachment && (await data.blobs()).find(blob => blob.id === attachment.blob);
+  const inFile = row ? await fileStore.have({ blob: row.id, size: row.size, count: row.count }, 1) : -1;
+
+  return { moving: store.getState().app.filesMoving !== null, inFile: row ? inFile === row.count : false };
+}, { key, id });
+
+// Data saved in IndexedDB while SQLite couldn't load moves to SQLite once it can. First the rows and the map, behind
+// a progress screen: Cancel and a closed tab leave everything in IndexedDB, and the next unlock goes on. Then the
+// files, in the background with a small bar: every file opens meanwhile, a new file is saved first, a deleted one
+// doesn't come back, a closed tab goes on at the next unlock, and in the end both old databases are deleted.
 const moving = async () => {
   section('chromium, moving from IndexedDB to SQLite');
 
@@ -965,8 +991,7 @@ const moving = async () => {
   const context = await browser.newContext();
 
   await context.route('**/*.wasm*', route => route.abort());
-
-  await countPieces(context);
+  await slowMove(context);
 
   const page = await context.newPage();
 
@@ -974,16 +999,19 @@ const moving = async () => {
 
   const key = await seed(page);
 
+  await seed(page);
+  await seed(page);
   await seedFile(page, key, BIG);
+  await addFile(page, key, 'gone', 9, 6 * 1024 * 1024);
 
   const before = await contentOf(page, key);
 
   check(
     (await kvOf(page)).store === INDEXED_DB && !before.hash.startsWith('error') && before.map === 'a map piece',
-    'saved in IndexedDB, with a file and a map piece',
+    'saved in IndexedDB, with files and a map piece',
   );
 
-  // SQLite loads again.
+  // SQLite loads again: the rows move behind the screen.
   await context.unroute('**/*.wasm*');
   await page.reload();
   await page.getByRole('alertdialog', { name: MOVING }).waitFor({ timeout: 60000 });
@@ -991,21 +1019,16 @@ const moving = async () => {
     await page.getByText('This happens once.', { exact: false }).isVisible(),
     'the progress screen says what it is',
   );
-  await page.waitForFunction(() => window.__pieces >= 8, null, { timeout: 60000 });
+  await page.waitForFunction(() => window.__rows >= 2, null, { timeout: 60000 });
   await page.getByRole('button', { name: 'Cancel' }).click();
   await unlocked(page);
   check((await kvOf(page)).store === INDEXED_DB, 'Cancel: still in IndexedDB');
   check(same(await contentOf(page, key), before), 'and everything is there');
 
-  const copied = await page.evaluate(() => window.__pieces);
-
-  // Next unlock: closed halfway this time.
+  // Next unlock: the tab closed halfway this time.
   await page.reload();
   await page.getByRole('alertdialog', { name: MOVING }).waitFor({ timeout: 60000 });
-  await page.waitForFunction(() => window.__pieces >= 6, null, { timeout: 60000 });
-
-  const copied2 = await page.evaluate(() => window.__pieces);
-
+  await page.waitForFunction(() => window.__rows >= 2, null, { timeout: 60000 });
   check((await kvOf(page)).store === INDEXED_DB, 'a closed tab halfway: still in IndexedDB');
   await page.close();
 
@@ -1014,27 +1037,80 @@ const moving = async () => {
   await page2.goto(URL);
   await unlocked(page2);
   await page2.getByRole('alertdialog', { name: MOVING }).waitFor({ state: 'detached', timeout: 120000 });
+  await page2.evaluate(() => {
+    window.__slowRows = false;
+  });
   check((await kvOf(page2)).store === SQLITE, 'the next unlock finishes it: now SQLite');
+  check(!(await idbNames(page2)).includes('web-rtc-chat-data'), 'the old rows are deleted');
 
-  const copied3 = await page2.evaluate(() => window.__pieces);
+  // The files follow in the background.
+  const bar = page2.getByRole('status').filter({ hasText: MOVING_FILES });
+
+  await bar.waitFor({ timeout: 30000 });
+
+  const progress = page2.getByRole('progressbar', { name: 'Moving files' });
+
+  check(await progress.isVisible(), 'a small bar shows the files moving');
+  check((await moveState(page2, key, 'file-1')).moving, 'the files are moving');
+  check(same(await contentOf(page2, key), before), 'meanwhile every file opens, texts and map there too');
+
+  await addFile(page2, key, 'new', 5);
+
+  const added = await moveState(page2, key, 'new');
+
+  const addedText = JSON.stringify(added);
+
+  check(added.inFile && added.moving, `a new file is saved in its file at once, before the old ones (${addedText})`);
+  await deleteFile(page2, key, 'gone');
+  await page2.waitForFunction(() => window.__pieces >= 6, null, { timeout: 60000 });
+
+  const copied = await page2.evaluate(() => window.__pieces);
+
+  await page2.close();
+
+  // The next unlock goes on with the files.
+  const page3 = await context.newPage();
+
+  await page3.goto(URL);
+  await unlocked(page3);
+  await page3.getByRole('status').filter({ hasText: MOVING_FILES }).waitFor({ timeout: 30000 });
+  await page3.getByRole('status').filter({ hasText: MOVING_FILES }).waitFor({ state: 'detached', timeout: 120000 });
+
+  const copied2 = await page3.evaluate(() => window.__pieces);
   const pieces = BIG / 1024 / 1024;
 
   // The closed tab may have sent one piece it never saved.
   check(
-    copied > 0 && copied < pieces && [pieces, pieces + 1].includes(copied + copied2 + copied3),
-    `each try goes on from where the last stopped: every piece copied once (${copied} + ${copied2} + ${copied3})`,
+    copied > 0 && copied < pieces && [pieces, pieces + 1].includes(copied + copied2),
+    `the next unlock goes on from where it stopped: every piece copied once (${copied} + ${copied2})`,
   );
-  check(same(await contentOf(page2, key), before), 'everything moved: texts, the file, the map piece');
-  check(!(await idbNames(page2)).includes('web-rtc-chat-data'), 'the old copy is deleted');
-  await page2.reload();
-  await unlocked(page2);
+  check(!(await moveState(page3, key, 'file-1')).moving, 'then the bar goes');
+  check(same(await contentOf(page3, key), before), 'everything moved: texts, the file, the map piece');
+
+  const names = await idbNames(page3);
+
+  const oldGone = !names.includes('web-rtc-chat-files') && !names.includes('web-rtc-chat-data');
+
+  check(oldGone, 'both old databases are deleted');
+  await page3.reload();
+  await unlocked(page3);
   await pause(1000);
-  check(!(await page2.getByRole('alertdialog', { name: MOVING }).isVisible()), 'and it doesn\'t move again');
-  check(same(await contentOf(page2, key), before), 'kept after a reload');
 
-  const device = await savedOnDevice(page2);
+  const again = await page3.getByRole('alertdialog', { name: MOVING }).isVisible()
+    || await page3.getByRole('status').filter({ hasText: MOVING_FILES }).isVisible();
 
-  check(device !== null && device.files.some(file => file.size > BIG), 'the file is in SQLite\'s storage now');
+  check(!again, 'and nothing moves again');
+  check(same(await contentOf(page3, key), before), 'kept after a reload');
+
+  const saved = await filesOf(page3, [[key, 'file-1'], [key, 'new']]);
+  const device = await savedOnDevice(page3);
+  const onDisk = device?.files.filter(file => file.path.startsWith('/files/')).map(file => file.path.slice(7)).sort();
+
+  check(
+    same(onDisk, saved.blobs.map(blob => blob.id).sort()) && saved.blobs.length === 2,
+    `the files are in SQLite's storage now, the deleted one not (${onDisk?.length} files, ${saved.blobs.length} rows)`,
+  );
+  check(!saved.hashes['file-1'].startsWith('error') && !saved.hashes.new.startsWith('error'), 'and they read back');
   await browser.close();
 };
 

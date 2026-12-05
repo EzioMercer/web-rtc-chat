@@ -755,6 +755,8 @@
   "progress.note": "O app fica offline até isto terminar. Mantenha esta aba aberta e a tela ligada.",
   "storage.moving": "Movendo os dados salvos para um armazenamento mais rápido",
   "storage.movingNote": "Isso acontece uma só vez. Se você cancelar ou fechar a aba, da próxima vez continua de onde parou.",
+  "storage.movingFiles": "Movendo arquivos para um armazenamento mais rápido: {done} de {total}",
+  "storage.movingFilesBar": "Movendo arquivos",
   "export.textOnly": "Só texto",
   "export.textMedia": "Texto e mídia",
   "export.text": "Texto",

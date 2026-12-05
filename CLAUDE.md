@@ -94,7 +94,10 @@ src/
                             into SQL, and checked first) or idbEngine (IndexedDB, each record sealed and bound to its
                             place; chats and messages under keyed hashes) where SQLite can't run (no WebAssembly, not
                             downloaded, no file storage as in private windows). moveData: IndexedDB to SQLite once it
-                            can run (resumable, `moveSavedData`). fileStore: files' content in 1 MB sealed pieces,
+                            can run (resumable): the rows and map behind a screen (`moveSavedData`), then moveFiles
+                            copies the files in the background (`moveSavedFiles`, the sidebar's FilesMoving bar),
+                            waiting for `fileStore.idle()` so other work comes first; fileOps reads a piece not yet
+                            copied from IndexedDB meanwhile. fileStore: files' content in 1 MB sealed pieces,
                             through fileWorker (fileOps, on the page without workers): one OPFS file per content with
                             SQLite, IndexedDB otherwise. wipe: both databases and every OPFS file
                 turn/, update/, map/fetchMapFile.ts  the only modules allowed to fetch (lint enforces it)
@@ -388,7 +391,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   shaped like SQL and HTML attacks saved, shown as text and kept after a reload, the places that keep the order,
   nothing readable on disk, a wrong key, SQLite not loading, a file saved by an older SQLite3 Multiple Ciphers;
   files kept once (one OPFS file per content, the last message deleting it, orphans removed), Delete everything
-  leaving nothing; the move to SQLite with its progress, stopped and resumed, the old copy deleted. `ONLY=files` or
+  leaving nothing; the move to SQLite with its progress, stopped and resumed, the files after it in the background (the bar, files
+  opening meanwhile, a new file saved at once, a deleted one not copied, resumed), the old copy deleted. `ONLY=files` or
   `ONLY=moving` runs one part.
 - `scripts/e2e-known-files.mjs` (same dev server): a file we have sent again: by the same contact not sent (`have`),
   from another one checked and thrown away, a sender whose bytes don't match their fingerprint (damaged).

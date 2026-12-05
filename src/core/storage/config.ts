@@ -45,9 +45,6 @@ export const IDB_DATA_VERSION = 1;
 // Messages copied per transaction when the data moves from IndexedDB to SQLite.
 export const MOVE_ROWS = 2000;
 
-// How much each map piece and chat counts towards a move's progress, which is otherwise the files' bytes.
-export const MOVE_UNIT = 64 * 1024;
-
 // Saved files' content (see fileStore): with SQLite, one file per content in this folder of the browser's private
 // file storage, named by the content's random id; with IndexedDB, the pieces in a database of their own.
 export const FILES_DIR = 'files';

@@ -48,6 +48,10 @@ const under = (blob: string) => IDBKeyRange.bound([blob], [blob, []]);
 export const createFileOps = () => {
   let key: CryptoKey | null = null;
   let place = StoreKind.IndexedDb;
+  // Files still being copied from IndexedDB to their files (moving to SQLite): read from IndexedDB until copied.
+  let moving = false;
+  // Contents removed while moving: not copied any more, so their files don't come back.
+  const removed = new Set<string>();
   let idb: Promise<IDBDatabase> | null = null;
   const locks = new Map<string, Promise<unknown>>();
 
@@ -158,9 +162,11 @@ export const createFileOps = () => {
   };
 
   return {
-    open: (opened: CryptoKey, where: StoreKind) => {
+    open: (opened: CryptoKey, where: StoreKind, move: boolean) => {
       key = opened;
       place = where;
+      moving = move && where === StoreKind.Sqlite;
+      removed.clear();
 
       return null;
     },
@@ -200,7 +206,9 @@ export const createFileOps = () => {
       return null;
     }),
     read: (shape: FileShape, n: number) => locked(shape.blob, async () => {
-      const sealed = n >= 0 && n < shape.count ? await sealedPiece(shape, n, place) : null;
+      const valid = n >= 0 && n < shape.count;
+      const sealed = (valid ? await sealedPiece(shape, n, place) : null)
+        ?? (valid && moving ? await sealedPiece(shape, n, StoreKind.IndexedDb) : null);
 
       if (!sealed) {
         throw new MissingPiece(`Saved files: piece ${n} missing`);
@@ -222,9 +230,9 @@ export const createFileOps = () => {
       return whole === shape.count - 1 && size >= whole * STRIDE + sealedLength(shape, whole) ? shape.count : whole;
     }),
     // Copies piece n from IndexedDB to the content's file, as it is (moving to SQLite). Resolves with its size: 0
-    // if it was lost (the file shows as missing, as it would have).
+    // if it was lost (the file shows as missing, as it would have) or the content was removed meanwhile.
     copy: (shape: FileShape, n: number) => locked(shape.blob, async () => {
-      const piece = await sealedPiece(shape, n, StoreKind.IndexedDb);
+      const piece = removed.has(shape.blob) ? null : await sealedPiece(shape, n, StoreKind.IndexedDb);
 
       if (piece) {
         await putSealed(shape.blob, n, [piece], StoreKind.Sqlite);
@@ -269,6 +277,10 @@ export const createFileOps = () => {
       });
     },
     remove: async (where: StoreKind, blobs: string[]) => {
+      if (moving) {
+        blobs.forEach(blob => removed.add(blob));
+      }
+
       await Promise.all(blobs.map(blob => locked(blob, async () => {
         if (where === StoreKind.IndexedDb) {
           const tx = (await database()).transaction(PIECES, 'readwrite');

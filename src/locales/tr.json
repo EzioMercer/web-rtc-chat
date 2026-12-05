@@ -747,6 +747,8 @@
   "progress.note": "Bu bitene kadar uygulama çevrimdışı. Bu sekmeyi açık ve ekranı açık tutun.",
   "storage.moving": "Kayıtlı veriler daha hızlı depolamaya taşınıyor",
   "storage.movingNote": "Bu yalnızca bir kez olur. İptal eder veya sekmeyi kapatırsanız, bir dahaki sefere kaldığı yerden devam eder.",
+  "storage.movingFiles": "Dosyalar daha hızlı depolamaya taşınıyor: {done} / {total}",
+  "storage.movingFilesBar": "Dosyalar taşınıyor",
   "export.textOnly": "Yalnızca metin",
   "export.textMedia": "Metin ve medya",
   "export.text": "Metin",
