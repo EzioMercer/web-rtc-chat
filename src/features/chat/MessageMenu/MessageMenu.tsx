@@ -22,9 +22,12 @@ const LABELS: Record<MessageAction, PlainKey> = {
   [MessageAction.DontSend]: 'menu.dontSend',
   [MessageAction.SendAgain]: 'menu.sendAgain',
   [MessageAction.DeleteForMe]: 'menu.deleteForMe',
+  [MessageAction.Open]: 'menu.open',
+  [MessageAction.Download]: 'menu.download',
 };
 
-// Actions for one message, opened by tapping it (holding it, for files and locations).
+// Actions for one message, opened by tapping it (beside the file, for files; holding it, for voice and video
+// messages and locations).
 export const MessageMenu = ({ actions, text, mine, onClose, onAction }: Props) => {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);

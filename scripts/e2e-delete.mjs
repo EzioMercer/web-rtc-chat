@@ -521,7 +521,7 @@ const run = async (typeB, nameB) => {
   await sendFile(a.page, 'big-out.bin', 40 * 1024 * 1024, true);
   await waitFor('sending', 10, async () => (await find(a.page, m => m.name === 'big-out.bin'))?.transferred > 0);
   check(
-    (await menuItems(a.page, a.page.getByText('big-out.bin').first())).join() === 'Don\'t send',
+    (await menuItems(a.page, a.page.getByText('big-out.bin').first())).join() === 'Open,Download,Don\'t send',
     'a file still sending: Don\'t send',
   );
   check(

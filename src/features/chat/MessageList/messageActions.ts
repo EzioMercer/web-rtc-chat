@@ -4,24 +4,29 @@ import { MessageAction } from '../MessageMenu/MessageAction.ts';
 
 // The menu of one message. Ours that never left can only be held back ("Don't send"); once a connection took it (it
 // may have arrived), or for anything else, it is deleted on this device only. One given up on can be sent again.
-// Anything the other side has, or gets first, can be answered (see canReply).
+// Anything the other side has, or gets first, can be answered (see canReply). A file whose content is on this device
+// (theirs once it came, ours from when it was chosen) opens and downloads first; voice and video messages play.
 const allActions = (message: Message): MessageAction[] => {
-  // Reply and Copy text come first, where offered.
+  const mine = message.from === MessageAuthor.Me;
+  const file = message.kind === MessageKind.File ? message : null;
+  const opens = file && !file.note && (mine || file.status === FileStatus.Done)
+    ? [MessageAction.Open, MessageAction.Download]
+    : [];
+  // Then Reply and Copy text, where offered.
   const first = [
+    ...opens,
     ...(canReply(message) ? [MessageAction.Reply] : []),
     ...(message.kind === MessageKind.Text ? [MessageAction.Copy] : []),
   ];
-  const mine = message.from === MessageAuthor.Me;
-  const file = message.kind === MessageKind.File ? message : null;
   const once = message.kind === MessageKind.Text
     || (message.kind === MessageKind.Location && message.liveUntil === undefined);
 
   if (mine && file && !file.tried && (file.status === FileStatus.Waiting || file.status === FileStatus.Transferring)) {
-    return [MessageAction.DontSend];
+    return [...opens, MessageAction.DontSend];
   }
 
   if (mine && file?.status === FileStatus.Failed) {
-    return [MessageAction.SendAgain, MessageAction.DeleteForMe];
+    return [...opens, MessageAction.SendAgain, MessageAction.DeleteForMe];
   }
 
   if (mine && once && message.pending && message.unsent) {

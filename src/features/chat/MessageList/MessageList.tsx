@@ -15,7 +15,9 @@ import { MessageMeta } from '../../../ui/MessageMeta/MessageMeta.tsx';
 import { cx } from '../../../utils/cx.ts';
 import { startOfDay } from '../../../utils/startOfDay.ts';
 import { LocationBubble } from '../../location/LocationBubble/LocationBubble.tsx';
+import { downloadFile } from '../downloadFile.ts';
 import { FileBubble } from '../FileBubble/FileBubble.tsx';
+import { openFile } from '../openFile.ts';
 import { MessageAction } from '../MessageMenu/MessageAction.ts';
 import { MessageMenu } from '../MessageMenu/MessageMenu.tsx';
 import { ReplyQuote } from '../ReplyQuote/ReplyQuote.tsx';
@@ -71,13 +73,18 @@ const TAP_MS = 400;
 // A message shown from a reply's quote stands out this long (ms).
 const FLASH_MS = 1500;
 
-// Holding a file or location this long opens its menu (a tap there plays or opens it)...
+// Holding a file, voice or video message or location this long opens its menu...
 const HOLD_MS = 500;
 // ...unless the finger moved this far (px): then it is scrolling.
 const HOLD_SLOP = 10;
 
-// Chat text opens its menu with a tap; files and locations, whose tap plays or opens them, with a long press.
+// Chat text opens its menu with a tap; voice and video messages and locations, whose tap plays or opens them, with a
+// long press.
 const tappable = (message: Message) => message.kind === MessageKind.Text;
+
+// A file: a tap on it (its icon, name or picture) opens it, and a tap beside it, on the bubble, its menu, with a mouse
+// too; a long press as well.
+const fileCard = (message: Message) => message.kind === MessageKind.File && !message.note;
 
 // Round video messages stand on their own, without a bubble around them.
 const bare = (message: Message) => message.kind === MessageKind.File && message.note?.type === NoteType.Video;
@@ -190,6 +197,10 @@ export const MessageList = ({ convKey }: Props) => {
       setAsking(id);
     } else if (action === MessageAction.SendAgain) {
       dispatch(sendAgain(convKey, id));
+    } else if (now?.kind === MessageKind.File && action === MessageAction.Open) {
+      openFile(convKey, now);
+    } else if (now?.kind === MessageKind.File && action === MessageAction.Download) {
+      downloadFile(convKey, now).catch((err: unknown) => console.warn('The file could not be downloaded', err));
     }
   };
 
@@ -254,6 +265,22 @@ export const MessageList = ({ convKey }: Props) => {
       e.preventDefault();
       e.stopPropagation();
     }
+  };
+
+  // A file's bubble beside the file; a tap that opened the file (see FileBubble) only closes the menu.
+  const cardTap = (e: MouseEvent, id: string) => {
+    if (e.defaultPrevented) {
+      setMenu(null);
+
+      return;
+    }
+
+    if (textSelected()) {
+      return;
+    }
+
+    e.stopPropagation();
+    setMenu(current => (current?.id === id ? null : menuFor(id)));
   };
 
   // A file or location: the right button opens the menu; on a phone the long press does (see startHold), and the
@@ -324,6 +351,7 @@ export const MessageList = ({ convKey }: Props) => {
                   styles.msg,
                   styles[message.from],
                   tappable(message) ? styles.tappable : styles.holdable,
+                  fileCard(message) && styles.tappable,
                   bare(message) && styles.bare,
                   message.kind === MessageKind.Location && styles.card,
                   flash === message.id && styles.flash,
@@ -341,7 +369,13 @@ export const MessageList = ({ convKey }: Props) => {
                 onPointerUp={endHold}
                 onPointerCancel={endHold}
                 onClickCapture={tappable(message) ? undefined : swallowClick}
-                onClick={tappable(message) ? e => tap(e, message.id) : undefined}
+                onClick={(e) => {
+                  if (tappable(message)) {
+                    tap(e, message.id);
+                  } else if (fileCard(message)) {
+                    cardTap(e, message.id);
+                  }
+                }}
                 onContextMenu={e => (tappable(message) ? contextMenu(e, message.id) : holdMenu(e, message.id))}
               >
                 {original && (

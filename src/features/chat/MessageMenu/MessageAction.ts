@@ -8,4 +8,7 @@ export enum MessageAction {
   // Ours given up on (see RESEND_MS): it goes to the end and is sent again.
   SendAgain,
   DeleteForMe,
+  // A file: opened in a new tab where the browser shows its type, else downloaded (see openFile).
+  Open,
+  Download,
 }

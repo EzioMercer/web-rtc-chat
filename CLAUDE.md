@@ -37,7 +37,9 @@ src/
                 contacts/   AddContactDialog (invite / join), ContactList (the chat list, with the archived contacts' view),
                             ArchivedRow, ContactRow, SafetyPanel, ContactsDialog (everyone A to Z with a search:
                             matchesContact), dialogs
-                chat/       ChatPane, Conversation, ChatHeader, MessageList, Composer, FileBubble
+                chat/       ChatPane, Conversation, ChatHeader, MessageList, Composer, FileBubble (a tap on the file:
+                            openFile, a new tab only for the types viewableType allows, else downloadFile; beside it,
+                            on the bubble: the menu with Open, Download, Reply, Delete for me)
                 recording/  voice and round video messages: useRecording (tap/hold/slide logic), RecordButton,
                             RecordingBar, VideoNotePreview, VoiceBubble, VideoNoteBubble
                 calls/      CallPanel (controls), CallStage (videos), CallBanner, EchoPrompt, useEchoGuard,
@@ -394,6 +396,10 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   leaving nothing; the move to SQLite with its progress, stopped and resumed, the files after it in the background (the bar, files
   opening meanwhile, a new file saved at once, a deleted one not copied, resumed), the old copy deleted. `ONLY=files` or
   `ONLY=moving` runs one part.
+- `scripts/e2e-file-open.mjs` (same dev server): a file's bubble in Chromium, Firefox and WebKit and as an iPhone and
+  an Android phone: a tap on the file opens a picture, video or PDF in a new tab and downloads anything else (HTML and
+  SVG never run), a tap beside it, the right button or a long press opens the menu (Open, Download, Reply, Delete
+  for me), playing a video doesn't; pass a folder to get screenshots.
 - `scripts/e2e-known-files.mjs` (same dev server): a file we have sent again: by the same contact not sent (`have`),
   from another one checked and thrown away, a sender whose bytes don't match their fingerprint (damaged).
 - `scripts/check-turn.mjs`, `scripts/check-relays.mjs`.

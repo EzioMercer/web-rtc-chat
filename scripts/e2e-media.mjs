@@ -205,20 +205,23 @@ const textFile = (name, megabytes) => {
   return path;
 };
 
-// The file as the other side got it, as a SHA-256 of its bytes.
-const receivedHash = (page, name) => page.evaluate(async (fileName) => {
-  const link = [...document.querySelectorAll('a[download]')].find(a => a.getAttribute('download') === fileName);
-  const bytes = await (await fetch(link.href)).arrayBuffer();
+// The file as the other side got it, as a SHA-256 of its bytes: downloaded from its bubble's menu.
+const receivedHash = async (page, name) => {
+  const bubble = page.locator('[data-id]', { has: page.getByRole('button', { name, exact: true }) });
+  const box = await bubble.boundingBox();
+  const download = page.waitForEvent('download');
 
-  return [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
-    .map(byte => byte.toString(16).padStart(2, '0')).join('');
-}, name);
+  await bubble.click({ position: { x: box.width / 2, y: box.height - 4 } });
+  await page.getByRole('menuitem', { name: 'Download' }).click();
+
+  return createHash('sha256').update(readFileSync(await (await download).path())).digest('hex');
+};
 
 const testZippedFiles = async (a, b) => {
   const log5 = textFile('log-5mb.txt', 5);
 
   await a.locator('input[type=file]').setInputFiles([log5]);
-  await b.locator('a[download="log-5mb.txt"]').waitFor({ timeout: 20000 });
+  await b.getByRole('button', { name: 'log-5mb.txt', exact: true }).waitFor({ timeout: 20000 });
 
   const sent = createHash('sha256').update(readFileSync(log5)).digest('hex');
 
@@ -231,7 +234,7 @@ const testZippedFiles = async (a, b) => {
   await setRoute(a, 'Relay');
   await setRoute(b, 'Relay');
   await a.locator('input[type=file]').setInputFiles([log12]);
-  await b.locator('a[download="log-12mb.txt"]').waitFor({ timeout: 30000 });
+  await b.getByRole('button', { name: 'log-12mb.txt', exact: true }).waitFor({ timeout: 30000 });
   check(true, 'a 12 MB text file goes through TURN, zipped');
   await setRoute(a, 'Direct');
   await setRoute(b, 'Direct');
