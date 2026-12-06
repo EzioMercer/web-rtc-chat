@@ -166,6 +166,7 @@
   "file.error.damaged": "收到的文件已损坏。",
   "file.error.notOpened": "无法打开。",
   "file.error.notSent": "未发送。",
+  "file.error.notSaved": "未保存：此设备的空间可能不足。",
   "file.sending": "正在发送… {percent}%",
   "file.receiving": "正在接收… {percent}%",
   "file.again": "将重新发送",

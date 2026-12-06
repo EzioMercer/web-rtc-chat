@@ -39,8 +39,9 @@ export const parseFileMeta = (data: unknown): FileMeta | null => {
     const meta = JSON.parse(data) as Partial<FileMeta>;
     const valid = typeof meta.id === 'string'
       && typeof meta.name === 'string'
-      && typeof meta.size === 'number'
-      && meta.size >= 0
+      // A whole number of bytes: a size like Infinity would never finish.
+      && Number.isSafeInteger(meta.size)
+      && (meta.size ?? -1) >= 0
       && typeof meta.mime === 'string'
       // Zipped: how many bytes come (without it the data couldn't be read, so the file is refused).
       && (meta.packed === undefined || (Number.isSafeInteger(meta.packed) && meta.packed > 0))

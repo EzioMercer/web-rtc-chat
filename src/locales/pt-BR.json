@@ -168,6 +168,7 @@
   "file.error.damaged": "Chegou danificado.",
   "file.error.notOpened": "Não foi possível abrir.",
   "file.error.notSent": "Não enviado.",
+  "file.error.notSaved": "Não salvo: talvez falte espaço neste dispositivo.",
   "file.sending": "Enviando… {percent}%",
   "file.receiving": "Recebendo… {percent}%",
   "file.again": "Será enviado de novo",

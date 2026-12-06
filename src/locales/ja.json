@@ -166,6 +166,7 @@
   "file.error.damaged": "破損した状態で届きました。",
   "file.error.notOpened": "開けませんでした。",
   "file.error.notSent": "未送信。",
+  "file.error.notSaved": "保存できませんでした：このデバイスの空き容量が足りない可能性があります。",
   "file.sending": "送信中… {percent}%",
   "file.receiving": "受信中… {percent}%",
   "file.again": "再送信されます",

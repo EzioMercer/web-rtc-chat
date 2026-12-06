@@ -169,6 +169,7 @@
   "file.error.damaged": "Пришёл повреждённым.",
   "file.error.notOpened": "Не удалось открыть.",
   "file.error.notSent": "Не отправлено.",
+  "file.error.notSaved": "Не сохранено: возможно, на этом устройстве закончилось место.",
   "file.sending": "Отправка… {percent}%",
   "file.receiving": "Получение… {percent}%",
   "file.again": "Будет отправлено снова",

@@ -167,6 +167,7 @@
   "file.error.damaged": "Arrived damaged.",
   "file.error.notOpened": "Could not open it.",
   "file.error.notSent": "Not sent.",
+  "file.error.notSaved": "Not saved: this device may be out of room.",
   "file.sending": "Sending… {percent}%",
   "file.receiving": "Receiving… {percent}%",
   "file.again": "Will be sent again",

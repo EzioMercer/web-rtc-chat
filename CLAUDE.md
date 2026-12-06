@@ -66,7 +66,9 @@ src/
                 history/    saved chats through `data`: messages as rows (writeMessages: only those that changed,
                             planMessageWrites: a place each that sorts them), files' content kept once per device
                             (saveFileBytes: fingerprints, savedAs, attachContent; fileIndex: which content each message
-                            has), loadHistory, historySaver (debounced, one queue), memoryFiles (this session's files)
+                            has), createContentWriter (a received file's bytes, saved piece by piece as they come,
+                            or kept in memory or only checked: ContentSink; then attachReceived), loadHistory,
+                            historySaver (debounced, one queue), memoryFiles (this session's files)
                 backup/     the .p2pchat file: createBackupWriter / createRecordReader, writeBackup, restoreBackup,
                             openStreamDownload (+ public/sw.js, which streams it to disk)
                 tab/        claimTab: one tab at a time (Web Locks)
@@ -109,7 +111,8 @@ src/
                             mapNetwork (4 at once, screen first, waits after failures, the current build), loadPiece,
                             loadMapFile, mapWorld (the world's first levels, once), config.ts
                 media/      recording engine (MediaRecorder, format choice, square crop, waveform)
-                compression/  zip/unzip (deflate-raw) for files, relay notes and manual codes
+                compression/  zip/unzip (deflate-raw) for files, relay notes and manual codes; createInflater
+                            (unzips a received file as it comes)
                 profile/    our profile: makePicture (photo -> 256 px JPEG data URL), isPicture, isName, isMood (one
                             emoji: the browser's \p{RGI_Emoji}), fitMood (as typed) and nextMood (after an edit of the
                             box), isPhone, isAbout, profileHash / infoHash; phone/ (only in ProfileDialog's chunk):
@@ -154,7 +157,10 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - **Chat text** goes over the `control` data channel as JSON (`ControlMessage` in `core/webrtc/types.ts`), with
   an ack. **Files** each get their own data channel (`sendFile` / `receiveFile`); text-like files are zipped
   first (`core/compression/packFile.ts`, `packed` in the file's first message). Over TURN only files up to
-  `TURN_FILE_LIMIT` (10 MB, counted zipped) go, checked on both sides.
+  `TURN_FILE_LIMIT` (10 MB, counted zipped) go, checked on both sides. A received file is unzipped and saved as it
+  comes (`createInflater`, `createContentWriter`), never whole in memory; its size must be a whole number, and more
+  or fewer bytes than announced (also unzipped) or a wrong fingerprint make it damaged and remove what was saved.
+  Out of room: `FileError.NotSaved`.
 - **Zipping** (`core/compression`, the browser's own deflate-raw): files as above, the notes sent through relays
   (`sealEnvelope` / `openEnvelope`) and the manual codes. Always before encrypting; unzipping is size-capped.
   Chat text is not zipped: it is too short to gain anything.
@@ -403,7 +409,9 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   SVG never run), a tap beside it, the right button or a long press opens the menu (Open, Download, Reply, Delete
   for me), playing a video doesn't; pass a folder to get screenshots.
 - `scripts/e2e-known-files.mjs` (same dev server): a file we have sent again: by the same contact not sent (`have`),
-  from another one checked and thrown away, a sender whose bytes don't match their fingerprint (damaged).
+  from another one checked and thrown away, a sender whose bytes don't match their fingerprint (damaged); a big file
+  saved while it comes, not kept in memory; senders that lie (more or fewer bytes, an endless size, a zip bomb)
+  leaving nothing saved.
 - `scripts/check-turn.mjs`, `scripts/check-relays.mjs`.
 - The e2e scripts print through `scripts/report.mjs`: only failures (under their section) and one last line with the
   counts. `VERBOSE=1 node scripts/e2e-….mjs` prints every check and note.

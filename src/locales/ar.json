@@ -171,6 +171,7 @@
   "file.error.damaged": "وصل تالفًا.",
   "file.error.notOpened": "تعذّر فتحه.",
   "file.error.notSent": "لم يُرسل.",
+  "file.error.notSaved": "لم يُحفظ: ربما لا توجد مساحة كافية على هذا الجهاز.",
   "file.sending": "جارٍ الإرسال… {percent}%",
   "file.receiving": "جارٍ الاستلام… {percent}%",
   "file.again": "سيُرسل مرة أخرى",

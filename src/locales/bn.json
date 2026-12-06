@@ -167,6 +167,7 @@
   "file.error.damaged": "নষ্ট অবস্থায় পৌঁছেছে।",
   "file.error.notOpened": "খোলা যায়নি।",
   "file.error.notSent": "পাঠানো হয়নি।",
+  "file.error.notSaved": "সংরক্ষিত হয়নি: এই ডিভাইসে হয়তো জায়গা নেই।",
   "file.sending": "পাঠানো হচ্ছে… {percent}%",
   "file.receiving": "আসছে… {percent}%",
   "file.again": "আবার পাঠানো হবে",

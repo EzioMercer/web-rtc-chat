@@ -55,6 +55,8 @@ export enum FileError {
   NotOpened = 9,
   // Ours: not sent within RESEND_MS.
   NotSent = 10,
+  // Theirs: it arrived, but this device couldn't save it (most likely out of room).
+  NotSaved = 11,
 }
 
 // How messages answer each other, kept on both ends: a reply has the id of the message it answers, and that message

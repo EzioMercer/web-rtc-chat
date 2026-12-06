@@ -169,6 +169,7 @@
   "file.error.damaged": "Dotarł uszkodzony.",
   "file.error.notOpened": "Nie udało się otworzyć.",
   "file.error.notSent": "Nie wysłano.",
+  "file.error.notSaved": "Nie zapisano: na tym urządzeniu może brakować miejsca.",
   "file.sending": "Wysyłanie… {percent}%",
   "file.receiving": "Odbieranie… {percent}%",
   "file.again": "Zostanie wysłany ponownie",

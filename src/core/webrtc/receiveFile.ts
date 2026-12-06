@@ -1,8 +1,11 @@
-import { inflateBlob } from '../compression/inflateBlob.ts';
+import { createInflater } from '../compression/createInflater.ts';
+import { attachReceived } from '../history/attachReceived.ts';
 import { attachSaved } from '../history/attachSaved.ts';
-import { createFingerprinter } from '../history/createFingerprinter.ts';
+import { ContentSink } from '../history/ContentSink.ts';
+import { createContentWriter } from '../history/createContentWriter.ts';
 import { fileIndex } from '../history/fileIndex.ts';
-import { fingerprints } from '../history/fingerprints.ts';
+import { historyState } from '../history/historyState.ts';
+import { isSaving } from '../history/isSaving.ts';
 import { memoryFileKey } from '../history/memoryFileKey.ts';
 import { memoryFiles } from '../history/memoryFiles.ts';
 import { fileAdded, fileCompleted, fileFailed, fileProgress, fileRestarted } from '../../store/chat/chatSlice.ts';
@@ -25,10 +28,12 @@ const PROGRESS_STEP = 0.01;
 // Bytes that travel: the zipped size when it was sent zipped.
 const wireSize = (file: FileMeta) => file.packed ?? file.size;
 
-// Collects a file sent by the peer over `channel` (unzipping it when it was sent zipped) and adds it to `key`'s
-// conversation, where its time belongs if it waited on their side. They send a file again when the connection broke
-// before we confirmed it: one that broke here comes again into the same message, and one we have (or deleted) is
-// just confirmed.
+// Receives a file sent by the peer over `channel` and adds it to `key`'s conversation, where its time belongs if it
+// waited on their side. Its bytes are unzipped as they come (when it was sent zipped) and saved piece by piece (see
+// createContentWriter), so a big file never fills the memory; it must be exactly the size they announced and match
+// its fingerprint, or it arrives damaged and what was saved of it goes. They send a file again when the connection
+// broke before we confirmed it: one that broke here comes again into the same message, and one we have (or deleted)
+// is just confirmed.
 // With its fingerprint, content this device keeps once (see saveFileBytes): content we and this contact already
 // exchanged isn't sent (FILE_HAVE); content we have from elsewhere comes like any file, but its bytes are only
 // checked against the fingerprint and thrown away, and the message points to our copy. Bytes that don't match their
@@ -36,7 +41,6 @@ const wireSize = (file: FileMeta) => file.packed ?? file.size;
 // A big file is refused while the connection goes through the TURN relay, also if the path changes mid-way: the
 // sender stops it too, but the relay's traffic is ours to pay for, so this side doesn't rely on that.
 export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppDispatch) => {
-  const chunks: ArrayBuffer[] = [];
   let meta: FileMeta | null = null;
   // Our id for it (see peerMessageId).
   let id = '';
@@ -48,14 +52,33 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
   // A copy of a file we have: confirmed, and the rest of it ignored.
   let ignoring = false;
   let error: FileError | undefined;
-  // We have its content: the bytes are checked and thrown away (zipped ones are kept to be unzipped first).
+  // We have its content: the bytes are only checked against the fingerprint.
   let discard = false;
-  const fingerprinter = createFingerprinter();
+  let writer: ReturnType<typeof createContentWriter> | null = null;
+  let inflater: ReturnType<typeof createInflater> | null = null;
+
+  const drop = () => {
+    writer?.cancel();
+    inflater?.abort();
+  };
 
   const stop = () => {
     deleted = true;
-    chunks.length = 0;
+    drop();
     channel.close();
+  };
+
+  // A contact's file is saved as it comes; one of a temporary identity or the manual connection stays in memory.
+  const storing = () => isSaving() && historyState.loaded
+    && dispatch((_, getState) => getState().contacts.list.some(contact => contact.id === key));
+
+  // Where its bytes go, ready before they come.
+  const begin = (file: FileMeta) => {
+    const sink = discard ? ContentSink.Discard : storing() ? ContentSink.Store : ContentSink.Memory;
+    const output = createContentWriter(file.size, sink, file.mime);
+
+    writer = output;
+    inflater = file.packed === undefined ? null : createInflater(bytes => output.add(bytes));
   };
 
   // The bytes matched content we have: the message points to it. Gone meanwhile: not confirmed, so it comes again.
@@ -76,49 +99,53 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
   };
 
   const finish = async (file: FileMeta) => {
-    const arrived = new Blob(chunks, { type: file.mime });
+    const output = writer;
 
     done = true;
 
     try {
-      if (discard && file.hash && file.packed === undefined) {
-        if (received !== file.size || await fingerprinter.result() !== file.hash) {
-          throw new Error('Not what its fingerprint says');
-        }
-
-        await finishKnown(file, file.hash);
-
-        return;
+      if (!output || received !== wireSize(file)) {
+        throw new Error('Not the size they announced');
       }
 
-      // Unzipped, it must be exactly the size they announced: no more (a "zip bomb") and no less.
-      const content = file.packed === undefined ? arrived : await inflateBlob(arrived, file.size, file.mime);
+      // Unzipped, it must be exactly the size they announced too: no more (a "zip bomb") and no less.
+      await inflater?.end();
 
-      if (content.size !== file.size) {
-        throw new Error('Wrong size after unzipping');
-      }
+      const { hash, row, content } = await output.finish();
 
-      if (file.hash && await fingerprints.of(content) !== file.hash) {
+      if (file.hash && hash !== file.hash) {
         throw new Error('Not what its fingerprint says');
       }
 
-      if (discard && file.hash) {
-        chunks.length = 0;
-        await finishKnown(file, file.hash);
+      if (discard) {
+        await finishKnown(file, hash);
 
         return;
       }
 
-      // Deleted while it was being unzipped.
+      // Deleted meanwhile.
       if (deleted) {
+        output.cancel();
+
         return;
       }
 
-      memoryFiles.set(memoryFileKey(key, id), content);
-      dispatch(fileCompleted({ key, id, url: URL.createObjectURL(content) }));
+      if (row) {
+        // Nothing is saved any more (the identity went temporary or was deleted): it stops here.
+        if (!await attachReceived(key, id, row)) {
+          return;
+        }
+
+        dispatch(fileCompleted({ key, id, url: null }));
+      } else if (content) {
+        memoryFiles.set(memoryFileKey(key, id), content);
+        dispatch(fileCompleted({ key, id, url: URL.createObjectURL(content) }));
+      }
+
       channel.send(FILE_DONE);
     } catch {
-      dispatch(fileFailed({ key, id, error: FileError.Damaged }));
+      drop();
+      dispatch(fileFailed({ key, id, error: output?.saveFailed() ? FileError.NotSaved : FileError.Damaged }));
       channel.close();
     }
   };
@@ -163,6 +190,7 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
       return;
     }
 
+    begin(file);
     channel.send(FILE_GO);
 
     if (wireSize(file) === 0) {
@@ -254,7 +282,13 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
 
       if (file.hash) {
         void answer(file, file.hash);
-      } else if (wireSize(file) === 0) {
+
+        return;
+      }
+
+      begin(file);
+
+      if (wireSize(file) === 0) {
         void finish(file);
       }
 
@@ -265,13 +299,27 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
       return;
     }
 
-    if (discard && meta.packed === undefined) {
-      fingerprinter.add(new Uint8Array(e.data));
-    } else {
-      chunks.push(e.data);
-    }
-
     received += e.data.byteLength;
+
+    try {
+      // Bytes before we said "go", or more than they announced: wrong from here on.
+      if (!writer || received > wireSize(meta)) {
+        throw new Error('Not the size they announced');
+      }
+
+      if (inflater) {
+        inflater.push(e.data);
+      } else {
+        writer.add(new Uint8Array(e.data));
+      }
+    } catch {
+      done = true;
+      drop();
+      dispatch(fileFailed({ key, id, error: FileError.Damaged }));
+      channel.close();
+
+      return;
+    }
 
     if (received >= wireSize(meta)) {
       void finish(meta);
@@ -290,6 +338,7 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
     }
 
     if (mine && meta && !done) {
+      drop();
       dispatch(fileFailed({ key, id, error }));
     }
   };

@@ -2,7 +2,9 @@
 // and we already exchanged isn't sent again; content we have from another chat comes like any file (its progress
 // follows the bytes) but is only checked and thrown away, and the message points to our copy; bytes that don't
 // match their fingerprint (a lying sender) arrive damaged, and our copy stays as it was. Zipped files too, and all of
-// it after a reload. Chromium sends to Chromium and to WebKit. It reaches into the app's modules, which only the dev
+// it after a reload. A received file is saved piece by piece as it comes, not kept in memory; a sender that lies
+// about the size (more bytes, fewer, an endless size, a zip bomb) gets nothing saved. Chromium sends to Chromium and
+// to WebKit. It reaches into the app's modules, which only the dev
 // server serves:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-known-files.mjs [folder]
 // With a folder, the receiver's chat is saved there as a screenshot.
@@ -35,11 +37,18 @@ const waitFor = async (what, seconds, test) => {
   return false;
 };
 
-// Counts the bytes of files this page sends, and the progress its received files show.
+// Counts the bytes of files this page sends, and the pieces it saves (FileOp.WritePiece, to the file worker).
 const watch = context => context.addInitScript(() => {
   const send = RTCDataChannel.prototype.send;
+  const post = Worker.prototype.postMessage;
 
   window.__sent = 0;
+  window.__written = 0;
+  Worker.prototype.postMessage = function (message, ...rest) {
+    window.__written += message?.request?.op === 3 ? 1 : 0;
+
+    return post.call(this, message, ...rest);
+  };
   RTCDataChannel.prototype.send = function (data) {
     if (this.label === 'file' && data instanceof ArrayBuffer) {
       window.__sent += data.byteLength;
@@ -238,6 +247,56 @@ const savedOf = (page, names) => run(page, `
 
 const sentBytes = page => page.evaluate(() => window.__sent);
 
+// How many pieces this page had saved when the file `name` was complete.
+const writtenWhenDone = (page, name) => run(page, `
+  const { store } = await import('/web-rtc-chat/src/store/store.ts');
+
+  window.__writtenAt = {};
+  store.subscribe(() => {
+    const file = (store.getState().chat.conversations.manual ?? []).find(m => m.kind === 1 && m.name === a);
+
+    if (file?.status === 1 && window.__writtenAt[a] === undefined) {
+      window.__writtenAt[a] = window.__written;
+    }
+  });
+`, name);
+
+// What a lying sender sends on a file channel of its own: `meta` as it is (a string, so it can say what JSON can't),
+// then `bytes` (or `zipped`: a text of that many zeros, zipped), then the channel closes.
+const sendRaw = (page, meta, { bytes = 0, zipped = 0 }) => run(page, `
+  const { sessions } = await import('/web-rtc-chat/src/core/webrtc/state.ts');
+  const channel = sessions.get('manual').peer.createDataChannel('file', { ordered: true });
+
+  channel.binaryType = 'arraybuffer';
+  await new Promise(resolve => { channel.onopen = resolve; });
+  channel.send(a.meta);
+
+  let data = new Uint8Array(a.bytes);
+
+  if (a.zipped) {
+    const stream = new Blob([new Uint8Array(a.zipped)]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+
+    data = new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+
+  for (let at = 0; at < data.length; at += 16384) {
+    channel.send(data.slice(at, at + 16384));
+  }
+
+  await new Promise(resolve => setTimeout(resolve, 1500));
+  channel.close();
+
+  return data.length;
+`, { meta, bytes, zipped });
+
+// The contents saved on this page: their rows and what the file storage holds.
+const contents = page => run(page, `
+  const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
+  const { fileStore } = await import('/web-rtc-chat/src/core/storage/fileStore.ts');
+
+  return { rows: (await data.blobs()).length, stored: (await fileStore.owners()).length };
+`);
+
 const arrived = (page, name, status = DONE) => waitFor(`${name} arrives`, 60, async () => (
   await fileIn(page, name))?.status === status);
 
@@ -342,8 +401,63 @@ const pair = async (typeB) => {
 
   check(zippedKnown, `[${label}] zipped content we have: checked and pointed to our copy`);
 
-  // 7. After a reload everything reads back from storage.
-  const names = ['one.bin', 'one again.bin', 'two.bin', 'notes.txt'];
+  // 7. A big new file (its last piece not full) is saved piece by piece as it comes, and not kept in memory.
+  await writtenWhenDone(b.page, 'big.bin');
+  await sendFile(a.page, { name: 'big.bin', seed: 11, size: 24 * 1024 * 1024 + 12345 });
+  await arrived(b.page, 'big.bin');
+
+  const big = await savedOf(b.page, ['big.bin']);
+  const ours = await savedOf(a.page, ['big.bin']);
+  const writtenAt = await b.page.evaluate(() => window.__writtenAt['big.bin']);
+
+  check(writtenAt >= 24, `[${label}] a big file is saved as it comes (${writtenAt} pieces before it was complete)`);
+  check(!big.files['manual/big.bin'].inMemory, `[${label}] and isn't kept in memory`);
+  check(big.files['manual/big.bin'].hash === ours.files['manual/big.bin'].hash, `[${label}] it reads back whole`);
+
+  // 8. A sender that lies about the size: nothing of it is saved.
+  const saved8 = await contents(b.page);
+
+  await sendRaw(a.page, JSON.stringify({ id: 'more', name: 'more.bin', size: 100000, mime: 'x/y' }), {
+    bytes: 200000,
+  });
+  await arrived(b.page, 'more.bin', FAILED);
+  check((await fileIn(b.page, 'more.bin'))?.error === DAMAGED, `[${label}] more bytes than announced: damaged`);
+
+  await sendRaw(a.page, JSON.stringify({ id: 'less', name: 'less.bin', size: 200000, mime: 'x/y' }), {
+    bytes: 100000,
+  });
+  await arrived(b.page, 'less.bin', FAILED);
+  check(true, `[${label}] fewer bytes, then the channel closes: failed`);
+
+  await sendRaw(a.page, '{"id":"endless","name":"endless.bin","size":1e999,"mime":"x/y"}', { bytes: 100000 });
+  await pause(1000);
+  check(!(await fileIn(b.page, 'endless.bin')), `[${label}] an endless size: refused`);
+
+  // A zip bomb: a few KB that unzip into 64 MB, announced as 1 MB.
+  const zeros = 64 * 1024 * 1024;
+  const bombSize = await run(a.page, `
+    const stream = new Blob([new Uint8Array(a)]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+
+    return (await new Response(stream).arrayBuffer()).byteLength;
+  `, zeros);
+  const bomb = { id: 'bomb', name: 'bomb.txt', size: 1024 * 1024, mime: 'text/plain', packed: bombSize };
+
+  await sendRaw(a.page, JSON.stringify(bomb), { zipped: zeros });
+  await arrived(b.page, 'bomb.txt', FAILED);
+
+  const bombed = (await fileIn(b.page, 'bomb.txt'))?.error === DAMAGED;
+
+  check(bombed, `[${label}] a zip bomb (64 MB in ${bombSize} bytes): damaged`);
+  await pause(1000);
+
+  const after8 = await contents(b.page);
+
+  const nothing = after8.rows === saved8.rows && after8.stored === saved8.stored;
+
+  check(nothing, `[${label}] and nothing of them is saved (${JSON.stringify([saved8, after8])})`);
+
+  // 9. After a reload everything reads back from storage.
+  const names = ['one.bin', 'one again.bin', 'two.bin', 'notes.txt', 'big.bin'];
   const saved = await savedOf(b.page, names);
 
   await b.page.reload();

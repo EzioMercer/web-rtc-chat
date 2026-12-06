@@ -124,6 +124,10 @@ the build follows.
      the device; deleting the last message that holds it deletes it. A file this contact and you already exchanged
      isn't sent again: it shows at once. One you have from someone else comes like any other, its bytes checked
      against what you have and thrown away (a file whose bytes don't match what it claims to be arrives damaged).
+   - **A received file is saved as it comes,** piece by piece, so even a very big one never fills the memory. It must
+     be exactly the size the sender announced (unzipped too, so a small zipped file can't swell into a huge one) and
+     match its fingerprint; otherwise it arrives damaged and what was saved of it is deleted. If the device runs out
+     of room, it shows "Not saved".
    - **Sending while they're offline:** a message, location, file or recording waits (◷) and goes by itself when
      you are both online (✓ sent, ✓✓ they got it). If the connection breaks before ✓✓, it shows ↻ and goes again;
      a file starts over. When the device is back online, the app connects to everyone it has something waiting

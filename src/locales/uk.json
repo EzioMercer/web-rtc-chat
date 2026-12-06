@@ -169,6 +169,7 @@
   "file.error.damaged": "Надійшов пошкодженим.",
   "file.error.notOpened": "Не вдалося відкрити.",
   "file.error.notSent": "Не надіслано.",
+  "file.error.notSaved": "Не збережено: можливо, на цьому пристрої закінчилося місце.",
   "file.sending": "Надсилання… {percent}%",
   "file.receiving": "Отримання… {percent}%",
   "file.again": "Буде надіслано знову",

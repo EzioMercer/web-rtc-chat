@@ -167,6 +167,7 @@
   "file.error.damaged": "खराब होकर पहुंची।",
   "file.error.notOpened": "खुल नहीं सकी।",
   "file.error.notSent": "नहीं भेजी गई।",
+  "file.error.notSaved": "सहेजा नहीं गया: शायद इस डिवाइस में जगह नहीं बची है।",
   "file.sending": "भेजी जा रही है… {percent}%",
   "file.receiving": "मिल रही है… {percent}%",
   "file.again": "फिर से भेजी जाएगी",

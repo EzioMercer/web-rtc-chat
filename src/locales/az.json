@@ -167,6 +167,7 @@
   "file.error.damaged": "Zədələnmiş gəldi.",
   "file.error.notOpened": "Açmaq olmadı.",
   "file.error.notSent": "Göndərilmədi.",
+  "file.error.notSaved": "Saxlanmadı: bu cihazda yer qalmamış ola bilər.",
   "file.sending": "Göndərilir… {percent}%",
   "file.receiving": "Qəbul edilir… {percent}%",
   "file.again": "Yenidən göndəriləcək",
