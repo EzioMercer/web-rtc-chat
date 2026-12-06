@@ -6,7 +6,7 @@ export const SQLITE_POOL = 'data';
 export const SQLITE_POOL_FILES = 4;
 
 // The database's layout (see sqliteWorker). There is no older layout to move from.
-export const SQLITE_SCHEMA = 2;
+export const SQLITE_SCHEMA = 1;
 
 // The encryption's settings, written out rather than left to the library's defaults, so a version with other
 // defaults still opens the file: ChaCha20-Poly1305, its key stretched with PBKDF2-SHA256 this many times.
@@ -40,7 +40,7 @@ export const SQLITE_FULL = 13;
 
 // The IndexedDB engine's database (see idbEngine), apart from kv: it holds everything saved after unlock.
 export const IDB_DATA_NAME = 'web-rtc-chat-data';
-export const IDB_DATA_VERSION = 2;
+export const IDB_DATA_VERSION = 1;
 
 // Messages copied per transaction when the data moves from IndexedDB to SQLite.
 export const MOVE_ROWS = 2000;
