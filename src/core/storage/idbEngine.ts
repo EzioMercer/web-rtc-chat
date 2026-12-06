@@ -4,7 +4,15 @@ import { sealBytes } from '../crypto/sealBytes.ts';
 import { unsealBytes } from '../crypto/unsealBytes.ts';
 import { utf8 } from '../crypto/utf8.ts';
 import { IDB_DATA_NAME, IDB_DATA_VERSION } from './config.ts';
-import { type Attachment, type BlobRow, type Change, ChangeType, type Engine, type MessageRow } from './engineTypes.ts';
+import {
+  type Attachment,
+  type BlobRow,
+  type Change,
+  ChangeType,
+  type Engine,
+  type MessageRow,
+  type WaitingRow,
+} from './engineTypes.ts';
 
 // The stores of the database. Chats and messages are found by a keyed hash of their ids (a contact chooses the ids
 // of their messages, so an id could carry words); content ids and map piece ids are our own random ones. Everything
@@ -15,7 +23,9 @@ const MESSAGES = 'messages';
 const ATTACHMENTS = 'attachments';
 const BLOBS = 'blobs';
 const MAP = 'map';
-const ALL = [VALUES, MESSAGES, ATTACHMENTS, BLOBS, MAP];
+// Each chat's waiting list, under the chat's hash.
+const WAITING = 'waiting';
+const ALL = [VALUES, MESSAGES, ATTACHMENTS, BLOBS, MAP, WAITING];
 // Where the hash key is kept, in the values store, encrypted with the data key (ValueName starts at 0).
 const HASH_KEY = -1;
 
@@ -36,6 +46,7 @@ const context = {
   attachment: (chat: string, message: string) => utf8(`a\n${chat}\n${message}`),
   blob: (id: string) => utf8(`b\n${id}`),
   map: (id: string) => utf8(`p\n${id}`),
+  waiting: (chat: string) => utf8(`w\n${chat}`),
 };
 
 // Every key of a chat (or blob): [chat] sorts before [chat, anything], and [chat, []] after it (arrays sort after
@@ -58,6 +69,7 @@ const openDb = (): Promise<IDBDatabase> => new Promise((resolve, reject) => {
     db.createObjectStore(ATTACHMENTS, { keyPath: ['chat', 'message'] });
     db.createObjectStore(BLOBS, { keyPath: 'id' });
     db.createObjectStore(MAP);
+    db.createObjectStore(WAITING);
   };
   request.onsuccess = () => {
     const db = request.result;
@@ -168,7 +180,19 @@ export const createIdbEngine = async (key: CryptoKey): Promise<Engine> => {
         return [(stores) => {
           stores(MESSAGES).delete(under(chat));
           stores(ATTACHMENTS).delete(under(chat));
+          stores(WAITING).delete(chat);
         }];
+      }
+      case ChangeType.SetWaiting: {
+        const chat = await hash(change.chat);
+
+        if (!change.ids.length) {
+          return [stores => stores(WAITING).delete(chat)];
+        }
+
+        const sealed = await sealBytes(key, utf8(JSON.stringify([change.chat, change.ids])), context.waiting(chat));
+
+        return [stores => stores(WAITING).put(sealed, chat)];
       }
       case ChangeType.Attach: {
         const { chat, message, blob } = change.attachment;
@@ -213,6 +237,7 @@ export const createIdbEngine = async (key: CryptoKey): Promise<Engine> => {
           stores(MESSAGES).clear();
           stores(ATTACHMENTS).clear();
           stores(BLOBS).clear();
+          stores(WAITING).clear();
         }];
       default:
         throw new Error('Unknown change');
@@ -267,6 +292,25 @@ export const createIdbEngine = async (key: CryptoKey): Promise<Engine> => {
       }));
 
       return rows.filter((row): row is MessageRow => row !== null);
+    },
+    waiting: async () => {
+      const [chats, boxes] = await read(WAITING, stores => Promise.all([
+        done(stores(WAITING).getAllKeys()),
+        done(stores(WAITING).getAll()),
+      ])) as [string[], Uint8Array<ArrayBuffer>[]];
+      const rows = await Promise.all(chats.map(async (chat, i): Promise<WaitingRow | null> => {
+        try {
+          const [real, ids] = JSON.parse(await open(boxes[i], context.waiting(chat))) as [string, string[]];
+
+          return { chat: real, ids };
+        } catch (err) {
+          console.error('A saved waiting list could not be read', err);
+
+          return null;
+        }
+      }));
+
+      return rows.filter((row): row is WaitingRow => row !== null);
     },
     attachments: async () => {
       const stored = await read(ATTACHMENTS, stores => done(stores(ATTACHMENTS).getAll())) as StoredAttachment[];

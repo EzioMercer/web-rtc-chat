@@ -70,6 +70,25 @@ const locations = page => page.evaluate(async () => {
   return (store.getState().chat.conversations[MANUAL_KEY] ?? []).filter(m => m.kind === 2);
 });
 
+// Runs `body` in the page with the store, the chat's key, the chat slice, sendControl and `arg`.
+const run = (page, body, arg) => page.evaluate(async ([text, value]) => {
+  const { store } = await import('/web-rtc-chat/src/store/store.ts');
+  const { MANUAL_KEY } = await import('/web-rtc-chat/src/core/webrtc/config.ts');
+  const chat = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
+  const { sendControl } = await import('/web-rtc-chat/src/core/webrtc/sendControl.ts');
+  const AsyncFunction = (async () => undefined).constructor;
+  const body = new AsyncFunction('store', 'key', 'chat', 'sendControl', 'arg', text);
+
+  return body(store, MANUAL_KEY, chat, sendControl, value);
+}, [body, arg]);
+
+// The chat's waiting list (see ChatState.waiting).
+const waitingIn = page => run(page, 'return store.getState().chat.waiting[key] ?? [];');
+
+// Control types (see ControlType).
+const LOCATION = 12;
+const MOVE = 13;
+
 const waitFor = async (test, ms = 15000) => {
   const end = Date.now() + ms;
 
@@ -123,10 +142,10 @@ const SAMPLES = `
   store.dispatch(chat.peerTextReceived({ key: MANUAL_KEY, id: 'p.where', text: 'Where are you?', at: Date.now() }));
   add({ id: 'p.there', from: 'peer', at: now - 600000, lat: 40.3777, lng: 49.892, accuracy: 35 });
   add({ id: 'once', from: 'me', at: now - 500000 });
-  add({ id: 'p.ended', from: 'peer', at: now - 4000000, liveUntil: now - 3100000, updatedAt: now - 3100000, rev: 9 });
-  add({ id: 'p.live', from: 'peer', at: now - 900000, liveUntil: now + 1500000, updatedAt: now - 20000, rev: 3,
+  add({ id: 'p.ended', from: 'peer', at: now - 4000000, liveUntil: now - 3100000, updatedAt: now - 3100000 });
+  add({ id: 'p.live', from: 'peer', at: now - 900000, liveUntil: now + 1500000, updatedAt: now - 20000,
     lat: 40.39, lng: 49.85 });
-  add({ id: 'live', from: 'me', at: now - 300000, liveUntil: now + 600000, updatedAt: now - 5000, rev: 2 });
+  add({ id: 'live', from: 'me', at: now - 300000, liveUntil: now + 600000, updatedAt: now - 5000 });
 `;
 
 // Opens their one-time place with a tap; the URL of the tab it opened, or null if none opened.
@@ -260,11 +279,17 @@ const pair = async (label, engineA, engineB, viewport) => {
     const streets = page => page.locator('svg rect').last().getAttribute('x');
 
     check(await streets(a.page) === await streets(b.page), `${label}: same drawing on both sides`);
+    check(await waitFor(async () => !(await locations(b.page))[1].pending), `${label}: its start is confirmed`);
     await b.context.setGeolocation({ ...BAKU, latitude: BAKU.latitude + 0.003 });
     check(
       await waitFor(async () => Math.abs((await locations(a.page))[1].lat - (BAKU.latitude + 0.003)) < 1e-6),
       `${label}: live location moves`,
     );
+
+    const moved = (await locations(b.page))[1];
+
+    check(!moved.pending && !moved.sent, `${label}: a move waits for no confirmation`);
+    check((await waitingIn(b.page)).includes(moved.id), `${label}: the running one is on the waiting list`);
     await shot(a.page, `${label}-chat-receiver`);
     await shot(b.page, `${label}-chat-sender`);
 
@@ -275,6 +300,35 @@ const pair = async (label, engineA, engineB, viewport) => {
     const ended = () => a.page.getByText('ENDED', { exact: true }).isVisible();
 
     check(await waitFor(ended, 3000), `${label}: shown as ended`);
+    check(
+      await waitFor(async () => (await locations(b.page))[1].stopUntil === undefined),
+      `${label}: the stop is confirmed`,
+    );
+
+    // A move after the stop (late, or made up) changes nothing: it can't start it again.
+    const stopped = (await locations(a.page))[1];
+
+    await run(b.page, 'sendControl(key, { t: arg.t, id: arg.id, lat: 10, lng: 10 });', { t: MOVE, id: moved.id });
+    await a.page.waitForTimeout(1000);
+
+    const after = (await locations(a.page))[1];
+
+    check(after.lat === stopped.lat && after.liveUntil === stopped.liveUntil, `${label}: a late move is ignored`);
+
+    // A move with the id of their text changes nothing either.
+    await run(b.page, `const { sendMessage } = await import('/web-rtc-chat/src/store/thunks/chat/sendMessage.ts');
+      store.dispatch(sendMessage(key, 'not a place'));`);
+    check(await waitFor(() => run(a.page, `return store.getState().chat.conversations[key]
+      .some(m => m.text === 'not a place');`)), `${label}: a text arrives`);
+
+    const textId = await run(b.page, `return store.getState().chat.conversations[key]
+      .find(m => m.text === 'not a place').id;`);
+
+    await run(b.page, 'sendControl(key, { t: arg.t, id: arg.id, lat: 10, lng: 10 });', { t: MOVE, id: textId });
+    await a.page.waitForTimeout(1000);
+    check(await run(a.page, `const text = store.getState().chat.conversations[key].find(m => m.text === 'not a place');
+      return text.kind === 0 && text.lat === undefined;`), `${label}: a move with a text's id is ignored`);
+
     await shot(a.page, `${label}-chat-ended`);
 
     // One until B stops it: it runs on with each send (LIVE_OPEN_MS), with no time left shown.
@@ -296,6 +350,89 @@ const pair = async (label, engineA, engineB, viewport) => {
     check(
       await waitFor(async () => (await locations(a.page))[2].liveUntil <= Date.now()),
       `${label}: open stop arrives`,
+    );
+    // A live location that already ended when its start first arrives (it waited) shows as ended.
+    await run(b.page, 'sendControl(key, { t: arg, id: \'waited\', lat: 40, lng: 49, live: 0 });', LOCATION);
+    check(await waitFor(async () => {
+      const late = (await locations(a.page)).find(m => m.id === 'p.waited');
+
+      return late !== undefined && late.liveUntil <= Date.now();
+    }), `${label}: a start that already ended is shown as ended`);
+
+    check(
+      await waitFor(async () => !(await waitingIn(a.page)).length && !(await waitingIn(b.page)).length),
+      `${label}: once all is confirmed and ended, nothing is left waiting`,
+    );
+
+    // Their live location shared until stopped, deleted: it never comes back, not even once the marker is gone
+    // (after their hour of sending its start again).
+    await share(b.page, 'Until I stop');
+    check(
+      await waitFor(async () => (await locations(a.page)).filter(m => m.liveUntil > Date.now()).length === 1),
+      `${label}: another open live arrives`,
+    );
+
+    const deleted = (await locations(a.page)).find(m => m.liveUntil > Date.now());
+
+    await run(a.page, `const { deleteMessage } = await import('/web-rtc-chat/src/store/thunks/chat/deleteMessage.ts');
+      store.dispatch(deleteMessage(key, arg));`, deleted.id);
+    await run(a.page, 'store.dispatch(chat.messagesExpired(Date.now() + 2 * 60 * 60_000));');
+    check(
+      !await run(a.page, 'return store.getState().chat.conversations[key].some(m => m.id === arg);', deleted.id),
+      `${label}: deleted, and its marker gone`,
+    );
+    await b.context.setGeolocation({ ...BAKU, latitude: BAKU.latitude + 0.009 });
+    await a.page.waitForTimeout(7000);
+    check(
+      !await run(a.page, 'return store.getState().chat.conversations[key].some(m => m.id === arg);', deleted.id),
+      `${label}: its moves don't bring it back`,
+    );
+    await b.page.getByRole('button', { name: 'Stop sharing' }).click();
+
+    // A live location of B's from hours ago, with more than 50 messages after it, stopped while its stop can't get
+    // through: the stop still goes when the connection is back, from the waiting list.
+    const hoursAgo = Date.now() - 3 * 60 * 60_000;
+    const old = { kind: 2, lat: 40.4, lng: 49.8, at: hoursAgo, liveUntil: Date.now() + 240_000, open: true };
+    const add = 'store.dispatch(chat.locationAdded({ key, message: { ...arg, updatedAt: Date.now() } }));';
+
+    await run(b.page, add, { ...old, id: 'old', from: 'me' });
+    await run(a.page, add, { ...old, id: 'p.old', from: 'peer' });
+
+    for (const page of [a.page, b.page]) {
+      await run(page, `for (let i = 0; i < 60; i += 1) {
+        store.dispatch(chat.addNotice({ key, notice: { key: 'notice.connectionClosed' } }));
+      }`);
+    }
+
+    await run(b.page, `const { sessions } = await import('/web-rtc-chat/src/core/webrtc/state.ts');
+      const { stopLiveLocation } = await import('/web-rtc-chat/src/store/thunks/location/stopLiveLocation.ts');
+      const channel = sessions.get(key).channel;
+      const real = channel.send;
+
+      channel.send = () => undefined;
+      store.dispatch(stopLiveLocation(key, 'old'));
+      channel.send = real;`);
+
+    const oldOne = (await locations(b.page)).find(m => m.id === 'old');
+    const list = await run(b.page, 'return store.getState().chat.conversations[key].map(m => m.id);');
+
+    const theirs = (await locations(a.page)).find(m => m.id === 'p.old');
+
+    check(
+      list.indexOf('old') < list.length - 50 && oldOne.at < Date.now() - 2 * 60 * 60_000,
+      `${label}: our old live one is far back`,
+    );
+    check(oldOne.stopUntil > Date.now() && (await waitingIn(b.page)).includes('old'), `${label}: its stop waits`);
+    check(theirs.liveUntil > Date.now(), `${label}: A still sees it live`);
+    await run(b.page, `const { sendPending } = await import('/web-rtc-chat/src/store/thunks/chat/sendPending.ts');
+      store.dispatch(sendPending(key));`);
+    check(
+      await waitFor(async () => (await locations(a.page)).find(m => m.id === 'p.old').liveUntil <= Date.now()),
+      `${label}: the stop goes from the waiting list`,
+    );
+    check(
+      await waitFor(async () => !(await waitingIn(b.page)).includes('old')),
+      `${label}: and once confirmed it leaves the list`,
     );
   } finally {
     await a.browser.close();

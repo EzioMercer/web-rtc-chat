@@ -1,3 +1,4 @@
+import { chatSnapshots } from '../../../core/history/chatSnapshots.ts';
 import { historySaver } from '../../../core/history/historySaver.ts';
 import { loadHistory } from '../../../core/history/loadHistory.ts';
 import { ProtectionMode } from '../../../core/identity/types.ts';
@@ -51,8 +52,8 @@ export const loadSavedChats = (): AppThunk<Promise<void>> => async (dispatch, ge
     return null;
   });
 
-  dispatch(historyLoaded(history ?? { conversations: {}, unread: {} }));
-  historySaver.loaded(getState().chat.conversations);
+  dispatch(historyLoaded(history ?? { conversations: {}, unread: {}, waiting: {} }));
+  historySaver.loaded(chatSnapshots(getState().chat));
 
   if (!history) {
     contacts.forEach((chat) => {

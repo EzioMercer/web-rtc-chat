@@ -2,8 +2,6 @@
 
 Only open items. Everything done is described in the README.
 
-- [ ] Checking only recent messages for resending, giving up and markers, not the whole chat: back until one is older
-  than 1.5 hours and more than 50 back. Old waiting ones and markers are handled once, when the chat is loaded.
 - [ ] Going to a date in a chat's history.
 - [ ] Captions on files (text sent with the file).
 - [ ] Forwarding a message (text, file, voice or video message, location) to another contact, with a "forwarded"

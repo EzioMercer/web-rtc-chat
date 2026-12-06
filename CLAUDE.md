@@ -92,7 +92,8 @@ src/
                             language), Intl's words through intlFallback where the browser lacks them
                 storage/    the ONLY folder allowed to touch browser storage (lint enforces it). kv.ts: what is needed
                             before unlock (meta, deviceKey, languages, dbkey, store: which engine). data.ts: everything
-                            else, behind one interface (engineTypes: fixed reads, Change lists written all or nothing)
+                            else, behind one interface (engineTypes: fixed reads, Change lists written all or nothing;
+                            messages, each chat's waiting list, files' rows, values, the map)
                             with two engines: sqliteEngine (sqliteWorker: encrypted SQLite in OPFS, the only importer
                             of vendor/sqlite3mc, lint enforces it; only its fixed SQL, every value bound, never written
                             into SQL, and checked first) or idbEngine (IndexedDB, each record sealed and bound to its
@@ -184,11 +185,15 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   chat header. `Contact.name` is ours for them, '' when we left it empty: then their own name is shown (`shownName`;
   `contactName` says "New contact" until it comes).
 - **Locations** (`store/thunks/location`): a `Location` message, sent like a text (`ControlType.Location`, acked,
-  resent by `sendPending`). A live one keeps its id: each move, stop or heartbeat sends its whole latest state with
-  a higher `rev` and the time left (`live`, ms, so clocks needn't agree); the ack carries the `rev`. Ours follows
-  `watchPosition` (`startLiveLocation`) while the app is open; after a reload it ends (`fromStored`). One shared until
-  stopped (`open`) has its end moved to `LIVE_OPEN_MS` past each send, on both sides, so it lapses there if ours goes
-  quiet.
+  resent by `sendPending` in its latest state). For a live one that is its start, with the time left (`live`, ms, so
+  clocks needn't agree; 0 if it already ended, then it shows as ended). Once the start is confirmed, each move or
+  heartbeat is a `LocationMove` (`moveOurLocation`): id and place only, no ack, a lost one replaced by the next. An
+  early stop is a `LocationStop` (`stopLiveLocation`), acked (`Ack.stop`) and resent while `stopUntil` (until the
+  other side would end it anyway). Moves and stops only change their running live location
+  (`runningPeerLocation`): an unknown id, another kind, an ended one or a marker is ignored, so a deleted one never
+  comes back. Ours follows `watchPosition` (`startLiveLocation`) while the app is open; after a reload it ends
+  (`fromStored`, its stop waiting). One shared until stopped (`open`) has its end moved to `LIVE_OPEN_MS` past each
+  move, on both sides, so it lapses there if ours goes quiet.
 - **Voice/video messages** are files with a `note` (type, duration, waveform) in their first message.
 - **Replies** (`ReplyLinks`): a reply has `replyTo` (the id it answers), the answered message has `replies`; only ids
   travel (`replyTo` on a text, `LocationSignal` or `FileMeta`, in the receiver's ids: `toTheirId`), and each side
@@ -199,12 +204,19 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - **Sending and deleting** (`store/thunks/chat`): ours is `pending` until acked, `sent` while the open connection
   took it (cleared by `connectionLost`), `tried` once one did: ◷ / ↻ / ✓ / ✓✓ (`ui/DeliveryMark`); only ◷ offers
   "Don't send". `app.online` follows the browser: offline, `connectContact` doesn't try; back online and after
-  unlock, `connectWaiting` connects every contact with something waiting. `sendPending` resends texts, one-time
-  locations and `FileStatus.Waiting` files (`uploadFile`, from the start, bytes saved when chosen) for `RESEND_MS`
+  unlock, `connectWaiting` connects every contact with something waiting. `sendPending` resends texts, locations
+  (a live one's start) and `FileStatus.Waiting` files (`uploadFile`, from the start, bytes saved when chosen) for `RESEND_MS`
   (1 hour, `waited` places them by time); then `messagesExpired` marks them not sent (Send again: `sendAgain`, to the
   end). `deleteMessage` is "Delete for me" / "Don't send": theirs leaves a `MessageKind.Deleted` marker until
   their retries are over (`until`), so copies are dropped (a file copy is just confirmed); our live location keeps
-  its unconfirmed stop in one.
+  its unconfirmed stop in one, until `stopUntil`.
+- **Waiting list** (`ChatState.waiting`): per chat, the ids of the messages that still need something done
+  (`needsCare`: ours not confirmed, our files still to go, live locations running or with a stop to send, markers).
+  Every reducer that adds, changes or removes a message puts it on or takes it off (`track`). `messagesExpired`
+  (every minute), `sendPending`, `connectWaiting`, `connectionLost` and `startLiveLocation` look only at it
+  (`waitingMessages`, oldest first), never at the whole chat. It is saved with the chat's messages in the same write
+  (`ChatSnapshot`, `ChangeType.SetWaiting`), read back at unlock (`keepWaiting`), and worked out from the messages
+  only when a backup is restored (`waitingOf`).
 - **Blocking** (`blockContact` / `unblockContact`, `Contact.blocked`, `isBlocked`): ends a call and closes the
   connection (`disconnectContact`, shared with `deleteContact`), then `refreshMailboxes` skips their mailboxes and
   `connectContact` returns at once; `handleSignal` and `sessionOpened` drop what slips through. Nothing is sent to
@@ -341,7 +353,10 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - `scripts/e2e-real-relays.mjs` (built app, `npx vite preview --port 4173`, real relays): Chromium adds Firefox and
   WebKit with invites, checks safety codes, one saved key per contact and a reconnect after reload.
 - `scripts/e2e-location.mjs` (same dev server): a one-time and a live location between Chromium and Chromium and
-  WebKit (moves, stop), one until stopped (runs on with each send, no time left), then every bubble and both share
+  WebKit (start confirmed, moves without confirmation, stop confirmed; a late move, a move with a text's id and a start
+  that already ended), one until stopped (runs on with each move, no time left), nothing left waiting after, theirs
+  deleted never coming back once the marker is gone, an old live one more than 50 messages back still getting its stop
+  from the waiting list, then every bubble and both share
   windows drawn in all three engines, and what a tap opens as an iPhone, an Android phone, a Mac and other computers;
   pass a folder to get screenshots. (Firefox can't connect to another browser in the cloud container.)
 - `scripts/e2e-map.mjs` (same dev server, real OpenFreeMap): nothing downloaded with the drawn map and its hint; then
@@ -354,7 +369,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   version in one reload with only changed files downloaded (the language comes along), a language removed, the map
   engine's files kept only while the real map is on, and in Chromium a full reload and DevTools' "Disable cache".
 - `scripts/e2e-delete.mjs` (same dev server): Delete for me / Don't send / Send again, the delivery marks, resending
-  for an hour and placing by time, file retries, markers, in Chromium with Chromium and with WebKit.
+  for an hour and placing by time, file retries, markers, the waiting list saved and read back after a reload (a text
+  more than 50 messages back, given up after the hour), in Chromium with Chromium and with WebKit.
 - `scripts/e2e-reply.mjs` (same dev server): replies between Chromium and Chromium and WebKit (menu, button, links,
   deleting either end, odd ids, resending, reload, backups), then the bubbles and the bar on an iPhone, an Android
   phone (a real finger swipe) and three computers; pass a folder to get screenshots.

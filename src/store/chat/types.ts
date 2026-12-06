@@ -126,7 +126,8 @@ export type GeoPoint = {
   accuracy?: number;
 };
 
-// A place shared in the chat: once, or live (it moves with the sender until `liveUntil`).
+// A place shared in the chat: once, or live (it moves with the sender until `liveUntil`). A live one starts like a
+// one-time one (acked, sent again until confirmed); its moves then go without an ack, and an early stop is acked.
 export type LocationMessage = GeoPoint & ReplyLinks & {
   kind: MessageKind.Location;
   id: string;
@@ -135,33 +136,34 @@ export type LocationMessage = GeoPoint & ReplyLinks & {
   // Live location: when it stops, on this device's clock (an early stop sets it to the time of the stop). Missing
   // for a one-time location.
   liveUntil?: number;
-  // Live location shared until it is stopped: `liveUntil` moves on with each send (see LIVE_OPEN_MS), and no time
+  // Live location shared until it is stopped: `liveUntil` moves on with each move (see LIVE_OPEN_MS), and no time
   // left is shown.
   open?: boolean;
   // Live location: when the place last came (theirs) or was last sent (ours).
   updatedAt?: number;
-  // Counts every change of a live location, so an old copy never overwrites a newer one (and a confirmation only
-  // counts for the change it confirms).
-  rev?: number;
-  // Ours: waiting for the other side to confirm its latest change (sent again when the connection reopens).
+  // Ours: waiting for the other side to confirm it arrived (sent again, in its latest state, when the connection
+  // reopens). For a live one, only its start.
   pending?: boolean;
   // As for texts (see TextMessage).
   sent?: boolean;
   tried?: boolean;
   unsent?: boolean;
+  // Ours, stopped early: the stop isn't confirmed yet. It is sent until then, or until this time, when the other
+  // side ends it by itself anyway (when it would have ended).
+  stopUntil?: number;
 };
 
 // A message we deleted on our side, never shown. Theirs leaves only its id and time until `until` (on our clock), so
-// a copy they send again (when our confirmation was lost) or a live location's next move is known and dropped. Ours
-// leaves one only for a live location whose stop they haven't confirmed yet (`stop`, sent when the connection
-// opens); other messages of ours are simply removed.
+// a copy they send again (when our confirmation was lost) is known and dropped. Ours leaves one only for a live
+// location whose stop they haven't confirmed yet (`stop`: its last place, sent when the connection opens, until
+// `until`); other messages of ours are simply removed.
 export type DeletedMessage = {
   kind: MessageKind.Deleted;
   id: string;
   from: MessageAuthor;
   at: number;
   until: number;
-  stop?: LocationMessage;
+  stop?: GeoPoint;
 };
 
 export type Message = TextMessage | FileMessage | LocationMessage | DeletedMessage;
@@ -180,4 +182,7 @@ export type ChatState = {
   // Conversation key (contact id, or the manual connection) -> messages.
   conversations: Record<string, Message[]>;
   unread: Record<string, Unread>;
+  // Conversation key -> the ids of its messages that still need something done (see needsCare): only these are
+  // looked at to send, give up, end or remove, however long the chat is. Saved with the chat's messages.
+  waiting: Record<string, string[]>;
 };

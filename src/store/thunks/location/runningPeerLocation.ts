@@ -1,0 +1,19 @@
+import { messageIndex } from '../../chat/messageIndex.ts';
+import { type LocationMessage, MessageAuthor, MessageKind } from '../../chat/types.ts';
+import type { AppThunk } from '../../store.ts';
+
+// Their live location `ours` (our id for it) in chat `key`, if it is there and still running. A move or a stop
+// changes nothing else: not a text, a file, a one-time location, one that ended (it can't be started again), or a
+// marker of one we deleted.
+export const runningPeerLocation = (key: string, ours: string): AppThunk<LocationMessage | undefined> => (
+  _dispatch,
+  getState,
+) => {
+  const list = getState().chat.conversations[key];
+  const message = list?.[messageIndex(list, ours)];
+
+  return message?.kind === MessageKind.Location && message.from === MessageAuthor.Peer
+    && (message.liveUntil ?? 0) > Date.now()
+    ? message
+    : undefined;
+};

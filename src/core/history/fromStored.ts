@@ -4,13 +4,13 @@ import type { StoredMessage } from './types.ts';
 // A saved message, back in the chat. Files are opened from storage when they are shown (see loadFileBlob).
 export const fromStored = (message: StoredMessage): Message => {
   // Our live location followed this device's position, which stopped with the app: it ends here, and they are told
-  // when the connection opens (see sendPending).
+  // when the connection opens, until it would have ended anyway (see stopLiveLocation, sendPending).
   if (message.kind === MessageKind.Location && message.from === MessageAuthor.Me
     && message.liveUntil !== undefined && message.liveUntil > Date.now()) {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { sent, ...rest } = message;
 
-    return { ...rest, liveUntil: Date.now(), rev: (message.rev ?? 0) + 1, pending: true };
+    return { ...rest, liveUntil: Date.now(), updatedAt: Date.now(), stopUntil: message.liveUntil };
   }
 
   // What the connection took then is waiting again: that connection is gone.

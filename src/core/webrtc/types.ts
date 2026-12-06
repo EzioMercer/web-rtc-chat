@@ -21,8 +21,12 @@ export enum ControlType {
   // Our profile's hashes, or its parts themselves; and asking for them (see store/thunks/profile).
   Profile = 10,
   ProfileAsk = 11,
-  // A shared place, or a live location's latest state (see store/thunks/location).
+  // A shared place, or the start of a live location (see store/thunks/location).
   Location = 12,
+  // A live location's new place, or "still here".
+  LocationMove = 13,
+  // A live location stopped early.
+  LocationStop = 14,
 }
 
 // Saved or sent as numbers: never change a value; add new ones at the end.
@@ -82,10 +86,10 @@ export type ProfileSignal =
   | { t: ControlType.Profile; pictureHash: string; infoHash: string; picture?: string; info?: ProfileInfo }
   | { t: ControlType.ProfileAsk; pictureHash?: string; infoHash?: string };
 
-// A shared place, answered with "ack" (with its `rev`). A live location is sent again, with the same id, each time
-// it moves or changes, and now and then while it stays put; `live` is how long it still runs (ms; 0 once it
-// stopped), so the two devices' clocks needn't agree. Missing for a one-time location. `open`: shared until it is
-// stopped, so each change may run it longer (see LIVE_OPEN_MS).
+// A shared place, answered with "ack" and sent again until it is, in its latest state. For a live location this is
+// its start: `live` is how long it still runs (ms; 0 once it ended), so the two devices' clocks needn't agree.
+// Missing for a one-time location. `open`: shared until it is stopped, so each move runs it longer (see
+// LIVE_OPEN_MS).
 export type LocationSignal = {
   t: ControlType.Location;
   id: string;
@@ -94,11 +98,29 @@ export type LocationSignal = {
   accuracy?: number;
   live?: number;
   open?: boolean;
-  rev: number;
-  // Like a text's: how long it waited on the sender's side before its first send.
+  // Like a text's: how long it waited on the sender's side before this send.
   waited?: number;
   // Like a text's (see ControlMessage).
   replyTo?: string;
+};
+
+// A live location's new place, once its start was confirmed: not acked, not sent again (the next one replaces a
+// lost one). Also sent now and then while it stays put.
+export type LocationMoveSignal = {
+  t: ControlType.LocationMove;
+  id: string;
+  lat: number;
+  lng: number;
+  accuracy?: number;
+};
+
+// A live location stopped early, with its last place: answered with "ack" (`stop`), sent again until it is.
+export type LocationStopSignal = {
+  t: ControlType.LocationStop;
+  id: string;
+  lat: number;
+  lng: number;
+  accuracy?: number;
 };
 
 // Everything sent over the control channel, as JSON.
@@ -108,8 +130,8 @@ export type ControlMessage =
   // the receiver can put it in place without relying on the two devices' clocks agreeing.
   // `replyTo`: the message it answers, as the receiver knows it (see ReplyLinks, toTheirId).
   | { t: ControlType.Text; text: string; id: string; waited?: number; replyTo?: string }
-  // `rev`: which change of a live location arrived (see LocationSignal).
-  | { t: ControlType.Ack; id: string; rev?: number }
+  // `stop`: it confirms a live location's stop (see LocationStopSignal), not the message.
+  | { t: ControlType.Ack; id: string; stop?: boolean }
   | { t: ControlType.Sdp; description: RTCSessionDescriptionInit }
   | { t: ControlType.Ice; candidate: RTCIceCandidateInit }
   | CallSignal
@@ -117,6 +139,8 @@ export type ControlMessage =
   | MoveSignal
   | ProfileSignal
   | LocationSignal
+  | LocationMoveSignal
+  | LocationStopSignal
   | { t: ControlType.Route; relay: boolean };
 
 // First message of every file channel; binary chunks follow.

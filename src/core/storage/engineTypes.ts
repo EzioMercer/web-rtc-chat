@@ -33,6 +33,12 @@ export type Attachment = {
   blob: string;
 };
 
+// A chat's waiting list: the ids of its messages that still need something done (see ChatState.waiting).
+export type WaitingRow = {
+  chat: string;
+  ids: string[];
+};
+
 // A saved file's content, kept once however many messages use it: `count` pieces of FILE_CHUNK bytes (the last one
 // shorter), each encrypted on its own (see fileStore). `hash` is its fingerprint (see fileOps), which finds the same
 // content when it comes again; it is only ever saved encrypted.
@@ -48,7 +54,7 @@ export enum ChangeType {
   SetValue = 0,
   PutMessages = 1,
   DeleteMessages = 2,
-  // Every message and attachment of the chat.
+  // Every message and attachment of the chat, and its waiting list.
   DeleteChat = 3,
   Attach = 4,
   Detach = 5,
@@ -58,8 +64,10 @@ export enum ChangeType {
   PutMapPiece = 8,
   DeleteMapPieces = 9,
   ClearMap = 10,
-  // Every value, message, attachment and content row (not the map): a move starts from nothing.
+  // Every value, message, attachment, waiting list and content row (not the map): a move starts from nothing.
   ClearRows = 11,
+  // A chat's waiting list, written with the messages it names (none: it goes).
+  SetWaiting = 12,
 }
 
 export type Change =
@@ -74,7 +82,8 @@ export type Change =
   | { type: ChangeType.PutMapPiece; id: string; bytes: Uint8Array<ArrayBuffer> }
   | { type: ChangeType.DeleteMapPieces; ids: string[] }
   | { type: ChangeType.ClearMap }
-  | { type: ChangeType.ClearRows };
+  | { type: ChangeType.ClearRows }
+  | { type: ChangeType.SetWaiting; chat: string; ids: string[] };
 
 // One storage engine. Rows change only through `write`, a transaction. A file's content is saved apart (see
 // fileStore), before its row, and deleted after it, so a closed tab leaves at most content that no row names, which
@@ -85,6 +94,8 @@ export type Engine = {
   chats: () => Promise<string[]>;
   // A chat's messages, in order.
   messages: (chat: string) => Promise<MessageRow[]>;
+  // Every chat's waiting list.
+  waiting: () => Promise<WaitingRow[]>;
   attachments: () => Promise<Attachment[]>;
   blobs: () => Promise<BlobRow[]>;
   mapPieceIds: () => Promise<string[]>;

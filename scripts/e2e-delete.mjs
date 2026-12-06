@@ -552,10 +552,10 @@ const run = async (typeB, nameB) => {
   check((await find(b.page, m => m.id === live.id))?.kind === DELETED, 'B deletes their live location');
   await a.page.evaluate(async () => {
     const { store: appStore } = await import('/web-rtc-chat/src/store/store.ts');
-    const { changeOurLocation } = await import('/web-rtc-chat/src/store/thunks/location/changeOurLocation.ts');
+    const { moveOurLocation } = await import('/web-rtc-chat/src/store/thunks/location/moveOurLocation.ts');
     const ours = appStore.getState().chat.conversations.manual.find(m => m.kind === 2 && m.from === 'me');
 
-    appStore.dispatch(changeOurLocation('manual', ours.id, { lat: 40.42, lng: 49.88 }));
+    appStore.dispatch(moveOurLocation('manual', ours.id, { lat: 40.42, lng: 49.88 }));
   });
   await pause(1500);
   check((await find(b.page, m => m.id === live.id))?.kind === DELETED, 'its next move doesn\'t bring it back');
@@ -607,12 +607,16 @@ const run = async (typeB, nameB) => {
     'and the hidden stop is gone',
   );
 
+  // One of B's that can't go (the connection never takes it), then more than 50 messages after it: it is still on
+  // the waiting list, however far back.
+  await dispatchIn(b.page, slice, 'messageQueued', { key: KEY, id: 'deep', text: 'deep waiting' });
+
   // Deleting an older message keeps the chat where it is.
-  for (let i = 0; i < 40; i += 1) {
+  for (let i = 0; i < 60; i += 1) {
     await sendText(a.page, `filler ${i}`);
   }
 
-  await waitFor('fillers', 10, async () => Boolean(await find(b.page, m => m.text === 'filler 39')));
+  await waitFor('fillers', 10, async () => Boolean(await find(b.page, m => m.text === 'filler 59')));
   await textBubble(b.page, 'second text').scrollIntoViewIfNeeded();
 
   const listTop = () => b.page.evaluate(() => document.querySelector('[class*="list"]')?.scrollTop ?? -1);
@@ -638,15 +642,41 @@ const run = async (typeB, nameB) => {
 
   const after = await messages(b.page);
 
-  check(after.some(m => m.text === 'filler 39'), 'the chat is back after a reload');
+  check(after.some(m => m.text === 'filler 59'), 'the chat is back after a reload');
   check(!after.some(m => m.text === 'first text' || m.text === 'second text' || m.text === 'from B'
     || m.name === 'notes.txt' || m.name === 'big-in.bin'), 'deleted messages stay deleted');
   check(after.some(m => m.id === first.id && m.kind === DELETED), 'their markers are kept for now');
   check(!await hasPieces(b.page, 'leftover'), 'content that belongs to no message is removed');
 
-  // Once their retries are over, the markers go too.
+  // The waiting list came back from storage (nothing else is looked at): the markers and the text far back.
+  const waiting = () => b.page.evaluate(async () => {
+    const { store: appStore } = await import('/web-rtc-chat/src/store/store.ts');
+    const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
+
+    return {
+      memory: appStore.getState().chat.waiting.manual ?? [],
+      saved: (await data.waiting()).find(row => row.chat === 'manual')?.ids ?? [],
+    };
+  });
+
+  const listed = await waiting();
+
+  check(after.findIndex(m => m.id === 'deep') < after.length - 50, 'the waiting text is more than 50 messages back');
+  check(listed.memory.includes('deep') && listed.memory.includes(first.id), 'its waiting list is loaded');
+  check(listed.saved.includes('deep') && listed.saved.includes(first.id), 'and was saved with the chat');
+  check(after.find(m => m.id === 'deep')?.pending === true, 'the waiting text still waits after the reload');
+
+  // Once their retries are over, the markers go too, and ours that waited too long is given up.
   await dispatchIn(b.page, slice, 'messagesExpired', Date.now() + 2 * 60 * 60_000);
   check(!(await messages(b.page)).some(m => m.kind === DELETED), 'after the hour, nothing of them is left');
+  check((await find(b.page, m => m.id === 'deep'))?.unsent === true, 'the text far back shows as not sent');
+  check((await waiting()).memory.length === 0, 'and nothing is left waiting');
+  await b.page.evaluate(async () => {
+    const { historySaver } = await import('/web-rtc-chat/src/core/history/historySaver.ts');
+
+    await historySaver.flush();
+  });
+  check((await waiting()).saved.length === 0, 'which is saved too');
 
   // The device's network: known to the app; offline nothing is tried, back online every contact with something
   // waiting is (here a made-up contact, with a text and a file chosen while offline).

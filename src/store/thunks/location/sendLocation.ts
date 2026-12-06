@@ -33,7 +33,7 @@ export const sendLocation = (
     from: MessageAuthor.Me,
     ...point,
     at: now,
-    ...(liveFor === undefined ? {} : { liveUntil: now + liveFor, updatedAt: now, rev: 0 }),
+    ...(liveFor === undefined ? {} : { liveUntil: now + liveFor, updatedAt: now }),
     ...(open ? { open: true } : {}),
     pending: true,
     ...(replyTo === undefined ? {} : { replyTo }),

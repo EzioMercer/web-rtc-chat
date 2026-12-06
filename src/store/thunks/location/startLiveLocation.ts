@@ -3,21 +3,23 @@ import { distanceMeters } from '../../../core/location/distanceMeters.ts';
 import { liveWatches } from '../../../core/location/liveWatches.ts';
 import { toGeoPoint } from '../../../core/location/toGeoPoint.ts';
 import { type GeoPoint, MessageKind, MessageAuthor } from '../../chat/types.ts';
+import { waitingMessages } from '../../chat/waitingMessages.ts';
 import type { AppThunk } from '../../store.ts';
-import { changeOurLocation } from './changeOurLocation.ts';
 import { findOurLocation } from './findOurLocation.ts';
+import { moveOurLocation } from './moveOurLocation.ts';
 import { sendLocation } from './sendLocation.ts';
 import { stopLiveLocation } from './stopLiveLocation.ts';
 import { stopLiveWatch } from './stopLiveWatch.ts';
 
 // Shares our location live in conversation `key` for `duration` ms (null: until it is stopped), starting at `point`.
-// It follows the device's position while the app is open: sent again once it moved LIVE_MOVE_M, and every
-// LIVE_HEARTBEAT_MS while it stays put. One live location per chat: an earlier one stops.
+// It follows the device's position while the app is open: a move goes once it moved LIVE_MOVE_M, and every
+// LIVE_HEARTBEAT_MS while it stays put (see moveOurLocation). One live location per chat: an earlier one stops.
 export const startLiveLocation = (key: string, point: GeoPoint, duration: number | null): AppThunk<boolean> => (
   dispatch,
   getState,
 ) => {
-  getState().chat.conversations[key]?.forEach((message) => {
+  // A running one is on the waiting list (see needsCare).
+  waitingMessages(getState().chat, key).forEach((message) => {
     if (message.kind === MessageKind.Location && message.from === MessageAuthor.Me && message.liveUntil !== undefined) {
       dispatch(stopLiveLocation(key, message.id));
     }
@@ -57,7 +59,7 @@ export const startLiveLocation = (key: string, point: GeoPoint, duration: number
 
     sent = latest;
     sentAt = Date.now();
-    dispatch(changeOurLocation(key, id, open ? { ...latest, liveUntil: sentAt + LIVE_OPEN_MS } : latest));
+    dispatch(moveOurLocation(key, id, latest));
   };
 
   const moved = (position: GeolocationPosition) => {

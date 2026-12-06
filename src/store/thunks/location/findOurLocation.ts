@@ -1,3 +1,4 @@
+import { messageIndex } from '../../chat/messageIndex.ts';
 import { type LocationMessage, MessageAuthor, MessageKind } from '../../chat/types.ts';
 import type { AppThunk } from '../../store.ts';
 
@@ -5,7 +6,9 @@ import type { AppThunk } from '../../store.ts';
 export const findOurLocation = (key: string, id: string): AppThunk<LocationMessage | undefined> => (
   _dispatch,
   getState,
-) => getState().chat.conversations[key]?.find(
-  (message): message is LocationMessage => message.kind === MessageKind.Location && message.id === id
-    && message.from === MessageAuthor.Me,
-);
+) => {
+  const list = getState().chat.conversations[key];
+  const message = list?.[messageIndex(list, id)];
+
+  return message?.kind === MessageKind.Location && message.from === MessageAuthor.Me ? message : undefined;
+};

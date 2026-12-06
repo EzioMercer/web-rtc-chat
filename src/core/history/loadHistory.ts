@@ -1,4 +1,5 @@
-import { type Message, MessageKind, type Unread } from '../../store/chat/types.ts';
+import { needsCare } from '../../store/chat/needsCare.ts';
+import { type ChatState, type Message, MessageKind, type Unread } from '../../store/chat/types.ts';
 import { data } from '../storage/data.ts';
 import { type Change, ChangeType, ValueName } from '../storage/engineTypes.ts';
 import { fileStore } from '../storage/fileStore.ts';
@@ -10,11 +11,6 @@ import { isSaving } from './isSaving.ts';
 import { memoryFileKey } from './memoryFileKey.ts';
 import { positions } from './positions.ts';
 import type { StoredMessage } from './types.ts';
-
-type History = {
-  conversations: Record<string, Message[]>;
-  unread: Record<string, Unread>;
-};
 
 // What is unread in each of these chats, as saved: a first unread message that isn't in its chat any more (or
 // anything this version can't read) is dropped.
@@ -73,16 +69,38 @@ const removeLeftovers = async (conversations: Record<string, Message[]>, strays:
   await fileStore.remove((await fileStore.owners()).filter(id => !fileIndex.blobs.has(id)));
 };
 
+// Each chat's saved waiting list (see ChatState.waiting), keeping only the messages that are there and still need
+// something done (one may have changed as it was read: see fromStored).
+const keepWaiting = async (conversations: Record<string, Message[]>) => {
+  const now = Date.now();
+  const waiting: Record<string, string[]> = {};
+
+  for (const { chat, ids } of await data.waiting()) {
+    const byId = new Map((conversations[chat] ?? []).map(message => [message.id, message]));
+    const kept = ids.filter((id) => {
+      const message = byId.get(id);
+
+      return message !== undefined && needsCare(message, now);
+    });
+
+    if (kept.length) {
+      waiting[chat] = kept;
+    }
+  }
+
+  return waiting;
+};
+
 // Reads the saved chats of `contacts` (a message that can't be read is skipped). Must run once the vault is
 // unlocked and the saved data open. A temporary identity has none.
-export const loadHistory = async (contacts: string[]): Promise<History> => {
+export const loadHistory = async (contacts: string[]): Promise<ChatState> => {
   positions.clear();
   fileIndex.byMessage.clear();
   fileIndex.blobs.clear();
   historyState.loaded = false;
 
   if (!isSaving()) {
-    return { conversations: {}, unread: {} };
+    return { conversations: {}, unread: {}, waiting: {} };
   }
 
   const wanted = new Set(contacts);
@@ -119,6 +137,7 @@ export const loadHistory = async (contacts: string[]): Promise<History> => {
   }
 
   const unread = await readValue<Record<string, Unread>>(ValueName.Unread).catch(() => null) ?? {};
+  const waiting = await keepWaiting(conversations);
 
   await removeLeftovers(conversations, strays);
   historyState.loaded = true;
@@ -126,5 +145,6 @@ export const loadHistory = async (contacts: string[]): Promise<History> => {
   return {
     conversations,
     unread: keepUnread(unread, conversations, wanted),
+    waiting,
   };
 };

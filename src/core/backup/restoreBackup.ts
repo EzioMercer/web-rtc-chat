@@ -33,6 +33,7 @@ import type { Contact } from '../../store/contacts/types.ts';
 import { EMPTY_PROFILE } from '../../store/profile/profileSlice.ts';
 import type { ProfileState } from '../../store/profile/types.ts';
 import { FileError, type Message, FileStatus, MessageKind, type Unread } from '../../store/chat/types.ts';
+import { waitingOf } from '../../store/chat/waitingOf.ts';
 import { DAMAGED, MAX_RECORD_BYTES, MAX_UNZIPPED_BYTES } from './config.ts';
 import { createRecordReader } from './createRecordReader.ts';
 import { openBackup } from './openBackup.ts';
@@ -139,6 +140,13 @@ const mergeContacts = (current: Contact[], restored: Map<string, Contact>, remov
 
   return merged;
 };
+
+// A restored chat's waiting list, worked out from all its messages (see ChatState.waiting), written with them.
+const waitingList = (chat: string, messages: StoredMessage[], now: number): Change => ({
+  type: ChangeType.SetWaiting,
+  chat,
+  ids: waitingOf(messages, now),
+});
 
 // A restored chat's messages as rows, in order.
 const rowsOf = (chat: string, messages: StoredMessage[]): Change => ({
@@ -499,6 +507,7 @@ export const restoreBackup = async (
 
   if (!toStorage) {
     const conversations: Record<string, Message[]> = {};
+    const waiting: Record<string, string[]> = {};
 
     dropMemoryFiles();
     chats.forEach((list, chat) => {
@@ -517,9 +526,15 @@ export const restoreBackup = async (
       if (restored.length) {
         conversations[chat] = restored;
       }
+
+      const ids = waitingOf(restored, Date.now());
+
+      if (ids.length) {
+        waiting[chat] = ids;
+      }
     });
 
-    return { contacts: merged, conversations, profile };
+    return { contacts: merged, conversations, waiting, profile };
   }
 
   const unread = Object.fromEntries(Object.entries(current.unread).filter(([id]) => !replaced.has(id)));
@@ -533,7 +548,7 @@ export const restoreBackup = async (
   try {
     await data.write([
       ...[...replaced].map((chat): Change => ({ type: ChangeType.DeleteChat, chat })),
-      ...[...chats].map(([chat, list]) => rowsOf(chat, list)),
+      ...[...chats].flatMap(([chat, list]) => [rowsOf(chat, list), waitingList(chat, list, Date.now())]),
       ...newBlobs.map((blob): Change => ({ type: ChangeType.PutBlob, blob })),
       ...attachments,
       ...contactsWrites(merged),
@@ -559,5 +574,5 @@ export const restoreBackup = async (
     mapStore.forget();
   }
 
-  return { contacts: merged, conversations: {}, profile };
+  return { contacts: merged, conversations: {}, waiting: {}, profile };
 };

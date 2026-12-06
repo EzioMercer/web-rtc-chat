@@ -2,6 +2,7 @@ import { sendControl } from '../../../core/webrtc/sendControl.ts';
 import type { AppThunk } from '../../store.ts';
 import { messagesExpired, messagesSent } from '../../chat/chatSlice.ts';
 import { FileStatus, MessageAuthor, MessageKind } from '../../chat/types.ts';
+import { waitingMessages } from '../../chat/waitingMessages.ts';
 import { ControlType } from '../../../core/webrtc/types.ts';
 import { locationSignal } from '../location/locationSignal.ts';
 import { replyField } from '../../chat/replyField.ts';
@@ -9,13 +10,14 @@ import { uploadFile } from './uploadFile.ts';
 
 // The connection (re)opened: send every message, location and file the other side hasn't confirmed, in order, unless
 // it waited longer than RESEND_MS (then it shows as not sent). If one already arrived (only the confirmation was
-// lost), the other side ignores the copy. The stop of a live location we deleted goes too.
+// lost), the other side ignores the copy. A location goes in its latest state; the stop of a live location goes too,
+// also one we deleted. Only the waiting list is looked at (see ChatState.waiting).
 export const sendPending = (key: string): AppThunk => (dispatch, getState) => {
   dispatch(messagesExpired(Date.now()));
 
   const sent: string[] = [];
 
-  getState().chat.conversations[key]?.forEach((message) => {
+  waitingMessages(getState().chat, key).forEach((message) => {
     const waited = Date.now() - message.at;
 
     if (message.kind === MessageKind.Text && message.pending && !message.unsent
@@ -29,14 +31,20 @@ export const sendPending = (key: string): AppThunk => (dispatch, getState) => {
       sent.push(message.id);
     }
 
-    // A location goes in its latest state (a live one may have moved or stopped meanwhile).
-    if (message.kind === MessageKind.Location && message.pending && !message.unsent
-      && sendControl(key, locationSignal(message, waited))) {
-      sent.push(message.id);
+    if (message.kind === MessageKind.Location && message.from === MessageAuthor.Me) {
+      if (message.pending && !message.unsent && sendControl(key, locationSignal(message, waited))) {
+        sent.push(message.id);
+      }
+
+      if (message.stopUntil !== undefined) {
+        const { id, lat, lng, accuracy } = message;
+
+        sendControl(key, { t: ControlType.LocationStop, id, lat, lng, accuracy });
+      }
     }
 
     if (message.kind === MessageKind.Deleted && message.stop) {
-      sendControl(key, locationSignal(message.stop, waited));
+      sendControl(key, { t: ControlType.LocationStop, id: message.id, ...message.stop });
     }
 
     if (message.kind === MessageKind.File && message.from === MessageAuthor.Me

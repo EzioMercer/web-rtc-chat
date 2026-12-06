@@ -115,6 +115,7 @@ export const importBackup = (
       dispatch(historyLoaded({
         conversations: { ...keep(chat.conversations), ...result.conversations },
         unread: keep(chat.unread),
+        waiting: { ...keep(chat.waiting), ...result.waiting },
       }));
     }
   } catch (err) {

@@ -1,4 +1,5 @@
 import { createListenerMiddleware, isAnyOf } from '@reduxjs/toolkit';
+import { chatSnapshot } from '../core/history/chatSnapshot.ts';
 import { deleteChat } from '../core/history/deleteChat.ts';
 import { historySaver } from '../core/history/historySaver.ts';
 import { memoryFileKey } from '../core/history/memoryFileKey.ts';
@@ -141,17 +142,18 @@ persistence.startListening({
     const { key } = (action as unknown as { payload: { key: string } }).payload;
 
     if ((api.getState() as State).contacts.list.some(contact => contact.id === key)) {
-      historySaver.schedule(key, () => (api.getState() as State).chat.conversations[key]);
+      historySaver.schedule(key, () => chatSnapshot((api.getState() as State).chat, key));
     }
   },
 });
 
-// Waiting too long or wiped markers can change any chat; unchanged ones aren't written (see historySaver).
+// Waiting too long or wiped markers can change any chat with a waiting list; unchanged ones aren't written (see
+// historySaver).
 persistence.startListening({
   actionCreator: messagesExpired,
   effect: (_action, api) => {
     (api.getState() as State).contacts.list.forEach(({ id }) => {
-      historySaver.schedule(id, () => (api.getState() as State).chat.conversations[id]);
+      historySaver.schedule(id, () => chatSnapshot((api.getState() as State).chat, id));
     });
   },
 });

@@ -49,6 +49,7 @@ export const moveData = async (
   }
 
   await to.write([
+    ...(await from.waiting()).map(({ chat, ids }): Change => ({ type: ChangeType.SetWaiting, chat, ids })),
     ...(await from.attachments()).map((attachment): Change => ({ type: ChangeType.Attach, attachment })),
     ...blobs.map((blob): Change => ({ type: ChangeType.PutBlob, blob })),
   ]);

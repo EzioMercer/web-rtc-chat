@@ -32,7 +32,7 @@ export const updateProtection = (choice: ProtectionChoice): AppThunk<Promise<boo
     if (choice.mode === ProtectionMode.Temporary) {
       historySaver.reset();
     } else if (startsSaving) {
-      await saveAllChats(chats, chat.unread);
+      await saveAllChats(chats, chat);
       void requestPersistence();
     }
   } catch (err) {

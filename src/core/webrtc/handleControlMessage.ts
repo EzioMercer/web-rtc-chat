@@ -3,6 +3,8 @@ import type { AppDispatch } from '../../store/store.ts';
 import { receiveCallSignal } from '../../store/thunks/call/receiveCallSignal.ts';
 import { receivePeerText } from '../../store/thunks/chat/receivePeerText.ts';
 import { receiveLocation } from '../../store/thunks/location/receiveLocation.ts';
+import { receiveLocationMove } from '../../store/thunks/location/receiveLocationMove.ts';
+import { receiveLocationStop } from '../../store/thunks/location/receiveLocationStop.ts';
 import { receiveRotate } from '../../store/thunks/contact/receiveRotate.ts';
 import { receiveMove } from '../../store/thunks/move/receiveMove.ts';
 import { receiveProfile } from '../../store/thunks/profile/receiveProfile.ts';
@@ -28,9 +30,7 @@ export const handleControlMessage = (key: string, data: unknown, dispatch: AppDi
       break;
     case ControlType.Ack:
       if (typeof message.id === 'string') {
-        const rev = typeof message.rev === 'number' ? message.rev : undefined;
-
-        dispatch(messageDelivered({ key, id: message.id, rev }));
+        dispatch(messageDelivered({ key, id: message.id, stop: message.stop === true }));
       }
 
       break;
@@ -64,6 +64,12 @@ export const handleControlMessage = (key: string, data: unknown, dispatch: AppDi
       break;
     case ControlType.Location:
       dispatch(receiveLocation(key, message));
+      break;
+    case ControlType.LocationMove:
+      dispatch(receiveLocationMove(key, message));
+      break;
+    case ControlType.LocationStop:
+      dispatch(receiveLocationStop(key, message));
       break;
   }
 };

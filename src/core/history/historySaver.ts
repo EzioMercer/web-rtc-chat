@@ -1,17 +1,19 @@
-import type { Message } from '../../store/chat/types.ts';
 import { AppError } from '../i18n/AppError.ts';
 import { SAVE_DELAY_MS } from './config.ts';
 import { historyState } from './historyState.ts';
 import { isSaving } from './isSaving.ts';
 import { fileIndex } from './fileIndex.ts';
 import { positions } from './positions.ts';
+import type { ChatSnapshot } from './types.ts';
 import { writeMessages } from './writeMessages.ts';
 
-type Read = () => Message[] | undefined;
+type Read = () => ChatSnapshot;
+
+const EMPTY: ChatSnapshot = { messages: [], waiting: [] };
 
 // What each chat looked like when it was last saved (the store's own arrays: unchanged messages are the same
 // objects, see planMessageWrites).
-const saved = new Map<string, Message[]>();
+const saved = new Map<string, ChatSnapshot>();
 const timers = new Map<string, { timer: number; read: Read }>();
 let queue: Promise<unknown> = Promise.resolve();
 
@@ -27,10 +29,10 @@ const enqueue = <T>(job: () => Promise<T>): Promise<T> => {
 };
 
 const save = (chat: string, read: Read) => enqueue(async () => {
-  const now = read() ?? [];
-  const before = saved.get(chat) ?? [];
+  const now = read();
+  const before = saved.get(chat) ?? EMPTY;
 
-  if (!isSaving() || now === before) {
+  if (!isSaving() || (now.messages === before.messages && now.waiting === before.waiting)) {
     return;
   }
 
@@ -56,7 +58,7 @@ export const historySaver = {
   setErrorHandler: (handler: typeof onError) => {
     onError = handler;
   },
-  // `read` gives the chat's messages as they are when the save runs.
+  // `read` gives the chat's messages and waiting list as they are when the save runs.
   schedule: (chat: string, read: Read) => {
     const pending = timers.get(chat);
 
@@ -91,8 +93,8 @@ export const historySaver = {
   // Runs `job` in the queue, after the writes asked for before it.
   run: enqueue,
   // These chats are now saved as they are (just loaded, or written by a backup restore).
-  loaded: (chats: Record<string, Message[]>) => {
-    Object.entries(chats).forEach(([chat, messages]) => saved.set(chat, messages));
+  loaded: (chats: Record<string, ChatSnapshot>) => {
+    Object.entries(chats).forEach(([chat, snapshot]) => saved.set(chat, snapshot));
   },
   // Stops saving `chat` (it is being deleted).
   forget: (chat: string) => {

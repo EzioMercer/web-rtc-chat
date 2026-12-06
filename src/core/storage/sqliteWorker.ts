@@ -20,7 +20,15 @@ import {
   SQLITE_RETRY_MS,
   SQLITE_SCHEMA,
 } from './config.ts';
-import { type Attachment, type BlobRow, type Change, ChangeType, type MessageRow, ValueName } from './engineTypes.ts';
+import {
+  type Attachment,
+  type BlobRow,
+  type Change,
+  ChangeType,
+  type MessageRow,
+  ValueName,
+  type WaitingRow,
+} from './engineTypes.ts';
 import {
   type SqliteAnswer,
   type SqliteMessage,
@@ -50,6 +58,7 @@ const SQL = {
     CREATE INDEX attachments_blob ON attachments (blob);
     CREATE TABLE blobs (id TEXT NOT NULL UNIQUE, size INTEGER NOT NULL, count INTEGER NOT NULL, hash TEXT NOT NULL);
     CREATE TABLE map (id TEXT NOT NULL UNIQUE, bytes BLOB NOT NULL);
+    CREATE TABLE waiting (chat TEXT NOT NULL UNIQUE, ids TEXT NOT NULL);
     PRAGMA user_version = ${SQLITE_SCHEMA}`,
   value: 'SELECT value FROM vals WHERE name = ?',
   setValue: 'INSERT INTO vals (name, value) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value',
@@ -60,6 +69,9 @@ const SQL = {
   deleteMessage: 'DELETE FROM messages WHERE chat = ? AND id = ?',
   deleteChatMessages: 'DELETE FROM messages WHERE chat = ?',
   deleteChatAttachments: 'DELETE FROM attachments WHERE chat = ?',
+  waiting: 'SELECT chat, ids FROM waiting',
+  setWaiting: 'INSERT INTO waiting (chat, ids) VALUES (?, ?) ON CONFLICT (chat) DO UPDATE SET ids = excluded.ids',
+  deleteWaiting: 'DELETE FROM waiting WHERE chat = ?',
   attachments: 'SELECT chat, message, blob FROM attachments',
   attach: `INSERT INTO attachments (chat, message, blob) VALUES (?, ?, ?)
     ON CONFLICT (chat, message) DO UPDATE SET blob = excluded.blob`,
@@ -73,7 +85,13 @@ const SQL = {
   putMapPiece: 'INSERT INTO map (id, bytes) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET bytes = excluded.bytes',
   deleteMapPiece: 'DELETE FROM map WHERE id = ?',
   clearMap: 'DELETE FROM map',
-  clearRows: ['DELETE FROM vals', 'DELETE FROM messages', 'DELETE FROM attachments', 'DELETE FROM blobs'],
+  clearRows: [
+    'DELETE FROM vals',
+    'DELETE FROM messages',
+    'DELETE FROM attachments',
+    'DELETE FROM blobs',
+    'DELETE FROM waiting',
+  ],
 };
 
 // SQLite's own code, under the name the build gives it (it would look for "sqlite3.wasm" next to this file).
@@ -243,7 +261,17 @@ const statements = (change: Change): [string, SqlValue[]][] => {
       return list<string>(change.ids).map(message => [SQL.deleteMessage, [chat, id(message)]]);
     }
     case ChangeType.DeleteChat:
-      return [[SQL.deleteChatMessages, [name(change.chat)]], [SQL.deleteChatAttachments, [name(change.chat)]]];
+      return [
+        [SQL.deleteChatMessages, [name(change.chat)]],
+        [SQL.deleteChatAttachments, [name(change.chat)]],
+        [SQL.deleteWaiting, [name(change.chat)]],
+      ];
+    case ChangeType.SetWaiting: {
+      const chat = name(change.chat);
+      const ids = list<string>(change.ids).map(id);
+
+      return [ids.length ? [SQL.setWaiting, [chat, JSON.stringify(ids)]] : [SQL.deleteWaiting, [chat]]];
+    }
     case ChangeType.Attach: {
       const { chat, message, blob } = change.attachment ?? fail('attachment');
 
@@ -335,6 +363,11 @@ const handle = async (request: SqliteRequest): Promise<SqliteAnswer> => {
           at: Number(at),
           data: String(data),
         }));
+    case SqliteOp.Waiting:
+      return rows(SQL.waiting).map(([chat, ids]): WaitingRow => ({
+        chat: String(chat),
+        ids: JSON.parse(String(ids)) as string[],
+      }));
     case SqliteOp.Attachments:
       return rows(SQL.attachments).map(([chat, message, blob]): Attachment => ({
         chat: String(chat),

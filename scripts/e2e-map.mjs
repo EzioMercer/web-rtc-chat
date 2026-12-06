@@ -63,7 +63,7 @@ const chat = async (page) => {
 
     store.dispatch(manual.connected([]));
     add({ id: 'p.there', from: 'peer', at: now - 600000, lat: 40.3777, lng: 49.892, accuracy: 80 });
-    add({ id: 'live', from: 'me', at: now - 300000, liveUntil: now + 600000, updatedAt: now - 5000, rev: 2 });
+    add({ id: 'live', from: 'me', at: now - 300000, liveUntil: now + 600000, updatedAt: now - 5000 });
   });
 };
 
@@ -262,7 +262,7 @@ const realMap = async () => {
     }, [script, arg]);
 
     await live(`store.dispatch(chat.locationAdded({ key, message: { kind: 2, id: 'p.live', from: 'peer',
-      at: Date.now() - 60000, liveUntil: Date.now() + 900000, updatedAt: Date.now(), rev: 1, lat: 40.39, lng: 49.85,
+      at: Date.now() - 60000, liveUntil: Date.now() + 900000, updatedAt: Date.now(), lat: 40.39, lng: 49.85,
       accuracy: 10 } }))`);
     await a.page.getByRole('link', { name: 'Open in a maps app' }).nth(1).click();
     check(await mapDrawn(a.page), 'our live location on the real map');
@@ -276,7 +276,7 @@ const realMap = async () => {
     const was = await where();
 
     await live(`store.dispatch(chat.locationChanged({ key, id: 'p.live', change: { lat: 40.392, lng: 49.853,
-      updatedAt: Date.now(), rev: 2 } }))`);
+      updatedAt: Date.now() } }))`);
     check(await waitFor(async () => await where() !== was, 3000), 'their place moves');
     await shot(a.page, 'map-live');
 

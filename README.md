@@ -225,8 +225,9 @@ says the map is drawn, with a link to the real one.
   them, and only encrypted.
   - What is saved: your contact list (names, their profiles, both public keys, mailbox secrets), your private key for
     each contact, your settings, your profile (name, picture, mood, phone number, description, birthday), your
-    messages, the files of your chats (files, voice and video messages), what is unread and, with the real map on, the
-    map pieces you looked at (each under a random name, so storage doesn't show which places).
+    messages, the files of your chats (files, voice and video messages), what is unread, which messages still wait to
+    be sent or confirmed and, with the real map on, the map pieces you looked at (each under a random name, so storage
+    doesn't show which places).
   - Where: in one SQLite database in the browser's private file storage (OPFS), its whole file encrypted, 4 KB at a
     time, with ChaCha20-Poly1305 by [SQLite3 Multiple Ciphers](https://utelle.github.io/SQLite3MultipleCiphers/) (MIT
     and public domain, built into the app), under a random key saved encrypted with the data key below. A changed
