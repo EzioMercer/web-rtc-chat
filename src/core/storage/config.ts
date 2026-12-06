@@ -57,3 +57,7 @@ export const PIECE_SEAL_EXTRA = 28;
 
 // Pieces written per IndexedDB transaction: big enough to be quick, small enough not to hold much memory.
 export const PIECES_PER_WRITE = 4;
+
+// Pieces copied at once when files move from IndexedDB to their files (see moveFiles), then deleted from IndexedDB
+// together: at most this much (16 MB) is ever saved twice, and the deletes cost next to nothing.
+export const MOVE_PIECES = 16;

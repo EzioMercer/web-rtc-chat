@@ -21,7 +21,7 @@ const handle = (request: FileRequest): Promise<FileAnswer> | FileAnswer => {
     case FileOp.Have:
       return ops.have(request.shape, request.place);
     case FileOp.Copy:
-      return ops.copy(request.shape, request.n);
+      return ops.copy(request.shape, request.first, request.count);
     case FileOp.Owners:
       return ops.owners(request.place);
     case FileOp.Remove:

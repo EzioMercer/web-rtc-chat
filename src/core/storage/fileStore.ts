@@ -13,26 +13,6 @@ let inPlace: ReturnType<typeof createFileOps> | null = null;
 let opened: { key: CryptoKey; place: StoreKind; moving: boolean } | null = null;
 let next = 0;
 const waiting = new Map<number, Waiting>();
-// Requests other than the background copy's still running, and who waits for there to be none (see idle).
-let busy = 0;
-let onIdle: (() => void)[] = [];
-// Counts stops: a request from before one is no longer counted.
-let epoch = 0;
-
-const settled = (from: number) => {
-  if (from !== epoch) {
-    return;
-  }
-
-  busy -= 1;
-
-  if (busy === 0) {
-    const ready = onIdle;
-
-    onIdle = [];
-    ready.forEach(resolve => resolve());
-  }
-};
 
 const missing = () => new AppError('file.missing');
 
@@ -41,9 +21,6 @@ const here = () => opened?.place ?? StoreKind.IndexedDb;
 const stop = (err = new Error('Saved files: stopped')) => {
   waiting.forEach(({ reject }) => reject(err));
   waiting.clear();
-  epoch += 1;
-  busy = 0;
-  onIdle.splice(0).forEach(resolve => resolve());
   worker?.terminate();
   worker = null;
 };
@@ -97,7 +74,7 @@ const runInPlace = async (ops: ReturnType<typeof createFileOps>, request: FileRe
       case FileOp.Have:
         return await ops.have(request.shape, request.place);
       case FileOp.Copy:
-        return await ops.copy(request.shape, request.n);
+        return await ops.copy(request.shape, request.first, request.count);
       case FileOp.Owners:
         return await ops.owners(request.place);
       case FileOp.Remove:
@@ -134,19 +111,6 @@ const send = async <T extends FileAnswer>(request: FileRequest): Promise<T> => {
   });
 };
 
-// A request of the app's: the background copy waits for it (see idle).
-const ask = <T extends FileAnswer>(request: FileRequest): Promise<T> => {
-  const from = epoch;
-
-  busy += 1;
-
-  const answer = send<T>(request);
-
-  void answer.then(() => settled(from), () => settled(from));
-
-  return answer;
-};
-
 // Files' saved content (see fileOps), in the file worker. Each content has a random id (its "blob") and is saved in
 // one place: with SQLite, a file of its own in the browser's private file storage; with IndexedDB, in IndexedDB.
 // Reading a piece that isn't there throws AppError('file.missing').
@@ -156,29 +120,24 @@ export const fileStore = {
   open: (key: CryptoKey, place: StoreKind, moving = false) => {
     opened = { key, place, moving };
 
-    return ask({ op: FileOp.Open, key, place, moving }).then(() => undefined);
+    return send({ op: FileOp.Open, key, place, moving }).then(() => undefined);
   },
   // SHA-256 of each FILE_CHUNK piece, then of that list, in hex.
-  fingerprint: (file: Blob) => ask<string>({ op: FileOp.Fingerprint, file }),
+  fingerprint: (file: Blob) => send<string>({ op: FileOp.Fingerprint, file }),
   // Saves a file under `blob`; resolves with how many pieces it has.
-  write: (blob: string, file: Blob) => ask<number>({ op: FileOp.Write, blob, file }),
-  writePiece: (shape: FileShape, n: number, plain: Uint8Array<ArrayBuffer>) => ask(
+  write: (blob: string, file: Blob) => send<number>({ op: FileOp.Write, blob, file }),
+  writePiece: (shape: FileShape, n: number, plain: Uint8Array<ArrayBuffer>) => send(
     { op: FileOp.WritePiece, shape, n, plain },
   ).then(() => undefined),
-  read: (shape: FileShape, n: number) => ask<Uint8Array<ArrayBuffer>>({ op: FileOp.Read, shape, n }),
-  // The background copy's own requests (see moveFiles): they don't make it wait.
+  read: (shape: FileShape, n: number) => send<Uint8Array<ArrayBuffer>>({ op: FileOp.Read, shape, n }),
+  // How many whole pieces of a content are saved in `place`, from the first.
   have: (shape: FileShape, place: StoreKind) => send<number>({ op: FileOp.Have, shape, place }),
-  copy: (shape: FileShape, n: number) => send<number>({ op: FileOp.Copy, shape, n }),
-  // Resolves once no other request is running: new files are saved (and shown) before older ones are copied.
-  idle: (): Promise<void> => (busy === 0
-    ? Promise.resolve()
-    : new Promise((resolve) => {
-        onIdle.push(resolve);
-      })),
+  // Moves pieces from IndexedDB to the content's file (see moveFiles); resolves with how many were copied.
+  copy: (shape: FileShape, first: number, count: number) => send<number>({ op: FileOp.Copy, shape, first, count }),
   // The contents that have something saved, where content is saved now or in `place`.
-  owners: (place = here()) => ask<string[]>({ op: FileOp.Owners, place }),
+  owners: (place = here()) => send<string[]>({ op: FileOp.Owners, place }),
   remove: (blobs: string[], place = here()) => (blobs.length
-    ? ask({ op: FileOp.Remove, place, blobs }).then(() => undefined)
+    ? send({ op: FileOp.Remove, place, blobs }).then(() => undefined)
     : Promise.resolve()),
   // Forgets the key and stops the worker, which lets go of the files (a wipe, a lock).
   close: () => {

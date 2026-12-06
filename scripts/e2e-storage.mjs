@@ -934,13 +934,15 @@ const filesOnce = async (engine, { wasm = true } = {}) => {
   await browser.close();
 };
 
-// Slows the move down so it can be caught halfway: each SQLite write (the rows' move) and each file piece copied is
-// sent a moment late, and counted (a resumed move skips what was copied). `window.__slowRows = false` ends the first.
+// Slows the move down so it can be caught halfway: each SQLite write (the rows' move) and each batch of file pieces
+// copied is sent a moment late, and counted (a resumed move skips what was copied). `window.__slowRows = false` ends
+// the first; the big file's copies wait once `__copyGate` pieces of it were sent.
 const slowMove = context => context.addInitScript(() => {
   const post = Worker.prototype.postMessage;
 
   window.__rows = 0;
   window.__pieces = 0;
+  window.__copyGate = 16;
   window.__slowRows = true;
   Worker.prototype.postMessage = function (message, ...rest) {
     // SqliteOp.Write, to the SQLite worker.
@@ -953,8 +955,20 @@ const slowMove = context => context.addInitScript(() => {
 
     // FileOp.Copy, to the file worker: only the big file's pieces are counted.
     if (message?.request?.op === 6 && message.request.shape) {
-      window.__pieces += message.request.shape.size === 24 * 1024 * 1024 ? 1 : 0;
-      setTimeout(() => post.call(this, message, ...rest), 250);
+      const big = message.request.shape.size === 24 * 1024 * 1024;
+
+      const send = () => {
+        if (big && window.__pieces >= window.__copyGate) {
+          setTimeout(send, 100);
+
+          return;
+        }
+
+        window.__pieces += big ? message.request.count : 0;
+        post.call(this, message, ...rest);
+      };
+
+      setTimeout(send, 250);
 
       return undefined;
     }
@@ -980,10 +994,37 @@ const moveState = (page, key, id) => page.evaluate(async ({ key, id }) => {
   return { moving: store.getState().app.filesMoving !== null, inFile: row ? inFile === row.count : false };
 }, { key, id });
 
+// Where the pieces of message `id`'s content are: how many in its file, how many still in IndexedDB.
+const piecesOf = (page, key, id) => page.evaluate(async ({ key, id }) => {
+  const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
+  const { fileStore } = await import('/web-rtc-chat/src/core/storage/fileStore.ts');
+
+  const attachment = (await data.attachments()).find(a => a.chat === key && a.message === id);
+  const row = (await data.blobs()).find(blob => blob.id === attachment.blob);
+  const inFile = await fileStore.have({ blob: row.id, size: row.size, count: row.count }, 1);
+  const db = await new Promise((resolve, reject) => {
+    const request = indexedDB.open('web-rtc-chat-files');
+
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  const inIdb = await new Promise((resolve, reject) => {
+    const request = db.transaction('pieces').objectStore('pieces').count(IDBKeyRange.bound([row.id], [row.id, []]));
+
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+
+  db.close();
+
+  return { inFile, inIdb, count: row.count };
+}, { key, id });
+
 // Data saved in IndexedDB while SQLite couldn't load moves to SQLite once it can. First the rows and the map, behind
 // a progress screen: Cancel and a closed tab leave everything in IndexedDB, and the next unlock goes on. Then the
-// files, in the background with a small bar: every file opens meanwhile, a new file is saved first, a deleted one
-// doesn't come back, a closed tab goes on at the next unlock, and in the end both old databases are deleted.
+// files, in the background with a small bar, 16 MB at a time, each batch deleted from IndexedDB once copied: every
+// file opens meanwhile (also one half moved), a new file is saved in its new place at once, a deleted one doesn't
+// come back, a closed tab goes on at the next unlock, and in the end both old databases are deleted.
 const moving = async () => {
   section('chromium, moving from IndexedDB to SQLite');
 
@@ -1060,9 +1101,24 @@ const moving = async () => {
 
   const addedText = JSON.stringify(added);
 
-  check(added.inFile && added.moving, `a new file is saved in its file at once, before the old ones (${addedText})`);
+  check(added.inFile && added.moving, `a new file is saved in its new place at once (${addedText})`);
   await deleteFile(page2, key, 'gone');
-  await page2.waitForFunction(() => window.__pieces >= 6, null, { timeout: 60000 });
+  await page2.waitForFunction(() => window.__pieces >= 16, null, { timeout: 60000 });
+
+  // The big file's first batch moves; the gate holds the rest.
+  const halfMoved = async () => (await piecesOf(page2, key, 'file-1')).inFile >= 16;
+
+  for (const end = Date.now() + 30000; !(await halfMoved()) && Date.now() < end;) {
+    await pause(200);
+  }
+
+  const half = await piecesOf(page2, key, 'file-1');
+
+  check(
+    half.inFile === 16 && half.inIdb === half.count - 16,
+    `a moved batch is deleted from IndexedDB: never saved twice (${JSON.stringify(half)})`,
+  );
+  check(same(await contentOf(page2, key), before), 'a file half moved opens whole');
 
   const copied = await page2.evaluate(() => window.__pieces);
 
@@ -1079,9 +1135,8 @@ const moving = async () => {
   const copied2 = await page3.evaluate(() => window.__pieces);
   const pieces = BIG / 1024 / 1024;
 
-  // The closed tab may have sent one piece it never saved.
   check(
-    copied > 0 && copied < pieces && [pieces, pieces + 1].includes(copied + copied2),
+    copied === 16 && copied + copied2 === pieces,
     `the next unlock goes on from where it stopped: every piece copied once (${copied} + ${copied2})`,
   );
   check(!(await moveState(page3, key, 'file-1')).moving, 'then the bar goes');

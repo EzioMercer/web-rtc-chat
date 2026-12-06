@@ -229,16 +229,33 @@ export const createFileOps = () => {
 
       return whole === shape.count - 1 && size >= whole * STRIDE + sealedLength(shape, whole) ? shape.count : whole;
     }),
-    // Copies piece n from IndexedDB to the content's file, as it is (moving to SQLite). Resolves with its size: 0
-    // if it was lost (the file shows as missing, as it would have) or the content was removed meanwhile.
-    copy: (shape: FileShape, n: number) => locked(shape.blob, async () => {
-      const piece = removed.has(shape.blob) ? null : await sealedPiece(shape, n, StoreKind.IndexedDb);
-
-      if (piece) {
-        await putSealed(shape.blob, n, [piece], StoreKind.Sqlite);
+    // Moves `count` pieces from `first` from IndexedDB to the content's file, as they are (moving to SQLite): written
+    // there, then deleted from IndexedDB, in one step of this content's, so a read finds each piece in one place or
+    // the other. A piece that was lost stays missing (the file shows as damaged, as it would have); nothing is copied
+    // of content removed meanwhile. Resolves with how many pieces were copied.
+    copy: (shape: FileShape, first: number, count: number) => locked(shape.blob, async () => {
+      if (removed.has(shape.blob)) {
+        return 0;
       }
 
-      return piece?.length ?? 0;
+      const end = Math.min(shape.count, first + count);
+      let copied = 0;
+
+      for (let n = first; n < end; n += 1) {
+        const piece = await sealedPiece(shape, n, StoreKind.IndexedDb);
+
+        if (piece) {
+          await putSealed(shape.blob, n, [piece], StoreKind.Sqlite);
+          copied += 1;
+        }
+      }
+
+      const tx = (await database()).transaction(PIECES, 'readwrite');
+
+      tx.objectStore(PIECES).delete(IDBKeyRange.bound([shape.blob, first], [shape.blob, end], false, true));
+      await committed(tx);
+
+      return copied;
     }),
     // The contents that have something saved in `where`.
     owners: async (where: StoreKind): Promise<string[]> => {

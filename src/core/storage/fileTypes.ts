@@ -24,7 +24,7 @@ export type FileRequest =
   | { op: FileOp.WritePiece; shape: FileShape; n: number; plain: Uint8Array<ArrayBuffer> }
   | { op: FileOp.Read; shape: FileShape; n: number }
   | { op: FileOp.Have; shape: FileShape; place: StoreKind }
-  | { op: FileOp.Copy; shape: FileShape; n: number }
+  | { op: FileOp.Copy; shape: FileShape; first: number; count: number }
   | { op: FileOp.Owners; place: StoreKind }
   | { op: FileOp.Remove; place: StoreKind; blobs: string[] }
   | { op: FileOp.Close };

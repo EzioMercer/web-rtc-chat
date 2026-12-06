@@ -97,9 +97,10 @@ src/
                             place; chats and messages under keyed hashes) where SQLite can't run (no WebAssembly, not
                             downloaded, no file storage as in private windows). moveData: IndexedDB to SQLite once it
                             can run (resumable): the rows and map behind a screen (`moveSavedData`), then moveFiles
-                            copies the files in the background (`moveSavedFiles`, the sidebar's FilesMoving bar),
-                            waiting for `fileStore.idle()` so other work comes first; fileOps reads a piece not yet
-                            copied from IndexedDB meanwhile. fileStore: files' content in 1 MB sealed pieces,
+                            moves the files in the background (`moveSavedFiles`, the sidebar's FilesMoving bar),
+                            MOVE_PIECES at a time, each batch written to OPFS then deleted from IndexedDB in one locked
+                            step (fileOps.copy), alongside new files; fileOps reads a piece not yet moved from
+                            IndexedDB meanwhile. fileStore: files' content in 1 MB sealed pieces,
                             through fileWorker (fileOps, on the page without workers): one OPFS file per content with
                             SQLite, IndexedDB otherwise. wipe: both databases and every OPFS file
                 turn/, update/, map/fetchMapFile.ts  the only modules allowed to fetch (lint enforces it)
@@ -393,8 +394,9 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   shaped like SQL and HTML attacks saved, shown as text and kept after a reload, the places that keep the order,
   nothing readable on disk, a wrong key, SQLite not loading, a file saved by an older SQLite3 Multiple Ciphers;
   files kept once (one OPFS file per content, the last message deleting it, orphans removed), Delete everything
-  leaving nothing; the move to SQLite with its progress, stopped and resumed, the files after it in the background (the bar, files
-  opening meanwhile, a new file saved at once, a deleted one not copied, resumed), the old copy deleted. `ONLY=files` or
+  leaving nothing; the move to SQLite with its progress, stopped and resumed, the files after it in the background (the bar, 16 MB
+  batches deleted from IndexedDB once copied, files opening meanwhile, also half moved, a new file saved at once, a
+  deleted one not copied, resumed), the old copy deleted. `ONLY=files` or
   `ONLY=moving` runs one part.
 - `scripts/e2e-file-open.mjs` (same dev server): a file's bubble in Chromium, Firefox and WebKit and as an iPhone and
   an Android phone: a tap on the file opens a picture, video or PDF in a new tab and downloads anything else (HTML and

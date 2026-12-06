@@ -237,8 +237,8 @@ export const data = {
   ),
   // Whether files are still to be copied from IndexedDB (see moveFiles).
   filesMoving: () => state.moving,
-  // Copies them in the background, giving way to everything else, then deletes their old copy. Resolves when done;
-  // stops (rejects) when the data is closed, to go on at the next unlock.
+  // Moves them in the background (see moveFiles), then deletes what is left of IndexedDB's files. Resolves when
+  // done; stops (rejects) when the data is closed, to go on at the next unlock.
   moveFiles: async (onProgress: (done: number, total: number) => void): Promise<void> => {
     const { key } = state;
     const mine = generation;

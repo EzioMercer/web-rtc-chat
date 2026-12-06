@@ -114,9 +114,10 @@ the build follows.
    database in the browser's private file storage, or, where that can't run (no WebAssembly, as in Apple's Lockdown
    Mode, or in a private window), in the browser's IndexedDB. When SQLite becomes possible later, the app moves the
    saved data there once: the chats behind a progress screen, then the files in the background with a small bar in
-   the chat list. Meanwhile every file still opens (from the old copy until moved), and new files are saved straight
-   in the new place, ahead of the old ones. A move that is stopped goes on next time, and the old copy is deleted at
-   the end. With a temporary identity everything lives only in the tab's memory, and so does the manual
+   the chat list, 16 MB at a time, each part deleted from the old place once copied, so files never take twice the
+   room. Meanwhile every file still opens (each part read from wherever it is), and new files are saved straight in
+   the new place alongside. A move that is stopped goes on next time, and what is left of the old place is deleted
+   at the end. With a temporary identity everything lives only in the tab's memory, and so does the manual
    connection's chat. If the saved data can't be opened, the unlock screen says why and nothing is overwritten. The
    app runs in one tab at a time: a second tab waits until the first is closed.
    - **A file is kept once.** The same file, photo or recording sent or received in several chats is saved once on
