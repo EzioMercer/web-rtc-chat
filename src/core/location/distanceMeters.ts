@@ -1,4 +1,4 @@
-import type { GeoPoint } from '../../store/chat/types.ts';
+import type { GeoPoint } from '../chat/types.ts';
 
 const EARTH_RADIUS_M = 6_371_000;
 

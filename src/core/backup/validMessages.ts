@@ -5,7 +5,7 @@ import {
   MessageAuthor,
   MessageKind,
   type ReplyLinks,
-} from '../../store/chat/types.ts';
+} from '../chat/types.ts';
 import { validPoint } from '../location/validPoint.ts';
 
 const AUTHORS = new Set<string>(Object.values(MessageAuthor));

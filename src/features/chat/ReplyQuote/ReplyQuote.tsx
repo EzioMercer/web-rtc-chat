@@ -1,4 +1,4 @@
-import { type Message, MessageAuthor } from '../../../store/chat/types.ts';
+import { type Message, MessageAuthor } from '../../../core/chat/types.ts';
 import { cx } from '../../../utils/cx.ts';
 import { quotePreview } from './quotePreview.ts';
 import styles from './ReplyQuote.module.css';

@@ -1,4 +1,4 @@
-import type { StoredMessage } from '../../core/history/types.ts';
+import type { StoredMessage } from '../history/types.ts';
 import { FileStatus, MessageAuthor, MessageKind } from './types.ts';
 
 // Whether a message still needs something done, so it is on its chat's waiting list (see ChatState): ours not

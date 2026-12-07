@@ -1,5 +1,5 @@
 import { loadFileBlob } from '../../core/history/loadFileBlob.ts';
-import type { FileMessage } from '../../store/chat/types.ts';
+import type { FileMessage } from '../../core/chat/types.ts';
 import { downloadFile } from './downloadFile.ts';
 import { viewableType } from './viewableType.ts';
 

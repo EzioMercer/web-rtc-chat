@@ -1,4 +1,4 @@
-import { type Message, MessageKind } from '../../chat/types.ts';
+import { type Message, MessageKind } from '../../../core/chat/types.ts';
 
 // Frees the memory held by files in these messages.
 export const revokeFiles = (messages: Message[] | undefined) => {

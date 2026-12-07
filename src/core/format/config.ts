@@ -1,4 +1,4 @@
-import { DateFormat, Digits, type Formats, TimeFormat } from '../../store/settings/types.ts';
+import { DateFormat, Digits, type Formats, TimeFormat } from '../settings/types.ts';
 
 // What a new device uses: everything as the device and the app's language do.
 export const DEFAULT_FORMATS: Formats = {

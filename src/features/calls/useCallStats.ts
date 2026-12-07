@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { sessions } from '../../core/webrtc/state.ts';
+import { connectionStats } from '../../core/webrtc/connectionStats.ts';
 
 type Totals = { sent: number; received: number; audioLost: number; audioReceived: number };
 
@@ -34,12 +34,13 @@ export const useCallStats = (key: string | null, active: boolean): CallStats | n
     let lastPeer: RTCPeerConnection | null = null;
 
     const tick = async () => {
-      const peer = sessions.get(key)?.peer;
-      const report = await peer?.getStats();
+      const stats = await connectionStats(key);
 
-      if (!peer || !report) {
+      if (!stats) {
         return;
       }
+
+      const { peer, report } = stats;
 
       // The call moved to a new connection (see store/thunks/move): its counts start from zero.
       if (peer !== lastPeer) {

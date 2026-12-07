@@ -2,7 +2,7 @@ import { LIVE_HEARTBEAT_MS, LIVE_MIN_GAP_MS, LIVE_MOVE_M, LIVE_OPEN_MS } from '.
 import { distanceMeters } from '../../../core/location/distanceMeters.ts';
 import { liveWatches } from '../../../core/location/liveWatches.ts';
 import { toGeoPoint } from '../../../core/location/toGeoPoint.ts';
-import { type GeoPoint, MessageKind, MessageAuthor } from '../../chat/types.ts';
+import { type GeoPoint, MessageKind, MessageAuthor } from '../../../core/chat/types.ts';
 import { waitingMessages } from '../../chat/waitingMessages.ts';
 import type { AppThunk } from '../../store.ts';
 import { findOurLocation } from './findOurLocation.ts';

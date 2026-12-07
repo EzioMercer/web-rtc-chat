@@ -5,7 +5,7 @@ import { worldValues } from '../../../core/map/worldValues.ts';
 import { ProtectionMode } from '../../../core/identity/types.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { mapChosen } from '../../../store/settings/settingsSlice.ts';
-import { MapChoice } from '../../../store/settings/types.ts';
+import { MapChoice } from '../../../core/settings/types.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { Button } from '../../../ui/Button/Button.tsx';

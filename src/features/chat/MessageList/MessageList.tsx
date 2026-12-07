@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent, type P
 import { useToday } from '../../../hooks/useToday.ts';
 import { canReply } from '../../../store/chat/canReply.ts';
 import { isBlocked } from '../../../store/contacts/isBlocked.ts';
-import { type Message, MessageAuthor, MessageKind, NoteType } from '../../../store/chat/types.ts';
+import { type Message, MessageAuthor, MessageKind, NoteType } from '../../../core/chat/types.ts';
 import { deleteMessage } from '../../../store/thunks/chat/deleteMessage.ts';
 import { findMessage } from '../../../store/thunks/chat/findMessage.ts';
 import { sendAgain } from '../../../store/thunks/chat/sendAgain.ts';

@@ -1,7 +1,7 @@
 import { contactKeys } from '../identity/contactKeys.ts';
 import { deriveMailbox } from '../nostr/deriveMailbox.ts';
 import { publishToMailbox } from '../nostr/publishToMailbox.ts';
-import type { Contact } from '../../store/contacts/types.ts';
+import type { Contact } from '../contacts/types.ts';
 import { sealEnvelope } from './sealEnvelope.ts';
 import type { SignalMessage } from './types.ts';
 import { AppError } from '../i18n/AppError.ts';

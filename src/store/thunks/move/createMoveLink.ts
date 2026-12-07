@@ -1,7 +1,7 @@
-import type { AppDispatch } from '../../store/store.ts';
-import { STUN_SERVERS } from './config.ts';
-import type { Link, Session } from './types.ts';
-import { wirePeer } from './wirePeer.ts';
+import type { AppDispatch } from '../../store.ts';
+import { STUN_SERVERS } from '../../../core/webrtc/config.ts';
+import type { Link, Session } from '../../../core/webrtc/types.ts';
+import { wirePeer } from '../session/wirePeer.ts';
 
 // A second connection for `session`'s call to move to. No TURN servers: if it opens, the path is direct.
 export const createMoveLink = (session: Session, dispatch: AppDispatch): Link => {

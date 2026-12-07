@@ -1,4 +1,4 @@
-import { type Message, FileStatus, MessageAuthor, MessageKind } from '../../store/chat/types.ts';
+import { type Message, FileStatus, MessageAuthor, MessageKind } from '../chat/types.ts';
 import { loadFileBlob } from './loadFileBlob.ts';
 import { memoryFileKey } from './memoryFileKey.ts';
 import { memoryFiles } from './memoryFiles.ts';

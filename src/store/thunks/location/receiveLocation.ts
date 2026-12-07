@@ -1,13 +1,11 @@
 import { LIVE_MAX_MS } from '../../../core/location/config.ts';
 import { RESEND_MS } from '../../../core/webrtc/config.ts';
-import { validPoint } from '../../../core/location/validPoint.ts';
 import { sendControl } from '../../../core/webrtc/sendControl.ts';
 import { ControlType, type LocationSignal } from '../../../core/webrtc/types.ts';
 import { peerLocationReceived } from '../../chat/chatSlice.ts';
-import { messageIndex } from '../../chat/messageIndex.ts';
-import { MessageAuthor, MessageKind } from '../../chat/types.ts';
-import { parseReplyTo } from '../../chat/parseReplyTo.ts';
-import { peerMessageId } from '../../chat/peerMessageId.ts';
+import { messageIndex } from '../../../core/chat/messageIndex.ts';
+import { MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
+import { peerMessageId } from '../../../core/chat/peerMessageId.ts';
 import type { AppThunk } from '../../store.ts';
 import { noteUnread } from '../chat/noteUnread.ts';
 import { signalTime } from './signalTime.ts';
@@ -15,10 +13,10 @@ import { signalTime } from './signalTime.ts';
 // Their location: a one-time one, or the start of a live one (its moves and stop come apart: see receiveLocationMove,
 // receiveLocationStop). A copy of one we have (our confirmation was lost) is only confirmed again. A live one that
 // already ended when it first arrives (it waited on their side) is shown as ended.
-export const receiveLocation = (key: string, signal: Partial<LocationSignal>): AppThunk => (dispatch, getState) => {
+export const receiveLocation = (key: string, signal: LocationSignal): AppThunk => (dispatch, getState) => {
   const ours = peerMessageId(signal.id);
 
-  if (!ours || typeof signal.id !== 'string' || !validPoint(signal)) {
+  if (!ours) {
     return;
   }
 
@@ -37,7 +35,6 @@ export const receiveLocation = (key: string, signal: Partial<LocationSignal>): A
     : { liveUntil: now + signalTime(signal.live, LIVE_MAX_MS), updatedAt: now };
   // Longest wait we believe, as for texts (see receivePeerText).
   const at = now - signalTime(signal.waited, RESEND_MS);
-  const replyTo = parseReplyTo(signal.replyTo);
 
   dispatch(peerLocationReceived({
     key,
@@ -51,7 +48,7 @@ export const receiveLocation = (key: string, signal: Partial<LocationSignal>): A
       at,
       ...live,
       ...(live && signal.open === true ? { open: true } : {}),
-      ...(replyTo === undefined ? {} : { replyTo }),
+      ...(signal.replyTo === undefined ? {} : { replyTo: signal.replyTo }),
     },
   }));
   dispatch(noteUnread(key, ours));

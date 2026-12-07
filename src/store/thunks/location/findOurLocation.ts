@@ -1,5 +1,5 @@
-import { messageIndex } from '../../chat/messageIndex.ts';
-import { type LocationMessage, MessageAuthor, MessageKind } from '../../chat/types.ts';
+import { messageIndex } from '../../../core/chat/messageIndex.ts';
+import { type LocationMessage, MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
 import type { AppThunk } from '../../store.ts';
 
 // One of our locations in conversation `key`, if it is still there.

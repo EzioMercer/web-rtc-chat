@@ -52,7 +52,7 @@ const inApp = (page, fn, arg) => page.evaluate(async ([source, value]) => {
   const { sessions, media } = await import('/web-rtc-chat/src/core/webrtc/state.ts');
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
   const { sendControl } = await import('/web-rtc-chat/src/core/webrtc/sendControl.ts');
-  const { SessionRoute } = await import('/web-rtc-chat/src/store/sessions/types.ts');
+  const { SessionRoute } = await import('/web-rtc-chat/src/core/webrtc/SessionRoute.ts');
   const { ControlType } = await import('/web-rtc-chat/src/core/webrtc/types.ts');
   const session = sessions.get('manual');
   const ctx = { session, media, store, sendControl, SessionRoute, ControlType, value };

@@ -1,5 +1,6 @@
-import type { Message } from '../../store/chat/types.ts';
+import type { Message } from '../chat/types.ts';
 import type { MessageRow } from '../storage/engineTypes.ts';
+import { sameStored } from './sameStored.ts';
 import { toStored } from './toStored.ts';
 
 export type MessageWrites = {
@@ -32,8 +33,8 @@ const spread = (low: number | undefined, high: number | undefined, count: number
 );
 
 // What to write so the saved chat matches `now`: a message is a row whose place (`pos`) sorts it. `before` is the
-// chat as last written and `saved` its places. The store never changes a message in place, so an unchanged message
-// is the very same object and isn't written again; a message that left is deleted. A message keeps its place while
+// chat as last written and `saved` its places. A message that saves the same as before (see sameStored) isn't written
+// again; a message that left is deleted. A message keeps its place while
 // it is still in order; a new or moved one gets a place between its neighbours', so nothing else is rewritten. Only
 // when two places can't be told apart any more (very many put in at one spot) is every place renumbered.
 export const planMessageWrites = (
@@ -93,7 +94,7 @@ export const planMessageWrites = (
   const upserts: MessageRow[] = [];
 
   list.forEach((message, i) => {
-    if (saved.get(message.id) !== final[i] || old.get(message.id) !== message) {
+    if (saved.get(message.id) !== final[i] || !sameStored(old.get(message.id), message)) {
       upserts.push(row(message, final[i]));
     }
   });

@@ -11,7 +11,7 @@ import { worldValues } from '../../../core/map/worldValues.ts';
 import { useDarkDevice } from '../../../hooks/useDarkDevice.ts';
 import { useFormat } from '../../../hooks/useFormat.ts';
 import { useT } from '../../../hooks/useT.ts';
-import type { GeoPoint } from '../../../store/chat/types.ts';
+import type { GeoPoint } from '../../../core/chat/types.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
 import { IconButtonVariant } from '../../../ui/IconButton/IconButtonVariant.ts';

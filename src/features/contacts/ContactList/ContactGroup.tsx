@@ -1,6 +1,6 @@
 import { useDragSort } from '../../../hooks/useDragSort.ts';
 import { contactMoved } from '../../../store/contacts/contactsSlice.ts';
-import type { Contact } from '../../../store/contacts/types.ts';
+import type { Contact } from '../../../core/contacts/types.ts';
 import { selectConversation } from '../../../store/thunks/chat/selectConversation.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';

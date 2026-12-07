@@ -1,4 +1,4 @@
-import type { Message } from '../../../store/chat/types.ts';
+import type { Message } from '../../../core/chat/types.ts';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
 import { ReplyQuote } from '../ReplyQuote/ReplyQuote.tsx';

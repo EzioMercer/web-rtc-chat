@@ -1,4 +1,4 @@
-import type { StoredMessage } from '../../core/history/types.ts';
+import type { StoredMessage } from '../history/types.ts';
 import { needsCare } from './needsCare.ts';
 
 // A chat's waiting list worked out from all its messages (see ChatState): only where every message is read anyway,

@@ -1,4 +1,4 @@
-import type { Contact } from '../../store/contacts/types.ts';
+import type { Contact } from '../../core/contacts/types.ts';
 
 // Letters without case or accents, so "e" finds "É" and "ё" is found by "е".
 const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();

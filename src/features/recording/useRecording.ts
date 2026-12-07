@@ -3,11 +3,10 @@ import { MIN_NOTE_MS, RELAY_STOP_MARGIN, VIDEO_NOTE_MAX_MS } from '../../core/me
 import { recordErrorText } from '../../core/media/recordErrorText.ts';
 import { startRecorder, type Recorder } from '../../core/media/startRecorder.ts';
 import { addNotice } from '../../store/chat/chatSlice.ts';
-import { NoteType } from '../../store/chat/types.ts';
+import { NoteType } from '../../core/chat/types.ts';
 import { sendNote } from '../../store/thunks/chat/sendNote.ts';
 import { useAppDispatch } from '../../store/useAppDispatch.ts';
-import { overRelayLimit } from '../../core/webrtc/overRelayLimit.ts';
-import { sessions } from '../../core/webrtc/state.ts';
+import { overRelayLimitFor } from '../../core/webrtc/overRelayLimitFor.ts';
 import { RecordPhase } from './RecordPhase.ts';
 import type { PlainKey } from '../../core/i18n/types.ts';
 import { useRtl } from '../../hooks/useRtl.ts';
@@ -132,7 +131,7 @@ export const useRecording = (convKey: string) => {
 
     // Through the TURN relay, stop (and send) just before the size limit.
     const onSize = (bytes: number) => {
-      if (overRelayLimit(sessions.get(convKey), bytes + RELAY_STOP_MARGIN)) {
+      if (overRelayLimitFor(convKey, bytes + RELAY_STOP_MARGIN)) {
         void send();
       }
     };

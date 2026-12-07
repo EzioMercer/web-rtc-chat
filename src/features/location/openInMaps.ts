@@ -1,6 +1,6 @@
 import { geoUrl } from '../../core/location/geoUrl.ts';
 import { googleMapsUrl } from '../../core/location/googleMapsUrl.ts';
-import type { GeoPoint } from '../../store/chat/types.ts';
+import type { GeoPoint } from '../../core/chat/types.ts';
 import { isAndroid } from '../../utils/isAndroid.ts';
 import { isAppleDevice } from '../../utils/isAppleDevice.ts';
 

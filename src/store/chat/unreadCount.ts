@@ -1,5 +1,5 @@
 import { countsAsUnread } from './countsAsUnread.ts';
-import type { Message } from './types.ts';
+import type { Message } from '../../core/chat/types.ts';
 
 // How many of their messages are unread: theirs from `from` (the first unread one) to the end. Counted from the end,
 // where unread messages are, so a long chat costs only its unread part.

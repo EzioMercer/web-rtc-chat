@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { playOne } from '../../../core/media/playOne.ts';
-import { type FileMessage, FileStatus } from '../../../store/chat/types.ts';
+import { type FileMessage, FileStatus } from '../../../core/chat/types.ts';
 import { cx } from '../../../utils/cx.ts';
 import styles from './VoiceBubble.module.css';
 import { useT } from '../../../hooks/useT.ts';

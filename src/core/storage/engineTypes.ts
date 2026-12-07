@@ -12,8 +12,6 @@ export enum ValueName {
   Settings = 2,
   // What our contacts see of us.
   Profile = 3,
-  // What is unread in each chat.
-  Unread = 4,
   // The saved map's list of pieces.
   MapList = 5,
 }
@@ -33,10 +31,11 @@ export type Attachment = {
   blob: string;
 };
 
-// A chat's waiting list: the ids of its messages that still need something done (see ChatState.waiting).
-export type WaitingRow = {
+// A chat's own record, beside its messages: what isn't any one message's (its waiting list and what is unread), as
+// JSON. Written with the chat's messages.
+export type ChatInfoRow = {
   chat: string;
-  ids: string[];
+  data: string;
 };
 
 // A saved file's content, kept once however many messages use it: `count` pieces of FILE_CHUNK bytes (the last one
@@ -54,7 +53,7 @@ export enum ChangeType {
   SetValue = 0,
   PutMessages = 1,
   DeleteMessages = 2,
-  // Every message and attachment of the chat, and its waiting list.
+  // Every message and attachment of the chat, and its own record.
   DeleteChat = 3,
   Attach = 4,
   Detach = 5,
@@ -64,10 +63,10 @@ export enum ChangeType {
   PutMapPiece = 8,
   DeleteMapPieces = 9,
   ClearMap = 10,
-  // Every value, message, attachment, waiting list and content row (not the map): a move starts from nothing.
+  // Every value, message, attachment, chat record and content row (not the map): a move starts from nothing.
   ClearRows = 11,
-  // A chat's waiting list, written with the messages it names (none: it goes).
-  SetWaiting = 12,
+  // A chat's own record (see ChatInfoRow), written with the messages it names (null: it goes).
+  SetChatInfo = 12,
 }
 
 export type Change =
@@ -83,19 +82,19 @@ export type Change =
   | { type: ChangeType.DeleteMapPieces; ids: string[] }
   | { type: ChangeType.ClearMap }
   | { type: ChangeType.ClearRows }
-  | { type: ChangeType.SetWaiting; chat: string; ids: string[] };
+  | { type: ChangeType.SetChatInfo; chat: string; data: string | null };
 
 // One storage engine. Rows change only through `write`, a transaction. A file's content is saved apart (see
 // fileStore), before its row, and deleted after it, so a closed tab leaves at most content that no row names, which
 // is removed at the next unlock.
 export type Engine = {
   value: (name: ValueName) => Promise<string | null>;
-  // The chats that have messages or attachments.
+  // The chats that have messages, attachments or their own record.
   chats: () => Promise<string[]>;
   // A chat's messages, in order.
   messages: (chat: string) => Promise<MessageRow[]>;
-  // Every chat's waiting list.
-  waiting: () => Promise<WaitingRow[]>;
+  // Every chat's own record.
+  chatInfo: () => Promise<ChatInfoRow[]>;
   attachments: () => Promise<Attachment[]>;
   blobs: () => Promise<BlobRow[]>;
   mapPieceIds: () => Promise<string[]>;

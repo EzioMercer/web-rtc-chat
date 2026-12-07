@@ -12,12 +12,13 @@ import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
 import { SafetyPanel } from '../../contacts/SafetyPanel/SafetyPanel.tsx';
 import styles from './ChatPane.module.css';
 import { getStatusText } from './getStatusText.ts';
-import { SessionRoute, SessionStatus } from '../../../store/sessions/types.ts';
+import { SessionRoute } from '../../../core/webrtc/SessionRoute.ts';
+import { SessionStatus } from '../../../store/sessions/types.ts';
 import { useToday } from '../../../hooks/useToday.ts';
 import { IconButtonVariant } from '../../../ui/IconButton/IconButtonVariant.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { contactName } from '../../../store/contacts/contactName.ts';
-import { shownName } from '../../../store/contacts/shownName.ts';
+import { shownName } from '../../../core/contacts/shownName.ts';
 
 // While a contact's chat is open and they are offline, check again this often.
 const RETRY_MS = 20_000;

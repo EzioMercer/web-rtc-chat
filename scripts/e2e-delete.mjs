@@ -655,7 +655,7 @@ const run = async (typeB, nameB) => {
 
     return {
       memory: appStore.getState().chat.waiting.manual ?? [],
-      saved: (await data.waiting()).find(row => row.chat === 'manual')?.ids ?? [],
+      saved: JSON.parse((await data.chatInfo()).find(row => row.chat === 'manual')?.data ?? '{}').waiting ?? [],
     };
   });
 

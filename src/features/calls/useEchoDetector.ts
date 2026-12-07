@@ -10,9 +10,9 @@ import {
   TALK_LEVEL,
 } from '../../core/webrtc/echoConfig.ts';
 import { findEchoMatch } from '../../core/webrtc/findEchoMatch.ts';
-import { readAudioLevels } from '../../core/webrtc/readAudioLevels.ts';
+import { callAudioLevels } from '../../core/webrtc/callAudioLevels.ts';
+import { logToSession } from '../../core/webrtc/logToSession.ts';
 import { sendControl } from '../../core/webrtc/sendControl.ts';
-import { sessions } from '../../core/webrtc/state.ts';
 import { ControlType, CallAction } from '../../core/webrtc/types.ts';
 
 const CHECK_EVERY = 1000 / ECHO_SAMPLE_MS;
@@ -54,15 +54,15 @@ export const useEchoDetector = (key: string | null, running: boolean) => {
 
       if (hits >= ECHO_CHECKS) {
         window.clearInterval(timer);
-        sessions.get(key)?.log(`Echo: we hear our own voice back (match ${late.toFixed(2)}); told them.`);
+        logToSession(key, `Echo: we hear our own voice back (match ${late.toFixed(2)}); told them.`);
         sendControl(key, { t: ControlType.Call, action: CallAction.Echo });
       }
     };
 
     const tick = async () => {
-      const session = sessions.get(key);
+      const reading = busy ? null : callAudioLevels(key);
 
-      if (busy || !session) {
+      if (!reading) {
         return;
       }
 
@@ -70,7 +70,7 @@ export const useEchoDetector = (key: string | null, running: boolean) => {
 
       try {
         // Null while the connection is closing (the effect cleans up then).
-        const levels = await readAudioLevels(session).catch(() => null);
+        const levels = await reading.catch(() => null);
 
         if (!levels) {
           return;

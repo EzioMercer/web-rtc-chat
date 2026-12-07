@@ -119,7 +119,7 @@ const app = (page, fn, arg) => page.evaluate(fn, arg);
 // `route`: 'Direct' or 'Relay' (a SessionRoute name).
 const setRoute = (page, route) => app(page, async (name) => {
   const { sessions } = await import('/web-rtc-chat/src/core/webrtc/state.ts');
-  const { SessionRoute } = await import('/web-rtc-chat/src/store/sessions/types.ts');
+  const { SessionRoute } = await import('/web-rtc-chat/src/core/webrtc/SessionRoute.ts');
 
   sessions.forEach((session) => {
     session.route = SessionRoute[name];

@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { FileStatus, type Message, MessageAuthor, MessageKind } from '../../../store/chat/types.ts';
+import { FileStatus, type Message, MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
 import type { MessageMeta } from '../../../ui/MessageMeta/MessageMeta.tsx';
 
 type Meta = ComponentProps<typeof MessageMeta>;

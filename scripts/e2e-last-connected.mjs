@@ -125,7 +125,7 @@ const setStatus = (page, name) => page.evaluate(async (n) => {
 const setRoute = (page, name) => page.evaluate(async (n) => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
   const { sessionRouteChanged } = await import('/web-rtc-chat/src/store/sessions/sessionsSlice.ts');
-  const { SessionRoute } = await import('/web-rtc-chat/src/store/sessions/types.ts');
+  const { SessionRoute } = await import('/web-rtc-chat/src/core/webrtc/SessionRoute.ts');
 
   store.dispatch(sessionRouteChanged({ key: 'peer', route: SessionRoute[n] }));
 }, name);

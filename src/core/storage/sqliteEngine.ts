@@ -1,5 +1,5 @@
 import { SQLITE_START_MS } from './config.ts';
-import type { Attachment, BlobRow, Engine, MessageRow, WaitingRow } from './engineTypes.ts';
+import type { Attachment, BlobRow, ChatInfoRow, Engine, MessageRow } from './engineTypes.ts';
 import { type SqliteAnswer, SqliteOp, type SqliteReply, type SqliteRequest } from './sqliteTypes.ts';
 
 type Waiting = { resolve: (answer: SqliteAnswer) => void; reject: (err: Error) => void };
@@ -76,7 +76,7 @@ export const sqliteEngine = {
       value: name => ask<string | null>({ op: SqliteOp.Value, name }),
       chats: () => ask<string[]>({ op: SqliteOp.Chats }),
       messages: chat => ask<MessageRow[]>({ op: SqliteOp.Messages, chat }),
-      waiting: () => ask<WaitingRow[]>({ op: SqliteOp.Waiting }),
+      chatInfo: () => ask<ChatInfoRow[]>({ op: SqliteOp.ChatInfo }),
       attachments: () => ask<Attachment[]>({ op: SqliteOp.Attachments }),
       blobs: () => ask<BlobRow[]>({ op: SqliteOp.Blobs }),
       mapPieceIds: () => ask<string[]>({ op: SqliteOp.MapPieceIds }),

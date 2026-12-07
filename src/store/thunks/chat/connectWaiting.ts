@@ -1,4 +1,4 @@
-import { FileStatus, type Message, MessageAuthor, MessageKind } from '../../chat/types.ts';
+import { FileStatus, type Message, MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
 import { waitingMessages } from '../../chat/waitingMessages.ts';
 import type { AppThunk } from '../../store.ts';
 import { connectContact } from '../contact/connectContact.ts';

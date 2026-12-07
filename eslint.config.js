@@ -1,3 +1,4 @@
+import path from 'node:path';
 import js from '@eslint/js';
 import stylistic from '@stylistic/eslint-plugin';
 import reactHooks from 'eslint-plugin-react-hooks';
@@ -51,6 +52,45 @@ const banProperties = (allowed = []) => [
     : [{ object: 'navigator', property: 'storage', message: PRIVACY_MESSAGE }]),
   { object: 'document', property: 'cookie', message: PRIVACY_MESSAGE },
 ];
+
+// What each part of src/ must not import, so the parts stay layered: core (the engine) knows nothing of Redux or
+// React; the store knows nothing of screens; screens reach live connections only through core/webrtc's helpers.
+const SRC = path.resolve(import.meta.dirname, 'src');
+const BANNED_IMPORTS = {
+  core: ['store', 'features', 'ui', 'hooks'],
+  store: ['features', 'ui', 'hooks'],
+  features: ['core/webrtc/state.ts'],
+};
+
+const layers = {
+  meta: { type: 'problem', schema: [] },
+  create: (context) => {
+    const [part] = path.relative(SRC, context.filename).split(path.sep);
+    const banned = BANNED_IMPORTS[part] ?? [];
+
+    const check = (node) => {
+      const spec = node.source?.type === 'Literal' ? node.source.value : null;
+
+      if (typeof spec !== 'string' || !spec.startsWith('.')) {
+        return;
+      }
+
+      const target = path.relative(SRC, path.resolve(path.dirname(context.filename), spec)).split(path.sep).join('/');
+      const hit = banned.find(item => target === item || target.startsWith(`${item}/`));
+
+      if (hit) {
+        context.report({ node, message: `src/${part} must not import from src/${hit}.` });
+      }
+    };
+
+    return {
+      ImportDeclaration: check,
+      ExportNamedDeclaration: check,
+      ExportAllDeclaration: check,
+      ImportExpression: check,
+    };
+  },
+};
 
 const vars = ['const', 'let', 'var'];
 
@@ -151,6 +191,11 @@ export default tseslint.config(
         message: 'Only src/core/storage/sqliteWorker.ts loads SQLite: use data.',
       }] }],
     },
+  },
+  {
+    files: ['src/**'],
+    plugins: { app: { rules: { layers } } },
+    rules: { 'app/layers': 'error' },
   },
   {
     // Fetches TURN credentials, the site's own version number (from GitHub Pages, which serves the app anyway), and

@@ -1,4 +1,4 @@
-import type { Contact } from '../../store/contacts/types.ts';
+import type { Contact } from '../contacts/types.ts';
 import { isSaving } from '../history/isSaving.ts';
 import { data } from '../storage/data.ts';
 import { contactsWrites } from './contactsWrites.ts';

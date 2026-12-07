@@ -1,4 +1,5 @@
 import { nanoid } from '@reduxjs/toolkit';
+import { MAX_TEXT_CHARS } from '../../../core/chat/config.ts';
 import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
 import { sendControl } from '../../../core/webrtc/sendControl.ts';
 import { messageQueued, messagesSent } from '../../chat/chatSlice.ts';
@@ -16,8 +17,10 @@ export const sendMessage = (key: string, text: string): AppThunk<boolean> => (di
   const trimmed = text.trim();
   const id = nanoid();
 
-  // The manual connection can't come back, so it only sends while connected.
-  if (!trimmed || (key === MANUAL_KEY && getState().manual.status !== ManualStatus.Connected)) {
+  // The manual connection can't come back, so it only sends while connected. The other side takes only so much (the
+  // text box stops there too).
+  if (!trimmed || trimmed.length > MAX_TEXT_CHARS
+    || (key === MANUAL_KEY && getState().manual.status !== ManualStatus.Connected)) {
     return false;
   }
 

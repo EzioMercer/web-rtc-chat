@@ -1,4 +1,4 @@
-import type { GeoPoint } from '../../store/chat/types.ts';
+import type { GeoPoint } from '../chat/types.ts';
 import { FIX_TIMEOUT_MS } from './config.ts';
 import { toGeoPoint } from './toGeoPoint.ts';
 

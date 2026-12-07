@@ -9,7 +9,7 @@ import { writeMessages } from './writeMessages.ts';
 
 type Read = () => ChatSnapshot;
 
-const EMPTY: ChatSnapshot = { messages: [], waiting: [] };
+const EMPTY: ChatSnapshot = { messages: [], waiting: [], unread: undefined };
 
 // What each chat looked like when it was last saved (the store's own arrays: unchanged messages are the same
 // objects, see planMessageWrites).
@@ -32,7 +32,8 @@ const save = (chat: string, read: Read) => enqueue(async () => {
   const now = read();
   const before = saved.get(chat) ?? EMPTY;
 
-  if (!isSaving() || (now.messages === before.messages && now.waiting === before.waiting)) {
+  if (!isSaving()
+    || (now.messages === before.messages && now.waiting === before.waiting && now.unread === before.unread)) {
     return;
   }
 
@@ -58,7 +59,7 @@ export const historySaver = {
   setErrorHandler: (handler: typeof onError) => {
     onError = handler;
   },
-  // `read` gives the chat's messages and waiting list as they are when the save runs.
+  // `read` gives the chat as it is when the save runs (see chatSnapshot).
   schedule: (chat: string, read: Read) => {
     const pending = timers.get(chat);
 

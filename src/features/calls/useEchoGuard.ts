@@ -2,9 +2,8 @@ import { useEffect } from 'react';
 import { useStore } from 'react-redux';
 import type { RootState } from '../../store/store.ts';
 import { ECHO_SAMPLE_MS, GUARD_HANGOVER_MS, TALK_LEVEL } from '../../core/webrtc/echoConfig.ts';
-import { readAudioLevels } from '../../core/webrtc/readAudioLevels.ts';
+import { callAudioLevels } from '../../core/webrtc/callAudioLevels.ts';
 import { setTracksEnabled } from '../../core/webrtc/setTracksEnabled.ts';
-import { sessions } from '../../core/webrtc/state.ts';
 import { TrackKind } from '../../core/webrtc/TrackKind.ts';
 
 // Echo guard: while they talk, our microphone is off, so their voice coming out of our speaker can't go back to them
@@ -30,16 +29,16 @@ export const useEchoGuard = (key: string | null, running: boolean) => {
     };
 
     const tick = async () => {
-      const session = sessions.get(key);
+      const reading = busy ? null : callAudioLevels(key);
 
-      if (busy || !session) {
+      if (!reading) {
         return;
       }
 
       busy = true;
 
       try {
-        const { remote } = await readAudioLevels(session);
+        const { remote } = await reading;
         const now = performance.now();
 
         if ((remote ?? 0) >= TALK_LEVEL) {

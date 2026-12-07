@@ -27,7 +27,7 @@ import {
   ChangeType,
   type MessageRow,
   ValueName,
-  type WaitingRow,
+  type ChatInfoRow,
 } from './engineTypes.ts';
 import {
   type SqliteAnswer,
@@ -58,20 +58,20 @@ const SQL = {
     CREATE INDEX attachments_blob ON attachments (blob);
     CREATE TABLE blobs (id TEXT NOT NULL UNIQUE, size INTEGER NOT NULL, count INTEGER NOT NULL, hash TEXT NOT NULL);
     CREATE TABLE map (id TEXT NOT NULL UNIQUE, bytes BLOB NOT NULL);
-    CREATE TABLE waiting (chat TEXT NOT NULL UNIQUE, ids TEXT NOT NULL);
+    CREATE TABLE chat_info (chat TEXT NOT NULL UNIQUE, data TEXT NOT NULL);
     PRAGMA user_version = ${SQLITE_SCHEMA}`,
   value: 'SELECT value FROM vals WHERE name = ?',
   setValue: 'INSERT INTO vals (name, value) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value',
-  chats: 'SELECT chat FROM messages UNION SELECT chat FROM attachments',
+  chats: 'SELECT chat FROM messages UNION SELECT chat FROM attachments UNION SELECT chat FROM chat_info',
   messages: 'SELECT id, pos, at, data FROM messages WHERE chat = ? ORDER BY pos',
   putMessage: `INSERT INTO messages (chat, id, pos, at, data) VALUES (?, ?, ?, ?, ?)
     ON CONFLICT (chat, id) DO UPDATE SET pos = excluded.pos, at = excluded.at, data = excluded.data`,
   deleteMessage: 'DELETE FROM messages WHERE chat = ? AND id = ?',
   deleteChatMessages: 'DELETE FROM messages WHERE chat = ?',
   deleteChatAttachments: 'DELETE FROM attachments WHERE chat = ?',
-  waiting: 'SELECT chat, ids FROM waiting',
-  setWaiting: 'INSERT INTO waiting (chat, ids) VALUES (?, ?) ON CONFLICT (chat) DO UPDATE SET ids = excluded.ids',
-  deleteWaiting: 'DELETE FROM waiting WHERE chat = ?',
+  chatInfo: 'SELECT chat, data FROM chat_info',
+  setChatInfo: 'INSERT INTO chat_info (chat, data) VALUES (?, ?) ON CONFLICT (chat) DO UPDATE SET data = excluded.data',
+  deleteChatInfo: 'DELETE FROM chat_info WHERE chat = ?',
   attachments: 'SELECT chat, message, blob FROM attachments',
   attach: `INSERT INTO attachments (chat, message, blob) VALUES (?, ?, ?)
     ON CONFLICT (chat, message) DO UPDATE SET blob = excluded.blob`,
@@ -90,7 +90,7 @@ const SQL = {
     'DELETE FROM messages',
     'DELETE FROM attachments',
     'DELETE FROM blobs',
-    'DELETE FROM waiting',
+    'DELETE FROM chat_info',
   ],
 };
 
@@ -264,13 +264,16 @@ const statements = (change: Change): [string, SqlValue[]][] => {
       return [
         [SQL.deleteChatMessages, [name(change.chat)]],
         [SQL.deleteChatAttachments, [name(change.chat)]],
-        [SQL.deleteWaiting, [name(change.chat)]],
+        [SQL.deleteChatInfo, [name(change.chat)]],
       ];
-    case ChangeType.SetWaiting: {
+    case ChangeType.SetChatInfo: {
       const chat = name(change.chat);
-      const ids = list<string>(change.ids).map(id);
 
-      return [ids.length ? [SQL.setWaiting, [chat, JSON.stringify(ids)]] : [SQL.deleteWaiting, [chat]]];
+      if (change.data === null) {
+        return [[SQL.deleteChatInfo, [chat]]];
+      }
+
+      return [[SQL.setChatInfo, [chat, typeof change.data === 'string' ? change.data : fail('text')]]];
     }
     case ChangeType.Attach: {
       const { chat, message, blob } = change.attachment ?? fail('attachment');
@@ -363,11 +366,8 @@ const handle = async (request: SqliteRequest): Promise<SqliteAnswer> => {
           at: Number(at),
           data: String(data),
         }));
-    case SqliteOp.Waiting:
-      return rows(SQL.waiting).map(([chat, ids]): WaitingRow => ({
-        chat: String(chat),
-        ids: JSON.parse(String(ids)) as string[],
-      }));
+    case SqliteOp.ChatInfo:
+      return rows(SQL.chatInfo).map(([chat, info]): ChatInfoRow => ({ chat: String(chat), data: String(info) }));
     case SqliteOp.Attachments:
       return rows(SQL.attachments).map(([chat, message, blob]): Attachment => ({
         chat: String(chat),

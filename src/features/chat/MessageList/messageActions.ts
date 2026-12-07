@@ -1,5 +1,5 @@
 import { canReply } from '../../../store/chat/canReply.ts';
-import { FileStatus, type Message, MessageAuthor, MessageKind } from '../../../store/chat/types.ts';
+import { FileStatus, type Message, MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
 import { MessageAction } from '../MessageMenu/MessageAction.ts';
 
 // The menu of one message. Ours that never left can only be held back ("Don't send"); once a connection took it (it

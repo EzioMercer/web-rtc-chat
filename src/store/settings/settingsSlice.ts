@@ -1,12 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import { DEFAULT_FORMATS } from '../../core/format/config.ts';
-import { EchoGuardSetting, type Formats, type MapChoice, type SettingsState } from './types.ts';
-
-export const DEFAULT_SETTINGS: SettingsState = {
-  echoGuard: EchoGuardSetting.Auto,
-  formats: DEFAULT_FORMATS,
-  map: null,
-};
+import { DEFAULT_SETTINGS } from '../../core/settings/config.ts';
+import type { EchoGuardSetting, Formats, MapChoice, SettingsState } from '../../core/settings/types.ts';
 
 const settingsSlice = createSlice({
   name: 'settings',

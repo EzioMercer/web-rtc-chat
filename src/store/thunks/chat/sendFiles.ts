@@ -6,7 +6,7 @@ import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
 import { overRelayLimit, RELAY_LIMIT_TEXT } from '../../../core/webrtc/overRelayLimit.ts';
 import { sessions } from '../../../core/webrtc/state.ts';
 import { addNotice, fileAdded } from '../../chat/chatSlice.ts';
-import { type MediaNote, NoteType, MessageAuthor, FileStatus } from '../../chat/types.ts';
+import { type MediaNote, NoteType, MessageAuthor, FileStatus } from '../../../core/chat/types.ts';
 import type { AppThunk } from '../../store.ts';
 import { connectContact } from '../contact/connectContact.ts';
 import { checkRoute } from '../session/checkRoute.ts';

@@ -1,4 +1,4 @@
-import type { GeoPoint } from '../../store/chat/types.ts';
+import type { GeoPoint } from '../chat/types.ts';
 
 // A geo: link: Android shows its own list of every installed app that opens places (maps, taxis, …), or opens the
 // one the user made the default.

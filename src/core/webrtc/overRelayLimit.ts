@@ -1,6 +1,6 @@
 import { TURN_FILE_LIMIT } from './config.ts';
 import type { Session } from './types.ts';
-import { SessionRoute } from '../../store/sessions/types.ts';
+import { SessionRoute } from './SessionRoute.ts';
 
 // "10 MB", for messages to the user.
 export const RELAY_LIMIT_TEXT = `${TURN_FILE_LIMIT / 1024 / 1024} MB`;

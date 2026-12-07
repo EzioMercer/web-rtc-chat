@@ -57,9 +57,20 @@ src/
                             the saved map, mapStyle.json made by scripts/make-map-style.mjs with colour names that
                             mapColors fills, light or dark by the device's mode (useDarkDevice), keepScreenOneDate,
                             prefetch, MapDot)
-  core/       Engine code with no React in it.
-                webrtc/     sessions (state.ts holds the live RTCPeerConnections), data channels, files, routes,
-                            config.ts (all timeouts and limits, TURN_FILE_LIMIT), echoConfig.ts
+  core/       Engine code with no React and no Redux in it: it never imports store/, features/, ui/ or hooks/
+              (lint enforces it; store/ never imports features/, ui/ or hooks/ either). Types shared by the store and
+              the engine live here.
+                chat/       messages' types (Message, ChatState, Unread), config.ts (MAX_TEXT_CHARS), needsCare,
+                            waitingOf, messageIndex and messageById (the one way to find a message by id), peerMessageId,
+                            parseReplyTo
+                contacts/   Contact's type, shownName
+                settings/   the settings' types and DEFAULT_SETTINGS
+                webrtc/     sessions (state.ts holds the live RTCPeerConnections; features never import it, they ask
+                            through helpers here: callAudioLevels, connectionStats, remoteStreamOf, localCallStream,
+                            overRelayLimitFor, logToSession), data channels, files, routes, parseControl (every
+                            control message from the other side is checked here once, before anything reads it;
+                            unknown fields dropped), parseFileMeta, config.ts (all timeouts and limits,
+                            TURN_FILE_LIMIT, MAX_CONTROL_CHARS), echoConfig.ts
                 signaling/  what goes through relays (types.ts), sealing and invite links
                 nostr/      relay pool, mailboxes, listen/publish
                 identity/   keys, the encrypted vault (a data key under the protection's key), contacts, settings
@@ -125,7 +136,10 @@ src/
                 sound/      ringtone (Web Audio, paused when nothing rings: see the comment there)
   store/      Redux: one folder per slice (app, contacts, sessions, chat, call, invites, manual, ui, settings,
               profile, backup), thunks/<area>/ for everything with side effects, persistence.ts saves contacts, settings,
-              chats, files and what is unread as they change.
+              chats, files and what is unread as they change. chat/: chatSlice.ts joins messageReducers,
+              locationReducers, fileReducers and unreadReducers, with the helpers they share (track, untrack,
+              pushMessage, insertByTime, linked, unlink, …). thunks/session/: the glue between a connection and the
+              store (createSession, wirePeer, bindChannel, handleControlMessage).
   locales/    The app's text: en.json (built in, the keys' source) and one file per language, named by its code
               (ru.json, pt-BR.json), checked against English at build (scripts/check-locales.mjs). glossary.md: the
               fixed word for each of the app's ideas in each language. "@intl" in a file: CLDR's dates, numbers and
@@ -146,7 +160,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - **Start:** `App` → `initApp` thunk → `startLanguage` (the saved language or the device's, its file loaded before
   the first screen) → `claimTab` (a second tab waits) → setup, unlock or (no protection) straight
   in → `loadSavedChats` → `afterUnlock` starts listening on the Nostr mailboxes.
-- **Connecting to a contact:** `connectContact` creates a session (`core/webrtc/createSession.ts`), sends a sealed,
+- **Connecting to a contact:** `connectContact` creates a session (`store/thunks/session/createSession.ts`), sends a sealed,
   signed offer to the contact's daily mailbox (`core/signaling`, `core/nostr`); `receiveOffer` / `receiveAnswer`
   answer it. Once the data channel opens, `sessionOpened` checks the route (direct or TURN) and starts
   `watchPaths`, which moves to a better path or rescues a broken one.
@@ -156,7 +170,9 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   stays, so code that reads `session.peer` follows). The old connection stays idle for a while to go back to
   (`moveBack`). `wirePeer` handles both connections' events: only `session.peer` acts on the session.
 - **Chat text** goes over the `control` data channel as JSON (`ControlMessage` in `core/webrtc/types.ts`), with
-  an ack. **Files** each get their own data channel (`sendFile` / `receiveFile`); text-like files are zipped
+  an ack. Everything that comes on it goes through `parseControl` first (in `handleControlMessage`): a message
+  that is too long (`MAX_CONTROL_CHARS`), of the wrong shape or with a wrong field is dropped whole, and handlers
+  trust what they get. A text is at most `MAX_TEXT_CHARS` (the composer and `sendMessage` stop there too). **Files** each get their own data channel (`sendFile` / `receiveFile`); text-like files are zipped
   first (`core/compression/packFile.ts`, `packed` in the file's first message). Over TURN only files up to
   `TURN_FILE_LIMIT` (10 MB, counted zipped) go, checked on both sides. A received file is unzipped and saved as it
   comes (`createInflater`, `createContentWriter`), never whole in memory; its size must be a whole number, and more
@@ -215,7 +231,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   Every reducer that adds, changes or removes a message puts it on or takes it off (`track`). `messagesExpired`
   (every minute), `sendPending`, `connectWaiting`, `connectionLost` and `startLiveLocation` look only at it
   (`waitingMessages`, oldest first), never at the whole chat. It is saved with the chat's messages in the same write
-  (`ChatSnapshot`, `ChangeType.SetWaiting`), read back at unlock (`keepWaiting`), and worked out from the messages
+  (`ChatSnapshot`, `ChangeType.SetChatInfo`: the chat's own record, with what is unread), read back at unlock (`keepWaiting`), and worked out from the messages
   only when a backup is restored (`waitingOf`).
 - **Blocking** (`blockContact` / `unblockContact`, `Contact.blocked`, `isBlocked`): ends a call and closes the
   connection (`disconnectContact`, shared with `deleteContact`), then `refreshMailboxes` skips their mailboxes and
@@ -233,8 +249,9 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   (`acceptRequest`, `acceptReceivedInvite`). **Delete chat** (`removeChat`, the contact's menu, asked first) closes
   the chat if open and deletes its messages (`clearConversation`), so it leaves the list; the next message either way
   brings it back. No flag is saved for it, and nothing is sent.
-- **Unread** (`Unread` in `store/chat/types.ts`): per chat, `from` (their first message not seen) and `dot` (marked
-  as unread by hand). The count is worked out from the chat (`unreadCount`), never saved. `noteUnread` sets `from`
+- **Unread** (`Unread` in `core/chat/types.ts`): per chat, `from` (their first message not seen) and `dot` (marked
+  as unread by hand). The count is worked out from the chat (`unreadCount`), never saved; `from` and `dot` are saved in the chat's
+  record with the waiting list. `noteUnread` sets `from`
   when theirs comes while the chat isn't in view (or moves it back to one that waited); deleting it moves `from` to
   the next. Opening (`selectConversation`) puts the "Unread messages" line (`ui.unreadLine`, not saved) there and
   clears both; coming back to the tab (`seeConversation`) clears only `from`. Mark as read takes a list
@@ -251,9 +268,10 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   and the manual connection save nothing. Settings are per device: never synced, never in backups.
 - **Vault key:** `vault.vaultKey` is a random data key; `StoredMeta.dataKey` keeps it encrypted with the passkey,
   passphrase or device key. Changing protection only re-encrypts that (`changeProtection`).
-- **Saved chats** (`core/history`): `persistence.ts` schedules a save on every chat change; `writeMessages` writes
-  only the messages whose objects changed (the store never mutates in place), each a row (`id`, `pos`, `at`, `data`)
-  of its chat. A new or moved message gets a `pos` between its neighbours', so no other row is rewritten. The engine
+- **Saved chats** (`core/history`): `persistence.ts` schedules a save of each chat whose messages, waiting list or
+  unread changed, whatever the action (no list of actions to keep up to date); `writeMessages` writes only the
+  messages whose objects changed (the store never mutates in place) and save differently (`sameStored`: `sent`, a
+  file's progress and its `url` aren't saved), each a row (`id`, `pos`, `at`, `data`) of its chat. A new or moved message gets a `pos` between its neighbours', so no other row is rewritten. The engine
   is chosen when the identity is made (SQLite if it starts in time) and saved in kv (`store`); SQLite's key is random,
   sealed under the data key (`dbkey`). Saved data that can't be opened stops the unlock with the reason. Until every
   chat was read this session (`historyState.loaded`), nothing about the chats is written: if loading fails, the app
@@ -327,12 +345,21 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   `text-align: start`, `padding-inline`), so the layout mirrors. Left and right stay only for what never turns:
   centering, videos, a player's timeline. Icons that point a way are in Icon's `DIRECTIONAL`; sideways gestures
   turn with `useRtl`. Text people type gets `dir="auto"`, codes, links and phone numbers `dir="ltr"`.
+- State kept in a module (`let` or a Map at the top of a file: live sessions, `memoryFiles`, `historyState`, the
+  contacts' keys, live location watches, caches) lives as long as the page, which holds one identity: anything that
+  changes the identity (Delete everything, `resetApp`) reloads the page instead of clearing it. Keep it so: don't
+  add a way to switch identities without a reload.
 - New UI: reuse `ui/` first. Something used by two features belongs in `ui/`, `hooks/` or `utils/`.
 - Git hooks run eslint --fix and tsc on commit.
 
 ## Testing
 
-- `npm run build` must pass. There is no unit test runner.
+- `npm run build` must pass.
+- `npm test` (Vitest, `tests/unit/`, a few seconds, no browser): what isn't screens or connections, e.g.
+  `parseControl` and `parseFileMeta` against odd and hostile messages, the chat reducers (the waiting list,
+  confirmations, giving up, markers, live stops, replies, unread), and what a save writes (`planMessageWrites`,
+  `sameStored`, `chatInfoData`, `needsCare`). Run it before and after a change; when a change of behaviour is
+  meant, change the test with it. Commits and the deploy run it too.
 - `scripts/e2e-media.mjs`: two browsers connect by hand-copied codes and test voice/video messages, the TURN
   limit, zipped files and echo detection with the guard. It imports the app's modules in the page, so it needs the dev server:
   `VITE_TURN_URL= npx vite --port 5173 --strictPort &` then `node scripts/e2e-media.mjs`.

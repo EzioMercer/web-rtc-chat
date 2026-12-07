@@ -1,6 +1,6 @@
 import { nanoid } from 'nanoid';
 import { MOVE_SETUP_MS } from '../../../core/webrtc/config.ts';
-import { createMoveLink } from '../../../core/webrtc/createMoveLink.ts';
+import { createMoveLink } from './createMoveLink.ts';
 import { sendMove } from '../../../core/webrtc/sendMove.ts';
 import { type Session, MovePhase, MoveStep } from '../../../core/webrtc/types.ts';
 import type { AppThunk } from '../../store.ts';

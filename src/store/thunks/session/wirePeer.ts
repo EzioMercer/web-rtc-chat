@@ -1,21 +1,21 @@
-import { remoteStreamChanged } from '../../store/call/callSlice.ts';
-import { sessionDetail, sessionLogged } from '../../store/sessions/sessionsSlice.ts';
-import type { AppDispatch } from '../../store/store.ts';
-import { relayCandidate } from '../../store/thunks/contact/relayCandidate.ts';
-import { manualPathFailed } from '../../store/thunks/manual/manualPathFailed.ts';
-import { endMove } from '../../store/thunks/move/endMove.ts';
-import { moveBack } from '../../store/thunks/move/moveBack.ts';
-import { finishRescue, rescuePath } from '../../store/thunks/session/rescuePath.ts';
-import { sessionDropped } from '../../store/thunks/session/sessionDropped.ts';
+import { remoteStreamChanged } from '../../call/callSlice.ts';
+import { sessionDetail, sessionLogged } from '../../sessions/sessionsSlice.ts';
+import type { AppDispatch } from '../../store.ts';
+import { relayCandidate } from '../contact/relayCandidate.ts';
+import { manualPathFailed } from '../manual/manualPathFailed.ts';
+import { endMove } from '../move/endMove.ts';
+import { moveBack } from '../move/moveBack.ts';
+import { finishRescue, rescuePath } from './rescuePath.ts';
+import { sessionDropped } from './sessionDropped.ts';
 import { bindChannel } from './bindChannel.ts';
-import { CONTROL_LABEL, FILE_LABEL, MANUAL_KEY } from './config.ts';
-import { describeCandidates } from './describeCandidates.ts';
+import { CONTROL_LABEL, FILE_LABEL, MANUAL_KEY } from '../../../core/webrtc/config.ts';
+import { describeCandidates } from '../../../core/webrtc/describeCandidates.ts';
 import { handleControlMessage } from './handleControlMessage.ts';
-import { negotiate } from './negotiate.ts';
-import { receiveFile } from './receiveFile.ts';
-import { sendControl } from './sendControl.ts';
-import { trackFileChannel } from './trackFileChannel.ts';
-import { type Session, ControlType, MovePhase } from './types.ts';
+import { negotiate } from '../../../core/webrtc/negotiate.ts';
+import { receiveFile } from '../chat/receiveFile.ts';
+import { sendControl } from '../../../core/webrtc/sendControl.ts';
+import { trackFileChannel } from '../../../core/webrtc/trackFileChannel.ts';
+import { type Session, ControlType, MovePhase } from '../../../core/webrtc/types.ts';
 
 // Handles `peer`'s events for `session`. A session can have two connections while its call moves to a new one
 // (see store/thunks/move): only the one in use (session.peer) acts on the session; the other one still receives

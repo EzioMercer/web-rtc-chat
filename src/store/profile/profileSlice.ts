@@ -1,16 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import type { ProfileInfo } from '../../core/profile/types.ts';
-import type { ProfileState } from './types.ts';
-
-export const EMPTY_PROFILE: ProfileState = {
-  picture: null,
-  firstName: '',
-  lastName: '',
-  mood: '',
-  phone: '',
-  about: '',
-  birthday: '',
-};
+import { EMPTY_PROFILE } from '../../core/profile/config.ts';
+import type { ProfileInfo, ProfileState } from '../../core/profile/types.ts';
 
 const profileSlice = createSlice({
   name: 'profile',

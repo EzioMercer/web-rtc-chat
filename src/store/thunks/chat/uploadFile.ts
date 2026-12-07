@@ -7,9 +7,10 @@ import { overRelayLimit } from '../../../core/webrtc/overRelayLimit.ts';
 import { sendFile } from '../../../core/webrtc/sendFile.ts';
 import { sessions } from '../../../core/webrtc/state.ts';
 import { fileCompleted, fileFailed, fileProgress, fileRestarted, fileWaiting } from '../../chat/chatSlice.ts';
-import { FileError, type FileMessage, FileStatus, MessageAuthor, MessageKind } from '../../chat/types.ts';
+import { FileError, FileStatus, MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
 import type { AppThunk } from '../../store.ts';
 import { replyField } from '../../chat/replyField.ts';
+import { findMessage } from './findMessage.ts';
 import { checkRoute } from '../session/checkRoute.ts';
 import { AppError } from '../../../core/i18n/AppError.ts';
 
@@ -30,14 +31,15 @@ type Prepared = { file: File; zipped: Blob | null };
 // connection breaks, it waits for the next one (see sendPending).
 export const uploadFile = (key: string, id: string, prepared?: Prepared): AppThunk<Promise<void>> => async (
   dispatch,
-  getState,
 ) => {
   const session = sessions.get(key);
   const transfer = memoryFileKey(key, id);
 
-  const find = () => getState().chat.conversations[key]?.find(
-    (m): m is FileMessage => m.kind === MessageKind.File && m.id === id && m.from === MessageAuthor.Me,
-  );
+  const find = () => {
+    const found = dispatch(findMessage(key, id));
+
+    return found?.kind === MessageKind.File && found.from === MessageAuthor.Me ? found : undefined;
+  };
 
   const message = find();
 

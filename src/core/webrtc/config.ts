@@ -57,6 +57,14 @@ export const ICE_GATHERING_EARLY_MS = 1500;
 // Carries chat text and in-band signaling (renegotiation for calls, call control).
 export const CONTROL_LABEL = 'control';
 
+// The longest control channel message accepted (see parseControl): every browser carries up to 256 KB in one, and
+// nothing we send is longer (a profile picture is the biggest).
+export const MAX_CONTROL_CHARS = 256 * 1024;
+
+// The longest file name and file type accepted with a file (see parseFileMeta).
+export const MAX_FILE_NAME_CHARS = 1024;
+export const MAX_MIME_CHARS = 255;
+
 // One channel with this label is opened per file transfer.
 export const FILE_LABEL = 'file';
 

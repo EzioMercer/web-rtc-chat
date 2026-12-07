@@ -1,6 +1,6 @@
 import type { MouseEvent } from 'react';
 import { useFileUrl } from '../../../hooks/useFileUrl.ts';
-import { type FileMessage, NoteType, FileStatus } from '../../../store/chat/types.ts';
+import { type FileMessage, NoteType, FileStatus } from '../../../core/chat/types.ts';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { VideoNoteBubble } from '../../recording/VideoNoteBubble/VideoNoteBubble.tsx';
 import { VoiceBubble } from '../../recording/VoiceBubble/VoiceBubble.tsx';

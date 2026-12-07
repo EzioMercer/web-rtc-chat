@@ -1,3 +1,5 @@
+import type { ProfileState } from './types.ts';
+
 // Our picture is cropped to a square of this many pixels: sharp enough for the call screen on a phone.
 export const PICTURE_SIZE = 256;
 
@@ -28,3 +30,14 @@ export const MAX_MOOD_CHARS = 16;
 
 // The longest first name, and the longest last name (in UTF-16 units, as the text box counts them).
 export const MAX_NAME_CHARS = 64;
+
+// No profile: nothing set yet, and what a contact sees of us then.
+export const EMPTY_PROFILE: ProfileState = {
+  picture: null,
+  firstName: '',
+  lastName: '',
+  mood: '',
+  phone: '',
+  about: '',
+  birthday: '',
+};

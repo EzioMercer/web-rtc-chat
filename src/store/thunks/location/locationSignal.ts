@@ -1,5 +1,5 @@
 import { replyField } from '../../chat/replyField.ts';
-import { type LocationMessage } from '../../chat/types.ts';
+import { type LocationMessage } from '../../../core/chat/types.ts';
 import { ControlType, type LocationSignal } from '../../../core/webrtc/types.ts';
 
 // What we send of our location: its latest state, with how long a live one still runs.

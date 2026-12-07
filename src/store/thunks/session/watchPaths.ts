@@ -8,7 +8,7 @@ import { noteConnected } from '../contact/noteConnected.ts';
 import { startMove } from '../move/startMove.ts';
 import { checkRoute } from './checkRoute.ts';
 import { refreshIceServers } from './rescuePath.ts';
-import { SessionRoute } from '../../sessions/types.ts';
+import { SessionRoute } from '../../../core/webrtc/SessionRoute.ts';
 import { CallStatus } from '../../call/types.ts';
 
 let timer: number | null = null;

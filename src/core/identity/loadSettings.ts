@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS } from '../../store/settings/settingsSlice.ts';
+import { DEFAULT_SETTINGS } from '../settings/config.ts';
 import { checkPattern } from '../format/checkPattern.ts';
 import { DEFAULT_FORMATS } from '../format/config.ts';
 import {
@@ -9,7 +9,7 @@ import {
   MapChoice,
   type SettingsState,
   TimeFormat,
-} from '../../store/settings/types.ts';
+} from '../settings/types.ts';
 import { ValueName } from '../storage/engineTypes.ts';
 import { readValue } from '../storage/readValue.ts';
 

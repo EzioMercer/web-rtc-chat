@@ -1,0 +1,71 @@
+import { messageDelivered } from '../../chat/chatSlice.ts';
+import type { AppDispatch } from '../../store.ts';
+import { receiveCallSignal } from '../call/receiveCallSignal.ts';
+import { receivePeerText } from '../chat/receivePeerText.ts';
+import { receiveLocation } from '../location/receiveLocation.ts';
+import { receiveLocationMove } from '../location/receiveLocationMove.ts';
+import { receiveLocationStop } from '../location/receiveLocationStop.ts';
+import { receiveRotate } from '../contact/receiveRotate.ts';
+import { receiveMove } from '../move/receiveMove.ts';
+import { receiveProfile } from '../profile/receiveProfile.ts';
+import { receiveRoute } from './receiveRoute.ts';
+import { handleCandidate } from '../../../core/webrtc/handleCandidate.ts';
+import { handleDescription } from '../../../core/webrtc/handleDescription.ts';
+import { parseControl } from '../../../core/webrtc/parseControl.ts';
+import { sessions } from '../../../core/webrtc/state.ts';
+import { ControlType, CallAction } from '../../../core/webrtc/types.ts';
+
+// Routes a message received on `key`'s control channel, once checked (see parseControl).
+export const handleControlMessage = (key: string, data: unknown, dispatch: AppDispatch) => {
+  const message = parseControl(data);
+
+  if (!message) {
+    return;
+  }
+
+  switch (message.t) {
+    case ControlType.Text:
+      dispatch(receivePeerText(key, message));
+      break;
+    case ControlType.Ack:
+      dispatch(messageDelivered({ key, id: message.id, stop: message.stop === true }));
+      break;
+    case ControlType.Sdp:
+      handleDescription(key, message.description).catch(() => undefined);
+      break;
+    case ControlType.Ice:
+      void handleCandidate(key, message.candidate);
+      break;
+    case ControlType.Call:
+      if (message.action !== CallAction.State) {
+        sessions.get(key)?.log(`Call: they sent "${CallAction[message.action]}"`);
+      }
+
+      dispatch(receiveCallSignal(key, message));
+      break;
+    case ControlType.Rotate:
+    case ControlType.RotateAck:
+    case ControlType.RotateDone:
+      dispatch(receiveRotate(key, message));
+      break;
+    case ControlType.Move:
+      void dispatch(receiveMove(key, message));
+      break;
+    case ControlType.Route:
+      void dispatch(receiveRoute(key, message.relay));
+      break;
+    case ControlType.Profile:
+    case ControlType.ProfileAsk:
+      void dispatch(receiveProfile(key, message));
+      break;
+    case ControlType.Location:
+      dispatch(receiveLocation(key, message));
+      break;
+    case ControlType.LocationMove:
+      dispatch(receiveLocationMove(key, message));
+      break;
+    case ControlType.LocationStop:
+      dispatch(receiveLocationStop(key, message));
+      break;
+  }
+};

@@ -1,4 +1,4 @@
-import type { MediaNote } from '../../store/chat/types.ts';
+import type { MediaNote } from '../chat/types.ts';
 import {
   FILE_BUFFER_HIGH,
   FILE_BUFFER_LOW,

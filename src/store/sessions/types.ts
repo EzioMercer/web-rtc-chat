@@ -1,4 +1,6 @@
 import type { TextRef } from '../../core/i18n/types.ts';
+import type { SessionRoute } from '../../core/webrtc/SessionRoute.ts';
+
 // idle: never tried. connecting: asking through relays / setting up. connected: direct link is open.
 // offline: no answer, or the link closed.
 export enum SessionStatus {
@@ -6,11 +8,6 @@ export enum SessionStatus {
   Connecting,
   Connected,
   Offline,
-}
-
-export enum SessionRoute {
-  Direct,
-  Relay,
 }
 
 export type SessionsState = {

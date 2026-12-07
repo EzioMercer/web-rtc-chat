@@ -1,5 +1,5 @@
 import type { Sealed } from '../crypto/types.ts';
-import type { Contact } from '../../store/contacts/types.ts';
+import type { Contact } from '../contacts/types.ts';
 import { type Change, ValueName } from '../storage/engineTypes.ts';
 import { setValue } from '../storage/setValue.ts';
 import { contactKeys } from './contactKeys.ts';

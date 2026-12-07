@@ -1,6 +1,6 @@
-import type { MediaNote } from '../../store/chat/types.ts';
+import type { MediaNote } from '../chat/types.ts';
 import type { ProfileInfo } from '../profile/types.ts';
-import type { SessionRoute } from '../../store/sessions/types.ts';
+import type { SessionRoute } from './SessionRoute.ts';
 import type { TrackKind } from './TrackKind.ts';
 
 // What a control channel message is (its `t`).

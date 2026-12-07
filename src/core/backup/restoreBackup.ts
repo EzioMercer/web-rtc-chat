@@ -7,6 +7,7 @@ import { sha256 } from '../crypto/sha256.ts';
 import { FILE_CHUNK } from '../history/config.ts';
 import { fileIndex } from '../history/fileIndex.ts';
 import { fromStored } from '../history/fromStored.ts';
+import { chatInfoData } from '../history/chatInfoData.ts';
 import { isSaving } from '../history/isSaving.ts';
 import { memoryFileKey } from '../history/memoryFileKey.ts';
 import { memoryFiles } from '../history/memoryFiles.ts';
@@ -29,11 +30,11 @@ import { fileStore } from '../storage/fileStore.ts';
 import { type MapList, mapStore, type SavedPiece } from '../map/mapStore.ts';
 import { kv } from '../storage/kv.ts';
 import { setValue } from '../storage/setValue.ts';
-import type { Contact } from '../../store/contacts/types.ts';
-import { EMPTY_PROFILE } from '../../store/profile/profileSlice.ts';
-import type { ProfileState } from '../../store/profile/types.ts';
-import { FileError, type Message, FileStatus, MessageKind, type Unread } from '../../store/chat/types.ts';
-import { waitingOf } from '../../store/chat/waitingOf.ts';
+import type { Contact } from '../contacts/types.ts';
+import { EMPTY_PROFILE } from '../profile/config.ts';
+import type { ProfileState } from '../profile/types.ts';
+import { FileError, type Message, FileStatus, MessageKind } from '../chat/types.ts';
+import { waitingOf } from '../chat/waitingOf.ts';
 import { DAMAGED, MAX_RECORD_BYTES, MAX_UNZIPPED_BYTES } from './config.ts';
 import { createRecordReader } from './createRecordReader.ts';
 import { openBackup } from './openBackup.ts';
@@ -141,11 +142,12 @@ const mergeContacts = (current: Contact[], restored: Map<string, Contact>, remov
   return merged;
 };
 
-// A restored chat's waiting list, worked out from all its messages (see ChatState.waiting), written with them.
-const waitingList = (chat: string, messages: StoredMessage[], now: number): Change => ({
-  type: ChangeType.SetWaiting,
+// A restored chat's own record: its waiting list, worked out from all its messages (see ChatState.waiting), written
+// with them. Nothing in it is unread.
+const chatInfoOf = (chat: string, messages: StoredMessage[], now: number): Change => ({
+  type: ChangeType.SetChatInfo,
   chat,
-  ids: waitingOf(messages, now),
+  data: chatInfoData(waitingOf(messages, now), undefined),
 });
 
 // A restored chat's messages as rows, in order.
@@ -171,7 +173,7 @@ export const restoreBackup = async (
   file: Blob,
   key: CryptoKey,
   plan: RestorePlan,
-  current: { contacts: Contact[]; unread: Record<string, Unread> },
+  current: { contacts: Contact[] },
   onProgress: (read: number) => void,
   signal: AbortSignal,
 ) => {
@@ -537,7 +539,6 @@ export const restoreBackup = async (
     return { contacts: merged, conversations, waiting, profile };
   }
 
-  const unread = Object.fromEntries(Object.entries(current.unread).filter(([id]) => !replaced.has(id)));
   // Set while the file was read (TypeScript can't see that through the calls).
   const restoredMap = map as RestoredMap | null;
   const mapList: MapList | null = restoredMap && {
@@ -548,11 +549,10 @@ export const restoreBackup = async (
   try {
     await data.write([
       ...[...replaced].map((chat): Change => ({ type: ChangeType.DeleteChat, chat })),
-      ...[...chats].flatMap(([chat, list]) => [rowsOf(chat, list), waitingList(chat, list, Date.now())]),
+      ...[...chats].flatMap(([chat, list]) => [rowsOf(chat, list), chatInfoOf(chat, list, Date.now())]),
       ...newBlobs.map((blob): Change => ({ type: ChangeType.PutBlob, blob })),
       ...attachments,
       ...contactsWrites(merged),
-      setValue(ValueName.Unread, unread),
       // The device's map and the backup's, the newer of each piece; the ones replaced go when the map is next read.
       ...(mapList ? [setValue(ValueName.MapList, mapList)] : []),
     ]);

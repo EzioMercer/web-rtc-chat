@@ -1,5 +1,5 @@
 import type { Translate } from '../../../core/i18n/types.ts';
-import { type Message, MessageKind, NoteType } from '../../../store/chat/types.ts';
+import { type Message, MessageKind, NoteType } from '../../../core/chat/types.ts';
 
 // A message in a few words, for the quote of a reply to it.
 export const quotePreview = (t: Translate, message: Message): string => {

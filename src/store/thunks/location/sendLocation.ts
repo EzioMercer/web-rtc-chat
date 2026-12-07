@@ -2,7 +2,7 @@ import { nanoid } from '@reduxjs/toolkit';
 import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
 import { sendControl } from '../../../core/webrtc/sendControl.ts';
 import { locationAdded, messagesSent } from '../../chat/chatSlice.ts';
-import { type GeoPoint, type LocationMessage, MessageAuthor, MessageKind } from '../../chat/types.ts';
+import { type GeoPoint, type LocationMessage, MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
 import { ManualStatus } from '../../manual/types.ts';
 import type { AppThunk } from '../../store.ts';
 import { connectContact } from '../contact/connectContact.ts';

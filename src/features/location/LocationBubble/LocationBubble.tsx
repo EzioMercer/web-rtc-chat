@@ -3,7 +3,7 @@ import { LIVE_STALE_MS } from '../../../core/location/config.ts';
 import { geoUrl } from '../../../core/location/geoUrl.ts';
 import { googleMapsUrl } from '../../../core/location/googleMapsUrl.ts';
 import { useNow } from '../../../hooks/useNow.ts';
-import { type LocationMessage, MessageAuthor } from '../../../store/chat/types.ts';
+import { type LocationMessage, MessageAuthor } from '../../../core/chat/types.ts';
 import { stopLiveLocation } from '../../../store/thunks/location/stopLiveLocation.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
@@ -16,10 +16,10 @@ import { formatLeft } from '../formatLeft.ts';
 import { LocationMap } from '../LocationMap/LocationMap.tsx';
 import { OpenWithDialog } from '../OpenWithDialog/OpenWithDialog.tsx';
 import { MapWindow } from '../MapWindow/MapWindow.tsx';
-import { MapChoice } from '../../../store/settings/types.ts';
+import { MapChoice } from '../../../core/settings/types.ts';
 import styles from './LocationBubble.module.css';
 import { useT } from '../../../hooks/useT.ts';
-import { shownName } from '../../../store/contacts/shownName.ts';
+import { shownName } from '../../../core/contacts/shownName.ts';
 import { ourName } from '../../../store/profile/ourName.ts';
 
 type Props = {

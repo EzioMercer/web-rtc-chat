@@ -169,7 +169,7 @@ const field = async () => {
 
   const counted = await page.evaluate(async () => {
     const { hasMessages } = await import('/web-rtc-chat/src/store/chat/hasMessages.ts');
-    const { MessageKind } = await import('/web-rtc-chat/src/store/chat/types.ts');
+    const { MessageKind } = await import('/web-rtc-chat/src/core/chat/types.ts');
 
     return {
       none: hasMessages(undefined),

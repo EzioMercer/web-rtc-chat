@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { chatsRead, markedUnread } from '../../../store/chat/chatSlice.ts';
 import { archivedSet, favouriteToggled } from '../../../store/contacts/contactsSlice.ts';
-import type { Contact } from '../../../store/contacts/types.ts';
+import type { Contact } from '../../../core/contacts/types.ts';
 import { removeChat } from '../../../store/thunks/chat/removeChat.ts';
 import { blockContact } from '../../../store/thunks/contact/blockContact.ts';
 import { deleteContact } from '../../../store/thunks/contact/deleteContact.ts';

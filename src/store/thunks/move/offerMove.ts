@@ -1,5 +1,5 @@
 import { CONTROL_LABEL } from '../../../core/webrtc/config.ts';
-import { handleControlMessage } from '../../../core/webrtc/handleControlMessage.ts';
+import { handleControlMessage } from '../session/handleControlMessage.ts';
 import { senderKind } from '../../../core/webrtc/senderKind.ts';
 import { sendMove } from '../../../core/webrtc/sendMove.ts';
 import { media } from '../../../core/webrtc/state.ts';

@@ -4,7 +4,7 @@ import { sendMove } from '../../../core/webrtc/sendMove.ts';
 import { turnServers } from '../../../core/webrtc/turnServers.ts';
 import { type Session, MovePhase, MoveStep } from '../../../core/webrtc/types.ts';
 import type { AppThunk } from '../../store.ts';
-import { SessionRoute } from '../../sessions/types.ts';
+import { SessionRoute } from '../../../core/webrtc/SessionRoute.ts';
 
 // Gives up moving the call (`reason`, for the log) before it moved: the new connection is closed, and the call
 // stays where it was. `tell`: let the other side know.

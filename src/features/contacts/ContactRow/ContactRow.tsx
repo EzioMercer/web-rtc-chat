@@ -1,5 +1,5 @@
 import { useState, type PointerEvent, type MouseEvent } from 'react';
-import type { Contact } from '../../../store/contacts/types.ts';
+import type { Contact } from '../../../core/contacts/types.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { cx } from '../../../utils/cx.ts';
 import { ContactMenu } from '../ContactMenu/ContactMenu.tsx';
@@ -10,7 +10,7 @@ import { useUnread } from '../useUnread.ts';
 import styles from './ContactRow.module.css';
 import { useT } from '../../../hooks/useT.ts';
 import { contactName } from '../../../store/contacts/contactName.ts';
-import { shownName } from '../../../store/contacts/shownName.ts';
+import { shownName } from '../../../core/contacts/shownName.ts';
 
 type Props = {
   contact: Contact;

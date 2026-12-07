@@ -1,0 +1,235 @@
+import { MAX_TEXT_CHARS } from '../chat/config.ts';
+import { parseReplyTo } from '../chat/parseReplyTo.ts';
+import { peerMessageId } from '../chat/peerMessageId.ts';
+import { validPoint } from '../location/validPoint.ts';
+import { isPicture } from '../profile/isPicture.ts';
+import { isProfileInfo } from '../profile/isProfileInfo.ts';
+import { isSecret } from '../signaling/isSecret.ts';
+import { MAX_CONTROL_CHARS } from './config.ts';
+import { TrackKind } from './TrackKind.ts';
+import { type ControlMessage, CallAction, ControlType, MoveStep } from './types.ts';
+
+type Fields = Record<string, unknown>;
+
+// Ids of the other side's messages and of call moves, and the profile's hashes, are short (see peerMessageId).
+const ID = /^[\w-]{1,64}$/;
+const MAX_HASH_CHARS = 64;
+const MAX_KINDS = 16;
+const DESCRIPTIONS = new Set(['offer', 'answer', 'pranswer', 'rollback']);
+const CALL_ACTIONS = new Set(Object.values(CallAction).filter(value => typeof value === 'number'));
+const MOVE_STEPS = new Set(Object.values(MoveStep).filter(value => typeof value === 'number'));
+const TRACK_KINDS = new Set<unknown>(Object.values(TrackKind));
+
+const isId = (value: unknown): value is string => typeof value === 'string' && ID.test(value);
+
+const isPeerId = (value: unknown): value is string => peerMessageId(value) !== null;
+
+const isText = (value: unknown, max: number): value is string => typeof value === 'string' && value.length <= max;
+
+const isHash = (value: unknown): value is string => isText(value, MAX_HASH_CHARS);
+
+// A time or length in ms: kept only when it is a real one (they are checked against limits where used).
+const duration = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) && value >= 0
+  ? value
+  : undefined);
+
+const optional = <K extends string, T>(key: K, value: T | undefined) => (
+  value === undefined ? {} : { [key]: value } as Record<K, T>
+);
+
+const place = (fields: Fields) => ({
+  lat: fields.lat as number,
+  lng: fields.lng as number,
+  ...optional('accuracy', fields.accuracy as number | undefined),
+});
+
+const description = (value: unknown): RTCSessionDescriptionInit | null => {
+  const fields = value as Fields | null;
+
+  if (typeof fields !== 'object' || fields === null || !DESCRIPTIONS.has(fields.type as string)
+    || (fields.sdp !== undefined && typeof fields.sdp !== 'string')) {
+    return null;
+  }
+
+  return { type: fields.type as RTCSdpType, ...optional('sdp', fields.sdp as string | undefined) };
+};
+
+const candidate = (value: unknown): RTCIceCandidateInit | null => {
+  const fields = value as Fields | null;
+
+  const textOrNull = (field: unknown) => field === undefined || field === null || typeof field === 'string';
+
+  if (typeof fields !== 'object' || fields === null
+    || (fields.candidate !== undefined && typeof fields.candidate !== 'string')
+    || !textOrNull(fields.sdpMid) || !textOrNull(fields.usernameFragment)
+    || (fields.sdpMLineIndex !== undefined && fields.sdpMLineIndex !== null
+      && !Number.isSafeInteger(fields.sdpMLineIndex))) {
+    return null;
+  }
+
+  return {
+    ...optional('candidate', fields.candidate as string | undefined),
+    ...optional('sdpMid', fields.sdpMid as string | null | undefined),
+    ...optional('sdpMLineIndex', fields.sdpMLineIndex as number | null | undefined),
+    ...optional('usernameFragment', fields.usernameFragment as string | null | undefined),
+  };
+};
+
+const call = (fields: Fields): ControlMessage | null => {
+  const action = fields.action as CallAction;
+
+  if (!CALL_ACTIONS.has(action)) {
+    return null;
+  }
+
+  if (action === CallAction.Invite) {
+    return typeof fields.video === 'boolean' ? { t: ControlType.Call, action, video: fields.video } : null;
+  }
+
+  if (action === CallAction.State) {
+    return typeof fields.mic === 'boolean' && typeof fields.cam === 'boolean'
+      ? { t: ControlType.Call, action, mic: fields.mic, cam: fields.cam, screen: fields.screen === true }
+      : null;
+  }
+
+  return { t: ControlType.Call, action };
+};
+
+const move = (fields: Fields): ControlMessage | null => {
+  const kinds = fields.kinds as unknown[] | undefined;
+
+  if (!MOVE_STEPS.has(fields.step as MoveStep) || !isId(fields.id)
+    || (fields.sdp !== undefined && typeof fields.sdp !== 'string')
+    || (kinds !== undefined && (!Array.isArray(kinds) || kinds.length > MAX_KINDS
+      || !kinds.every(kind => TRACK_KINDS.has(kind))))) {
+    return null;
+  }
+
+  return {
+    t: ControlType.Move,
+    step: fields.step as MoveStep,
+    id: fields.id,
+    ...optional('sdp', fields.sdp as string | undefined),
+    ...optional('kinds', kinds as TrackKind[] | undefined),
+  };
+};
+
+const profile = (fields: Fields): ControlMessage | null => {
+  if (fields.t === ControlType.ProfileAsk) {
+    return (fields.pictureHash === undefined || isHash(fields.pictureHash))
+      && (fields.infoHash === undefined || isHash(fields.infoHash))
+      ? {
+          t: ControlType.ProfileAsk,
+          ...optional('pictureHash', fields.pictureHash as string | undefined),
+          ...optional('infoHash', fields.infoHash as string | undefined),
+        }
+      : null;
+  }
+
+  // A part that isn't what this app sends makes the whole message wrong: dropping only that part would have them
+  // asked for it again and again.
+  if (!isHash(fields.pictureHash) || !isHash(fields.infoHash)
+    || (fields.picture !== undefined && !isPicture(fields.picture))
+    || (fields.info !== undefined && !isProfileInfo(fields.info))) {
+    return null;
+  }
+
+  const info = fields.info === undefined
+    ? undefined
+    : (({ firstName, lastName, mood, phone, about, birthday }) => (
+        { firstName, lastName, mood, phone, about, birthday }
+      ))(fields.info);
+
+  return {
+    t: ControlType.Profile,
+    pictureHash: fields.pictureHash,
+    infoHash: fields.infoHash,
+    ...optional('picture', fields.picture as string | undefined),
+    ...optional('info', info),
+  };
+};
+
+const location = (fields: Fields): ControlMessage | null => {
+  if (!isPeerId(fields.id) || !validPoint(fields)) {
+    return null;
+  }
+
+  if (fields.t === ControlType.LocationMove || fields.t === ControlType.LocationStop) {
+    return { t: fields.t, id: fields.id, ...place(fields) };
+  }
+
+  const live = duration(fields.live);
+
+  return {
+    t: ControlType.Location,
+    id: fields.id,
+    ...place(fields),
+    ...optional('live', live),
+    ...(live !== undefined && fields.open === true ? { open: true } : {}),
+    ...optional('waited', duration(fields.waited)),
+    ...optional('replyTo', parseReplyTo(fields.replyTo)),
+  };
+};
+
+// A message from the other side's control channel, checked as a whole: anything this app doesn't send is dropped
+// here, so what handles a message gets only what it expects, with nothing extra. Ids of their messages are checked
+// (see peerMessageId) but not yet turned into ours.
+export const parseControl = (data: unknown): ControlMessage | null => {
+  let fields: Fields;
+
+  try {
+    fields = typeof data === 'string' && data.length <= MAX_CONTROL_CHARS ? JSON.parse(data) as Fields : {};
+  } catch {
+    return null;
+  }
+
+  if (typeof fields !== 'object' || fields === null) {
+    return null;
+  }
+
+  switch (fields.t) {
+    case ControlType.Text:
+      return isPeerId(fields.id) && isText(fields.text, MAX_TEXT_CHARS)
+        ? {
+            t: ControlType.Text,
+            id: fields.id,
+            text: fields.text,
+            ...optional('waited', duration(fields.waited)),
+            ...optional('replyTo', parseReplyTo(fields.replyTo)),
+          }
+        : null;
+    case ControlType.Ack:
+      return isId(fields.id)
+        ? { t: ControlType.Ack, id: fields.id, ...(fields.stop === true ? { stop: true } : {}) }
+        : null;
+    case ControlType.Sdp: {
+      const value = description(fields.description);
+
+      return value ? { t: ControlType.Sdp, description: value } : null;
+    }
+    case ControlType.Ice: {
+      const value = candidate(fields.candidate);
+
+      return value ? { t: ControlType.Ice, candidate: value } : null;
+    }
+    case ControlType.Call:
+      return call(fields);
+    case ControlType.Rotate:
+    case ControlType.RotateAck:
+    case ControlType.RotateDone:
+      return isSecret(fields.secret) ? { t: fields.t, secret: fields.secret } : null;
+    case ControlType.Move:
+      return move(fields);
+    case ControlType.Route:
+      return { t: ControlType.Route, relay: fields.relay === true };
+    case ControlType.Profile:
+    case ControlType.ProfileAsk:
+      return profile(fields);
+    case ControlType.Location:
+    case ControlType.LocationMove:
+    case ControlType.LocationStop:
+      return location(fields);
+    default:
+      return null;
+  }
+};

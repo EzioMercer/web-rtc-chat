@@ -4,7 +4,7 @@ import { openBackup } from '../../../core/backup/openBackup.ts';
 import { readBackupPreview } from '../../../core/backup/readBackupPreview.ts';
 import type { RestorePlan } from '../../../core/backup/restoreBackup.ts';
 import { type ProtectionChoice, ProtectionMode } from '../../../core/identity/types.ts';
-import type { Contact } from '../../../store/contacts/types.ts';
+import type { Contact } from '../../../core/contacts/types.ts';
 import { errorMessage } from '../../../store/thunks/app/errorMessage.ts';
 import { importBackup } from '../../../store/thunks/backup/importBackup.ts';
 import { openRestored } from '../../../store/thunks/backup/openRestored.ts';
@@ -26,7 +26,7 @@ import { TextFieldType } from '../../../ui/TextField/TextFieldType.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { Rich } from '../../../ui/Rich/Rich.tsx';
 import type { PlainKey, TextRef } from '../../../core/i18n/types.ts';
-import { shownName } from '../../../store/contacts/shownName.ts';
+import { shownName } from '../../../core/contacts/shownName.ts';
 
 type Props = {
   // On the setup screen: the backup becomes a new identity, protected as chosen here.

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { type ContentSize, measureBackup } from '../../../core/backup/measureBackup.ts';
 import { mapStore } from '../../../core/map/mapStore.ts';
 import { ProtectionMode } from '../../../core/identity/types.ts';
-import { MessageKind } from '../../../store/chat/types.ts';
+import { MessageKind } from '../../../core/chat/types.ts';
 import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
 import { exportBackup } from '../../../store/thunks/backup/exportBackup.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';

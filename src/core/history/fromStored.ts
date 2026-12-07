@@ -1,4 +1,4 @@
-import { FileError, FileStatus, type Message, MessageAuthor, MessageKind } from '../../store/chat/types.ts';
+import { FileError, FileStatus, type Message, MessageAuthor, MessageKind } from '../chat/types.ts';
 import type { StoredMessage } from './types.ts';
 
 // A saved message, back in the chat. Files are opened from storage when they are shown (see loadFileBlob).
@@ -7,22 +7,11 @@ export const fromStored = (message: StoredMessage): Message => {
   // when the connection opens, until it would have ended anyway (see stopLiveLocation, sendPending).
   if (message.kind === MessageKind.Location && message.from === MessageAuthor.Me
     && message.liveUntil !== undefined && message.liveUntil > Date.now()) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { sent, ...rest } = message;
-
-    return { ...rest, liveUntil: Date.now(), updatedAt: Date.now(), stopUntil: message.liveUntil };
-  }
-
-  // What the connection took then is waiting again: that connection is gone.
-  if (message.kind === MessageKind.Text || message.kind === MessageKind.Location) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { sent, ...rest } = message;
-
-    return rest;
+    return { ...message, liveUntil: Date.now(), updatedAt: Date.now(), stopUntil: message.liveUntil };
   }
 
   if (message.kind !== MessageKind.File) {
-    return message as Message;
+    return message;
   }
 
   const done = message.status === FileStatus.Done;

@@ -15,7 +15,8 @@ import { useEchoGuard } from '../useEchoGuard.ts';
 import { useFullScreen } from '../../../hooks/useFullScreen.ts';
 import { echoGuardToggled } from '../../../store/call/callSlice.ts';
 import { cx } from '../../../utils/cx.ts';
-import { media, sessions } from '../../../core/webrtc/state.ts';
+import { localCallStream } from '../../../core/webrtc/localCallStream.ts';
+import { remoteStreamOf } from '../../../core/webrtc/remoteStreamOf.ts';
 import { Avatar } from '../../../ui/Avatar/Avatar.tsx';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
@@ -47,7 +48,7 @@ export const CallPanel = () => {
   const { status, video, ownVideo, mic, cam, remoteMic, remoteCam, remoteStreamVersion, key } = call;
   const { screen, remoteScreen, echoGuard, echoPrompt, rearCamera, localStreamVersion } = call;
   const contact = useAppSelector(state => state.contacts.list.find(c => c.id === key));
-  const remoteStream = key ? sessions.get(key)?.remoteStream ?? null : null;
+  const remoteStream = remoteStreamOf(key);
   const stats = useCallStats(key, status === CallStatus.Active);
 
   // Switching cameras is offered while ours is on and shown.
@@ -102,7 +103,7 @@ export const CallPanel = () => {
             remoteStream={remoteStream}
             remoteVersion={remoteStreamVersion}
             showRemote={showRemoteVideo}
-            localStream={screen ? media.screen?.stream ?? null : media.localStream}
+            localStream={localCallStream(screen)}
             localVersion={localStreamVersion}
             showLocal={showLocalVideo}
             mirrorLocal={!screen && !rearCamera}

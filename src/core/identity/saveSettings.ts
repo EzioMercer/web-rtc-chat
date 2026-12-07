@@ -1,4 +1,4 @@
-import type { SettingsState } from '../../store/settings/types.ts';
+import type { SettingsState } from '../settings/types.ts';
 import { isSaving } from '../history/isSaving.ts';
 import { data } from '../storage/data.ts';
 import { ValueName } from '../storage/engineTypes.ts';

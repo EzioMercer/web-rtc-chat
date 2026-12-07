@@ -1,0 +1,249 @@
+import { nanoid, type PayloadAction } from '@reduxjs/toolkit';
+import { messageById } from '../../core/chat/messageById.ts';
+import { messageIndex } from '../../core/chat/messageIndex.ts';
+import {
+  type ChatState,
+  FileError,
+  FileStatus,
+  MessageAuthor,
+  MessageKind,
+  type TextMessage,
+} from '../../core/chat/types.ts';
+import type { TextRef } from '../../core/i18n/types.ts';
+import { RESEND_MS } from '../../core/webrtc/config.ts';
+import { countsAsUnread } from './countsAsUnread.ts';
+import { dropIfRead } from './dropIfRead.ts';
+import { insertByTime } from './insertByTime.ts';
+import type { Keyed } from './Keyed.ts';
+import { markerEnd } from './markerEnd.ts';
+import { placeOf } from './placeOf.ts';
+import { pushMessage } from './pushMessage.ts';
+import { track } from './track.ts';
+import { unlink } from './unlink.ts';
+import { untrack } from './untrack.ts';
+
+// What happens to messages of any kind: added, on their way, confirmed, sent again, given up, deleted.
+export const messageReducers = {
+  // The app's own note in a chat ("Connection closed."), as a text key and values.
+  addNotice: {
+    reducer: (state: ChatState, { payload }: PayloadAction<Keyed<{ message: TextMessage }>>) => {
+      pushMessage(state, payload.key, payload.message);
+    },
+    prepare: ({ key, notice }: Keyed<{ notice: TextRef }>) => ({
+      payload: {
+        key,
+        message: {
+          kind: MessageKind.Text as const,
+          id: nanoid(),
+          from: MessageAuthor.System,
+          text: '',
+          notice,
+          at: Date.now(),
+        },
+      },
+    }),
+  },
+  // Their text, written `at` (already converted to our clock). `id` is theirs (see peerMessageId); `replyTo` is
+  // in our chat's terms (see parseReplyTo).
+  peerTextReceived: (
+    state: ChatState,
+    { payload }: PayloadAction<Keyed<{ id: string; text: string; at: number; replyTo?: string }>>,
+  ) => {
+    const { key, id, text, at, replyTo } = payload;
+
+    insertByTime(state, key, {
+      kind: MessageKind.Text,
+      id,
+      from: MessageAuthor.Peer,
+      text,
+      at,
+      ...(replyTo === undefined ? {} : { replyTo }),
+    });
+  },
+  messageQueued: (
+    state: ChatState,
+    { payload }: PayloadAction<Keyed<{ id: string; text: string; replyTo?: string }>>,
+  ) => {
+    const { key, id, text, replyTo } = payload;
+
+    pushMessage(state, key, {
+      kind: MessageKind.Text,
+      id,
+      from: MessageAuthor.Me,
+      text,
+      at: Date.now(),
+      pending: true,
+      ...(replyTo === undefined ? {} : { replyTo }),
+    });
+  },
+  // The open connection took these (texts and locations of ours): they are on their way.
+  messagesSent: (state: ChatState, { payload }: PayloadAction<Keyed<{ ids: string[] }>>) => {
+    payload.ids.forEach((id) => {
+      const message = messageById(state.conversations[payload.key], id);
+
+      if ((message?.kind === MessageKind.Text || message?.kind === MessageKind.Location) && message.pending) {
+        message.sent = true;
+        message.tried = true;
+      }
+    });
+  },
+  // The connection closed: what it took but they didn't confirm may not have arrived, so it waits again.
+  // (Only ours not confirmed can have been taken: they are all on the waiting list.)
+  connectionLost: (state: ChatState, { payload }: PayloadAction<string>) => {
+    state.waiting[payload]?.forEach((id) => {
+      const message = messageById(state.conversations[payload], id);
+
+      if ((message?.kind === MessageKind.Text || message?.kind === MessageKind.Location) && message.sent) {
+        delete message.sent;
+      }
+    });
+  },
+  // `stop`: they confirm a live location's stop (a marker kept only to send it goes), not the message itself.
+  messageDelivered: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; stop?: boolean }>>) => {
+    const { key, id, stop } = payload;
+    const list = state.conversations[key];
+    const index = messageIndex(list, id);
+    const message = list?.[index];
+
+    if (!list || !message || message.from !== MessageAuthor.Me) {
+      return;
+    }
+
+    if (stop && message.kind === MessageKind.Deleted && message.stop) {
+      list.splice(index, 1);
+      untrack(state, key, id);
+
+      return;
+    }
+
+    if (stop && message.kind === MessageKind.Location) {
+      delete message.stopUntil;
+    } else if (!stop && (message.kind === MessageKind.Text || message.kind === MessageKind.Location)) {
+      delete message.pending;
+      delete message.sent;
+      delete message.tried;
+      delete message.unsent;
+    }
+
+    track(state, key, message);
+  },
+  // Send again, after it was given up (see RESEND_MS): it goes to the end, as written now.
+  messageMovedToEnd: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string }>>) => {
+    const { key } = payload;
+    const list = state.conversations[key];
+    const index = messageIndex(list, payload.id);
+    const message = list?.[index];
+
+    if (!list || !message || message.from !== MessageAuthor.Me) {
+      return;
+    }
+
+    list.splice(index, 1);
+    untrack(state, key, message.id);
+
+    if (message.kind === MessageKind.Text || message.kind === MessageKind.Location) {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { sent, unsent, ...rest } = message;
+
+      list.push({ ...rest, at: Date.now(), pending: true });
+    } else if (message.kind === MessageKind.File) {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { error, ...rest } = message;
+
+      list.push({ ...rest, at: Date.now(), status: FileStatus.Waiting, transferred: 0 });
+    }
+
+    track(state, key, list[list.length - 1]);
+  },
+  // Only what is on the waiting lists: ours that waited longer than RESEND_MS are no longer sent by themselves (a
+  // live location that never got through ends: its moves would go nowhere), a stop past the time the other side
+  // ends it anyway isn't sent any more, markers whose time is up go, and live locations that ended leave the list.
+  messagesExpired: (state: ChatState, { payload: now }: PayloadAction<number>) => {
+    Object.entries(state.waiting).forEach(([key, ids]) => {
+      const list = state.conversations[key];
+
+      [...ids].forEach((id) => {
+        const index = messageIndex(list, id);
+        const message = list?.[index];
+        const givenUp = message?.from === MessageAuthor.Me && message.at + RESEND_MS <= now;
+
+        if (!list || !message) {
+          untrack(state, key, id);
+
+          return;
+        }
+
+        if (message.kind === MessageKind.Deleted && message.until <= now) {
+          list.splice(index, 1);
+          untrack(state, key, id);
+
+          return;
+        }
+
+        if (givenUp && (message.kind === MessageKind.Text || message.kind === MessageKind.Location)
+          && message.pending && !message.unsent) {
+          message.unsent = true;
+          delete message.sent;
+
+          if (message.kind === MessageKind.Location && (message.liveUntil ?? 0) > now) {
+            message.liveUntil = now;
+          }
+        } else if (givenUp && message.kind === MessageKind.File && message.status === FileStatus.Waiting) {
+          message.status = FileStatus.Failed;
+          message.error = FileError.NotSent;
+        }
+
+        if (message.kind === MessageKind.Location && (message.stopUntil ?? Infinity) <= now) {
+          delete message.stopUntil;
+        }
+
+        track(state, key, message, now);
+      });
+    });
+  },
+  // Deleted on this device only. Theirs leaves a marker for a while (see DeletedMessage); ours goes completely,
+  // except a live location whose stop isn't confirmed yet: it waits to be sent until `stopUntil` (when the other
+  // side ends it anyway). Its replies become normal messages, here only (see unlink).
+  messageDeleted: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string }>>) => {
+    const list = state.conversations[payload.key];
+    const index = messageIndex(list, payload.id);
+    const message = list?.[index];
+    const now = Date.now();
+
+    if (!list || !message || message.kind === MessageKind.Deleted) {
+      return;
+    }
+
+    const { id, from, at } = message;
+    const unread = state.unread[payload.key];
+
+    unlink(list, message);
+
+    // The first unread one is going: the next of theirs is the first now.
+    if (unread?.from === id) {
+      const next = list.slice(index + 1).find(countsAsUnread);
+
+      if (next) {
+        unread.from = next.id;
+      } else {
+        delete unread.from;
+        dropIfRead(state, payload.key);
+      }
+    }
+
+    if (from === MessageAuthor.Peer) {
+      list[index] = { kind: MessageKind.Deleted, id, from, at, until: markerEnd(message, now) };
+    } else if (message.kind === MessageKind.Location && (message.stopUntil ?? 0) > now) {
+      const until = message.stopUntil ?? now;
+
+      list[index] = { kind: MessageKind.Deleted, id, from, at, until, stop: placeOf(message) };
+    } else {
+      list.splice(index, 1);
+      untrack(state, payload.key, id);
+
+      return;
+    }
+
+    track(state, payload.key, list[index], now);
+  },
+};

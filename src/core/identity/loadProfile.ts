@@ -4,8 +4,8 @@ import { isMood } from '../profile/isMood.ts';
 import { isName } from '../profile/isName.ts';
 import { isPhone } from '../profile/isPhone.ts';
 import { isPicture } from '../profile/isPicture.ts';
-import { EMPTY_PROFILE } from '../../store/profile/profileSlice.ts';
-import type { ProfileState } from '../../store/profile/types.ts';
+import { EMPTY_PROFILE } from '../profile/config.ts';
+import type { ProfileState } from '../profile/types.ts';
 import { ValueName } from '../storage/engineTypes.ts';
 import { readValue } from '../storage/readValue.ts';
 

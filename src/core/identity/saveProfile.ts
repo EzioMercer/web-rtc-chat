@@ -1,4 +1,4 @@
-import type { ProfileState } from '../../store/profile/types.ts';
+import type { ProfileState } from '../profile/types.ts';
 import { isSaving } from '../history/isSaving.ts';
 import { data } from '../storage/data.ts';
 import { ValueName } from '../storage/engineTypes.ts';

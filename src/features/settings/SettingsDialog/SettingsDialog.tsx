@@ -6,7 +6,7 @@ import { selectConversation } from '../../../store/thunks/chat/selectConversatio
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { echoGuardChosen } from '../../../store/settings/settingsSlice.ts';
-import { EchoGuardSetting } from '../../../store/settings/types.ts';
+import { EchoGuardSetting } from '../../../core/settings/types.ts';
 import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
 import { Button } from '../../../ui/Button/Button.tsx';
 import { ConfirmDialog } from '../../../ui/ConfirmDialog/ConfirmDialog.tsx';
@@ -27,7 +27,7 @@ import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
 import { LanguageDialog } from '../../../ui/LanguageDialog/LanguageDialog.tsx';
 import { FormatsDialog } from '../FormatsDialog/FormatsDialog.tsx';
 import { MapsDialog } from '../MapsDialog/MapsDialog.tsx';
-import { MapChoice } from '../../../store/settings/types.ts';
+import { MapChoice } from '../../../core/settings/types.ts';
 import { useFormat } from '../../../hooks/useFormat.ts';
 import { languageName } from '../../../core/i18n/languageName.ts';
 import { useT } from '../../../hooks/useT.ts';

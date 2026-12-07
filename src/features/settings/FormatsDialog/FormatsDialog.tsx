@@ -3,7 +3,7 @@ import { NATIVE_DIGITS } from '../../../core/format/config.ts';
 import { makeFormat } from '../../../core/format/makeFormat.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { formatsChosen } from '../../../store/settings/settingsSlice.ts';
-import { DateFormat, Digits, type Formats, TimeFormat } from '../../../store/settings/types.ts';
+import { DateFormat, Digits, type Formats, TimeFormat } from '../../../core/settings/types.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { Dialog } from '../../../ui/Dialog/Dialog.tsx';

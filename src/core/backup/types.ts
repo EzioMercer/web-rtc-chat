@@ -1,4 +1,4 @@
-import type { Contact } from '../../store/contacts/types.ts';
+import type { Contact } from '../contacts/types.ts';
 import type { StoredMessage } from '../history/types.ts';
 
 // Readable without the password: only what is needed to open the rest.

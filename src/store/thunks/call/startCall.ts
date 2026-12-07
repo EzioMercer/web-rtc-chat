@@ -4,7 +4,7 @@ import { media } from '../../../core/webrtc/state.ts';
 import { callStarted } from '../../call/callSlice.ts';
 import { addNotice } from '../../chat/chatSlice.ts';
 import type { AppThunk } from '../../store.ts';
-import { echoGuardFor } from '../../../features/calls/echoGuardFor.ts';
+import { echoGuardFor } from '../../../core/webrtc/echoGuardFor.ts';
 import { CallStatus } from '../../call/types.ts';
 import { ControlType, CallAction } from '../../../core/webrtc/types.ts';
 

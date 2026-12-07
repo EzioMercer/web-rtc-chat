@@ -1,9 +1,9 @@
-import { sessionLogged } from '../../store/sessions/sessionsSlice.ts';
-import type { AppDispatch } from '../../store/store.ts';
-import { STUN_SERVERS } from './config.ts';
-import { sessions } from './state.ts';
-import { turnServers } from './turnServers.ts';
-import type { Session } from './types.ts';
+import { sessionLogged } from '../../sessions/sessionsSlice.ts';
+import type { AppDispatch } from '../../store.ts';
+import { STUN_SERVERS } from '../../../core/webrtc/config.ts';
+import { sessions } from '../../../core/webrtc/state.ts';
+import { turnServers } from '../../../core/webrtc/turnServers.ts';
+import type { Session } from '../../../core/webrtc/types.ts';
 import { wirePeer } from './wirePeer.ts';
 
 type Options = Pick<Session, 'key' | 'sid' | 'outgoing' | 'polite'>;

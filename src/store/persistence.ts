@@ -1,38 +1,16 @@
 import { createListenerMiddleware, isAnyOf } from '@reduxjs/toolkit';
+import { messageById } from '../core/chat/messageById.ts';
 import { chatSnapshot } from '../core/history/chatSnapshot.ts';
 import { deleteChat } from '../core/history/deleteChat.ts';
 import { historySaver } from '../core/history/historySaver.ts';
 import { memoryFileKey } from '../core/history/memoryFileKey.ts';
 import { memoryFiles } from '../core/history/memoryFiles.ts';
 import { saveFileBytes } from '../core/history/saveFileBytes.ts';
-import { saveUnread } from '../core/history/saveUnread.ts';
 import { saveContacts } from '../core/identity/saveContacts.ts';
 import { saveProfile } from '../core/identity/saveProfile.ts';
 import { saveSettings } from '../core/identity/saveSettings.ts';
-import {
-  addNotice,
-  conversationCleared,
-  conversationRead,
-  fileAdded,
-  fileCompleted,
-  fileFailed,
-  locationAdded,
-  locationChanged,
-  messageDelivered,
-  messageDeleted,
-  messageMovedToEnd,
-  messageQueued,
-  messagesExpired,
-  fileRestarted,
-  fileWaiting,
-  peerLocationReceived,
-  peerTextReceived,
-  unreadArrived,
-  unreadSeen,
-  markedUnread,
-  chatsRead,
-} from './chat/chatSlice.ts';
-import { type ChatState, MessageAuthor, MessageKind } from './chat/types.ts';
+import { conversationCleared, fileAdded, fileCompleted } from './chat/chatSlice.ts';
+import { type ChatState, MessageAuthor, MessageKind } from '../core/chat/types.ts';
 import {
   archivedSet,
   blockedSet,
@@ -50,11 +28,11 @@ import {
   secretProposed,
   verifiedSet,
 } from './contacts/contactsSlice.ts';
-import type { Contact } from './contacts/types.ts';
+import type { Contact } from '../core/contacts/types.ts';
 import { infoChosen, pictureChosen } from './profile/profileSlice.ts';
-import type { ProfileState } from './profile/types.ts';
+import type { ProfileState } from '../core/profile/types.ts';
 import { echoGuardChosen, formatsChosen, mapChosen, settingsLoaded } from './settings/settingsSlice.ts';
-import { MapChoice, type SettingsState } from './settings/types.ts';
+import { MapChoice, type SettingsState } from '../core/settings/types.ts';
 import { keepMapFiles } from '../core/worker/keepMapFiles.ts';
 import { refreshMailboxes } from './thunks/signal/refreshMailboxes.ts';
 
@@ -119,41 +97,36 @@ persistence.startListening({
   },
 });
 
-// Saves a contact's chat a moment after it changes (not the manual connection, which isn't a contact). A file's
-// progress doesn't change what is saved, so it doesn't count.
-persistence.startListening({
-  matcher: isAnyOf(
-    addNotice,
-    peerTextReceived,
-    messageQueued,
-    messageDelivered,
-    fileAdded,
-    fileCompleted,
-    fileFailed,
-    locationAdded,
-    peerLocationReceived,
-    locationChanged,
-    messageDeleted,
-    messageMovedToEnd,
-    fileRestarted,
-    fileWaiting,
-  ),
-  effect: (action, api) => {
-    const { key } = (action as unknown as { payload: { key: string } }).payload;
+// The chats whose messages, waiting list or unread state changed between these two states (the store never changes
+// them in place, so a changed one is a new object).
+const changedChats = (before: ChatState, now: ChatState): string[] => {
+  const keys = new Set([
+    ...Object.keys(before.conversations),
+    ...Object.keys(now.conversations),
+    ...Object.keys(before.waiting),
+    ...Object.keys(now.waiting),
+    ...Object.keys(before.unread),
+    ...Object.keys(now.unread),
+  ]);
 
-    if ((api.getState() as State).contacts.list.some(contact => contact.id === key)) {
-      historySaver.schedule(key, () => chatSnapshot((api.getState() as State).chat, key));
-    }
-  },
-});
+  return [...keys].filter(key => before.conversations[key] !== now.conversations[key]
+    || before.waiting[key] !== now.waiting[key] || before.unread[key] !== now.unread[key]);
+};
 
-// Waiting too long or wiped markers can change any chat with a waiting list; unchanged ones aren't written (see
-// historySaver).
+// Saves a contact's chat a moment after anything in it changes, whatever the action (not the manual connection,
+// which isn't a contact). What only this tab sees, like a file's progress, isn't written (see historySaver). A
+// cleared chat is deleted instead (below).
 persistence.startListening({
-  actionCreator: messagesExpired,
+  predicate: (action, now, before) => (now as State).chat !== (before as State).chat
+    && !conversationCleared.match(action),
   effect: (_action, api) => {
-    (api.getState() as State).contacts.list.forEach(({ id }) => {
-      historySaver.schedule(id, () => chatSnapshot((api.getState() as State).chat, id));
+    const before = (api.getOriginalState() as State).chat;
+    const { chat, contacts } = api.getState() as State;
+
+    changedChats(before, chat).forEach((key) => {
+      if (contacts.list.some(contact => contact.id === key)) {
+        historySaver.schedule(key, () => chatSnapshot((api.getState() as State).chat, key));
+      }
     });
   },
 });
@@ -161,9 +134,10 @@ persistence.startListening({
 // A file's content is saved on the device, unless it was deleted meanwhile (or isn't a contact's).
 const saveFile = (chat: string, id: string, from: MessageAuthor, state: State) => {
   const blob = memoryFiles.get(memoryFileKey(chat, id));
-  const file = state.chat.conversations[chat]?.find(m => m.kind === MessageKind.File && m.id === id);
+  const file = messageById(state.chat.conversations[chat], id);
 
-  if (!blob || file?.from !== from || !state.contacts.list.some(contact => contact.id === chat)) {
+  if (!blob || file?.kind !== MessageKind.File || file.from !== from
+    || !state.contacts.list.some(contact => contact.id === chat)) {
     return Promise.resolve();
   }
 
@@ -183,21 +157,6 @@ persistence.startListening({
   actionCreator: fileCompleted,
   effect: async ({ payload }, api) => {
     await saveFile(payload.key, payload.id, MessageAuthor.Peer, api.getState() as State);
-  },
-});
-
-persistence.startListening({
-  matcher: isAnyOf(
-    unreadArrived,
-    unreadSeen,
-    markedUnread,
-    conversationRead,
-    chatsRead,
-    messageDeleted,
-    conversationCleared,
-  ),
-  effect: async (_action, api) => {
-    await saveUnread((api.getState() as State).chat.unread).catch(() => undefined);
   },
 });
 

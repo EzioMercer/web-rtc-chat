@@ -1,5 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import type { SessionRoute, SessionsState, SessionStatus } from './types.ts';
+import type { SessionRoute } from '../../core/webrtc/SessionRoute.ts';
+import type { SessionsState, SessionStatus } from './types.ts';
 import { ENGLISH } from '../../core/i18n/languageFiles.ts';
 import { translate } from '../../core/i18n/translate.ts';
 import type { TextRef } from '../../core/i18n/types.ts';

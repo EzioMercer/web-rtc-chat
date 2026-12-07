@@ -1,6 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { ProfileInfo } from '../../core/profile/types.ts';
-import type { Contact, ContactsState } from './types.ts';
+import type { Contact, ContactsState } from '../../core/contacts/types.ts';
 
 const initialState: ContactsState = {
   list: [],

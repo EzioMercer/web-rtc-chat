@@ -4,7 +4,7 @@ import { isMood } from '../profile/isMood.ts';
 import { isName } from '../profile/isName.ts';
 import { isPhone } from '../profile/isPhone.ts';
 import { isPicture } from '../profile/isPicture.ts';
-import type { Contact } from '../../store/contacts/types.ts';
+import type { Contact } from '../contacts/types.ts';
 
 const isText = (value: unknown) => typeof value === 'string';
 

@@ -4,7 +4,7 @@ import { tuneSenders } from '../../../core/webrtc/tuneSenders.ts';
 import { ControlType, type Session } from '../../../core/webrtc/types.ts';
 import { sessionRouteChanged } from '../../sessions/sessionsSlice.ts';
 import type { AppThunk } from '../../store.ts';
-import { SessionRoute } from '../../sessions/types.ts';
+import { SessionRoute } from '../../../core/webrtc/SessionRoute.ts';
 
 // Finds out which path the open connection uses now, and shows it when it changed. It goes through the TURN relay
 // if either end is the relay. We know our end, but their relay address can look like an ordinary one to us (when

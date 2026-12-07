@@ -1,5 +1,5 @@
 import type { PlainKey } from '../../../core/i18n/types.ts';
-import { type Message, MessageAuthor, MessageKind } from '../../../store/chat/types.ts';
+import { type Message, MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
 
 // What "Delete for me?" says: it goes from this device only, and our running live location stops too.
 export const deleteQuestion = (message: Message): PlainKey => {

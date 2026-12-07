@@ -2,7 +2,7 @@ import { sealBytes } from '../crypto/sealBytes.ts';
 import { unsealBytes } from '../crypto/unsealBytes.ts';
 import { isCompressible } from '../compression/isCompressible.ts';
 import { toStored } from '../history/toStored.ts';
-import type { Message } from '../../store/chat/types.ts';
+import type { Message } from '../chat/types.ts';
 import { contentKey } from './contentKey.ts';
 import { savedFiles } from './savedFiles.ts';
 import { zipBytes } from './zipBytes.ts';

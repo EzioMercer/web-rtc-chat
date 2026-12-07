@@ -1,5 +1,5 @@
-import { messageIndex } from './messageIndex.ts';
-import type { ChatState, Message } from './types.ts';
+import { messageIndex } from '../../core/chat/messageIndex.ts';
+import type { ChatState, Message } from '../../core/chat/types.ts';
 
 // The messages of chat `key` that still need something done (see ChatState.waiting), oldest first: the order they
 // were written in, which is the order they go in.

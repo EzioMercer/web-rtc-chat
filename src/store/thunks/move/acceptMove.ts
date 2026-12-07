@@ -1,5 +1,5 @@
 import { MOVE_SETUP_MS, MOVE_SWITCH_MS, MOVE_TEST_MS } from '../../../core/webrtc/config.ts';
-import { createMoveLink } from '../../../core/webrtc/createMoveLink.ts';
+import { createMoveLink } from './createMoveLink.ts';
 import { senderKind } from '../../../core/webrtc/senderKind.ts';
 import { sendMove } from '../../../core/webrtc/sendMove.ts';
 import { type Session, MovePhase, MoveStep } from '../../../core/webrtc/types.ts';

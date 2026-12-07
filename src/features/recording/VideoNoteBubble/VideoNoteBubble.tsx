@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { playOne } from '../../../core/media/playOne.ts';
-import { type FileMessage, FileStatus } from '../../../store/chat/types.ts';
+import { type FileMessage, FileStatus } from '../../../core/chat/types.ts';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import styles from './VideoNoteBubble.module.css';
 import { useT } from '../../../hooks/useT.ts';

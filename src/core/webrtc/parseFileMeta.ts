@@ -1,5 +1,6 @@
-import { type MediaNote, NoteType } from '../../store/chat/types.ts';
-import { parseReplyTo } from '../../store/chat/parseReplyTo.ts';
+import { type MediaNote, NoteType } from '../chat/types.ts';
+import { parseReplyTo } from '../chat/parseReplyTo.ts';
+import { MAX_FILE_NAME_CHARS, MAX_MIME_CHARS } from './config.ts';
 import type { FileMeta } from './types.ts';
 
 // A voice message longer than a day, or a waveform with more bars than we draw, is not from this app.
@@ -39,10 +40,12 @@ export const parseFileMeta = (data: unknown): FileMeta | null => {
     const meta = JSON.parse(data) as Partial<FileMeta>;
     const valid = typeof meta.id === 'string'
       && typeof meta.name === 'string'
+      && meta.name.length <= MAX_FILE_NAME_CHARS
       // A whole number of bytes: a size like Infinity would never finish.
       && Number.isSafeInteger(meta.size)
       && (meta.size ?? -1) >= 0
       && typeof meta.mime === 'string'
+      && meta.mime.length <= MAX_MIME_CHARS
       // Zipped: how many bytes come (without it the data couldn't be read, so the file is refused).
       && (meta.packed === undefined || (Number.isSafeInteger(meta.packed) && meta.packed > 0))
       && (meta.hash === undefined || (typeof meta.hash === 'string' && FINGERPRINT.test(meta.hash)));

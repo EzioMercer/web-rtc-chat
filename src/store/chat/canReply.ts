@@ -1,4 +1,4 @@
-import { FileStatus, type Message, MessageAuthor, MessageKind } from './types.ts';
+import { FileStatus, type Message, MessageAuthor, MessageKind } from '../../core/chat/types.ts';
 
 // Whether a message can be answered: the other side must have it, or get it before the reply. Texts and locations of
 // ours still waiting go first on the same channel, so they can; a file of ours goes on a channel of its own and could

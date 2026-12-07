@@ -1,6 +1,6 @@
 import { appleMapsUrl } from '../../../core/location/appleMapsUrl.ts';
 import { googleMapsUrl } from '../../../core/location/googleMapsUrl.ts';
-import type { GeoPoint } from '../../../store/chat/types.ts';
+import type { GeoPoint } from '../../../core/chat/types.ts';
 import { Dialog } from '../../../ui/Dialog/Dialog.tsx';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import styles from './OpenWithDialog.module.css';

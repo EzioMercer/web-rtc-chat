@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadFileBlob } from '../core/history/loadFileBlob.ts';
-import { FileError, type FileMessage, FileStatus, MessageAuthor } from '../store/chat/types.ts';
+import { FileError, type FileMessage, FileStatus, MessageAuthor } from '../core/chat/types.ts';
 import { AppError } from '../core/i18n/AppError.ts';
 
 // Start opening a saved file this far before it scrolls into view.

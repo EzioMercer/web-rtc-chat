@@ -2,7 +2,7 @@ import { isPolite } from '../../../core/signaling/isPolite.ts';
 import { sendSignal } from '../../../core/signaling/sendSignal.ts';
 import { type SignalMessage, SignalType } from '../../../core/signaling/types.ts';
 import { closeSession } from '../../../core/webrtc/closeSession.ts';
-import { createSession } from '../../../core/webrtc/createSession.ts';
+import { createSession } from '../session/createSession.ts';
 import { sessions } from '../../../core/webrtc/state.ts';
 import { ensureTurnServers } from '../../../core/webrtc/turnServers.ts';
 import { waitForIceGathering } from '../../../core/webrtc/waitForIceGathering.ts';

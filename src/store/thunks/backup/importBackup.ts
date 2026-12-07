@@ -82,7 +82,7 @@ export const importBackup = (
       file,
       key,
       plan,
-      { contacts: contacts.list, unread: chat.unread },
+      { contacts: contacts.list },
       progressReporter(dispatch),
       controller.signal,
     );

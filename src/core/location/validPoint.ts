@@ -1,4 +1,4 @@
-import type { GeoPoint } from '../../store/chat/types.ts';
+import type { GeoPoint } from '../chat/types.ts';
 
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 

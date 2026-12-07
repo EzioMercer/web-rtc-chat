@@ -1,6 +1,6 @@
 import type { PlainKey, Translate } from '../../core/i18n/types.ts';
 import { RELAY_LIMIT_TEXT } from '../../core/webrtc/overRelayLimit.ts';
-import { FileError } from '../../store/chat/types.ts';
+import { FileError } from '../../core/chat/types.ts';
 
 const KEYS: Record<FileError, PlainKey> = {
   [FileError.Unknown]: 'file.error.unknown',

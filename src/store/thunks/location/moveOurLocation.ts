@@ -2,7 +2,7 @@ import { LIVE_OPEN_MS } from '../../../core/location/config.ts';
 import { sendControl } from '../../../core/webrtc/sendControl.ts';
 import { ControlType } from '../../../core/webrtc/types.ts';
 import { locationChanged } from '../../chat/chatSlice.ts';
-import type { GeoPoint } from '../../chat/types.ts';
+import type { GeoPoint } from '../../../core/chat/types.ts';
 import type { AppThunk } from '../../store.ts';
 import { findOurLocation } from './findOurLocation.ts';
 

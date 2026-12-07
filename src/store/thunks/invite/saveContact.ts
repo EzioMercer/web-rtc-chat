@@ -3,12 +3,12 @@ import { closeSession } from '../../../core/webrtc/closeSession.ts';
 import { sessions } from '../../../core/webrtc/state.ts';
 import { addNotice } from '../../chat/chatSlice.ts';
 import { contactAdded, contactReplaced } from '../../contacts/contactsSlice.ts';
-import type { Contact } from '../../contacts/types.ts';
+import type { Contact } from '../../../core/contacts/types.ts';
 import { sessionStatusChanged } from '../../sessions/sessionsSlice.ts';
 import type { AppThunk } from '../../store.ts';
 import { SessionStatus } from '../../sessions/types.ts';
 import { AppError } from '../../../core/i18n/AppError.ts';
-import { shownName } from '../../contacts/shownName.ts';
+import { shownName } from '../../../core/contacts/shownName.ts';
 
 type NewContact = {
   // Where our new key for them is (contactKeys), and their id if they are new.

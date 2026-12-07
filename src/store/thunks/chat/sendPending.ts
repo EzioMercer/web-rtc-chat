@@ -1,7 +1,7 @@
 import { sendControl } from '../../../core/webrtc/sendControl.ts';
 import type { AppThunk } from '../../store.ts';
 import { messagesExpired, messagesSent } from '../../chat/chatSlice.ts';
-import { FileStatus, MessageAuthor, MessageKind } from '../../chat/types.ts';
+import { FileStatus, MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
 import { waitingMessages } from '../../chat/waitingMessages.ts';
 import { ControlType } from '../../../core/webrtc/types.ts';
 import { locationSignal } from '../location/locationSignal.ts';

@@ -1,4 +1,4 @@
-import type { TextRef } from '../../core/i18n/types.ts';
+import type { TextRef } from '../i18n/types.ts';
 
 // Strings: they are also the CSS class names of the message bubbles.
 export enum MessageAuthor {

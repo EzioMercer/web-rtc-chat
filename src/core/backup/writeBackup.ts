@@ -7,9 +7,9 @@ import { readFileChunk } from '../history/readFileChunk.ts';
 import { toStored } from '../history/toStored.ts';
 import { contactKeys } from '../identity/contactKeys.ts';
 import { vault } from '../identity/vault.ts';
-import type { Contact } from '../../store/contacts/types.ts';
-import type { ProfileState } from '../../store/profile/types.ts';
-import { FileError, type FileMessage, type Message, FileStatus, MessageKind } from '../../store/chat/types.ts';
+import type { Contact } from '../contacts/types.ts';
+import type { ProfileState } from '../profile/types.ts';
+import { FileError, type FileMessage, type Message, FileStatus, MessageKind } from '../chat/types.ts';
 import { mapStore } from '../map/mapStore.ts';
 import { contentKey } from './contentKey.ts';
 import type { ByteSink } from './ByteSink.ts';
@@ -28,7 +28,7 @@ import type {
   PageRecord,
 } from './types.ts';
 import { zipBytes } from './zipBytes.ts';
-import { shownName } from '../../store/contacts/shownName.ts';
+import { shownName } from '../contacts/shownName.ts';
 
 export type BackupSource = {
   contacts: Contact[];

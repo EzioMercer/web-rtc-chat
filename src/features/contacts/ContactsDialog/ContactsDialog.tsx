@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { contactName } from '../../../store/contacts/contactName.ts';
-import { shownName } from '../../../store/contacts/shownName.ts';
+import { shownName } from '../../../core/contacts/shownName.ts';
 import { selectConversation } from '../../../store/thunks/chat/selectConversation.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';

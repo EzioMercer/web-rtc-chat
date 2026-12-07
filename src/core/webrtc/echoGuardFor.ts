@@ -1,4 +1,4 @@
-import { EchoGuardSetting } from '../../store/settings/types.ts';
+import { EchoGuardSetting } from '../settings/types.ts';
 import { isEchoProne } from './isEchoProne.ts';
 
 // Whether a new call starts with the echo guard on.

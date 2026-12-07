@@ -1,6 +1,6 @@
 import { useEffect, useRef, type MouseEvent, type PointerEvent } from 'react';
 import type { Recorder } from '../../../core/media/startRecorder.ts';
-import { type MediaNote, NoteType } from '../../../store/chat/types.ts';
+import { type MediaNote, NoteType } from '../../../core/chat/types.ts';
 import { cx } from '../../../utils/cx.ts';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import styles from './RecordButton.module.css';

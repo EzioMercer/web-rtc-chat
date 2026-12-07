@@ -1,4 +1,4 @@
-import { type FileMessage, type Message, FileStatus, MessageKind } from '../../store/chat/types.ts';
+import { type FileMessage, type Message, FileStatus, MessageKind } from '../chat/types.ts';
 
 // The files of a chat that have content to back up.
 export const savedFiles = (messages: Message[]) => messages.filter(

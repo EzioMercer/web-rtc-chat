@@ -17,7 +17,7 @@ Only open items. Everything done is described in the README.
 - [ ] Finding a place by its address when sending a location (needs the real map). A search service would see what is
   typed: OpenStreetMap's Nominatim, for example, allows one search a second and no search as you type.
 - [ ] Deleting a message on both sides (the other side could still keep a copy). Its replies become normal
-  messages on both sides, as Delete for me does on one (see `unlink` in chatSlice); a hidden marker keeps a late copy
+  messages on both sides, as Delete for me does on one (see `store/chat/unlink.ts`); a hidden marker keeps a late copy
   out.
 - [ ] Hiding profile info one piece at a time, from everyone or per contact; hiding asks their device to remove it
   (they could still keep a copy).

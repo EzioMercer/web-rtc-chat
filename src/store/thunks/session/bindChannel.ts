@@ -1,9 +1,9 @@
-import type { AppDispatch } from '../../store/store.ts';
-import { moveBack } from '../../store/thunks/move/moveBack.ts';
-import { sessionDropped } from '../../store/thunks/session/sessionDropped.ts';
-import { sessionOpened } from '../../store/thunks/session/sessionOpened.ts';
+import type { AppDispatch } from '../../store.ts';
+import { moveBack } from '../move/moveBack.ts';
+import { sessionDropped } from './sessionDropped.ts';
+import { sessionOpened } from './sessionOpened.ts';
 import { handleControlMessage } from './handleControlMessage.ts';
-import { type Session, MovePhase } from './types.ts';
+import { type Session, MovePhase } from '../../../core/webrtc/types.ts';
 
 // Makes `channel` the session's control channel and mirrors its events into the store.
 export const bindChannel = (session: Session, channel: RTCDataChannel, dispatch: AppDispatch) => {

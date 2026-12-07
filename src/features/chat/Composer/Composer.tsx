@@ -14,6 +14,8 @@ import { sendMessage } from '../../../store/thunks/chat/sendMessage.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { hasKeyboard } from '../../../utils/hasKeyboard.ts';
+import { MAX_TEXT_CHARS } from '../../../core/chat/config.ts';
+import { messageById } from '../../../core/chat/messageById.ts';
 import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
 import { LocationDialog } from '../../location/LocationDialog/LocationDialog.tsx';
 import { AttachMenu } from '../AttachMenu/AttachMenu.tsx';
@@ -46,7 +48,7 @@ export const Composer = ({ convKey, connected }: Props) => {
   const replyId = useAppSelector(state => state.ui.replying[convKey]);
   const answering = useAppSelector(state => (replyId === undefined
     ? undefined
-    : state.chat.conversations[convKey]?.find(message => message.id === replyId)));
+    : messageById(state.chat.conversations[convKey], replyId)));
   const replyTo = canReply(answering) ? answering : undefined;
   const peerName = usePeerName(convKey);
   // The microphone and camera are busy during a call.
@@ -139,6 +141,7 @@ export const Composer = ({ convKey, connected }: Props) => {
             ref={inputRef}
             className={styles.input}
             rows={1}
+            maxLength={MAX_TEXT_CHARS}
             value={text}
             placeholder={connected ? t('composer.placeholder') : offlineText}
             autoComplete="off"

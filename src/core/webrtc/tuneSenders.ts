@@ -1,7 +1,7 @@
 import { errorText } from './errorText.ts';
 import { TURN_VIDEO_BITRATE } from './config.ts';
 import type { Session } from './types.ts';
-import { SessionRoute } from '../../store/sessions/types.ts';
+import { SessionRoute } from './SessionRoute.ts';
 
 type Change = (encoding: RTCRtpEncodingParameters) => boolean;
 

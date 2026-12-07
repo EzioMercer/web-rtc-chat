@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { contactRenamed } from '../../../store/contacts/contactsSlice.ts';
-import type { Contact } from '../../../store/contacts/types.ts';
+import type { Contact } from '../../../core/contacts/types.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { Button } from '../../../ui/Button/Button.tsx';
 import { Dialog } from '../../../ui/Dialog/Dialog.tsx';
 import { TextField } from '../../../ui/TextField/TextField.tsx';
 import { ButtonType } from '../../../ui/Button/ButtonType.ts';
 import { useT } from '../../../hooks/useT.ts';
-import { shownName } from '../../../store/contacts/shownName.ts';
+import { shownName } from '../../../core/contacts/shownName.ts';
 
 type Props = {
   contact: Contact;

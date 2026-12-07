@@ -1,5 +1,5 @@
 import { loadFileBlob } from '../../core/history/loadFileBlob.ts';
-import type { FileMessage } from '../../store/chat/types.ts';
+import type { FileMessage } from '../../core/chat/types.ts';
 
 // How long the download's address is kept: the browser has read the file by then.
 const KEEP_MS = 60_000;

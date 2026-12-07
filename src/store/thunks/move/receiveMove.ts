@@ -14,7 +14,7 @@ export const receiveMove = (key: string, signal: MoveSignal): AppThunk<Promise<v
   const session = sessions.get(key);
   const { step, id, sdp, kinds } = signal;
 
-  if (!session || typeof id !== 'string') {
+  if (!session) {
     return;
   }
 
@@ -33,16 +33,16 @@ export const receiveMove = (key: string, signal: MoveSignal): AppThunk<Promise<v
   try {
     switch (step) {
       case MoveStep.Ready:
-        await dispatch(offerMove(session, move, Array.isArray(kinds) ? kinds : []));
+        await dispatch(offerMove(session, move, kinds ?? []));
         break;
       case MoveStep.Offer:
-        if (typeof sdp === 'string') {
-          await dispatch(answerMove(session, move, sdp, Array.isArray(kinds) ? kinds.length : 0));
+        if (sdp !== undefined) {
+          await dispatch(answerMove(session, move, sdp, kinds?.length ?? 0));
         }
 
         break;
       case MoveStep.Answer:
-        if (typeof sdp === 'string' && move.other.peer.signalingState === 'have-local-offer') {
+        if (sdp !== undefined && move.other.peer.signalingState === 'have-local-offer') {
           await move.other.peer.setRemoteDescription({ type: 'answer', sdp });
         }
 

@@ -1,4 +1,4 @@
-import { DateFormat, Digits, type Formats, TimeFormat } from '../../store/settings/types.ts';
+import { DateFormat, Digits, type Formats, TimeFormat } from '../settings/types.ts';
 import { capitalize } from '../../utils/capitalize.ts';
 import { startOfDay } from '../../utils/startOfDay.ts';
 import { intlFallback } from '../i18n/intlFallback.ts';

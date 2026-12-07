@@ -1,4 +1,4 @@
-import type { Attachment, BlobRow, Change, MessageRow, ValueName, WaitingRow } from './engineTypes.ts';
+import type { Attachment, BlobRow, Change, ChatInfoRow, MessageRow, ValueName } from './engineTypes.ts';
 
 // What the page asks the SQLite worker (see sqliteWorker). Sent as numbers between the page and the worker only.
 export enum SqliteOp {
@@ -13,7 +13,7 @@ export enum SqliteOp {
   Write = 8,
   Close = 9,
   Wipe = 10,
-  Waiting = 11,
+  ChatInfo = 11,
 }
 
 export type SqliteRequest =
@@ -28,9 +28,9 @@ export type SqliteRequest =
   | { op: SqliteOp.Write; changes: Change[] }
   | { op: SqliteOp.Close }
   | { op: SqliteOp.Wipe }
-  | { op: SqliteOp.Waiting };
+  | { op: SqliteOp.ChatInfo };
 
-export type SqliteAnswer = null | number | string | string[] | MessageRow[] | WaitingRow[] | Attachment[] | BlobRow[]
+export type SqliteAnswer = null | number | string | string[] | MessageRow[] | ChatInfoRow[] | Attachment[] | BlobRow[]
   | Uint8Array<ArrayBuffer> | { persistent: boolean };
 
 export type SqliteMessage = { id: number; request: SqliteRequest };

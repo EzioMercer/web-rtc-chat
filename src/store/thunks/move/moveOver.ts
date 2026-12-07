@@ -1,4 +1,4 @@
-import { bindChannel } from '../../../core/webrtc/bindChannel.ts';
+import { bindChannel } from '../session/bindChannel.ts';
 import { MOVE_HOLD_MS } from '../../../core/webrtc/config.ts';
 import { sameSenders } from '../../../core/webrtc/sameSenders.ts';
 import { sendMove } from '../../../core/webrtc/sendMove.ts';

@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useNow } from '../../../hooks/useNow.ts';
 import { useT } from '../../../hooks/useT.ts';
-import { shownName } from '../../../store/contacts/shownName.ts';
-import { type LocationMessage, MessageAuthor, MessageKind } from '../../../store/chat/types.ts';
+import { shownName } from '../../../core/contacts/shownName.ts';
+import { type LocationMessage, MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { Button } from '../../../ui/Button/Button.tsx';
 import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
