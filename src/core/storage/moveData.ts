@@ -39,10 +39,10 @@ export const moveData = async (
   step();
 
   for (const chat of chats) {
-    const rows = await from.messages(chat);
-
-    for (let start = 0; start < rows.length; start += MOVE_ROWS) {
-      await to.write([{ type: ChangeType.PutMessages, chat, rows: rows.slice(start, start + MOVE_ROWS) }]);
+    // A page at a time, so a long chat is never in memory whole.
+    for (let rows = await from.messagesAfter(chat, null, MOVE_ROWS); rows.length;) {
+      await to.write([{ type: ChangeType.PutMessages, chat, rows }]);
+      rows = rows.length < MOVE_ROWS ? [] : await from.messagesAfter(chat, rows[rows.length - 1].pos, MOVE_ROWS);
     }
 
     step();
@@ -50,7 +50,10 @@ export const moveData = async (
 
   await to.write([
     ...(await from.chatInfo()).map(({ chat, data }): Change => ({ type: ChangeType.SetChatInfo, chat, data })),
-    ...(await from.attachments()).map((attachment): Change => ({ type: ChangeType.Attach, attachment })),
+    ...(await from.attachments()).map(({ chat, message, blob }): Change => ({
+      type: ChangeType.Attach,
+      attachment: { chat, message, blob },
+    })),
     ...blobs.map((blob): Change => ({ type: ChangeType.PutBlob, blob })),
   ]);
 

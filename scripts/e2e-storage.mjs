@@ -132,8 +132,128 @@ const chatOf = (page, key) => page.evaluate(async (key) => {
 const rowsOf = (page, key) => page.evaluate(async (key) => {
   const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
 
-  return (await data.messages(key)).map(row => ({ id: row.id, text: JSON.parse(row.data).text }));
+  const rows = [];
+
+  for (let page = await data.messagesAfter(key, null, 100); page.length;) {
+    rows.push(...page);
+    page = page.length < 100 ? [] : await data.messagesAfter(key, page[page.length - 1].pos, 100);
+  }
+
+  return rows.map(row => ({ id: row.id, text: JSON.parse(row.data).text }));
 }, key);
+
+// A chat read in pages: a long chat written straight into the saved data, then every read (the last page, before and
+// after a place, by id, the first message at or after a time, the count) against what was written. The places are
+// uneven (some put in between others), and the times rise; a second chat has a few out of order (`late`).
+const pageChecks = page => page.evaluate(async () => {
+  const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
+  const results = [];
+
+  const check = (pass, what) => results.push({ pass, what });
+
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+  const ids = rows => rows.map(row => row.id);
+
+  const chat = 'pages';
+  const late = 'pages-late';
+  const count = 3000;
+  const start = Date.UTC(2025, 0, 1);
+  // Rows in order: a place each (most whole, some between two), a time each (minutes apart, some hours).
+  const rows = [];
+  let pos = 0;
+  let at = start;
+
+  for (let i = 0; i < count; i += 1) {
+    pos += i % 7 === 3 ? 0.5 : 1;
+    at += i % 50 === 0 ? 5 * 3600000 : (i % 3) * 60000;
+    const data = JSON.stringify({ kind: 0, id: `m${i}`, from: 'peer', text: `t${i}`, at });
+
+    rows.push({ id: `m${i}`, pos, at, data });
+  }
+
+  // The same, with a few earlier than the ones before them.
+  const lateRows = rows.map((row, i) => (i % 97 === 5 ? { ...row, at: row.at - 20 * 60000 } : row));
+
+  for (let i = 0; i < count; i += 500) {
+    await data.write([
+      { type: 1, chat, rows: rows.slice(i, i + 500) },
+      { type: 1, chat: late, rows: lateRows.slice(i, i + 500) },
+    ]);
+  }
+
+  check(await data.messageCount(chat) === count, `counted (${count})`);
+  check(await data.messageCount('nobody') === 0, 'an empty chat counts none');
+  check(same(ids(await data.lastMessages(chat, 50)), ids(rows.slice(-50))), 'the last page');
+  check(same(await data.lastMessages(chat, 50), rows.slice(-50)), 'rows read back as written');
+  check(same(ids(await data.lastMessages(chat, 5000)), ids(rows)), 'a page longer than the chat: all of it');
+
+  for (const i of [0, 1, 49, 50, 777, 1500, 2999]) {
+    const before = await data.messagesBefore(chat, rows[i].pos, 50);
+    const after = await data.messagesAfter(chat, rows[i].pos, 50);
+
+    check(same(ids(before), ids(rows.slice(Math.max(0, i - 50), i))), `50 before message ${i}`);
+    check(same(ids(after), ids(rows.slice(i + 1, i + 51))), `50 after message ${i}`);
+  }
+
+  check(same(ids(await data.messagesAfter(chat, null, 30)), ids(rows.slice(0, 30))), 'the first page');
+  const early = rows.filter(row => row.pos < 3.25);
+
+  check(same(ids(await data.messagesBefore(chat, 3.25, 10)), ids(early)), 'before a place between two');
+
+  const found = await data.messagesById(chat, ['m10', 'nothing', 'm2500', 'm10x']);
+
+  check(same(ids(found).sort(), ['m10', 'm2500']), 'by id: only those saved');
+  check(same(await data.messagesById(chat, []), []), 'by no ids: none');
+
+  let wrong = 0;
+  let lateWrong = 0;
+  let tries = 0;
+
+  for (let t = start - 3600000; t < at + 3600000; t += 1234567) {
+    const got = await data.messageFrom(chat, t);
+    const expected = rows.find(row => row.at >= t);
+
+    tries += 1;
+
+    if ((got?.id ?? null) !== (expected?.id ?? null)) {
+      wrong += 1;
+    }
+
+    // With some out of order (the app keeps a chat in time order, but a clock can jump): still one at or after it.
+    const lateGot = await data.messageFrom(late, t);
+    const any = lateRows.some(row => row.at >= t);
+
+    if (any ? !(lateGot && lateGot.at >= t) : lateGot !== null) {
+      lateWrong += 1;
+    }
+  }
+
+  check(wrong === 0, `the first message at or after a time (${tries - wrong} of ${tries})`);
+  check(lateWrong === 0, `the same with some that waited (${tries - lateWrong} of ${tries})`);
+  check(await data.messageFrom(chat, rows[1234].at) !== null
+    && (await data.messageFrom(chat, rows[1234].at)).at === rows[1234].at, 'at exactly a message\'s time');
+  check(await data.messageFrom('nobody', 0) === null, 'nothing in an empty chat');
+
+  // An attachment whose message is saved, and one whose isn't (the tab closed before the message was written).
+  await data.write([
+    { type: 4, attachment: { chat, message: 'm5', blob: 'pagesblob' } },
+    { type: 4, attachment: { chat, message: 'gone', blob: 'pagesblob' } },
+  ]);
+
+  const attachments = (await data.attachments()).filter(row => row.blob === 'pagesblob');
+
+  check(attachments.find(row => row.message === 'm5')?.hasMessage === true, 'an attachment with its message');
+  check(attachments.find(row => row.message === 'gone')?.hasMessage === false, 'an attachment without one');
+
+  await data.write([
+    { type: 3, chat },
+    { type: 3, chat: late },
+  ]);
+  check(await data.messageCount(chat) === 0, 'deleted again');
+
+  return results;
+});
 
 // Every file in the origin's private file storage, and every record of the app's IndexedDB databases, read once
 // the app has left the page (so its worker let the files go).
@@ -238,7 +358,7 @@ const planChecks = page => page.evaluate(async () => {
     return plan;
   };
 
-  const readBack = async () => (await data.messages(chat)).map(row => row.id);
+  const readBack = async () => (await data.lastMessages(chat, 5000)).map(row => row.id);
 
   const first = Array.from({ length: 10 }, (_, i) => text(`m${i}`));
   let plan = await apply(first);
@@ -317,7 +437,7 @@ const valueChecks = (page, { key, sqlite }) => page.evaluate(async ({ key, sqlit
 
   const refused = promise => promise.then(() => false, () => true);
 
-  const count = async chat => (await data.messages(chat)).length;
+  const count = async chat => (await data.lastMessages(chat, 5000)).length;
 
   const realRows = await count(key);
 
@@ -365,7 +485,7 @@ const valueChecks = (page, { key, sqlite }) => page.evaluate(async ({ key, sqlit
     }
 
     ok(await count('bad') === 0, 'a refused write wrote nothing');
-    ok(await refused(data.messages('x'.repeat(65))), 'reading a bad chat refused');
+    ok(await refused(data.lastMessages('x'.repeat(65), 5000)), 'reading a bad chat refused');
   }
 
   const sneaky = '\' OR \'1\'=\'1';
@@ -376,14 +496,15 @@ const valueChecks = (page, { key, sqlite }) => page.evaluate(async ({ key, sqlit
   await data.write([put(sneakier, [row(sql)])]);
   await data.write([put('plain', [row('a')])]);
 
-  const nul = await data.messages(sneaky);
+  const nul = await data.lastMessages(sneaky, 5000);
 
   ok(same(nul.map(r => r.id), ['a\u0000x', 'a\u0000y']), 'ids with a NUL inside kept whole and apart');
   ok(nul[0].data === sql, 'SQL in the data kept as it is');
-  ok(same((await data.messages(sneakier)).map(r => r.id), [sql]), 'SQL as an id kept as it is');
+  ok(same((await data.lastMessages(sneakier, 5000)).map(r => r.id), [sql]), 'SQL as an id kept as it is');
 
   await data.write([{ type: 2, chat: sneaky, ids: ['a\u0000x'] }]);
-  ok(same((await data.messages(sneaky)).map(r => r.id), ['a\u0000y']), 'deleting one id with a NUL leaves the other');
+  ok(same((await data.lastMessages(sneaky, 5000)).map(r => r.id), ['a\u0000y']),
+    'deleting one id with a NUL leaves the other');
 
   await data.write([{ type: 3, chat: sneaky }]);
   ok(await count(sneaky) === 0 && await count(sneakier) === 1 && await count('plain') === 1
@@ -544,6 +665,10 @@ const run = async (engine, { wasm = true } = {}) => {
 
   for (const { pass, what } of await valueChecks(page, { key, sqlite: wasm })) {
     check(pass, `[${label}] ${what}`);
+  }
+
+  for (const { pass, what } of await pageChecks(page)) {
+    check(pass, `[${label}] pages: ${what}`);
   }
 
   check(same(await chatOf(page, key), afterDelete), `[${label}] the chat untouched by all that`);
@@ -1194,6 +1319,19 @@ try {
   if (process.env.ONLY === 'files') {
     await filesOnce('chromium');
     await filesOnce('chromium', { wasm: false });
+    finish();
+    process.exit();
+  }
+
+  if (process.env.ONLY === 'pages') {
+    for (const engine of engines) {
+      await run(engine);
+    }
+
+    if (engines.includes('chromium')) {
+      await run('chromium', { wasm: false });
+    }
+
     finish();
     process.exit();
   }

@@ -1,5 +1,5 @@
 import { SQLITE_START_MS } from './config.ts';
-import type { Attachment, BlobRow, ChatInfoRow, Engine, MessageRow } from './engineTypes.ts';
+import type { BlobRow, ChatInfoRow, Engine, MessageRow, SavedAttachment } from './engineTypes.ts';
 import { type SqliteAnswer, SqliteOp, type SqliteReply, type SqliteRequest } from './sqliteTypes.ts';
 
 type Waiting = { resolve: (answer: SqliteAnswer) => void; reject: (err: Error) => void };
@@ -75,9 +75,14 @@ export const sqliteEngine = {
     return {
       value: name => ask<string | null>({ op: SqliteOp.Value, name }),
       chats: () => ask<string[]>({ op: SqliteOp.Chats }),
-      messages: chat => ask<MessageRow[]>({ op: SqliteOp.Messages, chat }),
+      lastMessages: (chat, limit) => ask<MessageRow[]>({ op: SqliteOp.LastMessages, chat, limit }),
+      messagesBefore: (chat, pos, limit) => ask<MessageRow[]>({ op: SqliteOp.MessagesBefore, chat, pos, limit }),
+      messagesAfter: (chat, pos, limit) => ask<MessageRow[]>({ op: SqliteOp.MessagesAfter, chat, pos, limit }),
+      messagesById: (chat, ids) => ask<MessageRow[]>({ op: SqliteOp.MessagesById, chat, ids }),
+      messageFrom: (chat, at) => ask<MessageRow | null>({ op: SqliteOp.MessageFrom, chat, at }),
+      messageCount: chat => ask<number>({ op: SqliteOp.MessageCount, chat }),
       chatInfo: () => ask<ChatInfoRow[]>({ op: SqliteOp.ChatInfo }),
-      attachments: () => ask<Attachment[]>({ op: SqliteOp.Attachments }),
+      attachments: () => ask<SavedAttachment[]>({ op: SqliteOp.Attachments }),
       blobs: () => ask<BlobRow[]>({ op: SqliteOp.Blobs }),
       mapPieceIds: () => ask<string[]>({ op: SqliteOp.MapPieceIds }),
       mapPiece: id => ask<Uint8Array<ArrayBuffer> | null>({ op: SqliteOp.MapPiece, id }),

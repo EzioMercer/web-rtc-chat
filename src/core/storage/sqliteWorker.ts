@@ -11,6 +11,7 @@ import sqlite3InitModule, {
   type SqlValue,
 } from '../../vendor/sqlite3mc/sqlite3.mjs';
 import {
+  MAX_READ_ROWS,
   SQLITE_CIPHER_CHECK,
   SQLITE_CIPHER_SETUP,
   SQLITE_FILE,
@@ -21,13 +22,13 @@ import {
   SQLITE_SCHEMA,
 } from './config.ts';
 import {
-  type Attachment,
   type BlobRow,
   type Change,
   ChangeType,
   type MessageRow,
   ValueName,
   type ChatInfoRow,
+  type SavedAttachment,
 } from './engineTypes.ts';
 import {
   type SqliteAnswer,
@@ -54,6 +55,7 @@ const SQL = {
       UNIQUE (chat, id)
     );
     CREATE INDEX messages_order ON messages (chat, pos);
+    CREATE INDEX messages_time ON messages (chat, at, pos);
     CREATE TABLE attachments (chat TEXT NOT NULL, message TEXT NOT NULL, blob TEXT NOT NULL, UNIQUE (chat, message));
     CREATE INDEX attachments_blob ON attachments (blob);
     CREATE TABLE blobs (id TEXT NOT NULL UNIQUE, size INTEGER NOT NULL, count INTEGER NOT NULL, hash TEXT NOT NULL);
@@ -63,7 +65,14 @@ const SQL = {
   value: 'SELECT value FROM vals WHERE name = ?',
   setValue: 'INSERT INTO vals (name, value) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value',
   chats: 'SELECT chat FROM messages UNION SELECT chat FROM attachments UNION SELECT chat FROM chat_info',
-  messages: 'SELECT id, pos, at, data FROM messages WHERE chat = ? ORDER BY pos',
+  lastMessages: 'SELECT id, pos, at, data FROM messages WHERE chat = ? ORDER BY pos DESC LIMIT ?',
+  messagesBefore: 'SELECT id, pos, at, data FROM messages WHERE chat = ? AND pos < ? ORDER BY pos DESC LIMIT ?',
+  messagesAfter: 'SELECT id, pos, at, data FROM messages WHERE chat = ? AND pos > ? ORDER BY pos LIMIT ?',
+  firstMessages: 'SELECT id, pos, at, data FROM messages WHERE chat = ? ORDER BY pos LIMIT ?',
+  messageById: 'SELECT id, pos, at, data FROM messages WHERE chat = ? AND id = ?',
+  // Through messages_time: straight to the time, however long the chat.
+  messageFrom: 'SELECT id, pos, at, data FROM messages WHERE chat = ? AND at >= ? ORDER BY at, pos LIMIT 1',
+  messageCount: 'SELECT count(*) FROM messages WHERE chat = ?',
   putMessage: `INSERT INTO messages (chat, id, pos, at, data) VALUES (?, ?, ?, ?, ?)
     ON CONFLICT (chat, id) DO UPDATE SET pos = excluded.pos, at = excluded.at, data = excluded.data`,
   deleteMessage: 'DELETE FROM messages WHERE chat = ? AND id = ?',
@@ -72,7 +81,9 @@ const SQL = {
   chatInfo: 'SELECT chat, data FROM chat_info',
   setChatInfo: 'INSERT INTO chat_info (chat, data) VALUES (?, ?) ON CONFLICT (chat) DO UPDATE SET data = excluded.data',
   deleteChatInfo: 'DELETE FROM chat_info WHERE chat = ?',
-  attachments: 'SELECT chat, message, blob FROM attachments',
+  attachments: `SELECT chat, message, blob,
+    EXISTS (SELECT 1 FROM messages WHERE messages.chat = attachments.chat AND messages.id = attachments.message)
+    FROM attachments`,
   attach: `INSERT INTO attachments (chat, message, blob) VALUES (?, ?, ?)
     ON CONFLICT (chat, message) DO UPDATE SET blob = excluded.blob`,
   detach: 'DELETE FROM attachments WHERE chat = ? AND message = ?',
@@ -133,6 +144,15 @@ const fingerprint = (value: unknown): string => (typeof value === 'string' && FI
   : fail('fingerprint'));
 
 const list = <T>(value: unknown): T[] => (Array.isArray(value) ? value as T[] : fail('list'));
+
+const limit = (value: unknown): number => (Number.isSafeInteger(value) && (value as number) > 0
+  && (value as number) <= MAX_READ_ROWS
+  ? value as number
+  : fail('limit'));
+
+const place = (value: unknown): number => (Number.isFinite(value) ? value as number : fail('place'));
+
+const time = (value: unknown): number => (Number.isSafeInteger(value) ? value as number : fail('time'));
 
 const valueName = (value: unknown): number => (VALUE_NAMES.has(value as number) ? value as number : fail('value'));
 
@@ -339,6 +359,14 @@ const wipe = async () => {
   return null;
 };
 
+const messageRows = (sql: string, bind: SqlValue[]): MessageRow[] => rows(sql, bind)
+  .map(([message, pos, at, data]): MessageRow => ({
+    id: String(message),
+    pos: Number(pos),
+    at: Number(at),
+    data: String(data),
+  }));
+
 const firstColumn = (sql: string, bind: SqlValue[] = []) => rows(sql, bind).map(([value]) => String(value));
 
 const blobOf = (sql: string, bind: SqlValue[]): Uint8Array<ArrayBuffer> | null => {
@@ -358,21 +386,36 @@ const handle = async (request: SqliteRequest): Promise<SqliteAnswer> => {
     }
     case SqliteOp.Chats:
       return firstColumn(SQL.chats);
-    case SqliteOp.Messages:
-      return rows(SQL.messages, [name(request.chat)])
-        .map(([message, pos, at, data]): MessageRow => ({
-          id: String(message),
-          pos: Number(pos),
-          at: Number(at),
-          data: String(data),
-        }));
+    case SqliteOp.LastMessages:
+      return messageRows(SQL.lastMessages, [name(request.chat), limit(request.limit)]).reverse();
+    case SqliteOp.MessagesBefore:
+      return messageRows(SQL.messagesBefore, [name(request.chat), place(request.pos), limit(request.limit)]).reverse();
+    case SqliteOp.MessagesAfter:
+      return request.pos === null
+        ? messageRows(SQL.firstMessages, [name(request.chat), limit(request.limit)])
+        : messageRows(SQL.messagesAfter, [name(request.chat), place(request.pos), limit(request.limit)]);
+    case SqliteOp.MessagesById: {
+      const chat = name(request.chat);
+      const ids = list<string>(request.ids);
+
+      if (ids.length > MAX_READ_ROWS) {
+        fail('ids');
+      }
+
+      return ids.flatMap(message => messageRows(SQL.messageById, [chat, id(message)]));
+    }
+    case SqliteOp.MessageFrom:
+      return messageRows(SQL.messageFrom, [name(request.chat), time(request.at)])[0] ?? null;
+    case SqliteOp.MessageCount:
+      return Number(rows(SQL.messageCount, [name(request.chat)])[0]?.[0] ?? 0);
     case SqliteOp.ChatInfo:
       return rows(SQL.chatInfo).map(([chat, info]): ChatInfoRow => ({ chat: String(chat), data: String(info) }));
     case SqliteOp.Attachments:
-      return rows(SQL.attachments).map(([chat, message, blob]): Attachment => ({
+      return rows(SQL.attachments).map(([chat, message, blob, saved]): SavedAttachment => ({
         chat: String(chat),
         message: String(message),
         blob: String(blob),
+        hasMessage: Number(saved) === 1,
       }));
     case SqliteOp.Blobs:
       return rows(SQL.blobs).map(([blob, size, pieces, hash]): BlobRow => ({

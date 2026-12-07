@@ -45,6 +45,9 @@ export const IDB_DATA_VERSION = 1;
 // Messages copied per transaction when the data moves from IndexedDB to SQLite.
 export const MOVE_ROWS = 2000;
 
+// The most messages one read gives (a chat is read in pages: see Engine), and the most ids one read looks for.
+export const MAX_READ_ROWS = 5000;
+
 // Saved files' content (see fileStore): with SQLite, one file per content in this folder of the browser's private
 // file storage, named by the content's random id; with IndexedDB, the pieces in a database of their own.
 export const FILES_DIR = 'files';

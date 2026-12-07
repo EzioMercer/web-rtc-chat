@@ -4,6 +4,7 @@ import { type ChatState, type Message, MessageKind, type Unread } from '../chat/
 import { data } from '../storage/data.ts';
 import { type Change, ChangeType } from '../storage/engineTypes.ts';
 import { fileStore } from '../storage/fileStore.ts';
+import { MAX_READ_ROWS } from '../storage/config.ts';
 import { fileIndex } from './fileIndex.ts';
 import { fromStored } from './fromStored.ts';
 import { historyState } from './historyState.ts';
@@ -125,7 +126,16 @@ export const loadHistory = async (contacts: string[]): Promise<ChatState> => {
     const messages: Message[] = [];
     const places = new Map<string, number>();
 
-    for (const row of await data.messages(chat)) {
+    const rows = [];
+
+    for (let page = await data.messagesAfter(chat, null, MAX_READ_ROWS); page.length;) {
+      rows.push(...page);
+      page = page.length < MAX_READ_ROWS
+        ? []
+        : await data.messagesAfter(chat, page[page.length - 1].pos, MAX_READ_ROWS);
+    }
+
+    for (const row of rows) {
       try {
         const message = fromStored(JSON.parse(row.data) as StoredMessage);
 

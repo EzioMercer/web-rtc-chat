@@ -31,6 +31,10 @@ export type Attachment = {
   blob: string;
 };
 
+// An attachment as read back, with whether its message is saved too: a file chosen and saved just before the tab
+// closed may have no message row yet (its content is saved first, see saveFileBytes).
+export type SavedAttachment = Attachment & { hasMessage: boolean };
+
 // A chat's own record, beside its messages: what isn't any one message's (its waiting list and what is unread), as
 // JSON. Written with the chat's messages.
 export type ChatInfoRow = {
@@ -91,11 +95,22 @@ export type Engine = {
   value: (name: ValueName) => Promise<string | null>;
   // The chats that have messages, attachments or their own record.
   chats: () => Promise<string[]>;
-  // A chat's messages, in order.
-  messages: (chat: string) => Promise<MessageRow[]>;
+  // A chat is read in pages, never whole: each read gives rows in the chat's order (by `pos`), at most `limit`.
+  // The last `limit` messages.
+  lastMessages: (chat: string, limit: number) => Promise<MessageRow[]>;
+  // The `limit` messages right before place `pos`.
+  messagesBefore: (chat: string, pos: number, limit: number) => Promise<MessageRow[]>;
+  // The `limit` messages right after place `pos` (null: from the first one).
+  messagesAfter: (chat: string, pos: number | null, limit: number) => Promise<MessageRow[]>;
+  // The messages with these ids that are saved (in no particular order).
+  messagesById: (chat: string, ids: string[]) => Promise<MessageRow[]>;
+  // The earliest message written at or after time `at` (ms since 1970), if any.
+  messageFrom: (chat: string, at: number) => Promise<MessageRow | null>;
+  // How many messages a chat has.
+  messageCount: (chat: string) => Promise<number>;
   // Every chat's own record.
   chatInfo: () => Promise<ChatInfoRow[]>;
-  attachments: () => Promise<Attachment[]>;
+  attachments: () => Promise<SavedAttachment[]>;
   blobs: () => Promise<BlobRow[]>;
   mapPieceIds: () => Promise<string[]>;
   mapPiece: (id: string) => Promise<Uint8Array<ArrayBuffer> | null>;

@@ -5,13 +5,13 @@ import { unsealBytes } from '../crypto/unsealBytes.ts';
 import { utf8 } from '../crypto/utf8.ts';
 import { IDB_DATA_NAME, IDB_DATA_VERSION } from './config.ts';
 import {
-  type Attachment,
   type BlobRow,
   type Change,
   ChangeType,
   type Engine,
   type MessageRow,
   type ChatInfoRow,
+  type SavedAttachment,
 } from './engineTypes.ts';
 
 // The stores of the database. Chats and messages are found by a keyed hash of their ids (a contact chooses the ids
@@ -149,6 +149,68 @@ export const createIdbEngine = async (key: CryptoKey): Promise<Engine> => {
   const ids = async (box: Uint8Array<ArrayBuffer>, where: Uint8Array<ArrayBuffer>) => JSON.parse(
     await open(box, where),
   ) as string[];
+
+  // A message row opened: null if it can't be (it is skipped).
+  const openRow = async (row: StoredRow): Promise<MessageRow | null> => {
+    try {
+      const [, id, at, text] = JSON.parse(await open(row.box, context.message(row.chat, row.id))) as
+        [string, string, number, string];
+
+      return { id, pos: row.pos, at, data: text };
+    } catch (err) {
+      console.error('A saved message could not be read', err);
+
+      return null;
+    }
+  };
+
+  // Every place of a chat in the order index.
+  const chatRange = async (chat: string) => {
+    const hashed = await hash(chat);
+
+    return IDBKeyRange.bound([hashed, -Infinity], [hashed, Infinity]);
+  };
+
+  // Up to `limit` message rows of the order index in `range`, from its start ('next') or its end ('prev'), opened and
+  // given back in the chat's order.
+  const readRows = async (range: IDBKeyRange, direction: IDBCursorDirection, limit: number) => {
+    const stored = await new Promise<StoredRow[]>((resolve, reject) => {
+      const found: StoredRow[] = [];
+      const request = db.transaction(MESSAGES, 'readonly').objectStore(MESSAGES).index('order')
+        .openCursor(range, direction);
+
+      request.onsuccess = () => {
+        const cursor = request.result;
+
+        if (!cursor || found.length >= limit) {
+          resolve(found);
+
+          return;
+        }
+
+        found.push(cursor.value as StoredRow);
+        cursor.continue();
+      };
+      request.onerror = () => reject(request.error);
+    });
+    const rows = (await Promise.all(stored.map(openRow))).filter((row): row is MessageRow => row !== null);
+
+    return direction === 'prev' ? rows.reverse() : rows;
+  };
+
+  // The first place in `range` of the order index and its message's key, without opening anything.
+  const firstKeyFrom = (range: IDBKeyRange) => new Promise<{ pos: number; id: IDBValidKey } | null>(
+    (resolve, reject) => {
+      const request = db.transaction(MESSAGES, 'readonly').objectStore(MESSAGES).index('order').openKeyCursor(range);
+
+      request.onsuccess = () => {
+        const cursor = request.result;
+
+        resolve(cursor ? { pos: (cursor.key as [string, number])[1], id: cursor.primaryKey } : null);
+      };
+      request.onerror = () => reject(request.error);
+    },
+  );
 
   const prepare = async (change: Change): Promise<Step[]> => {
     switch (change.type) {
@@ -297,39 +359,102 @@ export const createIdbEngine = async (key: CryptoKey): Promise<Engine> => {
 
       return [...new Set([...await Promise.all([...fromMessages, ...fromAttachments]), ...fromInfo])];
     },
-    messages: async (chat) => {
+    lastMessages: async (chat, limit) => readRows(await chatRange(chat), 'prev', limit),
+    messagesBefore: async (chat, pos, limit) => {
       const hashed = await hash(chat);
-      const range = IDBKeyRange.bound([hashed, -Infinity], [hashed, Infinity]);
-      const stored = await read(MESSAGES, stores => done(stores(MESSAGES).index('order').getAll(range))) as StoredRow[];
-      const rows = await Promise.all(stored.map(async (row): Promise<MessageRow | null> => {
-        try {
-          const [, id, at, text] = JSON.parse(await open(row.box, context.message(row.chat, row.id))) as
-            [string, string, number, string];
 
-          return { id, pos: row.pos, at, data: text };
-        } catch (err) {
-          console.error('A saved message could not be read', err);
+      return readRows(IDBKeyRange.bound([hashed, -Infinity], [hashed, pos], false, true), 'prev', limit);
+    },
+    messagesAfter: async (chat, pos, limit) => {
+      const hashed = await hash(chat);
+      const range = pos === null ? await chatRange(chat) : IDBKeyRange.bound([hashed, pos], [hashed, Infinity], true);
 
-          return null;
-        }
-      }));
+      return readRows(range, 'next', limit);
+    },
+    messagesById: async (chat, ids) => {
+      const hashed = await hash(chat);
+      const keys = await Promise.all(ids.map(async id => [hashed, await hash(id)]));
+      const stored = await read(MESSAGES, stores => Promise.all(keys.map(key => done(stores(MESSAGES).get(key)))));
+      const rows = await Promise.all((stored as (StoredRow | undefined)[])
+        .map(row => (row ? openRow(row) : Promise.resolve(null))));
 
       return rows.filter((row): row is MessageRow => row !== null);
+    },
+    messageFrom: async (chat, at) => {
+      const hashed = await hash(chat);
+      const whole = await chatRange(chat);
+      const first = (await readRows(whole, 'next', 1))[0];
+      const last = (await readRows(whole, 'prev', 1))[0];
+
+      if (!first || !last || last.at < at) {
+        return null;
+      }
+
+      if (first.at >= at) {
+        return first;
+      }
+
+      // The times are sealed, but the places are not, and a chat is kept in time order: halving the places between a
+      // message before `at` (lo) and one at or after it (found, at hi) needs one opened message per step. A stretch
+      // with no message in it is halved by its places alone.
+      let lo = first.pos;
+      let hi = last.pos;
+      let found = last;
+
+      for (;;) {
+        const mid = lo + (hi - lo) / 2;
+
+        if (!(mid > lo && mid < hi)) {
+          return found;
+        }
+
+        const key = await firstKeyFrom(IDBKeyRange.bound([hashed, mid], [hashed, hi], false, true));
+
+        if (!key) {
+          // Nothing in [mid, hi): is there anything between lo and mid?
+          if (!await firstKeyFrom(IDBKeyRange.bound([hashed, lo], [hashed, mid], true, true))) {
+            return found;
+          }
+
+          hi = mid;
+          continue;
+        }
+
+        const row = await read(MESSAGES, stores => done(stores(MESSAGES).get(key.id))) as StoredRow | undefined;
+        const opened = row ? await openRow(row) : null;
+
+        // One that can't be opened is passed over as if it were older.
+        if (opened && opened.at >= at) {
+          found = opened;
+          hi = key.pos;
+        } else {
+          lo = key.pos;
+        }
+      }
+    },
+    messageCount: async (chat) => {
+      const range = await chatRange(chat);
+
+      return read(MESSAGES, stores => done(stores(MESSAGES).index('order').count(range)));
     },
     chatInfo: readChatInfo,
     attachments: async () => {
       const stored = await read(ATTACHMENTS, stores => done(stores(ATTACHMENTS).getAll())) as StoredAttachment[];
-      const rows = await Promise.all(stored.map(async (row): Promise<Attachment | null> => {
+      // A message's row is under the same hashes as its attachment.
+      const saved = await read(MESSAGES, stores => Promise.all(stored.map(row => done(
+        stores(MESSAGES).count([row.chat, row.message]),
+      ))));
+      const rows = await Promise.all(stored.map(async (row, i): Promise<SavedAttachment | null> => {
         try {
           const [chat, message, blob] = await ids(row.box, context.attachment(row.chat, row.message));
 
-          return { chat, message, blob };
+          return { chat, message, blob, hasMessage: saved[i] > 0 };
         } catch {
           return null;
         }
       }));
 
-      return rows.filter((row): row is Attachment => row !== null);
+      return rows.filter((row): row is SavedAttachment => row !== null);
     },
     blobs: async () => {
       const stored = await read(BLOBS, stores => done(stores(BLOBS).getAll())) as StoredBlob[];
