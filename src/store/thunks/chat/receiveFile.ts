@@ -13,7 +13,7 @@ import { peerMessageId } from '../../../core/chat/peerMessageId.ts';
 import type { AppDispatch } from '../../store.ts';
 import { noteUnread } from './noteUnread.ts';
 import { findMessage } from './findMessage.ts';
-import { savedAs } from '../../../core/history/savedAs.ts';
+import { messageById } from '../../../core/chat/messageById.ts';
 import { FILE_DONE, FILE_GO, FILE_HAVE, RESEND_MS } from '../../../core/webrtc/config.ts';
 import { fileTransfers } from '../../../core/webrtc/fileTransfers.ts';
 import { overRelayLimit } from '../../../core/webrtc/overRelayLimit.ts';
@@ -161,17 +161,17 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
     return true;
   };
 
-  // Content this contact and we already exchanged, as a message of this chat that arrived or went.
-  const exchanged = (hash: string, size: number) => dispatch((_, getState) => (
-    getState().chat.conversations[key] ?? []
-  ).some((message) => {
-    const blob = message.kind === MessageKind.File && message.status === FileStatus.Done
-      ? fileIndex.byMessage.get(memoryFileKey(key, message.id))
-      : undefined;
-    const row = blob === undefined ? undefined : fileIndex.blobs.get(blob);
+  // Content this contact and we already exchanged: a file of this chat with it that arrived or went. Only the chat's
+  // messages with that content are looked at (see fileIndex), never the whole chat.
+  const exchanged = (hash: string, size: number) => dispatch((_, getState) => {
+    const list = getState().chat.conversations[key];
 
-    return row?.hash === hash && row.size === size;
-  }));
+    return fileIndex.messagesWith(key, hash, size).some((message) => {
+      const file = messageById(list, message);
+
+      return file?.kind === MessageKind.File && file.status === FileStatus.Done;
+    });
+  });
 
   // The answer to a file with a fingerprint (see the top).
   const answer = async (file: FileMeta, hash: string) => {
@@ -184,7 +184,7 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
       return;
     }
 
-    discard = savedAs(hash, file.size) !== undefined;
+    discard = fileIndex.find(hash, file.size) !== undefined;
 
     if (deleted || channel.readyState !== 'open') {
       return;

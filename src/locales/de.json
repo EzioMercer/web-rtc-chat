@@ -242,6 +242,7 @@
   "quote.videoFile": "Video",
   "quote.message": "Nachricht",
   "chat.unreadLine": "Ungelesene Nachrichten",
+  "chat.showMore": "Mehr anzeigen",
   "chat.newerVersion": "Für diese Nachricht braucht es eine neuere Version der App.",
   "chat.reply": "Antworten",
   "chat.delete.title": "Für mich löschen?",

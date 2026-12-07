@@ -32,7 +32,8 @@ Only open items. Everything done is described in the README.
 - [ ] Notes: a chat with yourself.
 - [ ] Themes.
 - [ ] Settings per contact.
-- [ ] A contact's own page (like WhatsApp or Telegram), with links, files and media in tabs.
+- [ ] A contact's own page (like WhatsApp or Telegram), with links, files and media in tabs. The lists are ready:
+  `chatShelves` / `store/chat/shelfMessages` (media, files, voice, links; see `shelfOf`).
 - [ ] Search in all chats.
 - [ ] Notifications inside the app while it is open (no push yet).
 - [ ] Sending photos and videos in a lower resolution (the original is not kept).

@@ -252,6 +252,7 @@
   "quote.videoFile": "Видео",
   "quote.message": "Сообщение",
   "chat.unreadLine": "Непрочитанные сообщения",
+  "chat.showMore": "Показать полностью",
   "chat.newerVersion": "Для этого сообщения нужна более новая версия приложения.",
   "chat.reply": "Ответить",
   "chat.delete.title": "Удалить у меня?",

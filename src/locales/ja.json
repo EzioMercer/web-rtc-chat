@@ -237,6 +237,7 @@
   "quote.videoFile": "動画",
   "quote.message": "メッセージ",
   "chat.unreadLine": "未読メッセージ",
+  "chat.showMore": "もっと見る",
   "chat.newerVersion": "このメッセージを表示するには、新しいバージョンのアプリが必要です。",
   "chat.reply": "返信",
   "chat.delete.title": "自分のみ削除しますか？",

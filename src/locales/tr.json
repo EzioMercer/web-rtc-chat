@@ -242,6 +242,7 @@
   "quote.videoFile": "Video",
   "quote.message": "Mesaj",
   "chat.unreadLine": "Okunmamış mesajlar",
+  "chat.showMore": "Devamını göster",
   "chat.newerVersion": "Bu mesaj için uygulamanın daha yeni bir sürümü gerekiyor.",
   "chat.reply": "Yanıtla",
   "chat.delete.title": "Benden silinsin mi?",

@@ -12,6 +12,7 @@ import { replyStarted } from '../../../store/ui/uiSlice.ts';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { ConfirmDialog } from '../../../ui/ConfirmDialog/ConfirmDialog.tsx';
 import { MessageMeta } from '../../../ui/MessageMeta/MessageMeta.tsx';
+import { MessageText } from '../MessageText/MessageText.tsx';
 import { cx } from '../../../utils/cx.ts';
 import { startOfDay } from '../../../utils/startOfDay.ts';
 import { LocationBubble } from '../../location/LocationBubble/LocationBubble.tsx';
@@ -114,9 +115,11 @@ const content = (t: Translate, convKey: string, message: Message, rtl: boolean) 
       // Their own direction: an English message in an Arabic app still reads left to right, its "!" at the end. Made
       // anew when the page's direction turns: Chrome would keep drawing it the old way.
       return (
-        <span key={rtl ? 'rtl' : 'ltr'} className={styles.text} dir="auto">
-          {message.notice ? t(message.notice) : message.text}
-        </span>
+        <MessageText
+          key={rtl ? 'rtl' : 'ltr'}
+          text={message.notice ? t(message.notice) : message.text}
+          mine={message.from === MessageAuthor.Me}
+        />
       );
     case MessageKind.Location:
       return <LocationBubble chat={convKey} location={message} />;

@@ -4,14 +4,14 @@ import { attachContent } from './attachContent.ts';
 import { fileWrites } from './fileWrites.ts';
 import { historyState } from './historyState.ts';
 import { isSaving } from './isSaving.ts';
-import { savedAs } from './savedAs.ts';
+import { fileIndex } from './fileIndex.ts';
 
 // Ties a received file's content, saved as it came (see createContentWriter), to its message. The same content saved
 // meanwhile (another message, a restore) is kept instead, and this copy removed. Resolves false when nothing is saved
 // any more (the identity went temporary or was deleted): then the copy is removed too.
 export const attachReceived = (chat: string, id: string, row: BlobRow): Promise<boolean> => fileWrites(async () => {
   const saving = isSaving() && historyState.loaded;
-  const known = saving ? savedAs(row.hash, row.size) : undefined;
+  const known = saving ? fileIndex.find(row.hash, row.size) : undefined;
 
   if (!saving || known) {
     await fileStore.remove([row.id]);

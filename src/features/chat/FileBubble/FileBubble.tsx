@@ -9,6 +9,7 @@ import { useT } from '../../../hooks/useT.ts';
 import { fileErrorText } from '../fileErrorText.ts';
 import { useFormat } from '../../../hooks/useFormat.ts';
 import { openFile } from '../openFile.ts';
+import { shortFileName } from '../shortFileName.ts';
 
 type Props = {
   chat: string;
@@ -74,7 +75,7 @@ export const FileBubble = ({ chat, file: message }: Props) => {
   const label = (
     <>
       <Icon name="file" size={22} />
-      <span className={styles.name} title={name}>{name}</span>
+      <span className={styles.name} title={name} dir="auto">{shortFileName(name)}</span>
     </>
   );
 

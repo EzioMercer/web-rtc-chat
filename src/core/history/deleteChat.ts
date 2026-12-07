@@ -21,9 +21,7 @@ export const deleteChat = (chat: string): Promise<void> => {
       return;
     }
 
-    const ids = [...fileIndex.byMessage.keys()].filter(key => key.startsWith(prefix))
-      .map(key => key.slice(prefix.length));
-    const files = detachFiles(chat, ids);
+    const files = detachFiles(chat, fileIndex.filesOf(chat));
 
     await data.write([{ type: ChangeType.DeleteChat, chat }, ...files.changes]);
     await fileStore.remove(files.freed);

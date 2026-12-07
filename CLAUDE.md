@@ -39,7 +39,9 @@ src/
                             matchesContact), dialogs
                 chat/       ChatPane, Conversation, ChatHeader, MessageList, Composer, FileBubble (a tap on the file:
                             openFile, a new tab only for the types viewableType allows, else downloadFile; beside it,
-                            on the bubble: the menu with Open, Download, Reply, Delete for me)
+                            on the bubble: the menu with Open, Download, Reply, Delete for me; shortFileName: a name
+                            over 100 characters cut in the middle, its end and extension kept), MessageText (a text
+                            over LONG_TEXT_LINES lines shows them and Show more), config.ts
                 recording/  voice and round video messages: useRecording (tap/hold/slide logic), RecordButton,
                             RecordingBar, VideoNotePreview, VoiceBubble, VideoNoteBubble
                 calls/      CallPanel (controls), CallStage (videos), CallBanner, EchoPrompt, useEchoGuard,
@@ -62,7 +64,10 @@ src/
               the engine live here.
                 chat/       messages' types (Message, ChatState, Unread), config.ts (MAX_TEXT_CHARS), needsCare,
                             waitingOf, messageIndex and messageById (the one way to find a message by id), peerMessageId,
-                            parseReplyTo
+                            parseReplyTo; the lists for quick access (a contact's page): Shelf (media, files, voice,
+                            links), shelfOf (the one rule of which list a message is on), findLinks, chatShelves (a
+                            chat's lists, worked out once per version of it; the one place to change when chats are
+                            read in pages) and store/chat/shelfMessages to select one
                 contacts/   Contact's type, shownName
                 settings/   the settings' types and DEFAULT_SETTINGS
                 webrtc/     sessions (state.ts holds the live RTCPeerConnections; features never import it, they ask
@@ -79,7 +84,9 @@ src/
                             (saveFileBytes: fingerprints, savedAs, attachContent; fileIndex: which content each message
                             has), createContentWriter (a received file's bytes, saved piece by piece as they come,
                             or kept in memory or only checked: ContentSink; then attachReceived), loadHistory,
-                            historySaver (debounced, one queue), memoryFiles (this session's files)
+                            historySaver (debounced, one queue), memoryFiles (this session's files), fileIndex (which
+                            content each message has, content by fingerprint, the messages using a content, a chat's
+                            files: each a map of its own, so no question goes through every file)
                 backup/     the .p2pchat file: createBackupWriter / createRecordReader, writeBackup, restoreBackup,
                             openStreamDownload (+ public/sw.js, which streams it to disk)
                 tab/        claimTab: one tab at a time (Web Locks)
@@ -172,7 +179,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - **Chat text** goes over the `control` data channel as JSON (`ControlMessage` in `core/webrtc/types.ts`), with
   an ack. Everything that comes on it goes through `parseControl` first (in `handleControlMessage`): a message
   that is too long (`MAX_CONTROL_CHARS`), of the wrong shape or with a wrong field is dropped whole, and handlers
-  trust what they get. A text is at most `MAX_TEXT_CHARS` (the composer and `sendMessage` stop there too). **Files** each get their own data channel (`sendFile` / `receiveFile`); text-like files are zipped
+  trust what they get. A text is at most `MAX_TEXT_CHARS` and never only spaces and new lines (the composer and `sendMessage` stop there too). **Files** each get their own data channel (`sendFile` / `receiveFile`); text-like files are zipped
   first (`core/compression/packFile.ts`, `packed` in the file's first message). Over TURN only files up to
   `TURN_FILE_LIMIT` (10 MB, counted zipped) go, checked on both sides. A received file is unzipped and saved as it
   comes (`createInflater`, `createContentWriter`), never whole in memory; its size must be a whole number, and more
@@ -283,7 +290,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   fingerprint and size: the message only points to it (`Attach`); otherwise the content is written first, then its
   row, and content no row names is removed at unlock. The last message that names a content deletes it. A file sent
   with its fingerprint (`FileMeta.hash`, `fileFingerprint`) waits for `go` or `have`: the receiver answers `have`
-  when this contact and we already exchanged it (`exchanged`), and `go` otherwise; content we have from elsewhere
+  when this contact and we already exchanged it (`exchanged`: only this chat's messages with that content, from
+  `fileIndex.messagesWith`), and `go` otherwise; content we have from elsewhere
   still comes, checked against the fingerprint and thrown away (`discard`), and a mismatch arrives damaged.
 - **Backups** (`core/backup`, `store/thunks/backup`): `goOffline` (calls, connections and relays stop; `app.paused`
   blocks new ones) → write or read the file → `goOnline`. The file: magic, format (`BACKUP_FORMAT`; any other is
@@ -358,7 +366,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - `npm test` (Vitest, `tests/unit/`, a few seconds, no browser): what isn't screens or connections, e.g.
   `parseControl` and `parseFileMeta` against odd and hostile messages, the chat reducers (the waiting list,
   confirmations, giving up, markers, live stops, replies, unread), and what a save writes (`planMessageWrites`,
-  `sameStored`, `chatInfoData`, `needsCare`). Run it before and after a change; when a change of behaviour is
+  `sameStored`, `chatInfoData`, `needsCare`), `fileIndex`, the lists (`findLinks`, `shelfOf`, `chatShelves`) and
+  `shortFileName`. Run it before and after a change; when a change of behaviour is
   meant, change the test with it. Commits and the deploy run it too.
 - `scripts/e2e-media.mjs`: two browsers connect by hand-copied codes and test voice/video messages, the TURN
   limit, zipped files and echo detection with the guard. It imports the app's modules in the page, so it needs the dev server:
@@ -455,6 +464,10 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   from another one checked and thrown away, a sender whose bytes don't match their fingerprint (damaged); a big file
   saved while it comes, not kept in memory; senders that lie (more or fewer bytes, an endless size, a zip bomb)
   leaving nothing saved.
+- `scripts/e2e-long-text.mjs` (same dev server): in Chromium, Firefox and WebKit, an iPhone and an Android phone, a
+  long text (many lines or many words) showing 20 lines and Show more, which shows the rest without opening the menu,
+  a short one without it, a file name over 100 characters cut in the middle (its end, extension and icon kept, the
+  whole name in its title), and a reply's quote of it; pass a folder to get screenshots.
 - `scripts/check-turn.mjs`, `scripts/check-relays.mjs`.
 - The e2e scripts print through `scripts/report.mjs`: only failures (under their section) and one last line with the
   counts. `VERBOSE=1 node scripts/e2e-….mjs` prints every check and note.

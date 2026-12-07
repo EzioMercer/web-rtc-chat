@@ -267,7 +267,8 @@ export const restoreBackup = async (
 
     const hash = bytesToHex(await sha256(done.digests));
     // Content this device or this backup already has is kept once.
-    const same = [...fileIndex.blobs.values(), ...newBlobs].find(row => row.hash === hash && row.size === done.size);
+    const same = fileIndex.find(hash, done.size)
+      ?? newBlobs.find(row => row.hash === hash && row.size === done.size);
 
     if (same) {
       await fileStore.remove([done.blob]);

@@ -59,10 +59,16 @@ button.open {
   }
 }
 
+/* The icon keeps its size beside a name on several lines. */
+.open > svg {
+  flex-shrink: 0;
+}
+
+/* Whole, on as many lines as it needs: a very long one is already cut in the middle (see shortFileName), so its
+   extension always shows. */
 .name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-weight: 600;
 }
 

@@ -14,8 +14,7 @@ export const readFileChunk = async (chat: string, id: string, n: number): Promis
     return new Uint8Array(await inMemory.slice(n * FILE_CHUNK, (n + 1) * FILE_CHUNK).arrayBuffer());
   }
 
-  const blob = fileIndex.byMessage.get(memoryFileKey(chat, id));
-  const row = blob === undefined ? undefined : fileIndex.blobs.get(blob);
+  const row = fileIndex.of(chat, id);
 
   if (!row) {
     throw new AppError('file.missing');

@@ -39,6 +39,9 @@ describe('parseControl', () => {
     expect(parse({ t: ControlType.Text, id: 'a.b', text: 'hi' })).toBeNull();
     expect(parse({ t: ControlType.Text, id: 'x'.repeat(65), text: 'hi' })).toBeNull();
     expect(parse({ t: ControlType.Text, id: 'abc', text: 5 })).toBeNull();
+    expect(parse({ t: ControlType.Text, id: 'abc', text: '' })).toBeNull();
+    expect(parse({ t: ControlType.Text, id: 'abc', text: ' \n\t ' })).toBeNull();
+    expect(parse({ t: ControlType.Text, id: 'abc', text: ' a ' })).toMatchObject({ text: ' a ' });
     expect(parse({ t: ControlType.Text, id: 'abc', text: 'x'.repeat(MAX_TEXT_CHARS + 1) })).toBeNull();
     expect(parse({ t: ControlType.Text, id: 'abc', text: 'x'.repeat(MAX_TEXT_CHARS) })).not.toBeNull();
   });

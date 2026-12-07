@@ -1,0 +1,32 @@
+/* A message's own line breaks are kept. */
+.text {
+  white-space: pre-wrap;
+}
+
+/* A long text shows its first lines only, ending in "…", until Show more. */
+.clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--lines);
+  overflow: hidden;
+}
+
+.more {
+  display: block;
+  padding: 4px 0 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.more:hover {
+  text-decoration: underline;
+}
+
+/* The accent doesn't stand out on our own (blue) bubbles. */
+.onMine {
+  color: #ffffff;
+}

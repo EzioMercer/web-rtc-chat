@@ -116,7 +116,6 @@ export const historySaver = {
     saved.clear();
     positions.clear();
     // What is saved of files is known again from storage (see loadHistory), or starts empty.
-    fileIndex.byMessage.clear();
-    fileIndex.blobs.clear();
+    fileIndex.clear();
   },
 };

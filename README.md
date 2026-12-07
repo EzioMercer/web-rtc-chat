@@ -9,13 +9,14 @@ Live: https://eziomercer.github.io/web-rtc-chat/
 
 ## Features
 
-- 💬 **Private chat**, straight from your browser to theirs
+- 💬 **Private chat**, straight from your browser to theirs. A long message shows its first lines and Show more
 - 📞 **Audio and video calls**, with front and back camera
 - 🖥️ **Screen sharing**
 - 🎙️ **Voice and round video messages**: hold to record, let go to send
 - 📎 **Files of any size**: photos, videos, documents. A tap on the file opens it: photos, videos, sound and PDFs
   in a new tab, anything else is downloaded (a received web page or SVG picture never runs inside the app). A tap
-  beside it, on the bubble, opens its menu: Open, Download, Reply, Delete for me
+  beside it, on the bubble, opens its menu: Open, Download, Reply, Delete for me. A very long file name is cut in
+  the middle, so its end and type still show
 - 📍 **Share your location**, once or live, or any place you pick on the map. See it on a **real map** (from
   OpenFreeMap, saved on your device and economical with data) or on a drawn one that downloads nothing; open it in
   your maps app with one tap

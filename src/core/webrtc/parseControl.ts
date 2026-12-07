@@ -188,8 +188,9 @@ export const parseControl = (data: unknown): ControlMessage | null => {
   }
 
   switch (fields.t) {
+    // Ours never sends a text of only spaces and new lines (see sendMessage): such a one would be an empty bubble.
     case ControlType.Text:
-      return isPeerId(fields.id) && isText(fields.text, MAX_TEXT_CHARS)
+      return isPeerId(fields.id) && isText(fields.text, MAX_TEXT_CHARS) && fields.text.trim() !== ''
         ? {
             t: ControlType.Text,
             id: fields.id,

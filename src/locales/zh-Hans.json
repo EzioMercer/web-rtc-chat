@@ -237,6 +237,7 @@
   "quote.videoFile": "视频",
   "quote.message": "消息",
   "chat.unreadLine": "未读消息",
+  "chat.showMore": "展开全文",
   "chat.newerVersion": "此消息需要更新版本的应用才能查看。",
   "chat.reply": "回复",
   "chat.delete.title": "仅为我删除？",

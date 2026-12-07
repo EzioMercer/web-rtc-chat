@@ -74,7 +74,6 @@ const removeLeftovers = async (conversations: Record<string, Message[]>, strays:
     .filter(message => message.kind === MessageKind.File).map(message => memoryFileKey(chat, message.id))));
   const gone = new Set(strays);
   const blobs = new Map((await data.blobs()).map(blob => [blob.id, blob]));
-  const used = new Set<string>();
 
   (await data.attachments()).forEach(({ chat, message, blob }) => {
     const key = memoryFileKey(chat, message);
@@ -83,32 +82,30 @@ const removeLeftovers = async (conversations: Record<string, Message[]>, strays:
       return;
     }
 
-    if (files.has(key) && blobs.has(blob)) {
-      fileIndex.byMessage.set(key, blob);
-      used.add(blob);
+    const row = blobs.get(blob);
+
+    if (files.has(key) && row) {
+      fileIndex.attach(chat, message, row);
     } else {
       changes.push({ type: ChangeType.Detach, chat, message });
     }
   });
 
-  blobs.forEach((blob, id) => {
-    if (used.has(id)) {
-      fileIndex.blobs.set(id, blob);
-    } else {
+  blobs.forEach((_, id) => {
+    if (!fileIndex.has(id)) {
       changes.push({ type: ChangeType.DeleteBlob, id });
     }
   });
 
   await data.write(changes);
-  await fileStore.remove((await fileStore.owners()).filter(id => !fileIndex.blobs.has(id)));
+  await fileStore.remove((await fileStore.owners()).filter(id => !fileIndex.has(id)));
 };
 
 // Reads the saved chats of `contacts` (a message that can't be read is skipped). Must run once the vault is
 // unlocked and the saved data open. A temporary identity has none.
 export const loadHistory = async (contacts: string[]): Promise<ChatState> => {
   positions.clear();
-  fileIndex.byMessage.clear();
-  fileIndex.blobs.clear();
+  fileIndex.clear();
   historyState.loaded = false;
 
   if (!isSaving()) {

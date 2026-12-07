@@ -247,6 +247,7 @@
   "quote.videoFile": "Vidéo",
   "quote.message": "Message",
   "chat.unreadLine": "Messages non lus",
+  "chat.showMore": "Afficher plus",
   "chat.newerVersion": "Ce message nécessite une version plus récente de l'application.",
   "chat.reply": "Répondre",
   "chat.delete.title": "Supprimer pour moi ?",
