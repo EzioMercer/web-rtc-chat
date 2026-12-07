@@ -1,15 +1,18 @@
+import type { Message } from '../../../core/chat/types.ts';
 import { historySaver } from '../../../core/history/historySaver.ts';
+import { readChat } from '../../../core/history/readChat.ts';
 import { keepFilesInMemory } from '../../../core/history/keepFilesInMemory.ts';
 import { saveAllChats } from '../../../core/history/saveAllChats.ts';
 import { changeProtection } from '../../../core/identity/changeProtection.ts';
 import { requestPersistence } from '../../../core/storage/requestPersistence.ts';
 import { type ProtectionChoice, ProtectionMode } from '../../../core/identity/types.ts';
 import { busyStarted, failed, unlocked } from '../../app/appSlice.ts';
+import { messagesLoaded } from '../../chat/chatSlice.ts';
 import type { AppThunk } from '../../store.ts';
 import { errorMessage } from './errorMessage.ts';
 
 // Switches how the identity is protected. Returns whether it worked. Going temporary keeps the chats in this tab
-// only; leaving temporary saves them.
+// only, so every chat is read whole into memory first (only a part of it is loaded); leaving temporary saves them.
 export const updateProtection = (choice: ProtectionChoice): AppThunk<Promise<boolean>> => async (
   dispatch,
   getState,
@@ -24,6 +27,15 @@ export const updateProtection = (choice: ProtectionChoice): AppThunk<Promise<boo
       .filter(([key]) => contacts.list.some(contact => contact.id === key)));
 
     if (choice.mode === ProtectionMode.Temporary) {
+      for (const [key, loaded] of Object.entries(chats)) {
+        const whole: Message[] = [];
+
+        await readChat(key, loaded, (page) => {
+          whole.push(...page);
+        });
+        chats[key] = whole;
+      }
+
       await keepFilesInMemory(chats);
     }
 
@@ -31,6 +43,7 @@ export const updateProtection = (choice: ProtectionChoice): AppThunk<Promise<boo
 
     if (choice.mode === ProtectionMode.Temporary) {
       historySaver.reset();
+      Object.entries(chats).forEach(([key, messages]) => dispatch(messagesLoaded({ key, messages, gaps: [] })));
     } else if (startsSaving) {
       await saveAllChats(chats, chat);
       void requestPersistence();
