@@ -1,4 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import { DateDialog } from '../DateDialog/DateDialog.tsx';
+import { Spinner } from '../../../ui/Spinner/Spinner.tsx';
+import { useChatPages } from './useChatPages.ts';
 import { useToday } from '../../../hooks/useToday.ts';
 import { canReply } from '../../../store/chat/canReply.ts';
 import { isBlocked } from '../../../store/contacts/isBlocked.ts';
@@ -14,7 +17,6 @@ import { ConfirmDialog } from '../../../ui/ConfirmDialog/ConfirmDialog.tsx';
 import { MessageMeta } from '../../../ui/MessageMeta/MessageMeta.tsx';
 import { MessageText } from '../MessageText/MessageText.tsx';
 import { cx } from '../../../utils/cx.ts';
-import { stretchOf } from '../../../core/chat/stretchOf.ts';
 import { startOfDay } from '../../../utils/startOfDay.ts';
 import { LocationBubble } from '../../location/LocationBubble/LocationBubble.tsx';
 import { downloadFile } from '../downloadFile.ts';
@@ -37,8 +39,6 @@ import { useFormat } from '../../../hooks/useFormat.ts';
 type Props = {
   convKey: string;
 };
-
-const NONE: Message[] = [];
 
 // Where the day labels and the "Unread messages" line go: before the first shown message of each day, and before the
 // first shown one from `line` (the message that was the first unread one) on. Messages are almost always in time
@@ -71,9 +71,6 @@ const listMarks = (messages: Message[], line: string | null) => {
 
 // A touch held longer than this is the phone's text selection, not a tap.
 const TAP_MS = 400;
-
-// A message shown from a reply's quote stands out this long (ms).
-const FLASH_MS = 1500;
 
 // Holding a file, voice or video message or location this long opens its menu...
 const HOLD_MS = 500;
@@ -136,15 +133,11 @@ export const MessageList = ({ convKey }: Props) => {
   const t = useT();
   const rtl = useRtl();
   const format = useFormat();
-  const loaded = useAppSelector(state => state.chat.conversations[convKey] ?? NONE);
-  const gaps = useAppSelector(state => state.chat.gaps[convKey]);
-  // The newest loaded stretch (see ChatState.gaps): messages loaded on their own further back aren't shown with it.
-  const messages = useMemo(() => {
-    const [start, end] = stretchOf(loaded, gaps, loaded.length - 1);
-
-    return start === 0 && end === loaded.length ? loaded : loaded.slice(start, end);
-  }, [loaded, gaps]);
   const listRef = useRef<HTMLDivElement>(null);
+  const pages = useChatPages(convKey, listRef);
+  const { messages, byId, flash } = pages;
+  // The day whose label was tapped, to go to a date from.
+  const [dating, setDating] = useState<number | null>(null);
   // The open menu: its message and what it offered when it opened (it doesn't change under the finger).
   const [menu, setMenu] = useState<{ id: string; actions: MessageAction[] } | null>(null);
   const [asking, setAsking] = useState<string | null>(null);
@@ -154,13 +147,7 @@ export const MessageList = ({ convKey }: Props) => {
   const hold = useRef<{ timer: number; x: number; y: number } | null>(null);
   const held = useRef(false);
   const asked = messages.find(message => message.id === asking);
-  const last = messages.at(-1)?.id;
-  // Messages by id, for the quotes of replies (the message a reply answers may be loaded on its own).
-  const byId = useMemo(() => new Map(loaded.map(message => [message.id, message])), [loaded]);
   const peerName = usePeerName(convKey);
-  // The message just shown from a quote.
-  const [flash, setFlash] = useState<string | null>(null);
-  const flashTimer = useRef(0);
   const today = useToday();
   const line = useAppSelector(state => (state.ui.unreadLine?.key === convKey ? state.ui.unreadLine.id : null));
   const marks = useMemo(() => listMarks(messages, line), [messages, line]);
@@ -171,20 +158,6 @@ export const MessageList = ({ convKey }: Props) => {
   };
 
   const swipe = useSwipeReply(startReply);
-
-  // A reply's quote was tapped: the message it answers comes into view and stands out for a moment.
-  const showOriginal = (id: string) => {
-    const element = listRef.current?.querySelector(`[data-id="${CSS.escape(id)}"]`);
-
-    if (!element) {
-      return;
-    }
-
-    element.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    setFlash(id);
-    window.clearTimeout(flashTimer.current);
-    flashTimer.current = window.setTimeout(() => setFlash(null), FLASH_MS);
-  };
 
   const textSelected = () => !(window.getSelection()?.isCollapsed ?? true);
 
@@ -304,19 +277,7 @@ export const MessageList = ({ convKey }: Props) => {
     }
   };
 
-  useEffect(() => () => {
-    endHold();
-    window.clearTimeout(flashTimer.current);
-  }, []);
-
-  // Keep the newest message in view when one is added (not when an older one is deleted).
-  useEffect(() => {
-    const list = listRef.current;
-
-    if (list) {
-      list.scrollTop = list.scrollHeight;
-    }
-  }, [last]);
+  useEffect(() => endHold, []);
 
   // Opening a chat with unread messages starts at the first of them (after the newest was put in view above).
   useEffect(() => {
@@ -326,7 +287,8 @@ export const MessageList = ({ convKey }: Props) => {
   }, [line]);
 
   return (
-    <div ref={listRef} className={styles.list}>
+    <div ref={listRef} className={styles.list} onScroll={pages.onScroll}>
+      {pages.older && <div className={styles.more}><Spinner label={t('chat.loading')} /></div>}
       {messages.map((message) => {
         if (message.kind === MessageKind.Deleted) {
           return null;
@@ -340,7 +302,11 @@ export const MessageList = ({ convKey }: Props) => {
         return (
           <Fragment key={message.id}>
             {marks.days.has(message.id) && (
-              <div className={styles.day}><span>{format.day(message.at, today)}</span></div>
+              <div className={styles.day}>
+                <button type="button" title={t('chat.goToDate')} onClick={() => setDating(message.at)}>
+                  {format.day(message.at, today)}
+                </button>
+              </div>
             )}
             {marks.lineBefore === message.id && <div className={styles.unreadLine}>{t('chat.unreadLine')}</div>}
             {/* The whole width of the chat: a swipe can start anywhere on the message's line, also beside it, so the
@@ -394,7 +360,7 @@ export const MessageList = ({ convKey }: Props) => {
                     message={original}
                     peerName={peerName}
                     onMine={mine && !bare(message)}
-                    onOpen={() => showOriginal(original.id)}
+                    onOpen={() => pages.goTo(original.id)}
                   />
                 )}
                 {content(t, convKey, message, rtl)}
@@ -453,6 +419,25 @@ export const MessageList = ({ convKey }: Props) => {
           </Fragment>
         );
       })}
+      {pages.newer && <div className={styles.more}><Spinner label={t('chat.loading')} /></div>}
+      {pages.newer && (
+        <div className={styles.toNewest}>
+          <button type="button" title={t('chat.toNewest')} aria-label={t('chat.toNewest')} onClick={pages.toNewest}>
+            <Icon name="chevronDown" />
+          </button>
+        </div>
+      )}
+      {dating !== null && (
+        <DateDialog
+          convKey={convKey}
+          at={dating}
+          onClose={() => setDating(null)}
+          onPick={(id) => {
+            setDating(null);
+            pages.goTo(id);
+          }}
+        />
+      )}
       {asked && (
         <ConfirmDialog
           title={t('chat.delete.title')}

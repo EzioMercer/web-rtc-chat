@@ -2,7 +2,6 @@
 
 Only open items. Everything done is described in the README.
 
-- [ ] Going to a date in a chat's history.
 - [ ] Captions on files (text sent with the file).
 - [ ] Forwarding a message (text, file, voice or video message, location) to another contact, with a "forwarded"
   mark.
@@ -33,7 +32,8 @@ Only open items. Everything done is described in the README.
 - [ ] Themes.
 - [ ] Settings per contact.
 - [ ] A contact's own page (like WhatsApp or Telegram), with links, files and media in tabs. The lists are ready:
-  `chatShelves` / `store/chat/shelfMessages` (media, files, voice, links; see `shelfOf`).
+  `chatShelves` / `store/chat/shelfMessages` (media, files, voice, links; see `shelfOf`), but only over the loaded
+  messages: chats are read in pages, so the whole chat's lists need reading from the saved data (an index of them).
 - [ ] Search in all chats.
 - [ ] Notifications inside the app while it is open (no push yet).
 - [ ] Sending photos and videos in a lower resolution (the original is not kept).

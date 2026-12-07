@@ -269,7 +269,18 @@ const sendRaw = (page, meta, { bytes = 0, zipped = 0 }) => run(page, `
 
   channel.binaryType = 'arraybuffer';
   await new Promise(resolve => { channel.onopen = resolve; });
+
+  // Like the app, it waits for the receiver's answer (it may refuse the file and close the channel).
+  const answer = new Promise((resolve) => {
+    channel.onmessage = e => resolve(e.data);
+    channel.onclose = () => resolve(null);
+  });
+
   channel.send(a.meta);
+
+  if (await answer !== 'go') {
+    return 0;
+  }
 
   let data = new Uint8Array(a.bytes);
 
@@ -288,6 +299,9 @@ const sendRaw = (page, meta, { bytes = 0, zipped = 0 }) => run(page, `
 
   return data.length;
 `, { meta, bytes, zipped });
+
+// A fingerprint the bytes sent don't match (see FileMeta.hash): the lies below are caught before it is checked.
+const NO_MATCH = '0'.repeat(64);
 
 // The contents saved on this page: their rows and what the file storage holds.
 const contents = page => run(page, `
@@ -417,19 +431,33 @@ const pair = async (typeB) => {
   // 8. A sender that lies about the size: nothing of it is saved.
   const saved8 = await contents(b.page);
 
-  await sendRaw(a.page, JSON.stringify({ id: 'more', name: 'more.bin', size: 100000, mime: 'x/y' }), {
+  await sendRaw(a.page, JSON.stringify({
+    id: 'more',
+    name: 'more.bin',
+    size: 100000,
+    mime: 'x/y',
+    hash: NO_MATCH,
+  }), {
     bytes: 200000,
   });
   await arrived(b.page, 'more.bin', FAILED);
   check((await fileIn(b.page, 'more.bin'))?.error === DAMAGED, `[${label}] more bytes than announced: damaged`);
 
-  await sendRaw(a.page, JSON.stringify({ id: 'less', name: 'less.bin', size: 200000, mime: 'x/y' }), {
+  await sendRaw(a.page, JSON.stringify({
+    id: 'less',
+    name: 'less.bin',
+    size: 200000,
+    mime: 'x/y',
+    hash: NO_MATCH,
+  }), {
     bytes: 100000,
   });
   await arrived(b.page, 'less.bin', FAILED);
   check(true, `[${label}] fewer bytes, then the channel closes: failed`);
 
-  await sendRaw(a.page, '{"id":"endless","name":"endless.bin","size":1e999,"mime":"x/y"}', { bytes: 100000 });
+  const endless = `{"id":"endless","name":"endless.bin","size":1e999,"mime":"x/y","hash":"${NO_MATCH}"}`;
+
+  await sendRaw(a.page, endless, { bytes: 100000 });
   await pause(1000);
   check(!(await fileIn(b.page, 'endless.bin')), `[${label}] an endless size: refused`);
 
@@ -440,7 +468,14 @@ const pair = async (typeB) => {
 
     return (await new Response(stream).arrayBuffer()).byteLength;
   `, zeros);
-  const bomb = { id: 'bomb', name: 'bomb.txt', size: 1024 * 1024, mime: 'text/plain', packed: bombSize };
+  const bomb = {
+    id: 'bomb',
+    name: 'bomb.txt',
+    size: 1024 * 1024,
+    mime: 'text/plain',
+    packed: bombSize,
+    hash: NO_MATCH,
+  };
 
   await sendRaw(a.page, JSON.stringify(bomb), { zipped: zeros });
   await arrived(b.page, 'bomb.txt', FAILED);

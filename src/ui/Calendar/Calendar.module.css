@@ -1,0 +1,68 @@
+.calendar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.title {
+  font-weight: 600;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+}
+
+/* While the days with messages are being found, none can be chosen yet. */
+.waiting {
+  opacity: 0.6;
+}
+
+.weekday {
+  padding: 4px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.day {
+  justify-self: center;
+  width: min(100%, 44px);
+  aspect-ratio: 1;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  opacity: 0.45;
+}
+
+/* A day with messages. */
+.open {
+  color: var(--text);
+  font-weight: 600;
+  opacity: 1;
+  cursor: pointer;
+}
+
+.open:hover {
+  background: var(--theirs);
+}
+
+.selected {
+  background: var(--accent);
+  color: #fff;
+}
+
+.selected.open:hover {
+  background: var(--accent);
+  opacity: 0.85;
+}

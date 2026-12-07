@@ -1,5 +1,6 @@
 import { Icon } from '../Icon/Icon.tsx';
 import { IconButton } from '../IconButton/IconButton.tsx';
+import { Spinner } from '../Spinner/Spinner.tsx';
 import { cx } from '../../utils/cx.ts';
 import { useT } from '../../hooks/useT.ts';
 import styles from './LanguageDialog.module.css';
@@ -42,7 +43,7 @@ export const LanguageRow = (props: Props) => {
           {nameHere && <span className={styles.nameHere}>{nameHere}</span>}
           {failed && <span className={styles.failed}>{t('language.failed')}</span>}
         </span>
-        {loading && <span className={styles.spinner} role="status" aria-label={t('language.downloading')} />}
+        {loading && <Spinner label={t('language.downloading')} />}
         {!loading && current && <Icon name="check" />}
         {!loading && !current && toDownload && <Icon name="download" />}
       </button>

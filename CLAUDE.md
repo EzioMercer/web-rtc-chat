@@ -21,7 +21,8 @@ src/
                 MessageMeta (a message's time and DeliveryMark, in the bubble's corner), LanguageDialog (the app's
                 languages: "On this device" switch at once and can be removed, the others are downloaded first),
                 Rich (a translated sentence with a link, button or bold word inside it, put where each language's
-                {placeholder} is)
+                {placeholder} is), Spinner, Calendar (a month's days in weeks from the device's first weekday,
+                only the days given can be chosen)
   features/   Screens, one folder per feature, with the hooks and helpers only that feature uses.
                 app/        Messenger (main layout), Sidebar, EmptyPane, UpdateNotice, OtherTabScreen
                 setup/      SetupScreen, UnlockScreen, ProtectionPicker
@@ -41,7 +42,9 @@ src/
                             openFile, a new tab only for the types viewableType allows, else downloadFile; beside it,
                             on the bubble: the menu with Open, Download, Reply, Delete for me; shortFileName: a name
                             over 100 characters cut in the middle, its end and extension kept), MessageText (a text
-                            over LONG_TEXT_LINES lines shows them and Show more), config.ts
+                            over LONG_TEXT_LINES lines shows them and Show more), useChatPages (MessageList's loaded
+                            stretch, pages read PRELOAD_SCREENS early, the scroll kept, goTo, toNewest), DateDialog
+                            (a day label's calendar: chatSpan, chatDays, findDay), config.ts
                 recording/  voice and round video messages: useRecording (tap/hold/slide logic), RecordButton,
                             RecordingBar, VideoNotePreview, VoiceBubble, VideoNoteBubble
                 calls/      CallPanel (controls), CallStage (videos), CallBanner, EchoPrompt, useEchoGuard,
@@ -67,7 +70,8 @@ src/
                             parseReplyTo; the lists for quick access (a contact's page): Shelf (media, files, voice,
                             links), shelfOf (the one rule of which list a message is on), findLinks, chatShelves (a
                             chat's lists, worked out once per version of it; the one place to change when chats are
-                            read in pages) and store/chat/shelfMessages to select one
+                            read in pages) and store/chat/shelfMessages to select one; stretchOf (the loaded stretch
+                            around a message, see ChatState.gaps)
                 contacts/   Contact's type, shownName
                 settings/   the settings' types and DEFAULT_SETTINGS
                 webrtc/     sessions (state.ts holds the live RTCPeerConnections; features never import it, they ask
@@ -84,11 +88,15 @@ src/
                             (saveFileBytes: fingerprints, savedAs, attachContent; fileIndex: which content each message
                             has), createContentWriter (a received file's bytes, saved piece by piece as they come,
                             or kept in memory or only checked: ContentSink; then attachReceived), loadHistory,
-                            historySaver (debounced, one queue), memoryFiles (this session's files), fileIndex (which
+                            historySaver (debounced, one queue; read: a read after everything waiting is saved),
+                            mergeRows (rows read put among the loaded messages, the gap marks moved), placedMessages,
+                            readChat (a whole chat, page by page), savedFrom / savedDays / savedSpan (dates in the
+                            saved data), PAGE_MESSAGES, memoryFiles (this session's files), fileIndex (which
                             content each message has, content by fingerprint, the messages using a content, a chat's
                             files: each a map of its own, so no question goes through every file)
                 backup/     the .p2pchat file: createBackupWriter / createRecordReader, writeBackup, restoreBackup,
-                            openStreamDownload (+ public/sw.js, which streams it to disk)
+                            scanChats (each chat's count, files and a sample of text, read from the saved data, for the
+                            plan and the estimate), openStreamDownload (+ public/sw.js, which streams it to disk)
                 tab/        claimTab: one tab at a time (Web Locks)
                 worker/     registerWorker: public/sw.js keeps the app's own files (the page network-first, the rest
                             by hashed name; vite.config.ts writes the file list into it at build), the downloaded
@@ -107,7 +115,8 @@ src/
                 format/     how times, dates, numbers, sizes and durations are written (makeFormat -> Format, through
                             useFormat or t's values): the Formats setting, patterns (readPattern, checkPattern,
                             formatPattern, withoutYear), formatLocale (the device's region when it speaks the app's
-                            language), Intl's words through intlFallback where the browser lacks them
+                            language), firstWeekday (Intl's week info, a table where Firefox lacks it), Intl's words
+                            through intlFallback where the browser lacks them
                 storage/    the ONLY folder allowed to touch browser storage (lint enforces it). kv.ts: what is needed
                             before unlock (meta, deviceKey, languages, dbkey, store: which engine). data.ts: everything
                             else, behind one interface (engineTypes: fixed reads, Change lists written all or nothing;
@@ -145,8 +154,10 @@ src/
               profile, backup), thunks/<area>/ for everything with side effects, persistence.ts saves contacts, settings,
               chats, files and what is unread as they change. chat/: chatSlice.ts joins messageReducers,
               locationReducers, fileReducers and unreadReducers, with the helpers they share (track, untrack,
-              pushMessage, insertByTime, linked, unlink, …). thunks/session/: the glue between a connection and the
-              store (createSession, wirePeer, bindChannel, handleControlMessage).
+              pushMessage, insertByTime, linked, unlink, removeMessage, …). thunks/session/: the glue between a
+              connection and the store (createSession, wirePeer, bindChannel, handleControlMessage). thunks/pages/:
+              reading more of a chat (readSaved, loadOlder, loadNewer, loadAround, loadMessages) and the questions
+              about a whole chat (chatDays, chatSpan, findDay, partlyLoaded).
   locales/    The app's text: en.json (built in, the keys' source) and one file per language, named by its code
               (ru.json, pt-BR.json), checked against English at build (scripts/check-locales.mjs). glossary.md: the
               fixed word for each of the app's ideas in each language. "@intl" in a file: CLDR's dates, numbers and
@@ -238,7 +249,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   Every reducer that adds, changes or removes a message puts it on or takes it off (`track`). `messagesExpired`
   (every minute), `sendPending`, `connectWaiting`, `connectionLost` and `startLiveLocation` look only at it
   (`waitingMessages`, oldest first), never at the whole chat. It is saved with the chat's messages in the same write
-  (`ChatSnapshot`, `ChangeType.SetChatInfo`: the chat's own record, with what is unread), read back at unlock (`keepWaiting`), and worked out from the messages
+  (`ChatSnapshot`, `ChangeType.SetChatInfo`: the chat's own record, with what is unread), read back at unlock (`keepWaiting`, its messages loaded with it), and worked out from the messages
   only when a backup is restored (`waitingOf`).
 - **Blocking** (`blockContact` / `unblockContact`, `Contact.blocked`, `isBlocked`): ends a call and closes the
   connection (`disconnectContact`, shared with `deleteContact`), then `refreshMailboxes` skips their mailboxes and
@@ -278,7 +289,10 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - **Saved chats** (`core/history`): `persistence.ts` schedules a save of each chat whose messages, waiting list or
   unread changed, whatever the action (no list of actions to keep up to date); `writeMessages` writes only the
   messages whose objects changed (the store never mutates in place) and save differently (`sameStored`: `sent`, a
-  file's progress and its `url` aren't saved), each a row (`id`, `pos`, `at`, `data`) of its chat. A new or moved message gets a `pos` between its neighbours', so no other row is rewritten. The engine
+  file's progress and its `url` aren't saved), each a row (`id`, `pos`, `at`, `data`) of its chat; it only ever
+  looks at loaded messages (`historySaver.adopt`: a page read is saved as it is). A new or moved message gets a `pos`
+  between its neighbours', so no other row is rewritten; with no room left, the chat is renumbered
+  (`ChangeType.Renumber`) and the loaded places read again. The engine
   is chosen when the identity is made (SQLite if it starts in time) and saved in kv (`store`); SQLite's key is random,
   sealed under the data key (`dbkey`). Saved data that can't be opened stops the unlock with the reason. Until every
   chat was read this session (`historyState.loaded`), nothing about the chats is written: if loading fails, the app
@@ -288,13 +302,26 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - **Files kept once** (`saveFileBytes`): a content's fingerprint is the SHA-256 of its 1 MB pieces' SHA-256s
   (`fingerprints`, `createFingerprinter` as bytes come), saved only inside the encrypted rows (`BlobRow.hash`). Same
   fingerprint and size: the message only points to it (`Attach`); otherwise the content is written first, then its
-  row, and content no row names is removed at unlock. The last message that names a content deletes it. A file sent
-  with its fingerprint (`FileMeta.hash`, `fileFingerprint`) waits for `go` or `have`: the receiver answers `have`
+  row, and content no row names is removed at unlock. The last message that names a content deletes it. Every file is
+  sent with its fingerprint (`FileMeta.hash`, `fileFingerprint`) and waits for `go` or `have`: the receiver (once a
+  copy it may have and the message it answers are loaded: `loadMessages`) answers `have`
   when this contact and we already exchanged it (`exchanged`: only this chat's messages with that content, from
   `fileIndex.messagesWith`), and `go` otherwise; content we have from elsewhere
   still comes, checked against the fingerprint and thrown away (`discard`), and a mismatch arrives damaged.
+- **Pages** (`ChatState.gaps`, `store/thunks/pages`): a chat is loaded in parts. At unlock `loadHistory` reads each
+  chat's last `PAGE_MESSAGES` (from its first unread on, if older) and each message on its waiting list. The loaded
+  messages are in the chat's order, in stretches with nothing saved between them; `gaps` lists the loaded messages
+  with unloaded ones right before them (a stretch's start), so the newest stretch always reaches the end. Reads go
+  through `readSaved` (in the saver's queue) and `mergeRows`, which never brings back one deleted but not yet written
+  (`positions` knows it) and lets what is loaded win. `insertByTime` never crosses a gap mark; `removeMessage` moves
+  one to the next message. MessageList shows one stretch (`useChatPages`): `loadOlder` / `loadNewer` a screen before
+  its ends, the scroll kept by hand (`overflow-anchor: none`), `loadAround` for a message gone to (a reply's quote, a
+  date: `findDay`), and a button back to the newest. Code that needs a message that may not be loaded asks
+  `loadMessages` first (a repeated copy, a reply's original, a deleted message's replies); code that needs a whole
+  chat reads the saved data (`readChat`, `scanChats`, `chatDays`, `chatSpan`), never `conversations`. A temporary
+  identity keeps all of a chat in memory and has no gaps.
 - **Backups** (`core/backup`, `store/thunks/backup`): `goOffline` (calls, connections and relays stop; `app.paused`
-  blocks new ones) → write or read the file → `goOnline`. The file: magic, format (`BACKUP_FORMAT`; any other is
+  blocks new ones) → write or read the file → `goOnline`; chats are written from the saved data (`readChat`). The file: magic, format (`BACKUP_FORMAT`; any other is
   refused), a plain header (Argon2id salt, the backup key encrypted with the password), then records (Info,
   Contact…, per chat: Content + Chunk… before the first File that uses it, File (which content), Page…; then, if
   ticked, Map and MapPiece + Chunk…; End), each encrypted with its index and type bound in. A content held by several
@@ -366,7 +393,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - `npm test` (Vitest, `tests/unit/`, a few seconds, no browser): what isn't screens or connections, e.g.
   `parseControl` and `parseFileMeta` against odd and hostile messages, the chat reducers (the waiting list,
   confirmations, giving up, markers, live stops, replies, unread), and what a save writes (`planMessageWrites`,
-  `sameStored`, `chatInfoData`, `needsCare`), `fileIndex`, the lists (`findLinks`, `shelfOf`, `chatShelves`) and
+  `sameStored`, `chatInfoData`, `needsCare`), pages (`mergeRows`, gap marks in the reducers), `firstWeekday`,
+  `fileIndex`, the lists (`findLinks`, `shelfOf`, `chatShelves`) and
   `shortFileName`. Run it before and after a change; when a change of behaviour is
   meant, change the test with it. Commits and the deploy run it too.
 - `scripts/e2e-media.mjs`: two browsers connect by hand-copied codes and test voice/video messages, the TURN
@@ -454,8 +482,9 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   files kept once (one OPFS file per content, the last message deleting it, orphans removed), Delete everything
   leaving nothing; the move to SQLite with its progress, stopped and resumed, the files after it in the background (the bar, 16 MB
   batches deleted from IndexedDB once copied, files opening meanwhile, also half moved, a new file saved at once, a
-  deleted one not copied, resumed), the old copy deleted. `ONLY=files` or
-  `ONLY=moving` runs one part.
+  deleted one not copied, resumed), the old copy deleted; every page read (the last messages, before and after a
+  place, by id, the first at or after a time, the count) against what was written, also with times out of order, and
+  the chat renumbered when there is no room. `ONLY=files`, `ONLY=moving` or `ONLY=pages` runs one part.
 - `scripts/e2e-file-open.mjs` (same dev server): a file's bubble in Chromium, Firefox and WebKit and as an iPhone and
   an Android phone: a tap on the file opens a picture, video or PDF in a new tab and downloads anything else (HTML and
   SVG never run), a tap beside it, the right button or a long press opens the menu (Open, Download, Reply, Delete
@@ -468,6 +497,12 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   long text (many lines or many words) showing 20 lines and Show more, which shows the rest without opening the menu,
   a short one without it, a file name over 100 characters cut in the middle (its end, extension and icon kept, the
   whole name in its title), and a reply's quote of it; pass a folder to get screenshots.
+- `scripts/e2e-pages.mjs` (same dev server): a chat of 601 saved messages over four months, in SQLite in Chromium,
+  Firefox and WebKit (as a phone) and IndexedDB in Chromium without WebAssembly: only the last page after a reload,
+  scrolling up reading the pages before a screen early with what is on screen kept in place, up to the first message;
+  a reply's quote of a message not loaded, a tap going there, the pages after read while scrolling down, the button
+  back to the newest; a day label's calendar (only days with messages, the first and last months, a day chosen
+  showing its first message); pass a folder to get screenshots.
 - `scripts/check-turn.mjs`, `scripts/check-relays.mjs`.
 - The e2e scripts print through `scripts/report.mjs`: only failures (under their section) and one last line with the
   counts. `VERBOSE=1 node scripts/e2e-….mjs` prints every check and note.

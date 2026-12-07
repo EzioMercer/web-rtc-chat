@@ -40,7 +40,11 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   or as unread with a dot, or every chat as read at once
 - 🟢 **Online and last connected**: "online" while you're connected, then "last connected at 20:13", "yesterday",
   "3 days ago" and so on; an icon shows whether you're connected directly or through the relay
-- 📅 **Days**: messages are grouped by day (Today, Yesterday, a weekday, a date), in your own time zone
+- 📅 **Days**: messages are grouped by day (Today, Yesterday, a weekday, a date), in your own time zone; tap a
+  day's label to go to any date in the chat on a calendar where only the days with messages can be chosen
+- 📜 **Long chats open at once**: only the newest messages are read when the app opens; older ones are read as you
+  scroll, a screen before you reach them. A reply's quote or a date takes you to a message far back, with a button
+  back to the newest
 - 🖼️ **Profile**: first and last name, picture, mood (one emoji next to your name), phone number, description and
   birthday, seen only by your contacts. A contact you leave unnamed is shown by the name they gave themselves
 - 🔒 **End-to-end encrypted**: no server ever sees your messages
@@ -121,6 +125,11 @@ the build follows.
    at the end. With a temporary identity everything lives only in the tab's memory, and so does the manual
    connection's chat. If the saved data can't be opened, the unlock screen says why and nothing is overwritten. The
    app runs in one tab at a time: a second tab waits until the first is closed.
+   - **A chat is read in pages.** At the start only each chat's last 50 messages (from the first unread one on, and
+     those still waiting to be sent or confirmed) are decrypted into memory; the rest stay on the device, encrypted,
+     until you scroll to them or go to a date. To find a date, SQLite looks it up by its time; in IndexedDB, where
+     even the time is encrypted, the app opens about 20 messages, halving the chat each time (messages are saved in
+     order, which nearly always is time order).
    - **A file is kept once.** The same file, photo or recording sent or received in several chats is saved once on
      the device; deleting the last message that holds it deletes it. A file this contact and you already exchanged
      isn't sent again: it shows at once. One you have from someone else comes like any other, its bytes checked

@@ -235,4 +235,24 @@ describe('mergeRows', () => {
 
     expect(ids(merged.messages)).toEqual(['b', 'c', 'new']);
   });
+
+  it('reads on after a stretch further back, and joins it to the newest one when the page reaches it', () => {
+    // A stretch gone to (b, c) and the newest one (g, h), with d, e, f saved between them.
+    const places = new Map([['b', 2], ['c', 3], ['g', 7], ['h', 8]]);
+    const list = [text('b'), text('c'), text('g'), text('h')];
+    const short = mergeRows(list, ['b', 'g'], places, { rows: [row('d', 4)], after: 'c' });
+
+    expect(ids(short.messages)).toEqual(['b', 'c', 'd', 'g', 'h']);
+    expect(short.gaps).toEqual(['b', 'g']);
+    short.added.forEach(({ message, pos }) => places.set(message.id, pos));
+
+    const joined = mergeRows(short.messages, short.gaps, places, {
+      rows: [row('e', 5), row('f', 6), row('g', 7), row('h', 8)],
+      after: 'd',
+      before: null,
+    });
+
+    expect(ids(joined.messages)).toEqual(['b', 'c', 'd', 'e', 'f', 'g', 'h']);
+    expect(joined.gaps).toEqual(['b']);
+  });
 });

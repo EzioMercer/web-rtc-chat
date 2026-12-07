@@ -4,6 +4,7 @@ import { startOfDay } from '../../utils/startOfDay.ts';
 import { intlFallback } from '../i18n/intlFallback.ts';
 import { DATE_PATTERNS, NATIVE_DIGITS, TIME_PATTERNS } from './config.ts';
 import { formatLocale } from './formatLocale.ts';
+import { firstWeekday } from './firstWeekday.ts';
 import { formatPattern } from './formatPattern.ts';
 import { readPattern } from './readPattern.ts';
 import type { Format, PatternPart } from './types.ts';
@@ -17,6 +18,10 @@ const WEEKDAY_DAYS = 6;
 const BYTE_UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte'];
 
 const WEEKDAY = readPattern('EEEE');
+const WEEKDAY_SHORT = readPattern('EEE');
+
+// A Sunday, to name the weekdays from (at noon: no clock change moves it to another day).
+const SUNDAY = new Date(2000, 0, 2, 12).getTime();
 
 // The device's own clock, 12 or 24 hours, from the browser's language and region (Safari also follows the system's
 // switch).
@@ -46,6 +51,8 @@ export const makeFormat = (language: string, formats: Formats): Format => {
     minimumIntegerDigits: 2,
     useGrouping: false,
   });
+  // A year is never grouped ("2026", not "2,026").
+  const plain = new Intl.NumberFormat(numberLanguage, { numberingSystem, useGrouping: false });
   const hourCycle = deviceHourCycle();
   const clock = new Intl.DateTimeFormat(locale, {
     hour: 'numeric',
@@ -87,6 +94,10 @@ export const makeFormat = (language: string, formats: Formats): Format => {
     }).format(at);
   };
 
+  const month = (index: number) => words?.months[index]
+    ?? new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC', calendar: 'gregory' })
+      .format(Date.UTC(2000, index, 1));
+
   return {
     language,
     number: value => numbers.format(value),
@@ -114,9 +125,10 @@ export const makeFormat = (language: string, formats: Formats): Format => {
     time,
     date,
     pattern: (at, pattern) => byPattern(at, readPattern(pattern)),
-    month: index => words?.months[index]
-      ?? new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC', calendar: 'gregory' })
-        .format(Date.UTC(2000, index, 1)),
+    month,
+    monthYear: (year, index) => capitalize(`${month(index)} ${plain.format(year)}`, language),
+    weekday: index => byPattern(new Date(SUNDAY).setDate(new Date(SUNDAY).getDate() + index), WEEKDAY_SHORT),
+    firstWeekday: firstWeekday(locale),
     day: (at, today) => {
       // Rounded: a day with a clock change is an hour shorter or longer.
       const ago = Math.round((today - startOfDay(at)) / DAY_MS);

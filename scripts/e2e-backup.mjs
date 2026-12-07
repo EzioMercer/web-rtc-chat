@@ -156,6 +156,7 @@ const snapshot = page => page.evaluate(async () => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
   const { contactKeys } = await import('/web-rtc-chat/src/core/identity/contactKeys.ts');
   const { loadFileBlob } = await import('/web-rtc-chat/src/core/history/loadFileBlob.ts');
+  const { readChat } = await import('/web-rtc-chat/src/core/history/readChat.ts');
 
   const hex = buffer => [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, '0')).join('');
 
@@ -164,8 +165,14 @@ const snapshot = page => page.evaluate(async () => {
 
   for (const contact of contacts.list) {
     const messages = [];
+    // The whole chat (only a part of it is loaded): from the saved data, or memory for a temporary identity.
+    const all = [];
 
-    for (const m of chat.conversations[contact.id] ?? []) {
+    await readChat(contact.id, chat.conversations[contact.id] ?? [], (page) => {
+      all.push(...page);
+    });
+
+    for (const m of all) {
       const entry = { id: m.id, kind: m.kind, from: m.from, text: m.text, pending: m.pending };
 
       if (m.kind === 1) {

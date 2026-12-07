@@ -329,9 +329,12 @@ const savedOnDevice = async (page) => {
   return null;
 };
 
-// planMessageWrites on its own, and its places written to and read back from a scratch chat.
+// planMessageWrites on its own, and writeMessages' places (renumbered when there is no room) written to and read back
+// from a scratch chat.
 const planChecks = page => page.evaluate(async () => {
   const { planMessageWrites } = await import('/web-rtc-chat/src/core/history/planMessageWrites.ts');
+  const { writeMessages } = await import('/web-rtc-chat/src/core/history/writeMessages.ts');
+  const { positions } = await import('/web-rtc-chat/src/core/history/positions.ts');
   const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
   const results = [];
 
@@ -342,22 +345,24 @@ const planChecks = page => page.evaluate(async () => {
   const text = (id, at = 1) => ({ kind: 0, id, from: 'me', text: id, at, status: 2 });
 
   const chat = 'plan-scratch';
-  let before = [];
-  let saved = new Map();
+  let before = { messages: [], waiting: [], unread: undefined, gaps: [] };
+  let known = new Map();
   let renumbered = 0;
 
-  // Applies `now` like writeMessages does, to the saved data too.
+  // Saves `now` as the app does, and says what was planned (nothing when there was no room: the chat is renumbered).
   const apply = async (now) => {
-    const plan = planMessageWrites(before, now, saved);
+    const plan = planMessageWrites(known, now, positions.get(chat) ?? new Map());
+    const snapshot = { messages: now, waiting: [], unread: undefined, gaps: [] };
 
-    await data.write([
-      { type: 1, chat, rows: plan.upserts },
-      { type: 2, chat, ids: plan.deletes },
-    ]);
-    before = now;
-    saved = plan.positions;
+    if (!plan) {
+      renumbered += 1;
+    }
 
-    return plan;
+    await writeMessages(chat, before, known, snapshot);
+    before = snapshot;
+    known = new Map(now.map(message => [message.id, message]));
+
+    return plan ?? { upserts: [], deletes: [] };
   };
 
   const readBack = async () => (await data.lastMessages(chat, 5000)).map(row => row.id);
@@ -385,11 +390,7 @@ const planChecks = page => page.evaluate(async () => {
 
   for (let i = 0; i < 1500; i += 1) {
     list = [...list.slice(0, 3), text(`s${i}`), ...list.slice(3)];
-    plan = await apply(list);
-
-    if (plan.upserts.length > 1) {
-      renumbered += 1;
-    }
+    await apply(list);
   }
 
   ok(renumbered >= 1 && renumbered <= 40, `many at one spot renumber now and then (${renumbered} times)`);
@@ -416,14 +417,15 @@ const planChecks = page => page.evaluate(async () => {
   const log = console.error;
 
   console.error = (...args) => errors.push(args.join(' '));
-  plan = planMessageWrites([], [text('d'), text('d')], new Map());
+  plan = planMessageWrites(new Map(), [text('d'), text('d')], new Map());
   console.error = log;
   ok(plan.upserts.length === 1 && errors.length === 1, 'the same id twice: written once, and said');
 
-  plan = planMessageWrites([], [text('z', Number.NaN), text('y', 1.7)], new Map());
+  plan = planMessageWrites(new Map(), [text('z', Number.NaN), text('y', 1.7)], new Map());
   ok(plan.upserts[0].at === 0 && plan.upserts[1].at === 1, 'a time that isn\'t a whole number is made one');
 
   await data.write([{ type: 3, chat }]);
+  positions.delete(chat);
 
   return results;
 });
@@ -505,7 +507,10 @@ const valueChecks = (page, { key, sqlite }) => page.evaluate(async ({ key, sqlit
   ok(same((await data.lastMessages(sneakier, 5000)).map(r => r.id), [sql]), 'SQL as an id kept as it is');
 
   await data.write([{ type: 2, chat: sneaky, ids: ['a\u0000x'] }]);
-  ok(same((await data.lastMessages(sneaky, 5000)).map(r => r.id), ['a\u0000y']), 'deleting one id with a NUL leaves the other');
+  ok(
+    same((await data.lastMessages(sneaky, 5000)).map(r => r.id), ['a\u0000y']),
+    'deleting one id with a NUL leaves the other',
+  );
 
   await data.write([{ type: 3, chat: sneaky }]);
   ok(await count(sneaky) === 0 && await count(sneakier) === 1 && await count('plain') === 1

@@ -6,6 +6,8 @@
   padding: 13px 16px;
   display: flex;
   flex-direction: column;
+  /* Pages put before what is shown keep it in place by hand (see useChatPages): Safari has no scroll anchoring. */
+  overflow-anchor: none;
 }
 
 /* A message's line, from edge to edge of the chat (over the list's side padding) and over the gaps between
@@ -184,15 +186,55 @@
   pointer-events: none;
 }
 
-.day span {
+.day button {
   display: inline-block;
   padding: 3px 12px;
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
   border-radius: 999px;
   background: var(--card);
   border: 1px solid var(--border);
   color: var(--muted);
   font-size: 12px;
   font-weight: 600;
+}
+
+.day button:hover {
+  color: var(--text);
+}
+
+/* At an end of the stretch shown, while more of the chat is read there. */
+.more {
+  display: flex;
+  justify-content: center;
+  padding: 10px 0;
+}
+
+/* Back to the newest messages, from a stretch further back: kept at the bottom corner of the list while it scrolls
+   (it takes no room of its own). */
+.toNewest {
+  position: sticky;
+  bottom: 0;
+  align-self: flex-end;
+  height: 0;
+}
+
+.toNewest button {
+  position: absolute;
+  bottom: 4px;
+  inset-inline-end: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--muted);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 15%);
+  cursor: pointer;
 }
 
 /* Above the first message that was unread when the chat was opened. Scrolled to with room for the day label. */
