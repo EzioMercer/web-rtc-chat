@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { NATIVE_DIGITS } from '../../../core/format/config.ts';
 import { makeFormat } from '../../../core/format/makeFormat.ts';
 import { useT } from '../../../hooks/useT.ts';
@@ -7,6 +7,7 @@ import { DateFormat, Digits, type Formats, TimeFormat, WeekStart } from '../../.
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { Dialog } from '../../../ui/Dialog/Dialog.tsx';
+import { Select } from '../../../ui/Select/Select.tsx';
 import { FormatChoices } from './FormatChoices.tsx';
 import styles from './FormatsDialog.module.css';
 import { PatternField } from './PatternField.tsx';
@@ -26,7 +27,17 @@ const DATES = [
   DateFormat.Custom,
 ];
 const DIGITS = [Digits.Auto, Digits.Latin, Digits.Native];
-const WEEK_STARTS = [WeekStart.Auto, WeekStart.Monday, WeekStart.Sunday, WeekStart.Saturday];
+// Automatic, then every day from Monday.
+const WEEK_STARTS = [
+  WeekStart.Auto,
+  WeekStart.Monday,
+  WeekStart.Tuesday,
+  WeekStart.Wednesday,
+  WeekStart.Thursday,
+  WeekStart.Friday,
+  WeekStart.Saturday,
+  WeekStart.Sunday,
+];
 
 // How this device writes times, dates and (for languages with digits of their own) numbers, and where its weeks
 // start. Each choice is shown by what it writes today; Custom opens a pattern field. Words (month and weekday names)
@@ -37,6 +48,7 @@ export const FormatsDialog = ({ onBack, onClose }: Props) => {
   const language = useAppSelector(state => state.app.language);
   const formats = useAppSelector(state => state.settings.formats);
   // The samples' moment: today, when the window opened, at a time every time choice writes differently.
+  const weekId = useId();
   const [now] = useState(() => new Date().setHours(SAMPLE_HOUR, SAMPLE_MINUTE, 0, 0));
 
   const as = (change: Partial<Formats>) => makeFormat(language, { ...formats, ...change });
@@ -91,19 +103,24 @@ export const FormatsDialog = ({ onBack, onClose }: Props) => {
         />
       )}
 
-      <FormatChoices
-        title={t('formats.weekStart')}
-        value={formats.weekStart}
-        onChange={weekStart => choose({ weekStart })}
-        choices={WEEK_STARTS.map((weekStart) => {
-          const format = as({ weekStart });
+      {/* Eight choices: a list, not a column of buttons. */}
+      <div className={styles.choices}>
+        <label className={styles.heading} htmlFor={weekId}>{t('formats.weekStart')}</label>
+        <Select
+          id={weekId}
+          label={t('formats.weekStart')}
+          value={String(formats.weekStart)}
+          onChange={value => choose({ weekStart: Number(value) as WeekStart })}
+          options={WEEK_STARTS.map((weekStart) => {
+            const format = as({ weekStart });
 
-          return {
-            value: weekStart,
-            label: named(format.weekday(format.firstWeekday, true), weekStart === WeekStart.Auto),
-          };
-        })}
-      />
+            return {
+              value: String(weekStart),
+              label: named(format.weekday(format.firstWeekday, true), weekStart === WeekStart.Auto),
+            };
+          })}
+        />
+      </div>
     </Dialog>
   );
 };

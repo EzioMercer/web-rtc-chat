@@ -28,8 +28,9 @@ src/
                 app/        Messenger (main layout), Sidebar, EmptyPane, UpdateNotice, OtherTabScreen
                 setup/      SetupScreen, UnlockScreen, ProtectionPicker
                 settings/   SettingsDialog, SettingsLink (a row opening its own window: Profile info, Language,
-                            Formats, Maps), MapsDialog (drawn or real map, the saved map's size and Clear), FormatsDialog (time, date, digits, the week's first day: choices named by what they write, Custom's
-                            PatternField: only pattern letters and separators, typed or tapped) -> ProfileDialog
+                            Formats, Maps), MapsDialog (drawn or real map, the saved map's size and Clear), FormatsDialog (time, date, digits: choices named by what they write, Custom's
+                            PatternField: only pattern letters and separators, typed or tapped; the week's first day:
+                            a Select, Automatic or any day) -> ProfileDialog
                             (loaded when opened: PictureSection, InfoSection with first and last name, MoodField (a
                             small box that only ever holds one emoji), PhoneField, CountryDialog and BirthdayField),
                             StorageSection, LegalDialog
@@ -275,8 +276,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   the next. Opening (`selectConversation`) puts the "Unread messages" line (`ui.unreadLine`, not saved) there and
   clears both; coming back to the tab (`seeConversation`) clears only `from`. Mark as read takes a list
   (`chatsRead`): one chat from its menu, every unread one from the sidebar (`markAllChatsRead`). A message's `at` is
-  ms since 1970 (UTC), shown in the device's time zone; the list draws a label where the day changes (`formatDay`,
-  `useToday`).
+  ms since 1970 (UTC), shown in the device's time zone; the list puts each day's messages in a group with its label
+  (`listMarks`, `formatDay`, `useToday`), which sticks at the top only while its day is in view.
 - **Echo guard:** the side that hears its own voice back (`useEchoDetector`) sends `echo`; the other side is asked
   (`EchoPrompt`) and its `useEchoGuard` turns the microphone off while they talk. Both only read
   `getStats()` levels: no Web Audio during calls (it breaks phones' echo filters).
@@ -504,7 +505,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   a reply's quote of a message not loaded, a tap going there, the pages after read while scrolling down, the button
   back to the newest; a day label's calendar (only days with messages, the first and last months, a day chosen
   showing its first message; a year's months and the years, only those with messages, a message two years back gone
-  to; the week starting on Sunday when Formats says so); pass a folder to get screenshots.
+  to; one day label at the top; the week starting on Sunday when chosen in Formats' list of eight); pass a folder to
+  get screenshots.
 - `scripts/check-turn.mjs`, `scripts/check-relays.mjs`.
 - The e2e scripts print through `scripts/report.mjs`: only failures (under their section) and one last line with the
   counts. `VERBOSE=1 node scripts/e2e-….mjs` prints every check and note.

@@ -10,13 +10,6 @@ export const DEFAULT_FORMATS: Formats = {
   weekStart: WeekStart.Auto,
 };
 
-// The weekday each chosen week start is (0: Sunday); Auto asks the device's region (see firstWeekday).
-export const WEEK_STARTS: Partial<Record<WeekStart, number>> = {
-  [WeekStart.Monday]: 1,
-  [WeekStart.Sunday]: 0,
-  [WeekStart.Saturday]: 6,
-};
-
 // The patterns behind the ready-made time choices (see readPattern for the letters).
 export const TIME_PATTERNS: Partial<Record<TimeFormat, string>> = {
   [TimeFormat.H24]: 'HH:mm',

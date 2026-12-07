@@ -5,7 +5,7 @@ import { useChatPages } from './useChatPages.ts';
 import { useToday } from '../../../hooks/useToday.ts';
 import { canReply } from '../../../store/chat/canReply.ts';
 import { isBlocked } from '../../../store/contacts/isBlocked.ts';
-import { type Message, MessageAuthor, MessageKind, NoteType } from '../../../core/chat/types.ts';
+import { type DeletedMessage, type Message, MessageAuthor, MessageKind, NoteType } from '../../../core/chat/types.ts';
 import { deleteMessage } from '../../../store/thunks/chat/deleteMessage.ts';
 import { findMessage } from '../../../store/thunks/chat/findMessage.ts';
 import { sendAgain } from '../../../store/thunks/chat/sendAgain.ts';
@@ -40,14 +40,24 @@ type Props = {
   convKey: string;
 };
 
-// Where the day labels and the "Unread messages" line go: before the first shown message of each day, and before the
-// first shown one from `line` (the message that was the first unread one) on. Messages are almost always in time
-// order; one slightly out of it (it waited) never brings a day back, so no day shows twice.
+// A message the list draws: a deleted one's marker draws nothing.
+type ShownMessage = Exclude<Message, DeletedMessage>;
+
+type DayGroup = {
+  // The day's start: the group's key, which stays when more of the day is read.
+  day: number;
+  // Its first shown message's time, for the label.
+  at: number;
+  messages: ShownMessage[];
+};
+
+// The shown messages by day, each day with its own label, and where the "Unread messages" line goes: before the first
+// shown one from `line` (the message that was the first unread one) on. Messages are almost always in time order; one
+// slightly out of it (it waited) never brings a day back, so no day shows twice.
 const listMarks = (messages: Message[], line: string | null) => {
-  const days = new Set<string>();
+  const groups: DayGroup[] = [];
   const lineAt = line === null ? -1 : messages.findIndex(message => message.id === line);
   let lineBefore: string | null = null;
-  let lastDay = -Infinity;
 
   messages.forEach((message, index) => {
     if (message.kind === MessageKind.Deleted) {
@@ -55,10 +65,12 @@ const listMarks = (messages: Message[], line: string | null) => {
     }
 
     const day = startOfDay(message.at);
+    const last = groups.at(-1);
 
-    if (day > lastDay) {
-      days.add(message.id);
-      lastDay = day;
+    if (last && day <= last.day) {
+      last.messages.push(message);
+    } else {
+      groups.push({ day, at: message.at, messages: [message] });
     }
 
     if (lineAt >= 0 && lineBefore === null && index >= lineAt) {
@@ -66,7 +78,7 @@ const listMarks = (messages: Message[], line: string | null) => {
     }
   });
 
-  return { days, lineBefore };
+  return { groups, lineBefore };
 };
 
 // A touch held longer than this is the phone's text selection, not a tap.
@@ -286,139 +298,141 @@ export const MessageList = ({ convKey }: Props) => {
     }
   }, [line]);
 
+  // One message's line, with the unread line before it if it goes there.
+  const renderMessage = (message: ShownMessage) => {
+    const original = message.replyTo === undefined ? undefined : byId.get(message.replyTo);
+    const mine = message.from === MessageAuthor.Me;
+    const answerable = canSend && canReply(message);
+    const swiped = swipe.swipe?.id === message.id ? swipe.swipe : null;
+
+    return (
+      <Fragment key={message.id}>
+        {marks.lineBefore === message.id && <div className={styles.unreadLine}>{t('chat.unreadLine')}</div>}
+        {/* The whole width of the chat: a swipe can start anywhere on the message's line, also beside it, so the
+            thumb needn't reach the bubble. */}
+        <div
+          className={styles.row}
+          onPointerDown={e => swipe.down(e, message.id, answerable)}
+          onPointerMove={(e) => {
+            if (swipe.move(e)) {
+              endHold();
+            }
+          }}
+          onPointerUp={swipe.up}
+          onPointerCancel={swipe.cancel}
+        >
+          <div
+            data-id={message.id}
+            className={cx(
+              styles.msg,
+              styles[message.from],
+              tappable(message) ? styles.tappable : styles.holdable,
+              fileCard(message) && styles.tappable,
+              bare(message) && styles.bare,
+              message.kind === MessageKind.Location && styles.card,
+              flash === message.id && styles.flash,
+              swiped && styles.swiping,
+            )}
+            style={swiped ? { transform: `translateX(${swiped.offset}px)` } : undefined}
+            onPointerDown={(e) => {
+              press.current = { at: e.timeStamp, touch: e.pointerType !== 'mouse' };
+
+              if (!tappable(message)) {
+                startHold(e, message.id);
+              }
+            }}
+            onPointerMove={tappable(message) ? undefined : moveHold}
+            onPointerUp={endHold}
+            onPointerCancel={endHold}
+            onClickCapture={tappable(message) ? undefined : swallowClick}
+            onClick={(e) => {
+              if (tappable(message)) {
+                tap(e, message.id);
+              } else if (fileCard(message)) {
+                cardTap(e, message.id);
+              }
+            }}
+            onContextMenu={e => (tappable(message) ? contextMenu(e, message.id) : holdMenu(e, message.id))}
+          >
+            {original && (
+              <ReplyQuote
+                message={original}
+                peerName={peerName}
+                onMine={mine && !bare(message)}
+                onOpen={() => pages.goTo(original.id)}
+              />
+            )}
+            {content(t, convKey, message, rtl)}
+            {metaPlace(message) === 'corner' && (
+              <>
+                {message.kind === MessageKind.Text && (
+                  <span className={styles.room} aria-hidden="true">
+                    <MessageMeta {...metaFor(message)} />
+                  </span>
+                )}
+                <MessageMeta {...metaFor(message)} className={styles.corner} />
+              </>
+            )}
+            {metaPlace(message) === 'line' && (
+              <div className={styles.metaLine}>
+                <MessageMeta {...metaFor(message)} overlay={bare(message)} />
+              </div>
+            )}
+            {answerable && (
+            // With a mouse: shows beside the bubble while the pointer is over it.
+              <button
+                className={styles.replyButton}
+                type="button"
+                title={t('chat.reply')}
+                aria-label={t('chat.reply')}
+                onPointerDown={e => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  startReply(message.id);
+                }}
+              >
+                <span className={styles.replyCircle}>
+                  <Icon name="reply" size={16} />
+                </span>
+              </button>
+            )}
+            {swiped && (
+              <span
+                className={cx(styles.swipeArrow, swiped.ready && styles.ready)}
+                style={{ opacity: swiped.progress }}
+              >
+                <Icon name="reply" size={18} />
+              </span>
+            )}
+            {menu?.id === message.id && (
+              <MessageMenu
+                actions={menu.actions}
+                text={message.kind === MessageKind.Text ? message.text : null}
+                mine={mine}
+                onClose={() => setMenu(null)}
+                onAction={action => act(message.id, action)}
+              />
+            )}
+          </div>
+        </div>
+      </Fragment>
+    );
+  };
+
   return (
     <div ref={listRef} className={styles.list} onScroll={pages.onScroll}>
       {pages.older && <div className={styles.more}><Spinner label={t('chat.loading')} /></div>}
-      {messages.map((message) => {
-        if (message.kind === MessageKind.Deleted) {
-          return null;
-        }
-
-        const original = message.replyTo === undefined ? undefined : byId.get(message.replyTo);
-        const mine = message.from === MessageAuthor.Me;
-        const answerable = canSend && canReply(message);
-        const swiped = swipe.swipe?.id === message.id ? swipe.swipe : null;
-
-        return (
-          <Fragment key={message.id}>
-            {marks.days.has(message.id) && (
-              <div className={styles.day}>
-                <button type="button" title={t('chat.goToDate')} onClick={() => setDating(message.at)}>
-                  {format.day(message.at, today)}
-                </button>
-              </div>
-            )}
-            {marks.lineBefore === message.id && <div className={styles.unreadLine}>{t('chat.unreadLine')}</div>}
-            {/* The whole width of the chat: a swipe can start anywhere on the message's line, also beside it, so the
-                thumb needn't reach the bubble. */}
-            <div
-              className={styles.row}
-              onPointerDown={e => swipe.down(e, message.id, answerable)}
-              onPointerMove={(e) => {
-                if (swipe.move(e)) {
-                  endHold();
-                }
-              }}
-              onPointerUp={swipe.up}
-              onPointerCancel={swipe.cancel}
-            >
-              <div
-                data-id={message.id}
-                className={cx(
-                  styles.msg,
-                  styles[message.from],
-                  tappable(message) ? styles.tappable : styles.holdable,
-                  fileCard(message) && styles.tappable,
-                  bare(message) && styles.bare,
-                  message.kind === MessageKind.Location && styles.card,
-                  flash === message.id && styles.flash,
-                  swiped && styles.swiping,
-                )}
-                style={swiped ? { transform: `translateX(${swiped.offset}px)` } : undefined}
-                onPointerDown={(e) => {
-                  press.current = { at: e.timeStamp, touch: e.pointerType !== 'mouse' };
-
-                  if (!tappable(message)) {
-                    startHold(e, message.id);
-                  }
-                }}
-                onPointerMove={tappable(message) ? undefined : moveHold}
-                onPointerUp={endHold}
-                onPointerCancel={endHold}
-                onClickCapture={tappable(message) ? undefined : swallowClick}
-                onClick={(e) => {
-                  if (tappable(message)) {
-                    tap(e, message.id);
-                  } else if (fileCard(message)) {
-                    cardTap(e, message.id);
-                  }
-                }}
-                onContextMenu={e => (tappable(message) ? contextMenu(e, message.id) : holdMenu(e, message.id))}
-              >
-                {original && (
-                  <ReplyQuote
-                    message={original}
-                    peerName={peerName}
-                    onMine={mine && !bare(message)}
-                    onOpen={() => pages.goTo(original.id)}
-                  />
-                )}
-                {content(t, convKey, message, rtl)}
-                {metaPlace(message) === 'corner' && (
-                  <>
-                    {message.kind === MessageKind.Text && (
-                      <span className={styles.room} aria-hidden="true">
-                        <MessageMeta {...metaFor(message)} />
-                      </span>
-                    )}
-                    <MessageMeta {...metaFor(message)} className={styles.corner} />
-                  </>
-                )}
-                {metaPlace(message) === 'line' && (
-                  <div className={styles.metaLine}>
-                    <MessageMeta {...metaFor(message)} overlay={bare(message)} />
-                  </div>
-                )}
-                {answerable && (
-                // With a mouse: shows beside the bubble while the pointer is over it.
-                  <button
-                    className={styles.replyButton}
-                    type="button"
-                    title={t('chat.reply')}
-                    aria-label={t('chat.reply')}
-                    onPointerDown={e => e.stopPropagation()}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      startReply(message.id);
-                    }}
-                  >
-                    <span className={styles.replyCircle}>
-                      <Icon name="reply" size={16} />
-                    </span>
-                  </button>
-                )}
-                {swiped && (
-                  <span
-                    className={cx(styles.swipeArrow, swiped.ready && styles.ready)}
-                    style={{ opacity: swiped.progress }}
-                  >
-                    <Icon name="reply" size={18} />
-                  </span>
-                )}
-                {menu?.id === message.id && (
-                  <MessageMenu
-                    actions={menu.actions}
-                    text={message.kind === MessageKind.Text ? message.text : null}
-                    mine={mine}
-                    onClose={() => setMenu(null)}
-                    onAction={action => act(message.id, action)}
-                  />
-                )}
-              </div>
-            </div>
-          </Fragment>
-        );
-      })}
+      {marks.groups.map(group => (
+        // A day's label sticks at the top while its messages scroll under it, then leaves with them: only one shows.
+        <section key={group.day} className={styles.dayGroup}>
+          <div className={styles.day}>
+            <button type="button" title={t('chat.goToDate')} onClick={() => setDating(group.at)}>
+              {format.day(group.at, today)}
+            </button>
+          </div>
+          {group.messages.map(renderMessage)}
+        </section>
+      ))}
       {pages.newer && <div className={styles.more}><Spinner label={t('chat.loading')} /></div>}
       {pages.newer && (
         <div className={styles.toNewest}>

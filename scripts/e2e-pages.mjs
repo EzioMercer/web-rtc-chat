@@ -50,6 +50,8 @@ const waitFor = async (what, seconds, test) => {
   return false;
 };
 
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
 const shot = async (page, name) => {
   if (SHOTS) {
     // A window just opened fades in.
@@ -137,7 +139,7 @@ const select = page => page.evaluate(async (key) => {
 }, KEY);
 
 // The message list (the scrolling element around the bubbles).
-const list = page => page.locator('[data-id]').first().locator('xpath=../..');
+const list = page => page.locator('[data-id]').first().locator('xpath=../../..');
 
 const scrollTo = (page, where) => list(page).evaluate((element, to) => {
   element.scrollTop = to === 'top' ? 0 : element.scrollHeight;
@@ -311,8 +313,7 @@ const run = async (type, { wasm = true, viewport = WIDE, shots = null } = {}) =>
     await page.getByRole('button', { name: 'Settings' }).waitFor();
     await select(page);
     await page.getByText('the reply').waitFor();
-    await page.locator('[data-id]').first().locator('xpath=../..').getByRole('button', { name: /29 November/ })
-      .click();
+    await page.getByTitle('Go to a date').filter({ hasText: /29 November/ }).click();
 
     const dialog = page.getByRole('dialog', { name: 'Go to a date' });
 
@@ -365,6 +366,16 @@ const run = async (type, { wasm = true, viewport = WIDE, shots = null } = {}) =>
       await page.waitForTimeout(200);
       await shot(page, name('6-date'));
     }
+
+    // Only the day in view keeps its label at the top: the days before took theirs away with them.
+    const labelsAtTop = await list(page).evaluate((element) => {
+      const top = element.getBoundingClientRect().top;
+
+      return [...element.querySelectorAll('[title="Go to a date"]')]
+        .filter(label => Math.abs(label.getBoundingClientRect().top - top) < 30).map(label => label.textContent);
+    });
+
+    check(`[${label}] one label at the top: ${labelsAtTop.join(', ')}`, labelsAtTop.length === 1);
 
     // The year's months, then the years: only those with messages.
     await page.getByTitle('Go to a date').filter({ hasText: /^3 August$/ }).click();
@@ -423,8 +434,27 @@ const run = async (type, { wasm = true, viewport = WIDE, shots = null } = {}) =>
 
     await page.getByRole('button', { name: 'Settings' }).click();
     await page.getByRole('button', { name: /^Formats/ }).click();
-    check(`[${label}] the week starts as the region does`, await page.getByLabel('Automatic (Monday)').isChecked());
-    await page.getByLabel('Sunday', { exact: true }).check();
+
+    const weekStart = page.getByLabel('First day of the week');
+    const days = await weekStart.locator('option').allTextContents();
+
+    check(`[${label}] the week starts as the region does, or on any day`, same(days, [
+      'Automatic (Monday)',
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ]) && (await weekStart.evaluate(field => field.selectedOptions[0].textContent)) === 'Automatic (Monday)');
+    await weekStart.selectOption({ label: 'Sunday' });
+
+    if (shots) {
+      await weekStart.scrollIntoViewIfNeeded();
+      await shot(page, name('9-week-start'));
+    }
+
     await waitFor('the windows closed', 10, async () => {
       await page.keyboard.press('Escape');
 
@@ -442,7 +472,7 @@ const run = async (type, { wasm = true, viewport = WIDE, shots = null } = {}) =>
     check(`[${label}] then on Sunday`, await waitFor('Sunday first', 5, async () => (await firstColumn()) === 'Sun'));
 
     if (shots) {
-      await shot(page, name('9-sunday'));
+      await shot(page, name('10-sunday'));
     }
   } catch (err) {
     report.fail(`[${label}] crashed: ${err.message}`);

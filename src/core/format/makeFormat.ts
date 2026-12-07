@@ -1,8 +1,8 @@
-import { DateFormat, Digits, type Formats, TimeFormat } from '../settings/types.ts';
+import { DateFormat, Digits, type Formats, TimeFormat, WeekStart } from '../settings/types.ts';
 import { capitalize } from '../../utils/capitalize.ts';
 import { startOfDay } from '../../utils/startOfDay.ts';
 import { intlFallback } from '../i18n/intlFallback.ts';
-import { DATE_PATTERNS, NATIVE_DIGITS, TIME_PATTERNS, WEEK_STARTS } from './config.ts';
+import { DATE_PATTERNS, NATIVE_DIGITS, TIME_PATTERNS } from './config.ts';
 import { formatLocale } from './formatLocale.ts';
 import { firstWeekday } from './firstWeekday.ts';
 import { formatPattern } from './formatPattern.ts';
@@ -132,7 +132,8 @@ export const makeFormat = (language: string, formats: Formats): Format => {
       byPattern(new Date(SUNDAY).setDate(new Date(SUNDAY).getDate() + index), long ? WEEKDAY : WEEKDAY_SHORT),
       language,
     ),
-    firstWeekday: WEEK_STARTS[formats.weekStart] ?? firstWeekday(locale),
+    // A chosen day's ISO number, counted from Sunday (0) as Date and Intl do; Auto asks the device's region.
+    firstWeekday: formats.weekStart === WeekStart.Auto ? firstWeekday(locale) : formats.weekStart % 7,
     day: (at, today) => {
       // Rounded: a day with a clock change is an hour shorter or longer.
       const ago = Math.round((today - startOfDay(at)) / DAY_MS);

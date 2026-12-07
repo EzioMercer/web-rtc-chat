@@ -52,12 +52,17 @@ export enum Digits {
   Native = 2,
 }
 
-// The day a calendar's weeks start on: as the device's region does, or a chosen one. Saved as numbers, as above.
+// The day a calendar's weeks start on: as the device's region does, or a chosen one. Saved as numbers, as above;
+// a day's number is its ISO weekday (Monday 1 to Sunday 7).
 export enum WeekStart {
   Auto = 0,
   Monday = 1,
-  Sunday = 2,
-  Saturday = 3,
+  Tuesday = 2,
+  Wednesday = 3,
+  Thursday = 4,
+  Friday = 5,
+  Saturday = 6,
+  Sunday = 7,
 }
 
 // How this device writes times, dates and numbers, and where its weeks start. The patterns are kept while another
