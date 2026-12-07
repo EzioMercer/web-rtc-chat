@@ -1,4 +1,4 @@
-import { DateFormat, Digits, type Formats, TimeFormat } from '../settings/types.ts';
+import { DateFormat, Digits, type Formats, TimeFormat, WeekStart } from '../settings/types.ts';
 
 // What a new device uses: everything as the device and the app's language do.
 export const DEFAULT_FORMATS: Formats = {
@@ -7,6 +7,14 @@ export const DEFAULT_FORMATS: Formats = {
   date: DateFormat.Auto,
   datePattern: 'DD.MM.YYYY',
   digits: Digits.Auto,
+  weekStart: WeekStart.Auto,
+};
+
+// The weekday each chosen week start is (0: Sunday); Auto asks the device's region (see firstWeekday).
+export const WEEK_STARTS: Partial<Record<WeekStart, number>> = {
+  [WeekStart.Monday]: 1,
+  [WeekStart.Sunday]: 0,
+  [WeekStart.Saturday]: 6,
 };
 
 // The patterns behind the ready-made time choices (see readPattern for the letters).

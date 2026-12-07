@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useT } from '../../../hooks/useT.ts';
-import { chatDays } from '../../../store/thunks/pages/chatDays.ts';
+import { chatPeriods } from '../../../store/thunks/pages/chatPeriods.ts';
 import { chatSpan } from '../../../store/thunks/pages/chatSpan.ts';
 import { findDay } from '../../../store/thunks/pages/findDay.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { Calendar, type CalendarMonth } from '../../../ui/Calendar/Calendar.tsx';
+import { CalendarView } from '../../../ui/Calendar/CalendarView.ts';
 import { Dialog } from '../../../ui/Dialog/Dialog.tsx';
+import { Period } from '../../../utils/Period.ts';
+import { periodAfter } from '../../../utils/periodAfter.ts';
 import { startOfDay } from '../../../utils/startOfDay.ts';
 import styles from './DateDialog.module.css';
 
@@ -20,22 +23,42 @@ type Props = {
 
 const monthOf = (at: number): CalendarMonth => ({ year: new Date(at).getFullYear(), month: new Date(at).getMonth() });
 
-const order = ({ year, month }: CalendarMonth) => year * 12 + month;
+// What a view needs found: the days of its month, the months of its year, or every year with messages.
+const askFor = (view: CalendarView, month: CalendarMonth, span: { first: number; last: number }) => {
+  if (view === CalendarView.Days) {
+    const from = new Date(month.year, month.month, 1).getTime();
 
-// The start of the day after `day` (noon first: a day with a clock change is an hour shorter or longer).
-const nextDay = (day: number) => startOfDay(new Date(day).setHours(36));
+    return { from, to: periodAfter(from, Period.Month), period: Period.Day };
+  }
 
-// Going to a date in a chat: a calendar where only the days with messages can be chosen, between its first and last
-// months. The days come from the saved data where not all of the chat is loaded, a month at a time.
+  if (view === CalendarView.Months) {
+    const from = new Date(month.year, 0, 1).getTime();
+
+    return { from, to: periodAfter(from, Period.Year), period: Period.Month };
+  }
+
+  return {
+    from: new Date(new Date(span.first).getFullYear(), 0, 1).getTime(),
+    to: periodAfter(span.last, Period.Year),
+    period: Period.Year,
+  };
+};
+
+const keyOf = ({ period, from }: { period: Period; from: number }) => `${period}:${from}`;
+
+// Going to a date in a chat: a calendar where only the days (months, years) with messages can be chosen, between its
+// first and last months. They come from the saved data where not all of the chat is loaded, a view at a time.
 export const DateDialog = ({ convKey, at, onClose, onPick }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();
+  const [view, setView] = useState(CalendarView.Days);
   const [month, setMonth] = useState(() => monthOf(at));
   const [span, setSpan] = useState<{ first: number; last: number } | null>(null);
-  // The days found, with the month they are for (another one's are none of this one's).
-  const [found, setFound] = useState<{ month: CalendarMonth; days: Set<number> } | null>(null);
-  const days = found?.month === month ? found.days : null;
+  // What was found, for the view and month it was asked for (another one's is none of this one's).
+  const [found, setFound] = useState<{ key: string; open: Set<number> } | null>(null);
   const [going, setGoing] = useState(false);
+  const asked = span && askFor(view, month, span);
+  const key = asked ? keyOf(asked) : '';
 
   useEffect(() => {
     dispatch(chatSpan(convKey))
@@ -44,30 +67,33 @@ export const DateDialog = ({ convKey, at, onClose, onPick }: Props) => {
   }, [dispatch, convKey]);
 
   useEffect(() => {
-    let live = true;
-    const from = new Date(month.year, month.month, 1).getTime();
-    const to = new Date(month.year, month.month + 1, 1).getTime();
+    if (!span) {
+      return undefined;
+    }
 
-    dispatch(chatDays(convKey, from, to))
+    let live = true;
+    const wanted = askFor(view, month, span);
+
+    dispatch(chatPeriods(convKey, wanted.from, wanted.to, wanted.period))
       .catch((err: unknown) => {
         console.warn('The chat could not be read', err);
 
         return new Set<number>();
       })
-      .then((read) => {
+      .then((open) => {
         if (live) {
-          setFound({ month, days: read });
+          setFound({ key: keyOf(wanted), open });
         }
       });
 
     return () => {
       live = false;
     };
-  }, [dispatch, convKey, month]);
+  }, [dispatch, convKey, view, month, span]);
 
   const pick = (day: number) => {
     setGoing(true);
-    dispatch(findDay(convKey, day, nextDay(day)))
+    dispatch(findDay(convKey, day, periodAfter(day, Period.Day)))
       .catch((err: unknown) => {
         console.warn('The chat could not be read', err);
 
@@ -86,11 +112,13 @@ export const DateDialog = ({ convKey, at, onClose, onPick }: Props) => {
     <Dialog title={t('chat.goToDate')} busy={going} onClose={onClose}>
       <div className={styles.body}>
         <Calendar
+          view={view}
+          onView={setView}
           month={month}
           onMonth={setMonth}
-          canPrevious={span !== null && order(monthOf(span.first)) < order(month)}
-          canNext={span !== null && order(monthOf(span.last)) > order(month)}
-          days={going ? null : days}
+          first={monthOf(span?.first ?? at)}
+          last={monthOf(span?.last ?? at)}
+          open={going || found?.key !== key ? null : found.open}
           selected={startOfDay(at)}
           onPick={pick}
         />

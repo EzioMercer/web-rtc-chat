@@ -1,24 +1,33 @@
+import type { ReactNode } from 'react';
 import { useFormat } from '../../hooks/useFormat.ts';
 import { useT } from '../../hooks/useT.ts';
+import { capitalize } from '../../utils/capitalize.ts';
 import { cx } from '../../utils/cx.ts';
 import { IconButton } from '../IconButton/IconButton.tsx';
 import styles from './Calendar.module.css';
+import { CalendarView } from './CalendarView.ts';
 
 // A month: its year, and its number from 0 (January).
 export type CalendarMonth = { year: number; month: number };
 
 type Props = {
+  view: CalendarView;
+  onView: (view: CalendarView) => void;
+  // The month shown (in the months' view, its year).
   month: CalendarMonth;
   onMonth: (month: CalendarMonth) => void;
-  // Whether there is anything to go to before or after this month.
-  canPrevious: boolean;
-  canNext: boolean;
-  // The days that can be chosen (their starts, see startOfDay); null while they are being found.
-  days: Set<number> | null;
-  // The day marked as the current one (its start), if it is in this month.
+  // The first and last months there is anything to go to.
+  first: CalendarMonth;
+  last: CalendarMonth;
+  // What can be chosen in this view: the starts of its days, months or years (see periodStart); null while they are
+  // being found.
+  open: Set<number> | null;
+  // The day marked as the current one (its start), with its month and year.
   selected?: number;
   onPick: (day: number) => void;
 };
+
+const order = ({ year, month }: CalendarMonth) => year * 12 + month;
 
 const step = ({ year, month }: CalendarMonth, by: number): CalendarMonth => {
   const date = new Date(year, month + by, 1);
@@ -26,54 +35,126 @@ const step = ({ year, month }: CalendarMonth, by: number): CalendarMonth => {
   return { year: date.getFullYear(), month: date.getMonth() };
 };
 
-// One month's days in weeks, its first column the device's first weekday (see Format.firstWeekday), with arrows to
-// the months around it. Only the days in `days` can be chosen.
-export const Calendar = ({ month, onMonth, canPrevious, canNext, days, selected, onPick }: Props) => {
+// Going to a date: one month's days in weeks, its first column the device's first weekday (Format.firstWeekday), with
+// arrows to the months around it. Its title opens the year's months, whose title opens the years. Only what is in
+// `open` can be chosen, and the arrows stop at `first` and `last`.
+export const Calendar = ({ view, onView, month, onMonth, first, last, open, selected, onPick }: Props) => {
   const t = useT();
   const format = useFormat();
-  const first = new Date(month.year, month.month, 1);
-  const count = new Date(month.year, month.month + 1, 0).getDate();
-  const blanks = (first.getDay() - format.firstWeekday + 7) % 7;
-  const weekdays = Array.from({ length: 7 }, (_, i) => format.weekday((format.firstWeekday + i) % 7));
+  const picked = selected === undefined ? null : new Date(selected);
+
+  const can = (start: number) => open?.has(start) ?? false;
+
+  const cell = (key: number, start: number, label: string, name: string, current: boolean, choose: () => void) => (
+    <button
+      key={key}
+      type="button"
+      className={cx(
+        styles.cell,
+        view === CalendarView.Days && styles.day,
+        can(start) && styles.open,
+        current && styles.selected,
+      )}
+      disabled={!can(start)}
+      aria-label={name}
+      aria-current={current ? 'date' : undefined}
+      onClick={choose}
+    >
+      {label}
+    </button>
+  );
+
+  let title: ReactNode;
+  let cells: ReactNode[];
+  let back: { label: string; can: boolean; by: number } | null = null;
+  let ahead: { label: string; can: boolean; by: number } | null = null;
+
+  if (view === CalendarView.Days) {
+    const start = new Date(month.year, month.month, 1);
+    const count = new Date(month.year, month.month + 1, 0).getDate();
+    const blanks = (start.getDay() - format.firstWeekday + 7) % 7;
+
+    title = (
+      <button
+        type="button"
+        className={styles.title}
+        title={t('calendar.chooseMonth')}
+        onClick={() => onView(CalendarView.Months)}
+      >
+        {format.monthYear(month.year, month.month)}
+      </button>
+    );
+    back = { label: t('calendar.previousMonth'), can: order(month) > order(first), by: -1 };
+    ahead = { label: t('calendar.nextMonth'), can: order(month) < order(last), by: 1 };
+    cells = [
+      ...Array.from({ length: 7 }, (_, i) => (
+        <span key={`weekday-${i}`} className={styles.weekday}>
+          {format.weekday((format.firstWeekday + i) % 7)}
+        </span>
+      )),
+      ...Array.from({ length: blanks }, (_, i) => <span key={`blank-${i}`} />),
+      ...Array.from({ length: count }, (_, i) => {
+        const day = new Date(month.year, month.month, i + 1).getTime();
+
+        return cell(day, day, format.number(i + 1), format.date(day, true), day === selected, () => onPick(day));
+      }),
+    ];
+  } else if (view === CalendarView.Months) {
+    title = (
+      <button
+        type="button"
+        className={styles.title}
+        title={t('calendar.chooseYear')}
+        onClick={() => onView(CalendarView.Years)}
+      >
+        {format.year(month.year)}
+      </button>
+    );
+    back = { label: t('calendar.previousYear'), can: month.year > first.year, by: -12 };
+    ahead = { label: t('calendar.nextYear'), can: month.year < last.year, by: 12 };
+    cells = Array.from({ length: 12 }, (_, i) => cell(
+      i,
+      new Date(month.year, i, 1).getTime(),
+      capitalize(format.month(i), format.language),
+      format.monthYear(month.year, i),
+      picked?.getFullYear() === month.year && picked.getMonth() === i,
+      () => {
+        onMonth({ year: month.year, month: i });
+        onView(CalendarView.Days);
+      },
+    ));
+  } else {
+    title = <span className={styles.title}>{`${format.year(first.year)} – ${format.year(last.year)}`}</span>;
+    cells = Array.from({ length: last.year - first.year + 1 }, (_, i) => {
+      const year = first.year + i;
+
+      const choose = () => {
+        onMonth({ year, month: month.month });
+        onView(CalendarView.Months);
+      };
+
+      const name = format.year(year);
+
+      return cell(year, new Date(year, 0, 1).getTime(), name, name, picked?.getFullYear() === year, choose);
+    });
+  }
+
+  const arrow = (icon: 'chevronLeft' | 'chevronRight', to: typeof back) => (to
+    ? <IconButton icon={icon} label={to.label} disabled={!to.can} onClick={() => onMonth(step(month, to.by))} />
+    : <span className={styles.noArrow} />);
 
   return (
     <div className={styles.calendar}>
       <div className={styles.head}>
-        <IconButton
-          icon="chevronLeft"
-          label={t('calendar.previousMonth')}
-          disabled={!canPrevious}
-          onClick={() => onMonth(step(month, -1))}
-        />
-        <span className={styles.title} aria-live="polite">{format.monthYear(month.year, month.month)}</span>
-        <IconButton
-          icon="chevronRight"
-          label={t('calendar.nextMonth')}
-          disabled={!canNext}
-          onClick={() => onMonth(step(month, 1))}
-        />
+        {arrow('chevronLeft', back)}
+        <span aria-live="polite">{title}</span>
+        {arrow('chevronRight', ahead)}
       </div>
-      <div className={cx(styles.grid, days === null && styles.waiting)} aria-busy={days === null}>
-        {weekdays.map(name => <span key={name} className={styles.weekday}>{name}</span>)}
-        {Array.from({ length: blanks }, (_, i) => <span key={`blank-${i}`} />)}
-        {Array.from({ length: count }, (_, i) => {
-          const day = new Date(month.year, month.month, i + 1).getTime();
-          const open = days?.has(day) ?? false;
-
-          return (
-            <button
-              key={day}
-              type="button"
-              className={cx(styles.day, open && styles.open, day === selected && styles.selected)}
-              disabled={!open}
-              aria-label={format.date(day, true)}
-              aria-current={day === selected ? 'date' : undefined}
-              onClick={() => onPick(day)}
-            >
-              {format.number(i + 1)}
-            </button>
-          );
-        })}
+      <div
+        className={cx(styles.grid, view !== CalendarView.Days && styles.wide, open === null && styles.waiting)}
+        aria-busy={open === null}
+      >
+        {cells}
       </div>
     </div>
   );

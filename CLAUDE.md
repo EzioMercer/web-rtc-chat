@@ -21,13 +21,14 @@ src/
                 MessageMeta (a message's time and DeliveryMark, in the bubble's corner), LanguageDialog (the app's
                 languages: "On this device" switch at once and can be removed, the others are downloaded first),
                 Rich (a translated sentence with a link, button or bold word inside it, put where each language's
-                {placeholder} is), Spinner, Calendar (a month's days in weeks from the device's first weekday,
-                only the days given can be chosen)
+                {placeholder} is), Spinner, Calendar (a month's days in weeks from the first weekday of Formats;
+                its title opens the year's months, theirs the years; only the days, months and years given can be
+                chosen)
   features/   Screens, one folder per feature, with the hooks and helpers only that feature uses.
                 app/        Messenger (main layout), Sidebar, EmptyPane, UpdateNotice, OtherTabScreen
                 setup/      SetupScreen, UnlockScreen, ProtectionPicker
                 settings/   SettingsDialog, SettingsLink (a row opening its own window: Profile info, Language,
-                            Formats, Maps), MapsDialog (drawn or real map, the saved map's size and Clear), FormatsDialog (time, date, digits: choices named by what they write, Custom's
+                            Formats, Maps), MapsDialog (drawn or real map, the saved map's size and Clear), FormatsDialog (time, date, digits, the week's first day: choices named by what they write, Custom's
                             PatternField: only pattern letters and separators, typed or tapped) -> ProfileDialog
                             (loaded when opened: PictureSection, InfoSection with first and last name, MoodField (a
                             small box that only ever holds one emoji), PhoneField, CountryDialog and BirthdayField),
@@ -44,7 +45,7 @@ src/
                             over 100 characters cut in the middle, its end and extension kept), MessageText (a text
                             over LONG_TEXT_LINES lines shows them and Show more), useChatPages (MessageList's loaded
                             stretch, pages read PRELOAD_SCREENS early, the scroll kept, goTo, toNewest), DateDialog
-                            (a day label's calendar: chatSpan, chatDays, findDay), config.ts
+                            (a day label's calendar: chatSpan, chatPeriods, findDay), config.ts
                 recording/  voice and round video messages: useRecording (tap/hold/slide logic), RecordButton,
                             RecordingBar, VideoNotePreview, VoiceBubble, VideoNoteBubble
                 calls/      CallPanel (controls), CallStage (videos), CallBanner, EchoPrompt, useEchoGuard,
@@ -90,7 +91,7 @@ src/
                             or kept in memory or only checked: ContentSink; then attachReceived), loadHistory,
                             historySaver (debounced, one queue; read: a read after everything waiting is saved),
                             mergeRows (rows read put among the loaded messages, the gap marks moved), placedMessages,
-                            readChat (a whole chat, page by page), savedFrom / savedDays / savedSpan (dates in the
+                            readChat (a whole chat, page by page), savedFrom / savedPeriods / savedSpan (dates in the
                             saved data), PAGE_MESSAGES, memoryFiles (this session's files), fileIndex (which
                             content each message has, content by fingerprint, the messages using a content, a chat's
                             files: each a map of its own, so no question goes through every file)
@@ -115,7 +116,7 @@ src/
                 format/     how times, dates, numbers, sizes and durations are written (makeFormat -> Format, through
                             useFormat or t's values): the Formats setting, patterns (readPattern, checkPattern,
                             formatPattern, withoutYear), formatLocale (the device's region when it speaks the app's
-                            language), firstWeekday (Intl's week info, a table where Firefox lacks it), Intl's words
+                            language), firstWeekday (Intl's week info, Monday where an older Firefox lacks it; Formats can choose another), Intl's words
                             through intlFallback where the browser lacks them
                 storage/    the ONLY folder allowed to touch browser storage (lint enforces it). kv.ts: what is needed
                             before unlock (meta, deviceKey, languages, dbkey, store: which engine). data.ts: everything
@@ -157,7 +158,7 @@ src/
               pushMessage, insertByTime, linked, unlink, removeMessage, …). thunks/session/: the glue between a
               connection and the store (createSession, wirePeer, bindChannel, handleControlMessage). thunks/pages/:
               reading more of a chat (readSaved, loadOlder, loadNewer, loadAround, loadMessages) and the questions
-              about a whole chat (chatDays, chatSpan, findDay, partlyLoaded).
+              about a whole chat (chatPeriods, chatSpan, findDay, partlyLoaded).
   locales/    The app's text: en.json (built in, the keys' source) and one file per language, named by its code
               (ru.json, pt-BR.json), checked against English at build (scripts/check-locales.mjs). glossary.md: the
               fixed word for each of the app's ideas in each language. "@intl" in a file: CLDR's dates, numbers and
@@ -165,8 +166,8 @@ src/
               (also src/core/i18n/ownNames.ts): run it after adding a language; never edit them by hand.
   hooks/      Generic hooks (useT, useFormat, useRtl, useElapsed, useFullScreen, useDragSort, useToday,
               useDarkDevice). Feature hooks live in their feature.
-  utils/      Generic helpers (cx, capitalize, startOfDay, formatLastConnected, hasKeyboard, emojiPanelKeys,
-              trackWindowHeight).
+  utils/      Generic helpers (cx, capitalize, startOfDay, periodStart and periodAfter (a day, month or year:
+              Period), formatLastConnected, hasKeyboard, emojiPanelKeys, trackWindowHeight).
   vendor/     Code from others kept as released: sqlite3mc (SQLite3 Multiple Ciphers' WebAssembly build, fetched and
               checked by scripts/get-sqlite.mjs; its README says the version and how to update).
 ```
@@ -318,7 +319,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   its ends, the scroll kept by hand (`overflow-anchor: none`), `loadAround` for a message gone to (a reply's quote, a
   date: `findDay`), and a button back to the newest. Code that needs a message that may not be loaded asks
   `loadMessages` first (a repeated copy, a reply's original, a deleted message's replies); code that needs a whole
-  chat reads the saved data (`readChat`, `scanChats`, `chatDays`, `chatSpan`), never `conversations`. A temporary
+  chat reads the saved data (`readChat`, `scanChats`, `chatPeriods`, `chatSpan`), never `conversations`. A temporary
   identity keeps all of a chat in memory and has no gaps.
 - **Backups** (`core/backup`, `store/thunks/backup`): `goOffline` (calls, connections and relays stop; `app.paused`
   blocks new ones) → write or read the file → `goOnline`; chats are written from the saved data (`readChat`). The file: magic, format (`BACKUP_FORMAT`; any other is
@@ -394,7 +395,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   `parseControl` and `parseFileMeta` against odd and hostile messages, the chat reducers (the waiting list,
   confirmations, giving up, markers, live stops, replies, unread), and what a save writes (`planMessageWrites`,
   `sameStored`, `chatInfoData`, `needsCare`), pages (`mergeRows`, gap marks in the reducers), `firstWeekday`,
-  `fileIndex`, the lists (`findLinks`, `shelfOf`, `chatShelves`) and
+  `periodStart` / `periodAfter` (clock changes), `fileIndex`, the lists (`findLinks`, `shelfOf`, `chatShelves`) and
   `shortFileName`. Run it before and after a change; when a change of behaviour is
   meant, change the test with it. Commits and the deploy run it too.
 - `scripts/e2e-media.mjs`: two browsers connect by hand-copied codes and test voice/video messages, the TURN
@@ -502,7 +503,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   scrolling up reading the pages before a screen early with what is on screen kept in place, up to the first message;
   a reply's quote of a message not loaded, a tap going there, the pages after read while scrolling down, the button
   back to the newest; a day label's calendar (only days with messages, the first and last months, a day chosen
-  showing its first message); pass a folder to get screenshots.
+  showing its first message; a year's months and the years, only those with messages, a message two years back gone
+  to; the week starting on Sunday when Formats says so); pass a folder to get screenshots.
 - `scripts/check-turn.mjs`, `scripts/check-relays.mjs`.
 - The e2e scripts print through `scripts/report.mjs`: only failures (under their section) and one last line with the
   counts. `VERBOSE=1 node scripts/e2e-….mjs` prints every check and note.

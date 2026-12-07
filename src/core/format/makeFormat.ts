@@ -2,7 +2,7 @@ import { DateFormat, Digits, type Formats, TimeFormat } from '../settings/types.
 import { capitalize } from '../../utils/capitalize.ts';
 import { startOfDay } from '../../utils/startOfDay.ts';
 import { intlFallback } from '../i18n/intlFallback.ts';
-import { DATE_PATTERNS, NATIVE_DIGITS, TIME_PATTERNS } from './config.ts';
+import { DATE_PATTERNS, NATIVE_DIGITS, TIME_PATTERNS, WEEK_STARTS } from './config.ts';
 import { formatLocale } from './formatLocale.ts';
 import { firstWeekday } from './firstWeekday.ts';
 import { formatPattern } from './formatPattern.ts';
@@ -126,9 +126,13 @@ export const makeFormat = (language: string, formats: Formats): Format => {
     date,
     pattern: (at, pattern) => byPattern(at, readPattern(pattern)),
     month,
+    year: value => plain.format(value),
     monthYear: (year, index) => capitalize(`${month(index)} ${plain.format(year)}`, language),
-    weekday: index => byPattern(new Date(SUNDAY).setDate(new Date(SUNDAY).getDate() + index), WEEKDAY_SHORT),
-    firstWeekday: firstWeekday(locale),
+    weekday: (index, long = false) => capitalize(
+      byPattern(new Date(SUNDAY).setDate(new Date(SUNDAY).getDate() + index), long ? WEEKDAY : WEEKDAY_SHORT),
+      language,
+    ),
+    firstWeekday: WEEK_STARTS[formats.weekStart] ?? firstWeekday(locale),
     day: (at, today) => {
       // Rounded: a day with a clock change is an hour shorter or longer.
       const ago = Math.round((today - startOfDay(at)) / DAY_MS);

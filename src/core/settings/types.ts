@@ -52,12 +52,21 @@ export enum Digits {
   Native = 2,
 }
 
-// How this device writes times, dates and numbers. The patterns are kept while another choice is made, so going back
-// to Custom finds them again.
+// The day a calendar's weeks start on: as the device's region does, or a chosen one. Saved as numbers, as above.
+export enum WeekStart {
+  Auto = 0,
+  Monday = 1,
+  Sunday = 2,
+  Saturday = 3,
+}
+
+// How this device writes times, dates and numbers, and where its weeks start. The patterns are kept while another
+// choice is made, so going back to Custom finds them again.
 export type Formats = {
   time: TimeFormat;
   timePattern: string;
   date: DateFormat;
   datePattern: string;
   digits: Digits;
+  weekStart: WeekStart;
 };

@@ -9,6 +9,7 @@ import {
   MapChoice,
   type SettingsState,
   TimeFormat,
+  WeekStart,
 } from '../settings/types.ts';
 import { ValueName } from '../storage/engineTypes.ts';
 import { readValue } from '../storage/readValue.ts';
@@ -34,6 +35,7 @@ const toFormats = (saved: Partial<Formats> = {}): Formats => ({
   date: oneOf(DateFormat, saved.date, DEFAULT_FORMATS.date),
   datePattern: toPattern(saved.datePattern, false, DEFAULT_FORMATS.datePattern),
   digits: oneOf(Digits, saved.digits, DEFAULT_FORMATS.digits),
+  weekStart: oneOf(WeekStart, saved.weekStart, DEFAULT_FORMATS.weekStart),
 });
 
 // This device's saved settings, once the identity is unlocked. Anything missing, unreadable or unknown falls back to

@@ -3,7 +3,7 @@ import { NATIVE_DIGITS } from '../../../core/format/config.ts';
 import { makeFormat } from '../../../core/format/makeFormat.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { formatsChosen } from '../../../store/settings/settingsSlice.ts';
-import { DateFormat, Digits, type Formats, TimeFormat } from '../../../core/settings/types.ts';
+import { DateFormat, Digits, type Formats, TimeFormat, WeekStart } from '../../../core/settings/types.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { Dialog } from '../../../ui/Dialog/Dialog.tsx';
@@ -25,9 +25,11 @@ const DATES = [
   DateFormat.Custom,
 ];
 const DIGITS = [Digits.Auto, Digits.Latin, Digits.Native];
+const WEEK_STARTS = [WeekStart.Auto, WeekStart.Monday, WeekStart.Sunday, WeekStart.Saturday];
 
-// How this device writes times, dates and (for languages with digits of their own) numbers. Each choice is shown by
-// what it writes now; Custom opens a pattern field. Words (month and weekday names) are always in the app's language.
+// How this device writes times, dates and (for languages with digits of their own) numbers, and where its weeks
+// start. Each choice is shown by what it writes now; Custom opens a pattern field. Words (month and weekday names) are
+// always in the app's language.
 export const FormatsDialog = ({ onBack, onClose }: Props) => {
   const t = useT();
   const dispatch = useAppDispatch();
@@ -87,6 +89,20 @@ export const FormatsDialog = ({ onBack, onClose }: Props) => {
           })}
         />
       )}
+
+      <FormatChoices
+        title={t('formats.weekStart')}
+        value={formats.weekStart}
+        onChange={weekStart => choose({ weekStart })}
+        choices={WEEK_STARTS.map((weekStart) => {
+          const format = as({ weekStart });
+
+          return {
+            value: weekStart,
+            label: named(format.weekday(format.firstWeekday, true), weekStart === WeekStart.Auto),
+          };
+        })}
+      />
     </Dialog>
   );
 };

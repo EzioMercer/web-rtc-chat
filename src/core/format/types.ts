@@ -34,11 +34,13 @@ export type Format = {
   pattern: (at: number, pattern: string) => string;
   // A month's name on its own (0: January), as a list of months shows it.
   month: (index: number) => string;
+  // A year on its own: "2026" (never grouped as a number would be).
+  year: (value: number) => string;
   // A month and its year as a calendar's title: "December 2026" (month 0: January).
   monthYear: (year: number, month: number) => string;
-  // A weekday's short name (0: Sunday), as a calendar's columns are named.
-  weekday: (index: number) => string;
-  // The weekday the device's weeks start on (0: Sunday), a calendar's first column.
+  // A weekday's name (0: Sunday), with a capital: short, as a calendar's columns are named, or whole.
+  weekday: (index: number, long?: boolean) => string;
+  // The weekday this device's weeks start on (0: Sunday; see Formats.weekStart), a calendar's first column.
   firstWeekday: number;
   // A day above its messages, with a capital: Today, Yesterday, the weekday within the last week, then the date (its
   // year only if it isn't this year). `today` is the start of today (see startOfDay).

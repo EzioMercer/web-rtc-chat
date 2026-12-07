@@ -41,7 +41,8 @@ Live: https://eziomercer.github.io/web-rtc-chat/
 - 🟢 **Online and last connected**: "online" while you're connected, then "last connected at 20:13", "yesterday",
   "3 days ago" and so on; an icon shows whether you're connected directly or through the relay
 - 📅 **Days**: messages are grouped by day (Today, Yesterday, a weekday, a date), in your own time zone; tap a
-  day's label to go to any date in the chat on a calendar where only the days with messages can be chosen
+  day's label to go to any date in the chat on a calendar where only the days with messages can be chosen (tap its
+  title for the months, again for the years)
 - 📜 **Long chats open at once**: only the newest messages are read when the app opens; older ones are read as you
   scroll, a screen before you reach them. A reply's quote or a date takes you to a message far back, with a button
   back to the newest
@@ -60,7 +61,8 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   Ukrainian. It starts in your device's language; another is downloaded when you pick it (on the first screen or in
   Settings), then works offline too. Remove the ones you don't need
 - 🕒 **Your formats**: times, dates and digits as your device writes them, or 24/12 hours, the date's order, Arabic
-  or Bengali digits, even your own pattern (like `EEEE, D. MMMM YYYY`); names always in the app's language
+  or Bengali digits, even your own pattern (like `EEEE, D. MMMM YYYY`), and the week's first day; names always in
+  the app's language
 - 📱 **Phones and computers**, nothing to install
 - ✈️ **Opens offline**: your saved chats are there without internet
 
