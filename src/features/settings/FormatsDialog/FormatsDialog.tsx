@@ -10,6 +10,7 @@ import { Dialog } from '../../../ui/Dialog/Dialog.tsx';
 import { FormatChoices } from './FormatChoices.tsx';
 import styles from './FormatsDialog.module.css';
 import { PatternField } from './PatternField.tsx';
+import { SAMPLE_HOUR, SAMPLE_MINUTE } from '../config.ts';
 
 type Props = {
   onBack: () => void;
@@ -28,15 +29,15 @@ const DIGITS = [Digits.Auto, Digits.Latin, Digits.Native];
 const WEEK_STARTS = [WeekStart.Auto, WeekStart.Monday, WeekStart.Sunday, WeekStart.Saturday];
 
 // How this device writes times, dates and (for languages with digits of their own) numbers, and where its weeks
-// start. Each choice is shown by what it writes now; Custom opens a pattern field. Words (month and weekday names) are
-// always in the app's language.
+// start. Each choice is shown by what it writes today; Custom opens a pattern field. Words (month and weekday names)
+// are always in the app's language.
 export const FormatsDialog = ({ onBack, onClose }: Props) => {
   const t = useT();
   const dispatch = useAppDispatch();
   const language = useAppSelector(state => state.app.language);
   const formats = useAppSelector(state => state.settings.formats);
-  // The samples' moment: when the window opened.
-  const [now] = useState(Date.now);
+  // The samples' moment: today, when the window opened, at a time every time choice writes differently.
+  const [now] = useState(() => new Date().setHours(SAMPLE_HOUR, SAMPLE_MINUTE, 0, 0));
 
   const as = (change: Partial<Formats>) => makeFormat(language, { ...formats, ...change });
 
