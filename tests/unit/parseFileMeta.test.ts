@@ -7,6 +7,7 @@ const meta = (extra: Record<string, unknown> = {}) => JSON.stringify({
   name: 'a.txt',
   size: 10,
   mime: 'text/plain',
+  hash: 'a'.repeat(64),
   ...extra,
 });
 
@@ -29,6 +30,8 @@ describe('parseFileMeta', () => {
     expect(parseFileMeta(meta({ size: -1 }))).toBeNull();
     expect(parseFileMeta(meta({ packed: 0 }))).toBeNull();
     expect(parseFileMeta(meta({ hash: 'xyz' }))).toBeNull();
+    // Without a fingerprint the bytes wouldn't wait for an answer.
+    expect(parseFileMeta(meta({ hash: undefined }))).toBeNull();
     expect(parseFileMeta(meta({ name: 'n'.repeat(MAX_FILE_NAME_CHARS + 1) }))).toBeNull();
     expect(parseFileMeta(meta({ name: 'n'.repeat(MAX_FILE_NAME_CHARS) }))).not.toBeNull();
     expect(parseFileMeta(meta({ mime: 'm'.repeat(MAX_MIME_CHARS + 1) }))).toBeNull();

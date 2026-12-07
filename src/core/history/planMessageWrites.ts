@@ -6,7 +6,7 @@ import { toStored } from './toStored.ts';
 export type MessageWrites = {
   upserts: MessageRow[];
   deletes: string[];
-  // Every message's place after these writes.
+  // Every loaded message's place after these writes.
   positions: Map<string, number>;
 };
 
@@ -32,17 +32,22 @@ const spread = (low: number | undefined, high: number | undefined, count: number
   },
 );
 
-// What to write so the saved chat matches `now`: a message is a row whose place (`pos`) sorts it. `before` is the
-// chat as last written and `saved` its places. A message that saves the same as before (see sameStored) isn't written
-// again; a message that left is deleted. A message keeps its place while
-// it is still in order; a new or moved one gets a place between its neighbours', so nothing else is rewritten. Only
-// when two places can't be told apart any more (very many put in at one spot) is every place renumbered.
+const increasing = (places: (number | undefined)[]): places is number[] => places.every(
+  (pos, i) => pos !== undefined && Number.isFinite(pos) && (i === 0 || pos > (places[i - 1] as number)),
+);
+
+// What to write so the saved chat matches `now`, its loaded messages (see ChatState.gaps): a message is a row whose
+// place (`pos`) sorts it. `before` holds each loaded message as it was last written or read, and `saved` its place. A
+// message that saves the same as before (see sameStored) isn't written again; one that was loaded and left is deleted;
+// messages that were never loaded are never touched. A message keeps its place while it is still in order; a new or
+// moved one gets a place between its neighbours', so nothing else is rewritten. A new one is never put next to an
+// unloaded stretch (see insertByTime), so its neighbours are next to each other in the saved chat too. Null when two
+// places can't be told apart any more (very many put in at one spot): the chat's places are renumbered first.
 export const planMessageWrites = (
-  before: Message[],
+  before: ReadonlyMap<string, Message>,
   now: Message[],
   saved: Map<string, number>,
-): MessageWrites => {
-  const old = new Map(before.map(message => [message.id, message]));
+): MessageWrites | null => {
   const ids = new Set<string>();
   const list = now.filter((message) => {
     if (ids.has(message.id)) {
@@ -88,20 +93,23 @@ export const planMessageWrites = (
     start = end;
   }
 
-  const ordered = places.every((pos, i) => pos !== undefined && Number.isFinite(pos)
-    && (i === 0 || pos > (places[i - 1] as number)));
-  const final = ordered ? places as number[] : list.map((_, i) => i);
+  if (!increasing(places)) {
+    return null;
+  }
+
+  const ordered = places;
+
   const upserts: MessageRow[] = [];
 
   list.forEach((message, i) => {
-    if (saved.get(message.id) !== final[i] || !sameStored(old.get(message.id), message)) {
-      upserts.push(row(message, final[i]));
+    if (saved.get(message.id) !== ordered[i] || !sameStored(before.get(message.id), message)) {
+      upserts.push(row(message, ordered[i]));
     }
   });
 
   return {
     upserts,
     deletes: [...saved.keys()].filter(id => !ids.has(id)),
-    positions: new Map(list.map((message, i) => [message.id, final[i]])),
+    positions: new Map(list.map((message, i) => [message.id, ordered[i]])),
   };
 };

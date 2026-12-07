@@ -14,6 +14,7 @@ import { ConfirmDialog } from '../../../ui/ConfirmDialog/ConfirmDialog.tsx';
 import { MessageMeta } from '../../../ui/MessageMeta/MessageMeta.tsx';
 import { MessageText } from '../MessageText/MessageText.tsx';
 import { cx } from '../../../utils/cx.ts';
+import { stretchOf } from '../../../core/chat/stretchOf.ts';
 import { startOfDay } from '../../../utils/startOfDay.ts';
 import { LocationBubble } from '../../location/LocationBubble/LocationBubble.tsx';
 import { downloadFile } from '../downloadFile.ts';
@@ -135,7 +136,14 @@ export const MessageList = ({ convKey }: Props) => {
   const t = useT();
   const rtl = useRtl();
   const format = useFormat();
-  const messages = useAppSelector(state => state.chat.conversations[convKey] ?? NONE);
+  const loaded = useAppSelector(state => state.chat.conversations[convKey] ?? NONE);
+  const gaps = useAppSelector(state => state.chat.gaps[convKey]);
+  // The newest loaded stretch (see ChatState.gaps): messages loaded on their own further back aren't shown with it.
+  const messages = useMemo(() => {
+    const [start, end] = stretchOf(loaded, gaps, loaded.length - 1);
+
+    return start === 0 && end === loaded.length ? loaded : loaded.slice(start, end);
+  }, [loaded, gaps]);
   const listRef = useRef<HTMLDivElement>(null);
   // The open menu: its message and what it offered when it opened (it doesn't change under the finger).
   const [menu, setMenu] = useState<{ id: string; actions: MessageAction[] } | null>(null);
@@ -147,8 +155,8 @@ export const MessageList = ({ convKey }: Props) => {
   const held = useRef(false);
   const asked = messages.find(message => message.id === asking);
   const last = messages.at(-1)?.id;
-  // Messages by id, for the quotes of replies.
-  const byId = useMemo(() => new Map(messages.map(message => [message.id, message])), [messages]);
+  // Messages by id, for the quotes of replies (the message a reply answers may be loaded on its own).
+  const byId = useMemo(() => new Map(loaded.map(message => [message.id, message])), [loaded]);
   const peerName = usePeerName(convKey);
   // The message just shown from a quote.
   const [flash, setFlash] = useState<string | null>(null);

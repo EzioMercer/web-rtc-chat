@@ -3,6 +3,7 @@ import { type FileMessage, FileStatus, type Message, MessageAuthor, MessageKind 
 import { needsCare } from '../../src/core/chat/needsCare.ts';
 import { chatInfoData } from '../../src/core/history/chatInfoData.ts';
 import { planMessageWrites } from '../../src/core/history/planMessageWrites.ts';
+import { mergeRows } from '../../src/core/history/mergeRows.ts';
 import { sameStored } from '../../src/core/history/sameStored.ts';
 import { toStored } from '../../src/core/history/toStored.ts';
 
@@ -48,14 +49,28 @@ describe('what is saved of a message', () => {
   });
 });
 
+// Each message as last written, by id (see historySaver).
+const known = (list: Message[]) => new Map(list.map(message => [message.id, message]));
+
+// A plan that found room for every message.
+const plan = (...args: Parameters<typeof planMessageWrites>) => {
+  const writes = planMessageWrites(...args);
+
+  if (!writes) {
+    throw new Error('No room');
+  }
+
+  return writes;
+};
+
 describe('planMessageWrites', () => {
   it('writes nothing for an unchanged chat, or one where only progress changed', () => {
     const list = [text('a'), file];
-    const first = planMessageWrites([], list, new Map());
+    const first = plan(new Map(), list, new Map());
 
     expect(first.upserts.map(row => row.id)).toEqual(['a', 'f']);
 
-    const again = planMessageWrites(list, [list[0], { ...file, transferred: 9 }], first.positions);
+    const again = plan(known(list), [list[0], { ...file, transferred: 9 }], first.positions);
 
     expect(again.upserts).toEqual([]);
     expect(again.deletes).toEqual([]);
@@ -64,9 +79,9 @@ describe('planMessageWrites', () => {
   it('puts a new message between its neighbours without moving them', () => {
     const a = text('a');
     const c = text('c');
-    const first = planMessageWrites([], [a, c], new Map());
+    const first = plan(new Map(), [a, c], new Map());
     const b = text('b');
-    const next = planMessageWrites([a, c], [a, b, c], first.positions);
+    const next = plan(known([a, c]), [a, b, c], first.positions);
 
     expect(next.upserts.map(row => row.id)).toEqual(['b']);
 
@@ -78,18 +93,45 @@ describe('planMessageWrites', () => {
   it('deletes what left, and saves a changed one', () => {
     const a = text('a');
     const b = text('b');
-    const first = planMessageWrites([], [a, b], new Map());
-    const next = planMessageWrites([a, b], [{ ...a, text: 'new' } as Message], first.positions);
+    const first = plan(new Map(), [a, b], new Map());
+    const next = plan(known([a, b]), [{ ...a, text: 'new' } as Message], first.positions);
 
     expect(next.deletes).toEqual(['b']);
     expect(next.upserts.map(row => row.id)).toEqual(['a']);
     expect(JSON.parse(next.upserts[0].data)).toMatchObject({ text: 'new' });
   });
 
-  it('keeps one of two messages with the same id', () => {
-    const plan = planMessageWrites([], [text('a'), text('a')], new Map());
+  it('never touches messages that were never loaded', () => {
+    const a = text('a');
+    const b = text('b');
+    // a and b are loaded; saved ones between 2 and 10 aren't.
+    const writes = plan(known([a, b]), [a, b], new Map([['a', 2], ['b', 10]]));
 
-    expect(plan.upserts).toHaveLength(1);
+    expect(writes.upserts).toEqual([]);
+    expect(writes.deletes).toEqual([]);
+  });
+
+  it('writes nothing for a page that was just read', () => {
+    const a = text('a');
+    const b = text('b');
+    const c = text('c');
+    // b was read later and adopted (see historySaver.adopt).
+    const writes = plan(known([a, b, c]), [a, b, c], new Map([['a', 1], ['b', 5], ['c', 9]]));
+
+    expect(writes.upserts).toEqual([]);
+  });
+
+  it('says when there is no room left between two places', () => {
+    const [a, b, c] = ['a', 'b', 'c'].map(id => text(id));
+    const saved = new Map([['a', 1], ['b', 1 + Number.EPSILON]]);
+
+    expect(planMessageWrites(known([a, b]), [a, c, b], saved)).toBeNull();
+  });
+
+  it('keeps one of two messages with the same id', () => {
+    const writes = plan(new Map(), [text('a'), text('a')], new Map());
+
+    expect(writes.upserts).toHaveLength(1);
   });
 });
 
@@ -123,5 +165,74 @@ describe('needsCare', () => {
     expect(needsCare({ ...live, liveUntil: NOW + 1 }, NOW)).toBe(true);
     expect(needsCare({ ...live, liveUntil: NOW }, NOW)).toBe(false);
     expect(needsCare({ ...live, from: MessageAuthor.Me, liveUntil: NOW, stopUntil: NOW + 5 }, NOW)).toBe(true);
+  });
+});
+
+describe('mergeRows', () => {
+  const ids = (list: Message[]) => list.map(message => message.id);
+
+  const row = (id: string, pos: number) => ({ message: text(id), pos });
+
+  it('loads the newest page of a chat, with a gap before it when more is saved', () => {
+    const places = new Map<string, number>();
+    const merged = mergeRows([], [], places, { rows: [row('c', 3), row('d', 4)], before: null });
+
+    expect(ids(merged.messages)).toEqual(['c', 'd']);
+    expect(merged.gaps).toEqual(['c']);
+    expect(mergeRows([], [], places, { rows: [row('c', 3)], after: null, before: null }).gaps).toEqual([]);
+  });
+
+  it('fills a gap from its end, and closes it at the start of the chat', () => {
+    const places = new Map([['c', 3], ['d', 4]]);
+    const page = mergeRows([text('c'), text('d')], ['c'], places, { rows: [row('b', 2)], before: 'c' });
+
+    expect(ids(page.messages)).toEqual(['b', 'c', 'd']);
+    expect(page.gaps).toEqual(['b']);
+
+    places.set('b', 2);
+
+    const last = mergeRows(page.messages, page.gaps, places, { rows: [row('a', 1)], before: 'b', after: null });
+
+    expect(ids(last.messages)).toEqual(['a', 'b', 'c', 'd']);
+    expect(last.gaps).toEqual([]);
+  });
+
+  it('puts one message on its own, between gaps, and closes them when what is around it is read', () => {
+    const places = new Map([['z', 100]]);
+    const one = mergeRows([text('z')], ['z'], places, { rows: [row('m', 50)] });
+
+    expect(ids(one.messages)).toEqual(['m', 'z']);
+    expect(one.gaps).toEqual(['m', 'z']);
+
+    places.set('m', 50);
+
+    const after = mergeRows(one.messages, one.gaps, places, {
+      rows: [row('n', 60), row('o', 70)],
+      after: 'm',
+      before: 'z',
+    });
+
+    expect(ids(after.messages)).toEqual(['m', 'n', 'o', 'z']);
+    expect(after.gaps).toEqual(['m']);
+  });
+
+  it('never brings back one deleted here but not yet written, and keeps what is loaded', () => {
+    const changed = { ...text('b'), text: 'changed' } as Message;
+    const places = new Map([['a', 1], ['b', 2], ['gone', 3], ['d', 4]]);
+    const merged = mergeRows([text('a'), changed, text('d')], ['a'], places, {
+      rows: [row('b', 2), row('gone', 3), row('d', 4)],
+      after: 'a',
+    });
+
+    expect(ids(merged.messages)).toEqual(['a', 'b', 'd']);
+    expect(merged.messages[1]).toBe(changed);
+    expect(merged.added).toEqual([]);
+  });
+
+  it('keeps a new message not yet saved where it is', () => {
+    const places = new Map([['c', 3]]);
+    const merged = mergeRows([text('c'), text('new')], ['c'], places, { rows: [row('b', 2)], before: 'c' });
+
+    expect(ids(merged.messages)).toEqual(['b', 'c', 'new']);
   });
 });

@@ -18,6 +18,7 @@ import type { Keyed } from './Keyed.ts';
 import { markerEnd } from './markerEnd.ts';
 import { placeOf } from './placeOf.ts';
 import { pushMessage } from './pushMessage.ts';
+import { removeMessage } from './removeMessage.ts';
 import { track } from './track.ts';
 import { unlink } from './unlink.ts';
 import { untrack } from './untrack.ts';
@@ -110,7 +111,7 @@ export const messageReducers = {
     }
 
     if (stop && message.kind === MessageKind.Deleted && message.stop) {
-      list.splice(index, 1);
+      removeMessage(state, key, index);
       untrack(state, key, id);
 
       return;
@@ -138,7 +139,7 @@ export const messageReducers = {
       return;
     }
 
-    list.splice(index, 1);
+    removeMessage(state, key, index);
     untrack(state, key, message.id);
 
     if (message.kind === MessageKind.Text || message.kind === MessageKind.Location) {
@@ -174,7 +175,7 @@ export const messageReducers = {
         }
 
         if (message.kind === MessageKind.Deleted && message.until <= now) {
-          list.splice(index, 1);
+          removeMessage(state, key, index);
           untrack(state, key, id);
 
           return;
@@ -238,7 +239,7 @@ export const messageReducers = {
 
       list[index] = { kind: MessageKind.Deleted, id, from, at, until, stop: placeOf(message) };
     } else {
-      list.splice(index, 1);
+      removeMessage(state, payload.key, index);
       untrack(state, payload.key, id);
 
       return;

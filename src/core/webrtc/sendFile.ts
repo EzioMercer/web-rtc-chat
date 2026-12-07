@@ -23,12 +23,12 @@ type Options = {
   waited?: number;
   // The message it answers, as they know it (see FileMeta).
   replyTo?: string;
-  // Its fingerprint (see FileMeta): then it goes only once they say so.
-  hash?: string;
+  // Its fingerprint (see FileMeta): it goes only once they say so.
+  hash: string;
 };
 
-// Streams `file` (or its zipped form) over its own data channel. Resolves once the peer confirms it received
-// everything, or, with a fingerprint, that they have it already (nothing is sent then).
+// Streams `file` (or its zipped form) over its own data channel, once the peer answers its first message. Resolves
+// once they confirm they received everything, or that they have it already (nothing is sent then).
 export const sendFile = (
   peer: RTCPeerConnection,
   id: string,
@@ -49,19 +49,17 @@ export const sendFile = (
     ...(zipped ? { packed: zipped.size } : {}),
     ...(waited ? { waited } : {}),
     ...(replyTo === undefined ? {} : { replyTo }),
-    ...(hash ? { hash } : {}),
+    hash,
   };
   let confirmed = false;
   let stopped: string | null = null;
 
   let go: () => void = () => undefined;
 
-  // With a fingerprint, the bytes wait for their answer.
-  const answered = hash
-    ? new Promise<void>((resolve) => {
-        go = resolve;
-      })
-    : Promise.resolve();
+  // The bytes wait for their answer.
+  const answered = new Promise<void>((resolve) => {
+    go = resolve;
+  });
 
   channel.binaryType = 'arraybuffer';
   channel.bufferedAmountLowThreshold = FILE_BUFFER_LOW;

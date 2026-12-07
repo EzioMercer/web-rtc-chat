@@ -1,5 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import type { ChatState } from '../../core/chat/types.ts';
+import type { ChatState, Message } from '../../core/chat/types.ts';
+import type { Keyed } from './Keyed.ts';
 import { fileReducers } from './fileReducers.ts';
 import { locationReducers } from './locationReducers.ts';
 import { messageReducers } from './messageReducers.ts';
@@ -9,6 +10,7 @@ const initialState: ChatState = {
   conversations: {},
   unread: {},
   waiting: {},
+  gaps: {},
 };
 
 // Each chat's messages, what is unread in it and what still waits (see ChatState). Every change to a message also
@@ -26,11 +28,23 @@ const chatSlice = createSlice({
       state.conversations = payload.conversations;
       state.unread = payload.unread;
       state.waiting = payload.waiting;
+      state.gaps = payload.gaps;
+    },
+    // More of a saved chat was read (see mergeRows): its loaded messages and gaps as they are now.
+    messagesLoaded: (state, { payload }: PayloadAction<Keyed<{ messages: Message[]; gaps: string[] }>>) => {
+      state.conversations[payload.key] = payload.messages;
+
+      if (payload.gaps.length) {
+        state.gaps[payload.key] = payload.gaps;
+      } else {
+        delete state.gaps[payload.key];
+      }
     },
     conversationCleared: (state, { payload }: PayloadAction<string>) => {
       delete state.conversations[payload];
       delete state.unread[payload];
       delete state.waiting[payload];
+      delete state.gaps[payload];
     },
   },
 });
@@ -60,6 +74,7 @@ export const {
   unreadSeen,
   markedUnread,
   historyLoaded,
+  messagesLoaded,
   conversationCleared,
 } = chatSlice.actions;
 

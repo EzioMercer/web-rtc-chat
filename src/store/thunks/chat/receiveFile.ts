@@ -14,6 +14,7 @@ import type { AppDispatch } from '../../store.ts';
 import { noteUnread } from './noteUnread.ts';
 import { findMessage } from './findMessage.ts';
 import { messageById } from '../../../core/chat/messageById.ts';
+import { loadMessages } from '../pages/loadMessages.ts';
 import { FILE_DONE, FILE_GO, FILE_HAVE, RESEND_MS } from '../../../core/webrtc/config.ts';
 import { fileTransfers } from '../../../core/webrtc/fileTransfers.ts';
 import { overRelayLimit } from '../../../core/webrtc/overRelayLimit.ts';
@@ -51,6 +52,8 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
   let deleted = false;
   // A copy of a file we have: confirmed, and the rest of it ignored.
   let ignoring = false;
+  // Its first message came and is being looked at.
+  let starting = false;
   let error: FileError | undefined;
   // We have its content: the bytes are only checked against the fingerprint.
   let discard = false;
@@ -198,11 +201,29 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
     }
   };
 
+  // The first message, then our answer. The copy we may have, or the message it answers, may be saved but not
+  // loaded: they are read first.
+  const first = async (data: unknown) => {
+    const parsed = parseFileMeta(data);
+    const ours = parsed && peerMessageId(parsed.id);
+
+    if (parsed && ours) {
+      await dispatch(loadMessages(key, [ours, parsed.replyTo]));
+    }
+
+    // start() sets meta (TypeScript can't see that through the call).
+    const file = start(parsed) ? meta as FileMeta | null : null;
+
+    if (file && !refuseIfTooBig(file)) {
+      await answer(file, file.hash);
+    }
+  };
+
   channel.binaryType = 'arraybuffer';
 
   // Its first message: what file it is.
-  const start = (data: unknown) => {
-    meta = parseFileMeta(data);
+  const start = (parsed: FileMeta | null) => {
+    meta = parsed;
     id = (meta && peerMessageId(meta.id)) ?? '';
 
     const known = id ? dispatch(findMessage(key, id)) : undefined;
@@ -273,23 +294,10 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
     }
 
     if (!meta) {
-      // start() sets it (TypeScript can't see that through the call).
-      const file = start(e.data) ? meta as FileMeta | null : null;
-
-      if (!file || refuseIfTooBig(file)) {
-        return;
-      }
-
-      if (file.hash) {
-        void answer(file, file.hash);
-
-        return;
-      }
-
-      begin(file);
-
-      if (wireSize(file) === 0) {
-        void finish(file);
+      // Nothing else comes before our answer (the sender waits for it).
+      if (!starting) {
+        starting = true;
+        void first(e.data);
       }
 
       return;

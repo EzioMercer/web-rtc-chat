@@ -5,12 +5,13 @@ import type { DeletedMessage, FileMessage, LocationMessage, Message, TextMessage
 export type StoredMessage = Omit<TextMessage, 'sent'> | Omit<LocationMessage, 'sent'> | DeletedMessage
   | Omit<FileMessage, 'url' | 'transferred' | 'packed'>;
 
-// A chat as it is saved: its messages, its waiting list (see ChatState.waiting) and what is unread in it, always
-// written together.
+// A chat as it is saved: its loaded messages, its waiting list (see ChatState.waiting) and what is unread in it,
+// always written together; `gaps` says where loaded messages aren't next to each other (see ChatState.gaps).
 export type ChatSnapshot = {
   messages: Message[];
   waiting: string[];
   unread: Unread | undefined;
+  gaps: string[];
 };
 
 // A chat's own record, beside its messages (see ChatInfoRow): what isn't any one message's. Missing parts are empty.

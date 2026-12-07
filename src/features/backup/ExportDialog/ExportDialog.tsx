@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { type ContentSize, measureBackup } from '../../../core/backup/measureBackup.ts';
+import { scanChats } from '../../../core/backup/scanChats.ts';
+import { hasMessages } from '../../../store/chat/hasMessages.ts';
 import { mapStore } from '../../../core/map/mapStore.ts';
 import { ProtectionMode } from '../../../core/identity/types.ts';
-import { MessageKind } from '../../../core/chat/types.ts';
 import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
 import { exportBackup } from '../../../store/thunks/backup/exportBackup.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
@@ -46,7 +47,8 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
   const format = useFormat();
   const mode = useAppSelector(state => state.app.mode);
   const contacts = useAppSelector(state => state.contacts.list);
-  const conversations = useAppSelector(state => state.chat.conversations);
+  const chat = useAppSelector(state => state.chat);
+  const { conversations } = chat;
   const inCall = useAppSelector(state => state.call.status !== CallStatus.Idle);
   const manual = useAppSelector(state => state.manual.status === ManualStatus.Connected);
   const [confirmed, setConfirmed] = useState(mode !== ProtectionMode.Passkey && mode !== ProtectionMode.Passphrase);
@@ -66,9 +68,9 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
   const [result, setResult] = useState<TextRef | null | undefined>(undefined);
 
   useEffect(() => {
-    const chats = Object.fromEntries(contacts.map(contact => [contact.id, conversations[contact.id] ?? []]));
-
-    void measureBackup(chats).then(setEstimate);
+    void scanChats(contacts.map(contact => contact.id), conversations)
+      .then(({ scans, sample }) => measureBackup(scans, sample))
+      .then(setEstimate, (err: unknown) => console.error('The backup could not be measured', err));
     void mapStore.size().then(setMapBytes, () => setMapBytes(0));
     // Measured once, when the dialog opens: the app goes offline before the backup, so nothing changes meanwhile.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -117,7 +119,7 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
       return '—';
     }
 
-    const shown = conversations[id]?.some(message => message.kind !== MessageKind.Deleted);
+    const shown = hasMessages(chat, id);
 
     return shown ? format.bytes(measure([[id, choice.media]]).size) : t('export.noMessages');
   };

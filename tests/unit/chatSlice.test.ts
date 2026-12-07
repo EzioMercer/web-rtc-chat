@@ -32,12 +32,13 @@ import {
   peerTextReceived,
   unreadArrived,
   unreadSeen,
+  messagesLoaded,
 } from '../../src/store/chat/chatSlice.ts';
 
 const NOW = 1_800_000_000_000;
 const K = 'c1';
 
-const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {} });
+const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {} });
 
 const run = (state: ChatState, ...actions: Parameters<typeof chatReducer>[1][]) => actions.reduce(chatReducer, state);
 
@@ -318,11 +319,58 @@ describe('whole chats', () => {
       conversations: { [K]: loaded },
       unread: { [K]: { dot: true } },
       waiting: { [K]: ['a'] },
+      gaps: { [K]: ['a'] },
     }));
 
     expect(messages(state)).toEqual(loaded);
 
     state = run(state, conversationCleared(K));
     expect(state).toEqual(empty());
+  });
+});
+
+describe('a chat read in pages', () => {
+  const text = (id: string, at = NOW): Message => ({
+    kind: MessageKind.Text,
+    id,
+    from: MessageAuthor.Peer,
+    text: id,
+    at,
+  });
+
+  it('takes a page as it was merged', () => {
+    const state = run(empty(), messagesLoaded({ key: K, messages: [text('a'), text('b')], gaps: ['a'] }));
+
+    expect(messages(state).map(message => message.id)).toEqual(['a', 'b']);
+    expect(state.gaps[K]).toEqual(['a']);
+    expect(run(state, messagesLoaded({ key: K, messages: [text('a'), text('b')], gaps: [] })).gaps[K]).toBeUndefined();
+  });
+
+  it('never puts a message that waited before one with unloaded messages before it', () => {
+    let state = run(empty(), messagesLoaded({ key: K, messages: [text('a', NOW - 100), text('b', NOW)], gaps: ['a'] }));
+
+    state = run(state, peerText('w', NOW - 500));
+    expect(messages(state).map(message => message.id)).toEqual(['a', 'w', 'b']);
+  });
+
+  it('moves the gap to the next message when one with a gap before it goes', () => {
+    let state = run(
+      empty(),
+      messagesLoaded({ key: K, messages: [text('x'), text('p.a'), text('b')], gaps: ['x', 'p.a'] }),
+    );
+
+    state = run(state, messageDeleted({ key: K, id: 'p.a' }));
+    // Theirs leaves a marker in its place: the gap stays with it.
+    expect(state.gaps[K]).toEqual(['x', 'p.a']);
+
+    state = run(state, messagesExpired(NOW + 365 * 24 * 3600000));
+    expect(messages(state).map(message => message.id)).toEqual(['x', 'b']);
+    expect(state.gaps[K]).toEqual(['x', 'b']);
+  });
+
+  it('forgets the gaps with the chat', () => {
+    const state = run(empty(), messagesLoaded({ key: K, messages: [text('a')], gaps: ['a'] }), conversationCleared(K));
+
+    expect(state.gaps[K]).toBeUndefined();
   });
 });

@@ -167,6 +167,7 @@ const pageChecks = page => page.evaluate(async () => {
   for (let i = 0; i < count; i += 1) {
     pos += i % 7 === 3 ? 0.5 : 1;
     at += i % 50 === 0 ? 5 * 3600000 : (i % 3) * 60000;
+
     const data = JSON.stringify({ kind: 0, id: `m${i}`, from: 'peer', text: `t${i}`, at });
 
     rows.push({ id: `m${i}`, pos, at, data });
@@ -197,6 +198,7 @@ const pageChecks = page => page.evaluate(async () => {
   }
 
   check(same(ids(await data.messagesAfter(chat, null, 30)), ids(rows.slice(0, 30))), 'the first page');
+
   const early = rows.filter(row => row.pos < 3.25);
 
   check(same(ids(await data.messagesBefore(chat, 3.25, 10)), ids(early)), 'before a place between two');
@@ -503,8 +505,7 @@ const valueChecks = (page, { key, sqlite }) => page.evaluate(async ({ key, sqlit
   ok(same((await data.lastMessages(sneakier, 5000)).map(r => r.id), [sql]), 'SQL as an id kept as it is');
 
   await data.write([{ type: 2, chat: sneaky, ids: ['a\u0000x'] }]);
-  ok(same((await data.lastMessages(sneaky, 5000)).map(r => r.id), ['a\u0000y']),
-    'deleting one id with a NUL leaves the other');
+  ok(same((await data.lastMessages(sneaky, 5000)).map(r => r.id), ['a\u0000y']), 'deleting one id with a NUL leaves the other');
 
   await data.write([{ type: 3, chat: sneaky }]);
   ok(await count(sneaky) === 0 && await count(sneakier) === 1 && await count('plain') === 1

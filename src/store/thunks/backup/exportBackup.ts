@@ -4,6 +4,7 @@ import type { ByteSink } from '../../../core/backup/ByteSink.ts';
 import { openMemoryDownload } from '../../../core/backup/openMemoryDownload.ts';
 import { openStreamDownload } from '../../../core/backup/openStreamDownload.ts';
 import type { ChatChoice } from '../../../core/backup/types.ts';
+import { scanChats } from '../../../core/backup/scanChats.ts';
 import { writeBackup } from '../../../core/backup/writeBackup.ts';
 import { mapStore } from '../../../core/map/mapStore.ts';
 import { keepScreenOn } from '../../../utils/keepScreenOn.ts';
@@ -34,7 +35,8 @@ export const exportBackup = (
     await dispatch(goOffline());
 
     const { contacts, chat, profile } = getState();
-    const source = { contacts: contacts.list, conversations: chat.conversations, choices, profile, map };
+    const { scans } = await scanChats(choices.map(({ id }) => id), chat.conversations);
+    const source = { contacts: contacts.list, loaded: chat.conversations, scans, choices, profile, map };
     const name = backupFileName();
     const mapBytes = map ? await mapStore.size() : 0;
 

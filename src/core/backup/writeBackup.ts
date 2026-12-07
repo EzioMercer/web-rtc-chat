@@ -4,6 +4,7 @@ import { isCompressible } from '../compression/isCompressible.ts';
 import { MIN_FILE_SAVING } from '../compression/config.ts';
 import { FILE_CHUNK } from '../history/config.ts';
 import { readFileChunk } from '../history/readFileChunk.ts';
+import { readChat } from '../history/readChat.ts';
 import { toStored } from '../history/toStored.ts';
 import { contactKeys } from '../identity/contactKeys.ts';
 import { vault } from '../identity/vault.ts';
@@ -14,7 +15,7 @@ import { mapStore } from '../map/mapStore.ts';
 import { contentKey } from './contentKey.ts';
 import type { ByteSink } from './ByteSink.ts';
 import { MESSAGES_PER_PAGE } from './config.ts';
-import { savedFiles } from './savedFiles.ts';
+import type { ChatScan } from './scanChats.ts';
 import { createBackupWriter } from './createBackupWriter.ts';
 import { RecordType } from './RecordType.ts';
 import type {
@@ -32,7 +33,9 @@ import { shownName } from '../contacts/shownName.ts';
 
 export type BackupSource = {
   contacts: Contact[];
-  conversations: Record<string, Message[]>;
+  // What the store has loaded of each chat (see readChat), and each chat read once (see scanChats).
+  loaded: Record<string, Message[]>;
+  scans: Record<string, ChatScan>;
   // The chats to back up, in order, and whether with media.
   choices: ChatChoice[];
   // What our contacts see of us.
@@ -77,7 +80,7 @@ export const writeBackup = async (
   let done = 0;
 
   chosen.filter(({ media }) => media).forEach(({ id: chat }) => {
-    savedFiles(source.conversations[chat] ?? []).forEach((file) => {
+    (source.scans[chat]?.files ?? []).forEach((file) => {
       const key = contentKey(chat, file.id);
       const planned = contents.get(key)
         ?? { id: contents.size, size: file.size, chats: new Set(), written: false, missing: false };
@@ -128,14 +131,14 @@ export const writeBackup = async (
   const info: BackupInfo = {
     createdAt: Date.now(),
     chats: chosen.map(({ id, media }) => {
-      const messages = source.conversations[id] ?? [];
+      const scan = source.scans[id];
 
       return {
         id,
         name: shownName(source.contacts.find(contact => contact.id === id) ?? { name: '' }),
-        messages: messages.length,
+        messages: scan?.count ?? 0,
         media,
-        mediaBytes: media ? savedFiles(messages).reduce((total, file) => total + file.size, 0) : 0,
+        mediaBytes: media ? (scan?.files ?? []).reduce((total, file) => total + file.size, 0) : 0,
       };
     }),
     ...(source.profile.picture ? { picture: source.profile.picture } : {}),
@@ -158,10 +161,9 @@ export const writeBackup = async (
   }
 
   for (const { id: chat, media } of chosen) {
-    const messages = source.conversations[chat] ?? [];
     const missing = new Set<string>();
 
-    for (const file of media ? savedFiles(messages) : []) {
+    for (const file of media ? source.scans[chat]?.files ?? [] : []) {
       const planned = contents.get(contentKey(chat, file.id)) as Planned;
 
       signal.throwIfAborted();
@@ -179,25 +181,28 @@ export const writeBackup = async (
       }
     }
 
-    const stored = messages.map((message) => {
-      const saved = toStored(message);
+    await readChat(chat, source.loaded[chat] ?? [], async (messages) => {
+      const stored = messages.map((message) => {
+        const saved = toStored(message);
 
-      if (saved.kind !== MessageKind.File || saved.status !== FileStatus.Done || (media && !missing.has(saved.id))) {
-        return saved;
+        if (saved.kind !== MessageKind.File || saved.status !== FileStatus.Done
+          || (media && !missing.has(saved.id))) {
+          return saved;
+        }
+
+        return { ...saved, status: FileStatus.Failed, error: media ? FileError.MissingInBackup : FileError.LeftOut };
+      });
+
+      for (let start = 0; start < stored.length; start += MESSAGES_PER_PAGE) {
+        const page: PageRecord = { chat, messages: stored.slice(start, start + MESSAGES_PER_PAGE) };
+
+        signal.throwIfAborted();
+        await writer.json(RecordType.Page, page);
       }
 
-      return { ...saved, status: FileStatus.Failed, error: media ? FileError.MissingInBackup : FileError.LeftOut };
+      done += stored.length ? JSON.stringify(stored).length : 0;
+      onProgress(done);
     });
-
-    for (let start = 0; start < stored.length; start += MESSAGES_PER_PAGE) {
-      const page: PageRecord = { chat, messages: stored.slice(start, start + MESSAGES_PER_PAGE) };
-
-      signal.throwIfAborted();
-      await writer.json(RecordType.Page, page);
-    }
-
-    done += JSON.stringify(stored).length;
-    onProgress(done);
   }
 
   if (map) {

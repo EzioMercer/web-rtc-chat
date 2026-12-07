@@ -48,7 +48,8 @@ export const parseFileMeta = (data: unknown): FileMeta | null => {
       && meta.mime.length <= MAX_MIME_CHARS
       // Zipped: how many bytes come (without it the data couldn't be read, so the file is refused).
       && (meta.packed === undefined || (Number.isSafeInteger(meta.packed) && meta.packed > 0))
-      && (meta.hash === undefined || (typeof meta.hash === 'string' && FINGERPRINT.test(meta.hash)));
+      // Required: the bytes wait for our answer to it.
+      && typeof meta.hash === 'string' && FINGERPRINT.test(meta.hash);
 
     if (!valid) {
       return null;
@@ -68,7 +69,7 @@ export const parseFileMeta = (data: unknown): FileMeta | null => {
       ...(packed ? { packed } : {}),
       ...(delay ? { waited: delay } : {}),
       ...(replyTo === undefined ? {} : { replyTo }),
-      ...(hash === undefined ? {} : { hash }),
+      hash,
     };
   } catch {
     return null;

@@ -116,6 +116,8 @@ export const importBackup = (
         conversations: { ...keep(chat.conversations), ...result.conversations },
         unread: keep(chat.unread),
         waiting: { ...keep(chat.waiting), ...result.waiting },
+        // Kept only in memory: whole.
+        gaps: {},
       }));
     }
   } catch (err) {

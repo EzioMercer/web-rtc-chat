@@ -11,12 +11,12 @@ import { writeMessages } from './writeMessages.ts';
 export const saveAllChats = async (chats: Record<string, Message[]>, state: ChatState) => {
   const snapshots = Object.fromEntries(Object.keys(chats).map(chat => [chat, chatSnapshot(state, chat)]));
 
-  const nothing = { messages: [], waiting: [], unread: undefined };
+  const nothing = { messages: [], waiting: [], unread: undefined, gaps: [] };
 
   historySaver.reset();
 
   for (const [chat, messages] of Object.entries(chats)) {
-    await historySaver.run(() => writeMessages(chat, nothing, snapshots[chat]));
+    await historySaver.run(() => writeMessages(chat, nothing, new Map(), snapshots[chat]));
 
     for (const message of messages) {
       const blob = memoryFiles.get(memoryFileKey(chat, message.id));

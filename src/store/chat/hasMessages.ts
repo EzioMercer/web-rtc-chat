@@ -1,7 +1,7 @@
-import { type Message, MessageKind } from '../../core/chat/types.ts';
+import { type ChatState, MessageKind } from '../../core/chat/types.ts';
 
-// Whether a chat has anything in it to show, so it belongs in the chat list: a marker left by a message we deleted
-// doesn't count.
-export const hasMessages = (messages: Message[] | undefined) => Boolean(
-  messages?.some(message => message.kind !== MessageKind.Deleted),
-);
+// Whether chat `key` has anything in it to show, so it belongs in the chat list: a marker left by a message we
+// deleted doesn't count. Markers are always loaded (they are on the waiting list), so a chat with unloaded messages
+// has some.
+export const hasMessages = (chat: ChatState, key: string) => Boolean(chat.gaps[key]?.length)
+  || Boolean(chat.conversations[key]?.some(message => message.kind !== MessageKind.Deleted));

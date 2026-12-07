@@ -3,11 +3,12 @@ import type { ChatSnapshot } from './types.ts';
 
 // The same empty lists each time, so a chat that stays empty is never saved again (see historySaver).
 const NO_MESSAGES: Message[] = [];
-const NOT_WAITING: string[] = [];
+const NONE: string[] = [];
 
-// Chat `key` as it would be saved now: its messages, its waiting list and what is unread in it.
+// Chat `key` as it would be saved now: its loaded messages, its waiting list and what is unread in it.
 export const chatSnapshot = (chat: ChatState, key: string): ChatSnapshot => ({
   messages: chat.conversations[key] ?? NO_MESSAGES,
-  waiting: chat.waiting[key] ?? NOT_WAITING,
+  waiting: chat.waiting[key] ?? NONE,
   unread: chat.unread[key],
+  gaps: chat.gaps[key] ?? NONE,
 });

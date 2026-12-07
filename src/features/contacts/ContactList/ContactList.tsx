@@ -23,10 +23,10 @@ export const ContactList = () => {
   const selected = useAppSelector(state => state.ui.selected);
   const manualActive = useAppSelector(state => state.manual.status !== ManualStatus.Idle);
   const { count: manualUnread } = useUnread(MANUAL_KEY);
-  const conversations = useAppSelector(state => state.chat.conversations);
+  const chat = useAppSelector(state => state.chat);
   // Chats, not contacts: only those with messages, and the open one (a new contact's, or one opened from Contacts,
   // stays while it is open). The others are in Contacts.
-  const listed = list.filter(contact => contact.id === selected || hasMessages(conversations[contact.id]));
+  const listed = list.filter(contact => contact.id === selected || hasMessages(chat, contact.id));
   const archived = listed.filter(contact => contact.archived);
   const shown = listed.filter(contact => !contact.archived);
   const favourites = shown.filter(contact => contact.favourite);

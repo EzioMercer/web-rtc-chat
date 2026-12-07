@@ -1,3 +1,4 @@
+import type { Message } from '../chat/types.ts';
 import { AppError } from '../i18n/AppError.ts';
 import { SAVE_DELAY_MS } from './config.ts';
 import { historyState } from './historyState.ts';
@@ -9,11 +10,20 @@ import { writeMessages } from './writeMessages.ts';
 
 type Read = () => ChatSnapshot;
 
-const EMPTY: ChatSnapshot = { messages: [], waiting: [], unread: undefined };
+const EMPTY: ChatSnapshot = { messages: [], waiting: [], unread: undefined, gaps: [] };
 
 // What each chat looked like when it was last saved (the store's own arrays: unchanged messages are the same
-// objects, see planMessageWrites).
-const saved = new Map<string, ChatSnapshot>();
+// objects, see planMessageWrites), and each loaded message as it was last written or read: a page read later joins
+// it (see adopt), so it isn't written again.
+type Saved = { snapshot: ChatSnapshot; known: Map<string, Message> };
+
+const saved = new Map<string, Saved>();
+
+const savedAs = (snapshot: ChatSnapshot): Saved => ({
+  snapshot,
+  known: new Map(snapshot.messages.map(message => [message.id, message])),
+});
+
 const timers = new Map<string, { timer: number; read: Read }>();
 let queue: Promise<unknown> = Promise.resolve();
 
@@ -30,7 +40,8 @@ const enqueue = <T>(job: () => Promise<T>): Promise<T> => {
 
 const save = (chat: string, read: Read) => enqueue(async () => {
   const now = read();
-  const before = saved.get(chat) ?? EMPTY;
+  const entry = saved.get(chat) ?? savedAs(EMPTY);
+  const before = entry.snapshot;
 
   if (!isSaving()
     || (now.messages === before.messages && now.waiting === before.waiting && now.unread === before.unread)) {
@@ -45,8 +56,8 @@ const save = (chat: string, read: Read) => enqueue(async () => {
   }
 
   try {
-    await writeMessages(chat, before, now);
-    saved.set(chat, now);
+    await writeMessages(chat, before, entry.known, now);
+    saved.set(chat, savedAs(now));
   } catch (err) {
     onError(chat, err);
   }
@@ -93,9 +104,23 @@ export const historySaver = {
   },
   // Runs `job` in the queue, after the writes asked for before it.
   run: enqueue,
+  // Runs `job` in the queue once everything waiting is saved: a read that must find all of a chat in the saved data.
+  read: <T>(job: () => Promise<T>): Promise<T> => {
+    void historySaver.flush();
+
+    return enqueue(job);
+  },
   // These chats are now saved as they are (just loaded, or written by a backup restore).
   loaded: (chats: Record<string, ChatSnapshot>) => {
-    Object.entries(chats).forEach(([chat, snapshot]) => saved.set(chat, snapshot));
+    Object.entries(chats).forEach(([chat, snapshot]) => saved.set(chat, savedAs(snapshot)));
+  },
+  // These messages of `chat` were just read from the saved data, as saved (see positions for their places): they are
+  // written only once they change.
+  adopt: (chat: string, messages: Message[]) => {
+    const entry = saved.get(chat) ?? savedAs(EMPTY);
+
+    messages.forEach(message => entry.known.set(message.id, message));
+    saved.set(chat, entry);
   },
   // Stops saving `chat` (it is being deleted).
   forget: (chat: string) => {

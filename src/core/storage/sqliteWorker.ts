@@ -76,6 +76,9 @@ const SQL = {
   putMessage: `INSERT INTO messages (chat, id, pos, at, data) VALUES (?, ?, ?, ?, ?)
     ON CONFLICT (chat, id) DO UPDATE SET pos = excluded.pos, at = excluded.at, data = excluded.data`,
   deleteMessage: 'DELETE FROM messages WHERE chat = ? AND id = ?',
+  renumber: `UPDATE messages SET pos = ranked.n
+    FROM (SELECT id AS ranked_id, row_number() OVER (ORDER BY pos) AS n FROM messages WHERE chat = ?1) AS ranked
+    WHERE messages.chat = ?1 AND messages.id = ranked.ranked_id`,
   deleteChatMessages: 'DELETE FROM messages WHERE chat = ?',
   deleteChatAttachments: 'DELETE FROM attachments WHERE chat = ?',
   chatInfo: 'SELECT chat, data FROM chat_info',
@@ -280,6 +283,8 @@ const statements = (change: Change): [string, SqlValue[]][] => {
 
       return list<string>(change.ids).map(message => [SQL.deleteMessage, [chat, id(message)]]);
     }
+    case ChangeType.Renumber:
+      return [[SQL.renumber, [name(change.chat)]]];
     case ChangeType.DeleteChat:
       return [
         [SQL.deleteChatMessages, [name(change.chat)]],

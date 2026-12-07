@@ -178,9 +178,16 @@ export type Unread = {
 };
 
 // Saved on the device, encrypted (see core/history), except for temporary identities and the manual connection.
+// A saved chat is read in pages: the store holds the parts of it that are loaded, in the chat's order.
 export type ChatState = {
-  // Conversation key (contact id, or the manual connection) -> messages.
+  // Conversation key (contact id, or the manual connection) -> its loaded messages. The newest ones always are, from
+  // the first unread one on; so are the messages on its waiting list, and those that something needed (an old
+  // message a reply answers, one shown from a date).
   conversations: Record<string, Message[]>;
+  // Conversation key -> the ids of its loaded messages that have saved messages right before them that aren't loaded
+  // (or may have: one loaded on its own is here until what is before it is read). The stretches between them are
+  // whole: nothing saved lies between two loaded messages there. Missing or empty: the whole chat is loaded.
+  gaps: Record<string, string[]>;
   unread: Record<string, Unread>;
   // Conversation key -> the ids of its messages that still need something done (see needsCare): only these are
   // looked at to send, give up, end or remove, however long the chat is. Saved with the chat's messages.

@@ -8,12 +8,16 @@ import { MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
 import { peerMessageId } from '../../../core/chat/peerMessageId.ts';
 import type { AppThunk } from '../../store.ts';
 import { noteUnread } from '../chat/noteUnread.ts';
+import { loadMessages } from '../pages/loadMessages.ts';
 import { signalTime } from './signalTime.ts';
 
 // Their location: a one-time one, or the start of a live one (its moves and stop come apart: see receiveLocationMove,
 // receiveLocationStop). A copy of one we have (our confirmation was lost) is only confirmed again. A live one that
 // already ended when it first arrives (it waited on their side) is shown as ended.
-export const receiveLocation = (key: string, signal: LocationSignal): AppThunk => (dispatch, getState) => {
+export const receiveLocation = (key: string, signal: LocationSignal): AppThunk<Promise<void>> => async (
+  dispatch,
+  getState,
+) => {
   const ours = peerMessageId(signal.id);
 
   if (!ours) {
@@ -22,6 +26,8 @@ export const receiveLocation = (key: string, signal: LocationSignal): AppThunk =
 
   // Confirm it arrived, even if it's a copy: the first confirmation may have been lost.
   sendControl(key, { t: ControlType.Ack, id: signal.id });
+  // It, or the message it answers, may be saved but not loaded.
+  await dispatch(loadMessages(key, [ours, signal.replyTo]));
 
   const list = getState().chat.conversations[key];
 

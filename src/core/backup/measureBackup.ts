@@ -1,14 +1,10 @@
 import { sealBytes } from '../crypto/sealBytes.ts';
 import { unsealBytes } from '../crypto/unsealBytes.ts';
 import { isCompressible } from '../compression/isCompressible.ts';
-import { toStored } from '../history/toStored.ts';
-import type { Message } from '../chat/types.ts';
 import { contentKey } from './contentKey.ts';
-import { savedFiles } from './savedFiles.ts';
+import type { ChatScan } from './scanChats.ts';
 import { zipBytes } from './zipBytes.ts';
 
-// Text sampled to see how well this person's chats zip.
-const SAMPLE_BYTES = 256 * 1024;
 // Data used to time this device.
 const TIMING_BYTES = 4 * 1024 * 1024;
 // Reading and writing storage costs about as much again as the encryption measured.
@@ -26,14 +22,9 @@ export type ChatSize = {
   contents: Record<string, ContentSize>;
 };
 
-// Estimates for the backup dialog: each chat's size in the file, how well text zips, and how fast this device is
-// (bytes of work per millisecond).
-export const measureBackup = async (chats: Record<string, Message[]>) => {
-  const texts = Object.fromEntries(Object.entries(chats).map(([id, messages]) => [
-    id,
-    JSON.stringify(messages.map(toStored)),
-  ]));
-  const sample = Object.values(texts).join('').slice(0, SAMPLE_BYTES);
+// Estimates for the backup dialog, from the chats read once (see scanChats): each chat's size in the file, how well
+// text zips (`sample`: the start of their text), and how fast this device is (bytes of work per millisecond).
+export const measureBackup = async (scans: Record<string, ChatScan>, sample: string) => {
   const zipped = sample.length ? (await zipBytes(new TextEncoder().encode(sample))).length : 0;
   const ratio = sample.length ? Math.min(1, zipped / sample.length) : 1;
 
@@ -47,15 +38,14 @@ export const measureBackup = async (chats: Record<string, Message[]>) => {
   const speed = TIMING_BYTES / Math.max(1, (performance.now() - started) * STORAGE_FACTOR);
   const sizes: Record<string, ChatSize> = {};
 
-  Object.entries(chats).forEach(([id, messages]) => {
+  Object.entries(scans).forEach(([id, scan]) => {
     // Text-like files are zipped too (about as well as the chat text, as a guess); the rest go as they are.
-    const contents = Object.fromEntries(savedFiles(messages).map(file => [contentKey(id, file.id), {
+    const contents = Object.fromEntries(scan.files.map(file => [contentKey(id, file.id), {
       size: isCompressible(new File([], file.name, { type: file.mime })) ? Math.ceil(file.size * ratio) : file.size,
       work: file.size,
     }]));
-    const text = messages.length ? Math.ceil(texts[id].length * ratio) : 0;
 
-    sizes[id] = { text, textWork: texts[id].length, contents };
+    sizes[id] = { text: Math.ceil(scan.text * ratio), textWork: scan.text, contents };
   });
 
   return { sizes, speed };

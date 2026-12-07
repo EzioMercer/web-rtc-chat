@@ -7,12 +7,24 @@ import { MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
 import type { AppThunk } from '../../store.ts';
 import { stopLiveLocation } from '../location/stopLiveLocation.ts';
 import { findMessage } from './findMessage.ts';
+import { loadMessages } from '../pages/loadMessages.ts';
 
 // Deletes one message on this device only ("Delete for me", or "Don't send" for ours still going out): the other side
 // keeps theirs. A file still travelling stops, and its content is freed and deleted from storage. Our live location
 // stops being shared first; if they haven't confirmed the stop, it is sent when the connection opens, until their
 // side would end it anyway (see messageDeleted).
-export const deleteMessage = (key: string, id: string): AppThunk => (dispatch) => {
+// Its replies and the message it answers are read first if they aren't loaded, so they forget it (see unlink).
+export const deleteMessage = (key: string, id: string): AppThunk<Promise<void>> => async (dispatch) => {
+  const found = dispatch(findMessage(key, id));
+
+  if (!found) {
+    return;
+  }
+
+  if (found.kind !== MessageKind.Deleted) {
+    await dispatch(loadMessages(key, [...found.replies ?? [], found.replyTo]));
+  }
+
   const message = dispatch(findMessage(key, id));
 
   if (!message) {
