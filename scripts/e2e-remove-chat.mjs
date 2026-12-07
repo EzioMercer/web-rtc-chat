@@ -171,18 +171,26 @@ const field = async () => {
     const { hasMessages } = await import('/web-rtc-chat/src/store/chat/hasMessages.ts');
     const { MessageKind } = await import('/web-rtc-chat/src/core/chat/types.ts');
 
+    // A chat holding `messages`, `gaps` its gap marks (saved messages not loaded).
+    const chat = (messages, gaps) => ({
+      conversations: messages ? { x: messages } : {},
+      gaps: gaps ? { x: gaps } : {},
+    });
+
     return {
-      none: hasMessages(undefined),
-      empty: hasMessages([]),
-      marker: hasMessages([{ kind: MessageKind.Deleted }]),
-      text: hasMessages([{ kind: MessageKind.Deleted }, { kind: MessageKind.Text }]),
-      unknown: hasMessages([{ kind: 99 }]),
+      none: hasMessages(chat(), 'x'),
+      empty: hasMessages(chat([]), 'x'),
+      marker: hasMessages(chat([{ kind: MessageKind.Deleted }]), 'x'),
+      text: hasMessages(chat([{ kind: MessageKind.Deleted }, { kind: MessageKind.Text }]), 'x'),
+      unknown: hasMessages(chat([{ kind: 99 }]), 'x'),
+      unloaded: hasMessages(chat([{ id: 'm', kind: MessageKind.Deleted }], ['m']), 'x'),
     };
   });
 
   check(!counted.none && !counted.empty, 'no chat, or an empty one, has nothing to show');
   check(!counted.marker, 'nor one with only a deleted message\'s marker');
   check(counted.text && counted.unknown, 'any other message counts, one this version doesn\'t know too');
+  check(counted.unloaded, 'saved messages not loaded count too');
 
   await browser.close();
 };
