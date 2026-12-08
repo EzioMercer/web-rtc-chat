@@ -1,10 +1,8 @@
-import { useState, type DragEvent, type ReactNode } from 'react';
+import { useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
-import { sendFiles } from '../../../store/thunks/chat/sendFiles.ts';
-import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { CallPanel } from '../../calls/CallPanel/CallPanel.tsx';
-import { Composer } from '../Composer/Composer.tsx';
+import { Composer, type ComposerHandle } from '../Composer/Composer.tsx';
 import { MessageList } from '../MessageList/MessageList.tsx';
 import styles from './Conversation.module.css';
 import { CallStatus } from '../../../store/call/types.ts';
@@ -22,10 +20,11 @@ type Props = {
 
 const hasFiles = (e: DragEvent) => e.dataTransfer.types.includes('Files');
 
-// One conversation: header, call, messages and the composer. Files can be dropped anywhere on it.
+// One conversation: header, call, messages and the composer. Files can be dropped anywhere on it: the composer shows
+// them before they go (see SendFilesDialog).
 export const Conversation = ({ convKey, connected, header, children, closed }: Props) => {
-  const dispatch = useAppDispatch();
   const t = useT();
+  const composer = useRef<ComposerHandle>(null);
   const inCall = useAppSelector(state => state.call.key === convKey && state.call.status !== CallStatus.Idle);
   const [dragging, setDragging] = useState(false);
 
@@ -46,7 +45,7 @@ export const Conversation = ({ convKey, connected, header, children, closed }: P
   const drop = (e: DragEvent) => {
     e.preventDefault();
     setDragging(false);
-    dispatch(sendFiles(convKey, Array.from(e.dataTransfer.files)));
+    composer.current?.attach(Array.from(e.dataTransfer.files));
   };
 
   return (
@@ -55,7 +54,7 @@ export const Conversation = ({ convKey, connected, header, children, closed }: P
       {children}
       {inCall && <CallPanel />}
       <MessageList convKey={convKey} />
-      {closed ?? <Composer convKey={convKey} connected={connected} />}
+      {closed ?? <Composer ref={composer} convKey={convKey} connected={connected} />}
       {dragging && <div className={styles.dropZone}>{t('chat.drop')}</div>}
     </section>
   );

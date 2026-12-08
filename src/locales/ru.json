@@ -277,6 +277,14 @@
   "attach.files": "Файл(ы)",
   "attach.location": "Геопозиция",
   "attach.label": "Прикрепить",
+  "sendFiles.title": {
+    "one": "Отправить {count} файл",
+    "few": "Отправить {count} файла",
+    "many": "Отправить {count} файлов",
+    "other": "Отправить {count} файла"
+  },
+  "sendFiles.caption": "Добавить подпись…",
+  "sendFiles.remove": "Убрать {name}",
   "chat.drop": "Перетащите файлы, чтобы отправить",
   "chat.back": "Назад к контактам",
   "chat.audioCall": "Аудиозвонок",

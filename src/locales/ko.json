@@ -262,6 +262,11 @@
   "attach.files": "파일",
   "attach.location": "위치",
   "attach.label": "첨부",
+  "sendFiles.title": {
+    "other": "파일 {count}개 보내기"
+  },
+  "sendFiles.caption": "설명 추가…",
+  "sendFiles.remove": "{name} 빼기",
   "chat.drop": "파일을 놓아서 보내기",
   "chat.back": "연락처로 돌아가기",
   "chat.audioCall": "음성 통화",

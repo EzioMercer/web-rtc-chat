@@ -267,6 +267,12 @@
   "attach.files": "फ़ाइल",
   "attach.location": "लोकेशन",
   "attach.label": "अटैच करें",
+  "sendFiles.title": {
+    "one": "{count} फ़ाइल भेजें",
+    "other": "{count} फ़ाइलें भेजें"
+  },
+  "sendFiles.caption": "कैप्शन जोड़ें…",
+  "sendFiles.remove": "{name} हटाएं",
   "chat.drop": "भेजने के लिए फ़ाइलें यहां छोड़ें",
   "chat.back": "संपर्कों पर वापस",
   "chat.audioCall": "ऑडियो कॉल",

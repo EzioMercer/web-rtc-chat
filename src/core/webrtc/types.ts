@@ -151,6 +151,8 @@ export type FileMeta = {
   mime: string;
   // Voice and video messages.
   note?: MediaNote;
+  // Text sent with the file (see FileMessage).
+  caption?: string;
   // Sent zipped: this many bytes come, which unzip into `size` (see packFile).
   packed?: number;
   // How long it waited on their side since it was written (ms): sent again after the connection broke.

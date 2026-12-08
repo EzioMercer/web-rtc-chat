@@ -40,7 +40,10 @@ src/
                 contacts/   AddContactDialog (invite / join), ContactList (the chat list, with the archived contacts' view),
                             ArchivedRow, ContactRow, SafetyPanel, ContactsDialog (everyone A to Z with a search:
                             matchesContact), dialogs
-                chat/       ChatPane, Conversation, ChatHeader, MessageList, Composer, FileBubble (a tap on the file:
+                chat/       ChatPane, Conversation, ChatHeader, MessageList, Composer (its ComposerHandle: files dropped
+                            on the Conversation), MessageBox (the box a text or caption is written in: grows, Enter
+                            sends with a keyboard), SendFilesDialog (files chosen, pasted or dropped before they go:
+                            each can be left out; the composer's text is their caption), FileBubble (a tap on the file:
                             openFile, a new tab only for the types viewableType allows, else downloadFile; beside it,
                             on the bubble: the menu with Open, Download, Reply, Delete for me; shortFileName: a name
                             over 100 characters cut in the middle, its end and extension kept), MessageText (a text
@@ -67,7 +70,8 @@ src/
   core/       Engine code with no React and no Redux in it: it never imports store/, features/, ui/ or hooks/
               (lint enforces it; store/ never imports features/, ui/ or hooks/ either). Types shared by the store and
               the engine live here.
-                chat/       messages' types (Message, ChatState, Unread), config.ts (MAX_TEXT_CHARS), needsCare,
+                chat/       messages' types (Message, ChatState, Unread), config.ts (MAX_TEXT_CHARS), isMessageText
+                            (what may be a text or a caption), textOf (a text's words or a file's caption), needsCare,
                             waitingOf, messageIndex and messageById (the one way to find a message by id), peerMessageId,
                             parseReplyTo; the lists for quick access (a contact's page): Shelf (media, files, voice,
                             links), shelfOf (the one rule of which list a message is on), findLinks, chatShelves (a
@@ -192,7 +196,11 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - **Chat text** goes over the `control` data channel as JSON (`ControlMessage` in `core/webrtc/types.ts`), with
   an ack. Everything that comes on it goes through `parseControl` first (in `handleControlMessage`): a message
   that is too long (`MAX_CONTROL_CHARS`), of the wrong shape or with a wrong field is dropped whole, and handlers
-  trust what they get. A text is at most `MAX_TEXT_CHARS` and never only spaces and new lines (the composer and `sendMessage` stop there too). **Files** each get their own data channel (`sendFile` / `receiveFile`); text-like files are zipped
+  trust what they get. A text is at most `MAX_TEXT_CHARS` and never only spaces and new lines (`isMessageText`: the
+  composer and `sendMessage` stop there too). **Files** each get their own data channel (`sendFile` / `receiveFile`),
+  each a message of its own; they show in `SendFilesDialog` first, and its caption (`FileMessage.caption`, sent in
+  `FileMeta.caption`, the same rules as a text, refused whole otherwise; never on voice or video messages) goes with
+  the first one that goes, as a reply does (`sendFiles`), in the order chosen. Text-like files are zipped
   first (`core/compression/packFile.ts`, `packed` in the file's first message). Over TURN only files up to
   `TURN_FILE_LIMIT` (10 MB, counted zipped) go, checked on both sides. A received file is unzipped and saved as it
   comes (`createInflater`, `createContentWriter`), never whole in memory; its size must be a whole number, and more
@@ -499,6 +507,12 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   long text (many lines or many words) showing 20 lines and Show more, which shows the rest without opening the menu,
   a short one without it, a file name over 100 characters cut in the middle (its end, extension and icon kept, the
   whole name in its title), and a reply's quote of it; pass a folder to get screenshots.
+- `scripts/e2e-caption.mjs` (same dev server): captions between Chromium and Chromium and WebKit: the Send files
+  window (chosen, pasted and dropped files, one left out, the typed text as the caption and given back on closing,
+  Enter and Shift+Enter, only spaces), the caption on the first file only, under it, Copy text, a reply's quote, none
+  on a voice message, sent again from the saved message, after a reload, backups; then the window and bubbles on an
+  iPhone, an Android phone and two computers (the time clear of the caption, nothing wider than the screen); pass a
+  folder to get screenshots.
 - `scripts/e2e-pages.mjs` (same dev server): a chat of 601 saved messages over four months, in SQLite in Chromium,
   Firefox and WebKit (as a phone) and IndexedDB in Chromium without WebAssembly: only the last page after a reload,
   scrolling up reading the pages before a screen early with what is on screen kept in place, up to the first message;

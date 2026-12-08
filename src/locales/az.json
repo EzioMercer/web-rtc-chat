@@ -267,6 +267,12 @@
   "attach.files": "Fayl(lar)",
   "attach.location": "Məkan",
   "attach.label": "Əlavə et",
+  "sendFiles.title": {
+    "one": "{count} fayl göndər",
+    "other": "{count} fayl göndər"
+  },
+  "sendFiles.caption": "Başlıq əlavə et…",
+  "sendFiles.remove": "Çıxar: {name}",
   "chat.drop": "Göndərmək üçün faylları buraya atın",
   "chat.back": "Kontaktlara qayıt",
   "chat.audioCall": "Səsli zəng",

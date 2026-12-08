@@ -287,6 +287,16 @@
   "attach.files": "ملفات",
   "attach.location": "الموقع",
   "attach.label": "إرفاق",
+  "sendFiles.title": {
+    "zero": "إرسال {count} ملف",
+    "one": "إرسال ملف واحد",
+    "two": "إرسال ملفين",
+    "few": "إرسال {count} ملفات",
+    "many": "إرسال {count} ملفًا",
+    "other": "إرسال {count} ملف"
+  },
+  "sendFiles.caption": "أضف تعليقًا…",
+  "sendFiles.remove": "إزالة {name}",
   "chat.drop": "أفلت الملفات لإرسالها",
   "chat.back": "العودة إلى جهات الاتصال",
   "chat.audioCall": "مكالمة صوتية",

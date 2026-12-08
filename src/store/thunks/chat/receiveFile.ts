@@ -263,7 +263,7 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
       return true;
     }
 
-    const { name, size, mime, note, packed, waited, replyTo } = meta;
+    const { name, size, mime, note, caption, packed, waited, replyTo } = meta;
 
     dispatch(fileAdded({
       key,
@@ -277,6 +277,7 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
         transferred: 0,
         status: FileStatus.Transferring,
         ...(note ? { note } : {}),
+        ...(caption === undefined ? {} : { caption }),
         ...(packed ? { packed } : {}),
         ...(replyTo === undefined ? {} : { replyTo }),
         // They stop sending it again after RESEND_MS: a longer wait counts as sent now (see receivePeerText).

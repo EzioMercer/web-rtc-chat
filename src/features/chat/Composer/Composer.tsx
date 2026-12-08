@@ -3,8 +3,9 @@ import {
   type ClipboardEvent,
   type FormEvent,
   type KeyboardEvent,
+  type Ref,
   useEffect,
-  useLayoutEffect,
+  useImperativeHandle,
   useRef,
   useState,
 } from 'react';
@@ -13,8 +14,6 @@ import { sendFiles } from '../../../store/thunks/chat/sendFiles.ts';
 import { sendMessage } from '../../../store/thunks/chat/sendMessage.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
-import { hasKeyboard } from '../../../utils/hasKeyboard.ts';
-import { MAX_TEXT_CHARS } from '../../../core/chat/config.ts';
 import { messageById } from '../../../core/chat/messageById.ts';
 import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
 import { LocationDialog } from '../../location/LocationDialog/LocationDialog.tsx';
@@ -30,18 +29,28 @@ import { replyEnded } from '../../../store/ui/uiSlice.ts';
 import { ReplyBar } from '../ReplyBar/ReplyBar.tsx';
 import { usePeerName } from '../usePeerName.ts';
 import { useT } from '../../../hooks/useT.ts';
+import { MessageBox } from '../MessageBox/MessageBox.tsx';
+import { SendFilesDialog } from '../SendFilesDialog/SendFilesDialog.tsx';
+
+// What the conversation asks of it: files dropped on the chat join those to send.
+export type ComposerHandle = {
+  attach: (files: File[]) => void;
+};
 
 type Props = {
   convKey: string;
   connected: boolean;
+  ref?: Ref<ComposerHandle>;
 };
 
-export const Composer = ({ convKey, connected }: Props) => {
+export const Composer = ({ convKey, connected, ref }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();
   const [text, setText] = useState('');
   // The location window is open.
   const [locating, setLocating] = useState(false);
+  // Files chosen, pasted or dropped, shown in the Send files window until they go. Meanwhile the text is their caption.
+  const [picked, setPicked] = useState<File[] | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   // The message our next one answers, while it can still be answered (it may be deleted meanwhile).
@@ -70,15 +79,13 @@ export const Composer = ({ convKey, connected }: Props) => {
     }
   }, [replyId]);
 
-  // The box grows with the text, up to its max-height (then it scrolls).
-  useLayoutEffect(() => {
-    const box = inputRef.current;
-
-    if (box) {
-      box.style.height = 'auto';
-      box.style.height = `${box.scrollHeight + box.offsetHeight - box.clientHeight}px`;
+  const attach = (files: File[]) => {
+    if (files.length) {
+      setPicked(current => [...(current ?? []), ...files]);
     }
-  }, [text]);
+  };
+
+  useImperativeHandle(ref, () => ({ attach }), []);
 
   const cancelReply = () => dispatch(replyEnded(convKey));
 
@@ -88,17 +95,25 @@ export const Composer = ({ convKey, connected }: Props) => {
     }
   };
 
+  // The files go with the text as the caption of the first one; they can't while the manual connection is down.
+  const sendPicked = () => {
+    if (picked && canType) {
+      void dispatch(sendFiles(convKey, picked, { caption: text }));
+      setPicked(null);
+      setText('');
+    }
+  };
+
+  const unpick = (index: number) => {
+    const rest = picked?.filter((_, i) => i !== index) ?? [];
+
+    setPicked(rest.length ? rest : null);
+  };
+
   const keyDown = (e: KeyboardEvent) => {
     if (e.key === 'Escape' && replyTo) {
       e.preventDefault();
       cancelReply();
-    }
-
-    // With a real keyboard Enter sends and Shift+Enter starts a new line; on a phone's keyboard Enter is a new line
-    // and the Send button sends, like other messengers. Not while a word is being composed (Chinese, Japanese…).
-    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && hasKeyboard()) {
-      e.preventDefault();
-      send();
     }
   };
 
@@ -108,7 +123,7 @@ export const Composer = ({ convKey, connected }: Props) => {
   };
 
   const pickFiles = (e: ChangeEvent<HTMLInputElement>) => {
-    void dispatch(sendFiles(convKey, Array.from(e.target.files ?? [])));
+    attach(Array.from(e.target.files ?? []));
     e.target.value = '';
   };
 
@@ -118,7 +133,7 @@ export const Composer = ({ convKey, connected }: Props) => {
 
     if (files.length) {
       e.preventDefault();
-      void dispatch(sendFiles(convKey, files));
+      attach(files);
     }
   };
 
@@ -135,21 +150,13 @@ export const Composer = ({ convKey, connected }: Props) => {
               { icon: 'pin', label: t('attach.location'), onPick: () => setLocating(true) },
             ]}
           />
-          {/* A textarea, not an input: it takes several lines, and Chrome on Android doesn't put its password, card
-              and address bar over the keyboard for it. */}
-          <textarea
+          <MessageBox
             ref={inputRef}
-            className={styles.input}
-            rows={1}
-            maxLength={MAX_TEXT_CHARS}
             value={text}
             placeholder={connected ? t('composer.placeholder') : offlineText}
-            autoComplete="off"
-            dir="auto"
-            enterKeyHint={hasKeyboard() ? 'send' : 'enter'}
-            autoFocus={hasKeyboard()}
             disabled={!canType}
-            onChange={e => setText(e.target.value)}
+            onChange={setText}
+            onSend={send}
             onPaste={paste}
             onKeyDown={keyDown}
           />
@@ -184,6 +191,18 @@ export const Composer = ({ convKey, connected }: Props) => {
         {recorder?.video && <VideoNotePreview recorder={recorder} />}
         {locating && (
           <LocationDialog convKey={convKey} onClose={() => setLocating(false)} />
+        )}
+        {picked && (
+          <SendFilesDialog
+            files={picked}
+            caption={text}
+            canSend={canType}
+            onCaption={setText}
+            onRemove={unpick}
+            onAdd={attach}
+            onSend={sendPicked}
+            onClose={() => setPicked(null)}
+          />
         )}
       </form>
     </div>

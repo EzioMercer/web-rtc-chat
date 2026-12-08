@@ -11,15 +11,23 @@ import type { AppThunk } from '../../store.ts';
 import { connectContact } from '../contact/connectContact.ts';
 import { checkRoute } from '../session/checkRoute.ts';
 import { takeReply } from './takeReply.ts';
+import { isMessageText } from '../../../core/chat/isMessageText.ts';
 import { uploadFile } from './uploadFile.ts';
 import type { TextRef } from '../../../core/i18n/types.ts';
 
-// Adds each file to the chat and sends it over its own data channel, in parallel (see uploadFile). `note` marks a
-// recorded voice or video message. Without a connection they wait and go when one opens, like texts (see
-// sendPending); the manual connection can't come back, so there they are not sent. Through the TURN relay only small
-// files go out (counted zipped); a direct connection takes any size. The first one that goes answers the message
-// chosen for a reply, if any (see takeReply).
-export const sendFiles = (key: string, files: File[], note?: MediaNote): AppThunk<Promise<void>> => async (
+// What goes with the files: a voice or video message's note (then there is one file), or a caption for the first.
+type Extra = {
+  note?: MediaNote;
+  caption?: string;
+};
+
+// Adds each file to the chat, in the order chosen, and sends it over its own data channel, in parallel (see
+// uploadFile). `note` marks a recorded voice or video message. Without a connection they wait and go when one opens,
+// like texts (see sendPending); the manual connection can't come back, so there they are not sent. Through the TURN
+// relay only small files go out (counted zipped); a direct connection takes any size. The first one that goes
+// answers the message chosen for a reply, if any (see takeReply), and carries the caption (each file is a message
+// of its own).
+export const sendFiles = (key: string, files: File[], { note, caption }: Extra = {}): AppThunk<Promise<void>> => async (
   dispatch,
 ) => {
   const session = sessions.get(key);
@@ -36,19 +44,24 @@ export const sendFiles = (key: string, files: File[], note?: MediaNote): AppThun
   }
 
   let replyTo = dispatch(takeReply(key));
+  const trimmed = caption?.trim();
+  let text = !note && isMessageText(trimmed) ? trimmed : undefined;
 
   // Right after connecting, the path may not be known yet.
   if (open && session.route === null) {
     await dispatch(checkRoute(session));
   }
 
-  await Promise.all(files.map(async (file) => {
-    const zipped = open ? await packFile(file) : null;
+  // Zipped all at once; then added one by one, so they keep their order.
+  const zipped = await Promise.all(files.map(file => (open ? packFile(file) : null)));
+
+  files.forEach((file, i) => {
+    const packed = zipped[i];
     // What actually travels.
-    const wireSize = zipped?.size ?? file.size;
+    const wireSize = packed?.size ?? file.size;
 
     if (open && overRelayLimit(session, wireSize)) {
-      const size: TextRef = zipped
+      const size: TextRef = packed
         ? { key: 'notice.sizeZipped', values: { size: { bytes: wireSize } } }
         : { key: 'common.text', values: { text: { bytes: file.size } } };
       const notice = note
@@ -62,8 +75,10 @@ export const sendFiles = (key: string, files: File[], note?: MediaNote): AppThun
 
     const id = nanoid();
     const answers = replyTo;
+    const carries = text;
 
     replyTo = undefined;
+    text = undefined;
     memoryFiles.set(memoryFileKey(key, id), file);
     dispatch(fileAdded({
       key,
@@ -78,14 +93,15 @@ export const sendFiles = (key: string, files: File[], note?: MediaNote): AppThun
         status: FileStatus.Waiting,
         at: Date.now(),
         ...(note ? { note } : {}),
+        ...(carries === undefined ? {} : { caption: carries }),
         ...(answers === undefined ? {} : { replyTo: answers }),
       },
     }));
 
     if (open) {
-      void dispatch(uploadFile(key, id, { file, zipped }));
+      void dispatch(uploadFile(key, id, { file, zipped: packed }));
     }
-  }));
+  });
 
   if (!open) {
     void dispatch(connectContact(key));

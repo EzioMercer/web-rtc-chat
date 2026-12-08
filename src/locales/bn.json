@@ -267,6 +267,12 @@
   "attach.files": "ফাইল",
   "attach.location": "লোকেশন",
   "attach.label": "সংযুক্ত করুন",
+  "sendFiles.title": {
+    "one": "{count}টি ফাইল পাঠান",
+    "other": "{count}টি ফাইল পাঠান"
+  },
+  "sendFiles.caption": "ক্যাপশন যোগ করুন…",
+  "sendFiles.remove": "{name} সরান",
   "chat.drop": "পাঠাতে ফাইলগুলো এখানে ছাড়ুন",
   "chat.back": "পরিচিতিতে ফিরে যান",
   "chat.audioCall": "অডিও কল",

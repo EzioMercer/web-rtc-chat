@@ -272,6 +272,13 @@
   "attach.files": "File",
   "attach.location": "Posizione",
   "attach.label": "Allega",
+  "sendFiles.title": {
+    "one": "Invia {count} file",
+    "many": "Invia {count} di file",
+    "other": "Invia {count} file"
+  },
+  "sendFiles.caption": "Aggiungi una didascalia…",
+  "sendFiles.remove": "Rimuovi {name}",
   "chat.drop": "Trascina qui i file da inviare",
   "chat.back": "Torna ai contatti",
   "chat.audioCall": "Chiamata vocale",

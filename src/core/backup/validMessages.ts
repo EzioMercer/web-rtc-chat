@@ -24,4 +24,5 @@ export const validMessages = (messages: unknown): StoredMessage[] => (Array.isAr
     && (m.kind !== MessageKind.Text || typeof m.text === 'string')
     && (m.kind !== MessageKind.Location || validPoint(m as Partial<LocationMessage>))
     && (m.kind !== MessageKind.File || (typeof m.name === 'string' && typeof m.mime === 'string'
-      && Number.isSafeInteger(m.size) && (m.size ?? -1) >= 0 && FileStatus[m.status as FileStatus] !== undefined)));
+      && Number.isSafeInteger(m.size) && (m.size ?? -1) >= 0 && FileStatus[m.status as FileStatus] !== undefined
+      && (m.caption === undefined || typeof m.caption === 'string'))));

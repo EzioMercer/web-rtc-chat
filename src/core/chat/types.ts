@@ -112,6 +112,8 @@ export type FileMessage = ReplyLinks & {
   error?: FileError;
   // Set for voice and video messages.
   note?: MediaNote;
+  // Text sent with the file, shown under it (see isMessageText). Voice and video messages have none.
+  caption?: string;
   // Sent zipped: this many bytes travel (and count toward the TURN limit) instead of `size`.
   packed?: number;
   at: number;

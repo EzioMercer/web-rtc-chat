@@ -19,25 +19,6 @@
   min-width: 0;
 }
 
-.input {
-  flex: 1;
-  min-width: 0;
-  background: var(--field);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 10px 12px;
-  outline: none;
-  /* One line to start; the component sets the height as the text grows, up to about six lines. */
-  max-height: calc(6lh + 22px);
-  overflow-y: auto;
-  resize: none;
-  transition: border-color 0.15s;
-}
-
-.input:focus {
-  border-color: var(--accent);
-}
-
 .send {
   background: var(--accent-fill);
   color: var(--accent-text);
@@ -48,8 +29,7 @@
   cursor: pointer;
 }
 
-.send:disabled,
-.input:disabled {
+.send:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }

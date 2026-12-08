@@ -14,6 +14,8 @@ import { waitForDrain } from './waitForDrain.ts';
 
 type Options = {
   note?: MediaNote;
+  // Text sent with it (see FileMeta).
+  caption?: string;
   // The file zipped (see packFile): sent instead of the file.
   zipped?: Blob | null;
   onProgress: (sent: number) => void;
@@ -33,7 +35,7 @@ export const sendFile = (
   peer: RTCPeerConnection,
   id: string,
   file: File,
-  { note, zipped, onProgress, shouldStop, waited, replyTo, hash }: Options,
+  { note, caption, zipped, onProgress, shouldStop, waited, replyTo, hash }: Options,
 ): Promise<void> => new Promise((resolve, reject) => {
   const channel = peer.createDataChannel(FILE_LABEL, { ordered: true });
 
@@ -46,6 +48,7 @@ export const sendFile = (
     size: file.size,
     mime: file.type,
     ...(note ? { note } : {}),
+    ...(caption === undefined ? {} : { caption }),
     ...(zipped ? { packed: zipped.size } : {}),
     ...(waited ? { waited } : {}),
     ...(replyTo === undefined ? {} : { replyTo }),

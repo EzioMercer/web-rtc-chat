@@ -2,7 +2,6 @@
 
 Only open items. Everything done is described in the README.
 
-- [ ] Captions on files (text sent with the file).
 - [ ] Forwarding a message (text, file, voice or video message, location) to another contact, with a "forwarded"
   mark.
 - [ ] After forwarding: a setting, off by default, "Skip files I already have": a file we got from someone else isn't
@@ -34,6 +33,7 @@ Only open items. Everything done is described in the README.
 - [ ] A contact's own page (like WhatsApp or Telegram), with links, files and media in tabs. The lists are ready:
   `chatShelves` / `store/chat/shelfMessages` (media, files, voice, links; see `shelfOf`), but only over the loaded
   messages: chats are read in pages, so the whole chat's lists need reading from the saved data (an index of them).
+  A file's caption with a link: decide whether the file is also on the links list (`shelfOf` gives one list).
 - [ ] Search in all chats.
 - [ ] Notifications inside the app while it is open (no push yet).
 - [ ] Sending photos and videos in a lower resolution (the original is not kept).

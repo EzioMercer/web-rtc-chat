@@ -21,5 +21,5 @@ export const sendNote = (key: string, type: MediaNote['type'], recording: Record
   const name = `${type === NoteType.Video ? 'video' : 'voice'}-message-${stamp}.${extension}`;
   const file = new File([blob], name, { type: blob.type });
 
-  return dispatch(sendFiles(key, [file], { type, duration, ...(wave ? { wave } : {}) }));
+  return dispatch(sendFiles(key, [file], { note: { type, duration, ...(wave ? { wave } : {}) } }));
 };

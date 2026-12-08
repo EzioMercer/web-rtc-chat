@@ -1,4 +1,5 @@
 import { type MediaNote, NoteType } from '../chat/types.ts';
+import { isMessageText } from '../chat/isMessageText.ts';
 import { parseReplyTo } from '../chat/parseReplyTo.ts';
 import { MAX_FILE_NAME_CHARS, MAX_MIME_CHARS } from './config.ts';
 import type { FileMeta } from './types.ts';
@@ -48,6 +49,8 @@ export const parseFileMeta = (data: unknown): FileMeta | null => {
       && meta.mime.length <= MAX_MIME_CHARS
       // Zipped: how many bytes come (without it the data couldn't be read, so the file is refused).
       && (meta.packed === undefined || (Number.isSafeInteger(meta.packed) && meta.packed > 0))
+      // Like a text: ours never sends one too long or of only spaces (see sendFiles).
+      && (meta.caption === undefined || isMessageText(meta.caption))
       // Required: the bytes wait for our answer to it.
       && typeof meta.hash === 'string' && FINGERPRINT.test(meta.hash);
 
@@ -56,7 +59,7 @@ export const parseFileMeta = (data: unknown): FileMeta | null => {
     }
 
     const note = parseNote(meta.note);
-    const { id, name, size, mime, packed, waited, hash } = meta as FileMeta;
+    const { id, name, size, mime, caption, packed, waited, hash } = meta as FileMeta;
     const replyTo = parseReplyTo(meta.replyTo);
     const delay = typeof waited === 'number' && Number.isFinite(waited) && waited > 0 ? waited : 0;
 
@@ -66,6 +69,8 @@ export const parseFileMeta = (data: unknown): FileMeta | null => {
       size,
       mime,
       ...(note ? { note } : {}),
+      // Voice and video messages show none.
+      ...(caption === undefined || note ? {} : { caption }),
       ...(packed ? { packed } : {}),
       ...(delay ? { waited: delay } : {}),
       ...(replyTo === undefined ? {} : { replyTo }),

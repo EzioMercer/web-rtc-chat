@@ -136,6 +136,11 @@
   visibility: hidden;
 }
 
+/* A file's caption, under the file. */
+.caption {
+  margin-top: 6px;
+}
+
 .metaLine {
   display: flex;
   justify-content: flex-end;

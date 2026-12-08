@@ -1,4 +1,4 @@
-import { MAX_TEXT_CHARS } from '../chat/config.ts';
+import { isMessageText } from '../chat/isMessageText.ts';
 import { parseReplyTo } from '../chat/parseReplyTo.ts';
 import { peerMessageId } from '../chat/peerMessageId.ts';
 import { validPoint } from '../location/validPoint.ts';
@@ -188,9 +188,8 @@ export const parseControl = (data: unknown): ControlMessage | null => {
   }
 
   switch (fields.t) {
-    // Ours never sends a text of only spaces and new lines (see sendMessage): such a one would be an empty bubble.
     case ControlType.Text:
-      return isPeerId(fields.id) && isText(fields.text, MAX_TEXT_CHARS) && fields.text.trim() !== ''
+      return isPeerId(fields.id) && isMessageText(fields.text)
         ? {
             t: ControlType.Text,
             id: fields.id,

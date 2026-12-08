@@ -267,6 +267,12 @@
   "attach.files": "Datei(en)",
   "attach.location": "Standort",
   "attach.label": "Anhängen",
+  "sendFiles.title": {
+    "one": "{count} Datei senden",
+    "other": "{count} Dateien senden"
+  },
+  "sendFiles.caption": "Beschriftung hinzufügen…",
+  "sendFiles.remove": "{name} entfernen",
   "chat.drop": "Dateien zum Senden hier ablegen",
   "chat.back": "Zurück zu den Kontakten",
   "chat.audioCall": "Sprachanruf",

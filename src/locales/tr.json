@@ -267,6 +267,12 @@
   "attach.files": "Dosya(lar)",
   "attach.location": "Konum",
   "attach.label": "Ekle",
+  "sendFiles.title": {
+    "one": "{count} dosya gönder",
+    "other": "{count} dosya gönder"
+  },
+  "sendFiles.caption": "Açıklama ekle…",
+  "sendFiles.remove": "Çıkar: {name}",
   "chat.drop": "Göndermek için dosyaları bırakın",
   "chat.back": "Kişilere dön",
   "chat.audioCall": "Sesli arama",

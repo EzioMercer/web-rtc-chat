@@ -1,4 +1,13 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
 import { DateDialog } from '../DateDialog/DateDialog.tsx';
 import { Spinner } from '../../../ui/Spinner/Spinner.tsx';
 import { useChatPages } from './useChatPages.ts';
@@ -28,6 +37,7 @@ import { ReplyQuote } from '../ReplyQuote/ReplyQuote.tsx';
 import { usePeerName } from '../usePeerName.ts';
 import { deleteQuestion } from './deleteQuestion.ts';
 import { messageActions } from './messageActions.ts';
+import { textOf } from '../../../core/chat/textOf.ts';
 import { metaFor } from './metaFor.ts';
 import styles from './MessageList.module.css';
 import { useSwipeReply } from './useSwipeReply.ts';
@@ -100,36 +110,51 @@ const fileCard = (message: Message) => message.kind === MessageKind.File && !mes
 // Round video messages stand on their own, without a bubble around them.
 const bare = (message: Message) => message.kind === MessageKind.File && message.note?.type === NoteType.Video;
 
-// Where the time and mark go: in the corner of a text or voice message, next to its last line when there's room
-// (a hidden copy keeps the room free); on a line of its own under a file or round video; a location draws its own.
-// The app's own notes have none.
+// Where the time and mark go: in the corner of a text, a file's caption or a voice message, next to the last line
+// of words when there's room (a hidden copy keeps the room free); on a line of its own under a file or round video;
+// a location draws its own. The app's own notes have none.
 const metaPlace = (message: Message): 'corner' | 'line' | null => {
   if (message.from === MessageAuthor.System) {
     return null;
   }
 
-  if (message.kind === MessageKind.Text
-    || (message.kind === MessageKind.File && message.note?.type === NoteType.Voice)) {
+  const file = message.kind === MessageKind.File ? message : null;
+
+  if (message.kind === MessageKind.Text || file?.caption !== undefined || file?.note?.type === NoteType.Voice) {
     return 'corner';
   }
 
-  return message.kind === MessageKind.File ? 'line' : null;
+  return file ? 'line' : null;
 };
 
-// A kind this version doesn't know was saved by a newer one: it stays saved as it is, shown as a note.
-const content = (t: Translate, convKey: string, message: Message, rtl: boolean) => {
+// A kind this version doesn't know was saved by a newer one: it stays saved as it is, shown as a note. `room` keeps
+// the end of the words clear of the time in the corner.
+const content = (t: Translate, convKey: string, message: Message, rtl: boolean, room: ReactNode) => {
+  // Their own direction: an English message in an Arabic app still reads left to right, its "!" at the end. Made anew
+  // when the page's direction turns: Chrome would keep drawing it the old way.
+  const words = (text: string) => (
+    <MessageText key={rtl ? 'rtl' : 'ltr'} text={text} mine={message.from === MessageAuthor.Me} />
+  );
+
   switch (message.kind) {
     case MessageKind.File:
-      return <FileBubble chat={convKey} file={message} />;
-    case MessageKind.Text:
-      // Their own direction: an English message in an Arabic app still reads left to right, its "!" at the end. Made
-      // anew when the page's direction turns: Chrome would keep drawing it the old way.
       return (
-        <MessageText
-          key={rtl ? 'rtl' : 'ltr'}
-          text={message.notice ? t(message.notice) : message.text}
-          mine={message.from === MessageAuthor.Me}
-        />
+        <>
+          <FileBubble chat={convKey} file={message} />
+          {message.caption !== undefined && (
+            <div className={styles.caption}>
+              {words(message.caption)}
+              {room}
+            </div>
+          )}
+        </>
+      );
+    case MessageKind.Text:
+      return (
+        <>
+          {words(message.notice ? t(message.notice) : message.text)}
+          {room}
+        </>
       );
     case MessageKind.Location:
       return <LocationBubble chat={convKey} location={message} />;
@@ -362,17 +387,12 @@ export const MessageList = ({ convKey }: Props) => {
                 onOpen={() => pages.goTo(original.id)}
               />
             )}
-            {content(t, convKey, message, rtl)}
-            {metaPlace(message) === 'corner' && (
-              <>
-                {message.kind === MessageKind.Text && (
-                  <span className={styles.room} aria-hidden="true">
-                    <MessageMeta {...metaFor(message)} />
-                  </span>
-                )}
-                <MessageMeta {...metaFor(message)} className={styles.corner} />
-              </>
-            )}
+            {content(t, convKey, message, rtl, metaPlace(message) === 'corner' && (
+              <span className={styles.room} aria-hidden="true">
+                <MessageMeta {...metaFor(message)} />
+              </span>
+            ))}
+            {metaPlace(message) === 'corner' && <MessageMeta {...metaFor(message)} className={styles.corner} />}
             {metaPlace(message) === 'line' && (
               <div className={styles.metaLine}>
                 <MessageMeta {...metaFor(message)} overlay={bare(message)} />
@@ -407,7 +427,7 @@ export const MessageList = ({ convKey }: Props) => {
             {menu?.id === message.id && (
               <MessageMenu
                 actions={menu.actions}
-                text={message.kind === MessageKind.Text ? message.text : null}
+                text={textOf(message) ?? null}
                 mine={mine}
                 onClose={() => setMenu(null)}
                 onAction={action => act(message.id, action)}

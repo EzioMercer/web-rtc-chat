@@ -10,6 +10,11 @@ export const quotePreview = (t: Translate, message: Message): string => {
     case MessageKind.Location:
       return t(message.liveUntil === undefined ? 'quote.location' : 'quote.liveLocation');
     case MessageKind.File:
+      // Its caption says more than what kind of file it is.
+      if (message.caption !== undefined) {
+        return message.caption;
+      }
+
       if (message.note) {
         return t(message.note.type === NoteType.Voice ? 'quote.voice' : 'quote.video');
       }

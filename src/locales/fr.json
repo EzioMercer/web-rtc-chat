@@ -272,6 +272,13 @@
   "attach.files": "Fichier(s)",
   "attach.location": "Position",
   "attach.label": "Joindre",
+  "sendFiles.title": {
+    "one": "Envoyer {count} fichier",
+    "many": "Envoyer {count} de fichiers",
+    "other": "Envoyer {count} fichiers"
+  },
+  "sendFiles.caption": "Ajouter une légende…",
+  "sendFiles.remove": "Retirer {name}",
   "chat.drop": "Déposez des fichiers pour les envoyer",
   "chat.back": "Retour aux contacts",
   "chat.audioCall": "Appel audio",

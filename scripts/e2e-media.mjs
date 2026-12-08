@@ -172,6 +172,12 @@ const testMessages = async (a, b) => {
   check(size === '384x384', `a round video message arrives, square (${size})`);
 };
 
+// Chooses files in the composer, then sends them from the window that shows them first.
+const chooseFiles = async (page, files) => {
+  await page.locator('input[type=file]').setInputFiles(files);
+  await page.getByRole('dialog').getByRole('button', { name: 'Send', exact: true }).click();
+};
+
 const testRelayLimit = async (a, b) => {
   const big = join(dir, 'big.bin');
   const small = join(dir, 'small.bin');
@@ -180,7 +186,7 @@ const testRelayLimit = async (a, b) => {
   writeFileSync(small, Buffer.alloc(1024 * 1024, 2));
   await setRoute(a, 'Relay');
   await setRoute(b, 'Relay');
-  await a.locator('input[type=file]').setInputFiles([big, small]);
+  await chooseFiles(a, [big, small]);
   await b.getByText('small.bin').waitFor({ timeout: 15000 });
   check(await a.getByText(/"big.bin" .* not sent: through the TURN relay/).count() === 1, 'big file refused on TURN');
   check(await b.getByText('big.bin').count() === 0, 'small file still sent on TURN');
@@ -220,7 +226,7 @@ const receivedHash = async (page, name) => {
 const testZippedFiles = async (a, b) => {
   const log5 = textFile('log-5mb.txt', 5);
 
-  await a.locator('input[type=file]').setInputFiles([log5]);
+  await chooseFiles(a, [log5]);
   await b.getByRole('button', { name: 'log-5mb.txt', exact: true }).waitFor({ timeout: 20000 });
 
   const sent = createHash('sha256').update(readFileSync(log5)).digest('hex');
@@ -233,7 +239,7 @@ const testZippedFiles = async (a, b) => {
 
   await setRoute(a, 'Relay');
   await setRoute(b, 'Relay');
-  await a.locator('input[type=file]').setInputFiles([log12]);
+  await chooseFiles(a, [log12]);
   await b.getByRole('button', { name: 'log-12mb.txt', exact: true }).waitFor({ timeout: 30000 });
   check(true, 'a 12 MB text file goes through TURN, zipped');
   await setRoute(a, 'Direct');

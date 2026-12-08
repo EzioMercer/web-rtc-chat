@@ -277,6 +277,14 @@
   "attach.files": "Plik(i)",
   "attach.location": "Lokalizacja",
   "attach.label": "Załącz",
+  "sendFiles.title": {
+    "one": "Wyślij {count} plik",
+    "few": "Wyślij {count} pliki",
+    "many": "Wyślij {count} plików",
+    "other": "Wyślij {count} pliku"
+  },
+  "sendFiles.caption": "Dodaj podpis…",
+  "sendFiles.remove": "Usuń {name}",
   "chat.drop": "Upuść pliki, aby wysłać",
   "chat.back": "Wróć do kontaktów",
   "chat.audioCall": "Połączenie głosowe",

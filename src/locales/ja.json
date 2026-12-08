@@ -262,6 +262,11 @@
   "attach.files": "ファイル",
   "attach.location": "位置情報",
   "attach.label": "添付",
+  "sendFiles.title": {
+    "other": "{count} 件のファイルを送信"
+  },
+  "sendFiles.caption": "キャプションを追加…",
+  "sendFiles.remove": "{name} を外す",
   "chat.drop": "ファイルをドロップして送信",
   "chat.back": "連絡先に戻る",
   "chat.audioCall": "音声通話",

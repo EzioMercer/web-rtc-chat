@@ -17,6 +17,9 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   in a new tab, anything else is downloaded (a received web page or SVG picture never runs inside the app). A tap
   beside it, on the bubble, opens its menu: Open, Download, Reply, Delete for me. A very long file name is cut in
   the middle, so its end and type still show
+- 💬 **Captions**: files chosen, pasted or dropped show in a window first, where any can be left out and a caption
+  written (what you had typed already is in it). The caption goes with the first file, shown under it, and can be
+  copied; a reply to that file quotes it
 - 📍 **Share your location**, once or live, or any place you pick on the map. See it on a **real map** (from
   OpenFreeMap, saved on your device and economical with data) or on a drawn one that downloads nothing; open it in
   your maps app with one tap

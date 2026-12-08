@@ -35,6 +35,7 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | last name | фамилия | прізвище | nazwisko | Nachname | nom | apellido | sobrenome | cognome |
 | block | заблокировать | заблокувати | zablokuj | blockieren | bloquer | bloquear | bloquear | bloccare |
 | archive | архив | архів | archiwum | Archiv | archives | archivados | arquivadas | archiviate |
+| caption | подпись | підпис | podpis | Beschriftung | légende | comentario | legenda | didascalia |
 
 | English | tr | az | ja | ko | zh-Hans | hi | bn | ar |
 |---|---|---|---|---|---|---|---|---|
@@ -65,3 +66,4 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | last name | soyad | soyad | 姓 | 성 | 姓 | अंतिम नाम | পদবি | اسم العائلة |
 | block | engelle | blokla | ブロック | 차단 | 屏蔽 | ब्लॉक | ব্লক | حظر |
 | archive | arşiv | arxiv | アーカイブ | 보관함 | 归档 | संग्रह | আর্কাইভ | الأرشيف |
+| caption | açıklama | başlıq | キャプション | 설명 | 说明 | कैप्शन | ক্যাপশন | تعليق |

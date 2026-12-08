@@ -262,6 +262,11 @@
   "attach.files": "文件",
   "attach.location": "位置",
   "attach.label": "附件",
+  "sendFiles.title": {
+    "other": "发送 {count} 个文件"
+  },
+  "sendFiles.caption": "添加说明…",
+  "sendFiles.remove": "移除 {name}",
   "chat.drop": "拖放文件即可发送",
   "chat.back": "返回联系人",
   "chat.audioCall": "语音通话",

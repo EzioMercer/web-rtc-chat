@@ -116,6 +116,7 @@ export const uploadFile = (key: string, id: string, prepared?: Prepared): AppThu
 
     await sendFile(session.peer, id, file, {
       note: message.note,
+      caption: message.caption,
       zipped,
       onProgress,
       shouldStop,
