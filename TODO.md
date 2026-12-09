@@ -62,3 +62,16 @@ Only open items. Everything done is described in the README.
 - [ ] Syncing chats between your own devices automatically, without a backup file (today: a backup file moved by
   hand, one device at a time).
 - [ ] Multiple devices per person.
+- [ ] Self-hosting: anyone can serve the app on their own site, with their own TURN and Nostr relays, and still reach
+  people who use another site. From easiest to hardest:
+  - [ ] Build for any address: the path `/web-rtc-chat/` is fixed in the build (vite's `base`); make it a build
+    setting or relative.
+  - [ ] Own TURN: a setting for the TURN credentials' address (like `worker/`), instead of the built-in one. Each side
+    can use its own: one relay path from either side is enough.
+  - [ ] Own Nostr relays: a relay list in Settings (see the longer relay list above).
+  - [ ] Meeting on each other's relays: an invite carries the inviter's relays, the contact keeps them, and each side
+    publishes to the other's relays as well as its own, so two people need no relay in common.
+  - [ ] Invites from another site: open an invite link made on someone else's site in your own copy (pasted), so its
+    data must not depend on the site it points to.
+  - [ ] Different versions talking: people on different sites run different versions, so what apps send needs a
+    version and tolerance for older ones (the end of "no backward compatibility" for the protocol).
