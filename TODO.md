@@ -9,6 +9,9 @@ Only open items. Everything done is described in the README.
   through the TURN relay, but the sender learns we already had that file, so a contact could test whether we have a
   known one. Its text says so. (Files already exchanged with the same contact skip already: nothing leaks.)
 - [ ] Replying to a part of a message's text.
+- [ ] A file sent whole again and again stops after a few tries and shows "Not sent": a changed app can always say it
+  has nothing (its answers are its own, and the browser tells us only that the bytes left this device), so counting
+  is the only guard. Needed once messages wait longer than an hour.
 - [ ] Feedback: links that open a GitHub Issue (bugs) or Discussion (ideas), filled in; logs are attached by hand,
   the app sends nothing by itself.
 - [ ] GIFs: they already play when sent as files. Decide whether a GIF search is worth a third-party server.
@@ -47,7 +50,9 @@ Only open items. Everything done is described in the README.
 - [ ] Temporary chats inside the other three protection modes: one chat that saves nothing.
 - [ ] A longer relay list with fallback when relays die. It must be the same, in the same order, for everyone, so peers
   still meet on the same relays. Possibly fetched from a source we control, such as a file in this repo.
-- [ ] Continuing a broken file upload from where it stopped, instead of starting over.
+- [ ] Continuing a broken file upload from where it stopped, instead of starting over: at the next connection the
+  receiver says which 1 MB pieces it already saved (each piece has its own fingerprint) and the sender goes on from
+  the next. The half-received file is kept across connections and reloads; a zipped file starts over (it is small).
 - [ ] Without WebAssembly (Apple's Lockdown Mode) the passphrase and backups don't work: Argon2id is WebAssembly
   (hash-wasm), so opening or making a backup says "WebAssembly is not supported". A JavaScript Argon2id (slower), or
   saying so plainly and hiding what can't work.
