@@ -83,7 +83,7 @@ export const LocationBubble = ({ chat, location }: Props) => {
     <MessageMeta
       at={location.at}
       mark={mine
-        ? { pending: location.pending, sent: location.sent, tried: location.tried, unsent: location.unsent }
+        ? { pending: location.pending, sent: location.sent, tried: location.tried }
         : undefined}
       overlay={overlay}
     />

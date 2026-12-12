@@ -60,6 +60,7 @@ export const {
   messageDelivered,
   messageMovedToEnd,
   messagesExpired,
+  markersPassed,
   locationAdded,
   peerLocationReceived,
   locationChanged,

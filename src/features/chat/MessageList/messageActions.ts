@@ -4,7 +4,8 @@ import { MessageAction } from '../MessageMenu/MessageAction.ts';
 import { textOf } from '../../../core/chat/textOf.ts';
 
 // The menu of one message. Ours that never left can only be held back ("Don't send"); once a connection took it (it
-// may have arrived), or for anything else, it is deleted on this device only. One given up on can be sent again.
+// may have arrived), or for anything else, it is deleted on this device only. A file of ours that failed can be sent
+// again.
 // Anything the other side has, or gets first, can be answered (see canReply). A file whose content is on this device
 // (theirs once it came, ours from when it was chosen) opens and downloads first; voice and video messages play. A text,
 // or a file's caption, can be copied.
@@ -30,10 +31,6 @@ const allActions = (message: Message): MessageAction[] => {
 
   if (mine && file?.status === FileStatus.Failed) {
     return [...opens, ...copies, MessageAction.SendAgain, MessageAction.DeleteForMe];
-  }
-
-  if (mine && once && message.pending && message.unsent) {
-    return [...first, MessageAction.SendAgain, MessageAction.DeleteForMe];
   }
 
   if (mine && once && message.pending && !message.sent && !message.tried) {

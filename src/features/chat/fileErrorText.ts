@@ -13,7 +13,6 @@ const KEYS: Record<FileError, PlainKey> = {
   [FileError.Damaged]: 'file.error.damaged',
   [FileError.MissingOnDevice]: 'file.missing',
   [FileError.NotOpened]: 'file.error.notOpened',
-  [FileError.NotSent]: 'file.error.notSent',
   [FileError.NotSaved]: 'file.error.notSaved',
 };
 

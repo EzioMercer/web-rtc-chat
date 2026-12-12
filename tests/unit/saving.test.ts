@@ -156,7 +156,7 @@ describe('a chat\'s own record', () => {
 describe('needsCare', () => {
   it('only ours not confirmed, our files still to go, live ones and markers', () => {
     expect(needsCare(text('a', { from: MessageAuthor.Me, pending: true }), NOW)).toBe(true);
-    expect(needsCare(text('a', { from: MessageAuthor.Me, pending: true, unsent: true }), NOW)).toBe(false);
+    expect(needsCare(text('a', { unsure: { page: 'x', tick: 1 } }), NOW)).toBe(true);
     expect(needsCare(text('a', { pending: true }), NOW)).toBe(false);
     expect(needsCare({ ...file, from: MessageAuthor.Me, status: FileStatus.Waiting }, NOW)).toBe(true);
     expect(needsCare({ ...file, from: MessageAuthor.Me, status: FileStatus.Done }, NOW)).toBe(false);

@@ -1,13 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   type ChatState,
-  FileError,
   FileStatus,
   type Message,
   MessageAuthor,
   MessageKind,
 } from '../../src/core/chat/types.ts';
-import { MARKER_MARGIN_MS, RESEND_MS } from '../../src/core/webrtc/config.ts';
 import {
   addNotice,
   chatReducer,
@@ -22,6 +20,7 @@ import {
   locationAdded,
   locationChanged,
   markedUnread,
+  markersPassed,
   messageDelivered,
   messageDeleted,
   messageMovedToEnd,
@@ -97,22 +96,38 @@ describe('texts and the waiting list', () => {
     expect(run(before, messageDelivered({ key: K, id: 'nope' }))).toBe(before);
   });
 
-  it('ours is given up after RESEND_MS, and Send again puts it at the end', () => {
+  it('ours waits until it is confirmed, however long that takes', () => {
+    const year = 365 * 24 * 3600_000;
     let state = run(empty(), messageQueued({ key: K, id: 'a', text: 'hi' }), peerText('p.x', NOW + 1));
 
-    state = run(state, messagesExpired(NOW + RESEND_MS - 1));
-    expect(byId(state, 'a')).not.toHaveProperty('unsent');
-
-    state = run(state, messagesExpired(NOW + RESEND_MS));
-    expect(byId(state, 'a')).toMatchObject({ unsent: true, pending: true });
-    expect(state.waiting[K]).toBeUndefined();
-
-    vi.setSystemTime(NOW + RESEND_MS + 5);
-    state = run(state, messageMovedToEnd({ key: K, id: 'a' }));
-    expect(messages(state).map(message => message.id)).toEqual(['p.x', 'a']);
-    expect(byId(state, 'a')).toMatchObject({ pending: true, at: NOW + RESEND_MS + 5 });
-    expect(byId(state, 'a')).not.toHaveProperty('unsent');
+    state = run(state, messagesExpired(NOW + year));
+    expect(byId(state, 'a')).toMatchObject({ pending: true });
     expect(state.waiting[K]).toEqual(['a']);
+
+    state = run(state, messageDelivered({ key: K, id: 'a' }));
+    expect(state.waiting[K]).toBeUndefined();
+  });
+
+  it('Send again puts a failed file of ours at the end, its time now', () => {
+    let state = run(empty(), fileAdded({
+      key: K,
+      file: {
+        id: 'f',
+        from: MessageAuthor.Me,
+        name: 'a.txt',
+        mime: 'text/plain',
+        size: 10,
+        url: null,
+        status: FileStatus.Failed,
+        transferred: 0,
+        at: NOW,
+      },
+    }), peerText('p.x', NOW + 1));
+
+    vi.setSystemTime(NOW + 5000);
+    state = run(state, messageMovedToEnd({ key: K, id: 'f' }));
+    expect(messages(state).map(message => message.id)).toEqual(['p.x', 'f']);
+    expect(byId(state, 'f')).toMatchObject({ at: NOW + 5000 });
   });
 
   it('every message joins at the end as it comes, its time never before the one above it', () => {
@@ -135,25 +150,35 @@ describe('texts and the waiting list', () => {
 });
 
 describe('deleting', () => {
-  it('theirs leaves a marker until their retries are over', () => {
+  it('theirs leaves a marker, with no end of its own, until a connection has gone through', () => {
+    const year = 365 * 24 * 3600_000;
     let state = run(empty(), peerText('p.x', NOW - 1000), messageDeleted({ key: K, id: 'p.x' }));
-    const until = NOW - 1000 + RESEND_MS + MARKER_MARGIN_MS;
 
     expect(byId(state, 'p.x')).toEqual({
       kind: MessageKind.Deleted,
       id: 'p.x',
       from: MessageAuthor.Peer,
       at: NOW - 1000,
-      until,
     });
     expect(state.waiting[K]).toEqual(['p.x']);
 
-    state = run(state, messagesExpired(until - 1));
+    state = run(state, messagesExpired(NOW + year));
     expect(byId(state, 'p.x')).toBeDefined();
 
-    state = run(state, messagesExpired(until));
+    state = run(state, markersPassed({ key: K, ids: ['p.x'] }));
     expect(messages(state)).toEqual([]);
     expect(state.waiting[K]).toBeUndefined();
+  });
+
+  it('markersPassed takes only their markers', () => {
+    const state = run(
+      empty(),
+      messageQueued({ key: K, id: 'a', text: 'hi' }),
+      peerText('p.y', NOW + 1),
+      markersPassed({ key: K, ids: ['a', 'p.y', 'nope'] }),
+    );
+
+    expect(messages(state).map(message => message.id)).toEqual(['a', 'p.y']);
   });
 
   it('ours goes at once', () => {
@@ -243,11 +268,11 @@ describe('files', () => {
     expect(state.waiting[K]).toBeUndefined();
   });
 
-  it('one still waiting after RESEND_MS fails', () => {
-    const state = run(empty(), file(FileStatus.Waiting), messagesExpired(NOW + RESEND_MS));
+  it('one still waiting stays waiting, however long', () => {
+    const state = run(empty(), file(FileStatus.Waiting), messagesExpired(NOW + 365 * 24 * 3600_000));
 
-    expect(byId(state, 'f')).toMatchObject({ status: FileStatus.Failed, error: FileError.NotSent });
-    expect(state.waiting[K]).toBeUndefined();
+    expect(byId(state, 'f')).toMatchObject({ status: FileStatus.Waiting });
+    expect(state.waiting[K]).toEqual(['f']);
   });
 });
 
@@ -305,10 +330,25 @@ describe('live locations', () => {
     expect(state.waiting[K]).toBeUndefined();
   });
 
-  it('one never confirmed ends when it is given up', () => {
-    const state = run(empty(), ours, messagesExpired(NOW + RESEND_MS));
+  it('one never confirmed keeps waiting after it ended, to be sent as ended', () => {
+    const state = run(empty(), ours, messagesExpired(NOW + 3600_000));
 
-    expect(byId(state, 'l')).toMatchObject({ unsent: true, liveUntil: NOW + 60_000 });
+    expect(byId(state, 'l')).toMatchObject({ pending: true, liveUntil: NOW + 60_000 });
+    expect(state.waiting[K]).toEqual(['l']);
+  });
+
+  it('a deleted one whose stop was never confirmed goes when the other side would end it anyway', () => {
+    let state = run(empty(), ours, messageDelivered({ key: K, id: 'l' }), locationChanged({
+      key: K,
+      id: 'l',
+      change: { liveUntil: NOW, updatedAt: NOW, stopUntil: NOW + 60_000 },
+    }), messageDeleted({ key: K, id: 'l' }));
+
+    state = run(state, messagesExpired(NOW + 59_999));
+    expect(byId(state, 'l')).toMatchObject({ kind: MessageKind.Deleted });
+
+    state = run(state, messagesExpired(NOW + 60_000));
+    expect(messages(state)).toEqual([]);
     expect(state.waiting[K]).toBeUndefined();
   });
 
@@ -385,7 +425,7 @@ describe('a chat read in pages', () => {
     // Theirs leaves a marker in its place: the gap stays with it.
     expect(state.gaps[K]).toEqual(['x', 'p.a']);
 
-    state = run(state, messagesExpired(NOW + 365 * 24 * 3600000));
+    state = run(state, markersPassed({ key: K, ids: ['p.a'] }));
     expect(messages(state).map(message => message.id)).toEqual(['x', 'b']);
     expect(state.gaps[K]).toEqual(['x', 'b']);
   });

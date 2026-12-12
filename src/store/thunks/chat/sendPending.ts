@@ -9,17 +9,17 @@ import { replyField } from '../../chat/replyField.ts';
 import { uploadFile } from './uploadFile.ts';
 import { now } from '../../../core/time/now.ts';
 
-// The connection (re)opened: send every message, location and file the other side hasn't confirmed, in order, unless
-// it waited longer than RESEND_MS (then it shows as not sent). If one already arrived (only the confirmation was
-// lost), the other side ignores the copy. A location goes in its latest state; the stop of a live location goes too,
-// also one we deleted. Only the waiting list is looked at (see ChatState.waiting).
+// The connection (re)opened: send every message, location and file the other side hasn't confirmed, in order, however
+// long ago it was written. If one already arrived (only the confirmation was lost), the other side ignores the copy.
+// A location goes in its latest state; the stop of a live location goes too, also one we deleted. Only the waiting
+// list is looked at (see ChatState.waiting).
 export const sendPending = (key: string): AppThunk => (dispatch, getState) => {
   dispatch(messagesExpired(now()));
 
   const sent: string[] = [];
 
   waitingMessages(getState().chat, key).forEach((message) => {
-    if (message.kind === MessageKind.Text && message.pending && !message.unsent
+    if (message.kind === MessageKind.Text && message.pending
       && sendControl(key, {
         t: ControlType.Text,
         text: message.text,
@@ -30,7 +30,7 @@ export const sendPending = (key: string): AppThunk => (dispatch, getState) => {
     }
 
     if (message.kind === MessageKind.Location && message.from === MessageAuthor.Me) {
-      if (message.pending && !message.unsent && sendControl(key, locationSignal(message))) {
+      if (message.pending && sendControl(key, locationSignal(message))) {
         sent.push(message.id);
       }
 

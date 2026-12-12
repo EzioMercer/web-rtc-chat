@@ -15,7 +15,7 @@ const DAY_CHECK_MS = 10 * 60 * 1000;
 // The expiry check and the network watch start once per page, however often we unlock (a restore unlocks again).
 let started = false;
 
-// Starts listening for contacts, gives up on our messages that waited too long (and wipes markers no longer needed),
+// Starts listening for contacts, ends live locations whose time is up and stops sending stops no longer needed,
 // connects to contacts we have something waiting for (now, and whenever the device is back online), and opens an
 // invite the page was opened with.
 export const afterUnlock = (): AppThunk => (dispatch) => {

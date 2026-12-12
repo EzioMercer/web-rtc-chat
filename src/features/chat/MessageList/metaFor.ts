@@ -16,9 +16,9 @@ export const metaFor = (message: Message): Meta => {
   switch (message.kind) {
     case MessageKind.Text:
     case MessageKind.Location: {
-      const { pending, sent, tried, unsent } = message;
+      const { pending, sent, tried } = message;
 
-      return { at, mark: { pending, sent, tried, unsent } };
+      return { at, mark: { pending, sent, tried } };
     }
     case MessageKind.File:
       switch (message.status) {

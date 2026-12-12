@@ -39,7 +39,7 @@ export const timesSettledReducer = (
           delete message[field];
         }
       });
-    } else if (message.kind === MessageKind.Deleted) {
+    } else if (message.kind === MessageKind.Deleted && message.until !== undefined) {
       message.until += by;
     }
 

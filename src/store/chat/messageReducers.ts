@@ -3,16 +3,13 @@ import { messageById } from '../../core/chat/messageById.ts';
 import { messageIndex } from '../../core/chat/messageIndex.ts';
 import {
   type ChatState,
-  FileError,
   FileStatus,
   MessageAuthor,
   MessageKind,
   type TextMessage,
 } from '../../core/chat/types.ts';
 import type { TextRef } from '../../core/i18n/types.ts';
-import { RESEND_MS } from '../../core/webrtc/config.ts';
 import type { Keyed } from './Keyed.ts';
-import { markerEnd } from './markerEnd.ts';
 import { moveUnreadPast } from './moveUnreadPast.ts';
 import { placeOf } from './placeOf.ts';
 import { pushMessage } from './pushMessage.ts';
@@ -130,7 +127,6 @@ export const messageReducers = {
       delete message.pending;
       delete message.sent;
       delete message.tried;
-      delete message.unsent;
     }
 
     track(state, key, message);
@@ -152,7 +148,7 @@ export const messageReducers = {
 
       if (message.kind === MessageKind.Text || message.kind === MessageKind.Location) {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const { sent, unsent, unsure, ...rest } = message;
+        const { sent, unsure, ...rest } = message;
 
         pushMessage(state, key, { ...rest, ...payload.stamp, pending: true });
       } else if (message.kind === MessageKind.File) {
@@ -164,9 +160,8 @@ export const messageReducers = {
     },
     prepare: ({ key, id }: Keyed<{ id: string }>) => ({ payload: { key, id, stamp: stamp() } }),
   },
-  // Only what is on the waiting lists: ours that waited longer than RESEND_MS are no longer sent by themselves (a
-  // live location that never got through ends: its moves would go nowhere), a stop past the time the other side
-  // ends it anyway isn't sent any more, markers whose time is up go, and live locations that ended leave the list.
+  // Only what is on the waiting lists, as time passes: a stop past the time the other side ends it anyway isn't sent
+  // any more (and our marker kept only for it goes), and live locations that ended leave the list.
   messagesExpired: (state: ChatState, { payload: time }: PayloadAction<number>) => {
     Object.entries(state.waiting).forEach(([key, ids]) => {
       const list = state.conversations[key];
@@ -174,7 +169,6 @@ export const messageReducers = {
       [...ids].forEach((id) => {
         const index = messageIndex(list, id);
         const message = list?.[index];
-        const givenUp = message?.from === MessageAuthor.Me && message.at + RESEND_MS <= time;
 
         if (!list || !message) {
           untrack(state, key, id);
@@ -182,24 +176,11 @@ export const messageReducers = {
           return;
         }
 
-        if (message.kind === MessageKind.Deleted && message.until <= time) {
+        if (message.kind === MessageKind.Deleted && message.until !== undefined && message.until <= time) {
           removeMessage(state, key, index);
           untrack(state, key, id);
 
           return;
-        }
-
-        if (givenUp && (message.kind === MessageKind.Text || message.kind === MessageKind.Location)
-          && message.pending && !message.unsent) {
-          message.unsent = true;
-          delete message.sent;
-
-          if (message.kind === MessageKind.Location && (message.liveUntil ?? 0) > time) {
-            message.liveUntil = time;
-          }
-        } else if (givenUp && message.kind === MessageKind.File && message.status === FileStatus.Waiting) {
-          message.status = FileStatus.Failed;
-          message.error = FileError.NotSent;
         }
 
         if (message.kind === MessageKind.Location && (message.stopUntil ?? Infinity) <= time) {
@@ -208,6 +189,21 @@ export const messageReducers = {
 
         track(state, key, message, time);
       });
+    });
+  },
+  // A connection has been open long enough to bring every copy of these messages of theirs (see MARKER_KEEP_MS):
+  // the markers we kept for them go.
+  markersPassed: (state: ChatState, { payload }: PayloadAction<Keyed<{ ids: string[] }>>) => {
+    const list = state.conversations[payload.key];
+
+    payload.ids.forEach((id) => {
+      const index = messageIndex(list, id);
+      const marker = list?.[index];
+
+      if (marker?.kind === MessageKind.Deleted && marker.from === MessageAuthor.Peer) {
+        removeMessage(state, payload.key, index);
+        untrack(state, payload.key, id);
+      }
     });
   },
   // Deleted on this device only. Theirs leaves a marker for a while (see DeletedMessage); ours goes completely,
@@ -230,7 +226,7 @@ export const messageReducers = {
     moveUnreadPast(state, payload.key, list, index);
 
     if (from === MessageAuthor.Peer) {
-      list[index] = { kind: MessageKind.Deleted, id, from, ...timed, until: markerEnd(message, time) };
+      list[index] = { kind: MessageKind.Deleted, id, from, ...timed };
     } else if (message.kind === MessageKind.Location && (message.stopUntil ?? 0) > time) {
       const until = message.stopUntil ?? time;
 

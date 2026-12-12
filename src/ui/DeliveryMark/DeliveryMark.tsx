@@ -9,8 +9,6 @@ type Props = {
   sent?: boolean;
   // Pending, and a connection took it before: it goes again.
   tried?: boolean;
-  // Pending too long: no longer sent by itself.
-  unsent?: boolean;
   className?: string;
 };
 
@@ -25,14 +23,10 @@ const SHAPES = {
   again: 'M12.9 4.2A4.4 4.4 0 1 0 13.4 7M13.2 1.6v2.8h-2.8',
 };
 
-// Where one of our messages is: a clock (never left), an arrow round (went out before and goes again), ✓ sent, ✓✓
-// delivered, or "Not sent" (given up).
-export const DeliveryMark = ({ pending, sent, tried, unsent, className }: Props) => {
+// Where one of our messages is: a clock (never left), an arrow round (went out before and goes again), ✓ sent or ✓✓
+// delivered.
+export const DeliveryMark = ({ pending, sent, tried, className }: Props) => {
   const t = useT();
-
-  if (pending && unsent) {
-    return <span className={cx(styles.mark, styles.unsent, className)}>{t('delivery.notSent')}</span>;
-  }
 
   const shape = (): [string, string] => {
     if (!pending) {

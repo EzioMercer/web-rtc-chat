@@ -115,13 +115,9 @@ export const RECONNECT_DELAYS_MS = [2000, 5000, 15_000];
 // (the file goes again with the next connection).
 export const FILE_OFFER_WAIT_MS = 2_000;
 
-// Our messages (texts, one-time locations, files) not confirmed yet are sent again whenever the connection opens, for
-// this long after they were written; then they show as "Not sent", with Send again. Theirs saying they waited
-// longer are placed as written now.
-export const RESEND_MS = 60 * 60_000;
+// A connection open this long has brought every copy they send again of their messages that came before it opened
+// (they send them as it opens): the markers of those we deleted can go (see DeletedMessage).
+export const MARKER_KEEP_MS = 60_000;
 
-// A deleted message of theirs leaves a marker (DeletedMessage) this much longer than their last try can come.
-export const MARKER_MARGIN_MS = 10 * 60_000;
-
-// How often we look for messages that waited too long and markers no longer needed.
+// How often we look for live locations that ended, stops no longer sent and our markers no longer needed.
 export const EXPIRE_CHECK_MS = 60_000;

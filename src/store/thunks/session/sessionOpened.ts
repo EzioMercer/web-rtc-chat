@@ -14,6 +14,7 @@ import { startRotation } from '../contact/startRotation.ts';
 import { offerProfile } from '../profile/offerProfile.ts';
 import { sendPending } from '../chat/sendPending.ts';
 import { checkRoute } from './checkRoute.ts';
+import { markersAfterOpen } from './markersAfterOpen.ts';
 import { watchPaths } from './watchPaths.ts';
 import { SessionStatus } from '../../sessions/types.ts';
 
@@ -39,6 +40,7 @@ export const sessionOpened = (session: Session): AppThunk<Promise<void>> => asyn
   dispatch(watchPaths());
 
   dispatch(sendPending(session.key));
+  dispatch(markersAfterOpen(session));
   dispatch(noteConnected(session.key));
 
   if (session.key === MANUAL_KEY) {

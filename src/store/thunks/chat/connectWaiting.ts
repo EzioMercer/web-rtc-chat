@@ -21,7 +21,7 @@ const toSend = (message: Message) => {
     return true;
   }
 
-  return Boolean(message.pending && !message.unsent);
+  return Boolean(message.pending);
 };
 
 // Connects to every contact we have something waiting for (messages, files, a live location's stop), so it goes

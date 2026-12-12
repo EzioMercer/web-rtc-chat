@@ -217,6 +217,7 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
 
     if (known && (known.kind === MessageKind.Deleted
       || (known.kind === MessageKind.File && known.from === MessageAuthor.Peer && known.status === FileStatus.Done))) {
+      awaitedFiles.get(key)?.delete(id);
       ignoring = true;
       channel.send(FILE_DONE);
 

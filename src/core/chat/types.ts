@@ -28,7 +28,7 @@ export enum FileStatus {
   Transferring = 0,
   Done = 1,
   Failed = 2,
-  // Ours: not sent yet, it goes when the connection opens (see RESEND_MS).
+  // Ours: not sent yet, it goes when the connection opens (see sendPending).
   Waiting = 3,
 }
 
@@ -54,8 +54,6 @@ export enum FileError {
   MissingOnDevice = 8,
   // Saved, but it couldn't be opened.
   NotOpened = 9,
-  // Ours: not sent within RESEND_MS.
-  NotSent = 10,
   // Theirs: it arrived, but this device couldn't save it (most likely out of room).
   NotSaved = 11,
 }
@@ -86,8 +84,6 @@ export type TextMessage = ReplyLinks & {
   sent?: boolean;
   // Ours: a connection took it at least once, so it may have arrived (it can't be held back with "Don't send").
   tried?: boolean;
-  // Ours: not confirmed within RESEND_MS, so it is no longer sent by itself (Send again sends it).
-  unsent?: boolean;
   // The app's own note (from System, `text` empty): saved as a text key and its values, put into words where it is
   // shown, so it follows the language.
   notice?: TextRef;
@@ -157,16 +153,16 @@ export type LocationMessage = GeoPoint & ReplyLinks & {
   // As for texts (see TextMessage).
   sent?: boolean;
   tried?: boolean;
-  unsent?: boolean;
   // Ours, stopped early: the stop isn't confirmed yet. It is sent until then, or until this time, when the other
   // side ends it by itself anyway (when it would have ended).
   stopUntil?: number;
 };
 
-// A message we deleted on our side, never shown. Theirs leaves only its id and time until `until` (on our clock), so
-// a copy they send again (when our confirmation was lost) is known and dropped. Ours leaves one only for a live
+// A message we deleted on our side, never shown. Theirs leaves only its id and time, so a copy they send again (when
+// our confirmation was lost) is known and dropped: they send copies when a connection opens, so it goes once a
+// connection that opened after it came has been open a while (see MARKER_KEEP_MS). Ours leaves one only for a live
 // location whose stop they haven't confirmed yet (`stop`: its last place, sent when the connection opens, until
-// `until`); other messages of ours are simply removed.
+// `until`, when their side ends it anyway); other messages of ours are simply removed.
 export type DeletedMessage = {
   kind: MessageKind.Deleted;
   id: string;
@@ -174,7 +170,7 @@ export type DeletedMessage = {
   at: number;
   // The deleted message's, until its time is known (see TextMessage).
   unsure?: Unsure;
-  until: number;
+  until?: number;
   stop?: GeoPoint;
 };
 
