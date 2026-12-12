@@ -49,9 +49,9 @@ src/
                             sends with a keyboard), SendFilesDialog (files chosen, pasted or dropped before they go:
                             each can be left out; the composer's text is their caption), FileBubble (a tap on the file:
                             openFile, a new tab only for the types viewableType allows, else downloadFile; beside it,
-                            on the bubble: the menu with Open, Download, Reply, Delete for me; shortFileName: a name
-                            over 100 characters cut in the middle, its end and extension kept, with Show more under
-                            it), MessageText (a text over LONG_TEXT_LINES lines shows them and Show more), ShowMore
+                            on the bubble: the menu with Open, Download, Reply, Forward, Delete for me; shortFileName:
+                            a name over 100 characters cut in the middle, its end and extension kept, with Show more
+                            under it), MessageText (a text over LONG_TEXT_LINES lines shows them and Show more), ShowMore
                             (the button for both), useChatPages (MessageList's loaded
                             stretch, pages read PRELOAD_SCREENS early, the scroll kept, goTo, toNewest), DateDialog
                             (a day label's calendar: chatSpan, chatPeriods, findDay), config.ts
@@ -556,8 +556,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   or `ONLY=pages` runs one part.
 - `scripts/e2e-file-open.mjs` (same dev server): a file's bubble in Chromium, Firefox and WebKit and as an iPhone and
   an Android phone: a tap on the file opens a picture, video or PDF in a new tab and downloads anything else (HTML and
-  SVG never run), a tap beside it, the right button or a long press opens the menu (Open, Download, Reply, Delete
-  for me), playing a video doesn't; pass a folder to get screenshots.
+  SVG never run), a tap beside it, the right button or a long press opens the menu (Open, Download, Reply, Forward,
+  Delete for me), playing a video doesn't; pass a folder to get screenshots.
 - `scripts/e2e-known-files.mjs` (same dev server): a file we have sent again: by the same contact not sent (`have`),
   from another one checked and thrown away, a sender whose bytes don't match their fingerprint (damaged); a big file
   saved while it comes, not kept in memory; senders that lie (more or fewer bytes, an endless size, a zip bomb)
