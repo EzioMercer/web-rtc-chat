@@ -23,7 +23,8 @@ src/
                 Rich (a translated sentence with a link, button or bold word inside it, put where each language's
                 {placeholder} is), Spinner, Calendar (a month's days in weeks from the first weekday of Formats;
                 its title opens the year's months, theirs the years; only the days, months and years given can be
-                chosen), Notice (a small box under the chat list with buttons: the update and clock notices)
+                chosen), Notice (a small box under the chat list, with buttons if any: the update notice, and
+                the clock notice, which stays until the device clock is fixed)
   features/   Screens, one folder per feature, with the hooks and helpers only that feature uses.
                 app/        Messenger (main layout), Sidebar, EmptyPane, UpdateNotice, ClockNotice (the device clock far
                             from the world's: clockOffText), OtherTabScreen

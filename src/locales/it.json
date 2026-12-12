@@ -345,8 +345,7 @@
     "many": "L'orologio del tuo dispositivo è sbagliato di {count} giorni.",
     "other": "L'orologio del tuo dispositivo è sbagliato di {count} giorni."
   },
-  "clock.fine": "L'app mostra comunque l'ora giusta. Per correggere il dispositivo, attiva data e ora automatiche nelle sue impostazioni.",
-  "clock.close": "OK",
+  "clock.fix": "Attiva data e ora automatiche nelle sue impostazioni.",
   "update.title": "È disponibile una nuova versione.",
   "update.temporary": "Ricaricare cancella le chat di questa scheda e la tua identità temporanea.",
   "update.stay": "Le tue chat restano; si fermano solo i file ancora in viaggio.",

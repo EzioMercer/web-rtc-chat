@@ -354,8 +354,7 @@
     "many": "Zegar urządzenia różni się o {count} dni.",
     "other": "Zegar urządzenia różni się o {count} dnia."
   },
-  "clock.fine": "Aplikacja i tak pokazuje właściwy czas. Aby naprawić urządzenie, włącz automatyczną datę i godzinę w jego ustawieniach.",
-  "clock.close": "OK",
+  "clock.fix": "Włącz automatyczną datę i godzinę w jego ustawieniach.",
   "update.title": "Dostępna jest nowa wersja.",
   "update.temporary": "Ponowne wczytanie usunie czaty w tej karcie i Twoją tymczasową tożsamość.",
   "update.stay": "Twoje czaty zostaną; zatrzymają się tylko pliki, które są jeszcze w drodze.",

@@ -336,8 +336,7 @@
     "one": "Cihazınızın saati {count} gün yanlış.",
     "other": "Cihazınızın saati {count} gün yanlış."
   },
-  "clock.fine": "Uygulama yine de doğru saati gösterir. Cihazı düzeltmek için ayarlarından otomatik tarih ve saati açın.",
-  "clock.close": "Tamam",
+  "clock.fix": "Ayarlarından otomatik tarih ve saati açın.",
   "update.title": "Yeni bir sürüm var.",
   "update.temporary": "Yeniden yüklemek bu sekmedeki sohbetleri ve geçici kimliğinizi siler.",
   "update.stay": "Sohbetleriniz kalır; yalnızca hâlâ yolda olan dosyalar durur.",

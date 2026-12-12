@@ -336,8 +336,7 @@
     "one": "Cihazınızın saatı {count} gün səhvdir.",
     "other": "Cihazınızın saatı {count} gün səhvdir."
   },
-  "clock.fine": "Tətbiq yenə də düzgün vaxtı göstərir. Cihazı düzəltmək üçün onun ayarlarında avtomatik tarix və vaxtı açın.",
-  "clock.close": "Aydındır",
+  "clock.fix": "Cihazın ayarlarında avtomatik tarix və vaxtı açın.",
   "update.title": "Yeni versiya var.",
   "update.temporary": "Yenidən yükləmək bu tabdakı söhbətləri və müvəqqəti hesabınızı silir.",
   "update.stay": "Söhbətləriniz qalır; yalnız hələ yolda olan fayllar dayanır.",

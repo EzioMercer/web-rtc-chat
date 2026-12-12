@@ -336,8 +336,7 @@
     "one": "Your device's clock is {count} day off.",
     "other": "Your device's clock is {count} days off."
   },
-  "clock.fine": "The app keeps the right time anyway. To fix the device, turn on automatic date and time in its settings.",
-  "clock.close": "OK",
+  "clock.fix": "Turn on automatic date and time in its settings.",
   "update.title": "A new version is available.",
   "update.temporary": "Reloading clears the chats in this tab and your temporary identity.",
   "update.stay": "Your chats stay; only files still on their way stop.",

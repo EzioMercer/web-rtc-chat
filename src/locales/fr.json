@@ -345,8 +345,7 @@
     "many": "L'horloge de votre appareil a {count} jours d'écart.",
     "other": "L'horloge de votre appareil a {count} jours d'écart."
   },
-  "clock.fine": "L'application affiche quand même l'heure exacte. Pour corriger l'appareil, activez la date et l'heure automatiques dans ses réglages.",
-  "clock.close": "OK",
+  "clock.fix": "Activez la date et l'heure automatiques dans ses réglages.",
   "update.title": "Une nouvelle version est disponible.",
   "update.temporary": "Recharger efface les discussions de cet onglet et votre identité temporaire.",
   "update.stay": "Vos discussions restent ; seuls les fichiers encore en route s'arrêtent.",

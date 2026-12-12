@@ -202,8 +202,8 @@ const services = async (type, name) => {
 
   check(await bar.isVisible(), 'a bar says the device clock is 3 hours off');
   check(
-    await a.page.getByText('The app keeps the right time anyway.', { exact: false }).isVisible(),
-    'and that the app keeps the right time',
+    await a.page.getByText('Turn on automatic date and time in its settings.', { exact: false }).isVisible(),
+    'and how to fix it',
   );
   await pretendContact(a.page);
 
@@ -211,8 +211,10 @@ const services = async (type, name) => {
 
   check(near(first.at, Date.now() + ahead, 2500) && first.unsure === undefined, 'a message takes the world\'s time');
   await shot(a.page, `bar-${name}`);
-  await a.page.getByRole('button', { name: 'OK', exact: true }).click();
-  check(!await bar.isVisible(), 'OK closes the bar');
+  check(
+    !await a.page.getByRole('status').filter({ has: bar }).getByRole('button').count(),
+    'the bar can\'t be closed: it stays until the device clock is fixed',
+  );
 
   // The difference was saved: a reload where no service answers goes on with it.
   a.services.world = () => null;
@@ -239,6 +241,11 @@ const services = async (type, name) => {
     'the unsure message is settled',
   );
   check(near((await byText(a.page, 'while unsure')).at, unsure.at, 2500), 'at the time it was written');
+
+  // The device clock fixed (set 3 hours ahead, to the world's time): the change is seen and the bar goes.
+  await moveDeviceClock(a.page, ahead);
+  check(await waitFor('the bar goes', 15, async () => !await bar.isVisible()), 'fixing the device clock hides the bar');
+  check(near((await clock(a.page)).now, Date.now() + ahead, 2500), 'and the time stays the world\'s');
   await a.browser.close();
 
   // Only one answers.

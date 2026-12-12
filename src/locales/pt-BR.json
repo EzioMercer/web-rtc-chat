@@ -345,8 +345,7 @@
     "many": "O relógio do seu dispositivo está {count} dias errado.",
     "other": "O relógio do seu dispositivo está {count} dias errado."
   },
-  "clock.fine": "O app mostra a hora certa mesmo assim. Para corrigir o dispositivo, ative data e hora automáticas nas configurações dele.",
-  "clock.close": "Entendi",
+  "clock.fix": "Ative data e hora automáticas nas configurações dele.",
   "update.title": "Uma nova versão está disponível.",
   "update.temporary": "Recarregar apaga as conversas desta aba e sua identidade temporária.",
   "update.stay": "Suas conversas ficam; só param os arquivos que ainda estão a caminho.",
