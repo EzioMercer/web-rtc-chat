@@ -54,18 +54,23 @@ type Props = {
 type ShownMessage = Exclude<Message, DeletedMessage>;
 
 type DayGroup = {
-  // The day's start: the group's key, which stays when more of the day is read.
+  // The day's start.
   day: number;
+  // The group's key, which stays when more of the day is read: its day, and how many groups of the same day came
+  // before it (only a device clock set wrong while the world's time wasn't known can bring a day back).
+  key: string;
   // Its first shown message's time, for the label.
   at: number;
   messages: ShownMessage[];
 };
 
-// The shown messages by day, each day with its own label, and where the "Unread messages" line goes: before the first
-// shown one from `line` (the message that was the first unread one) on. Messages are almost always in time order; one
-// slightly out of it (it waited) never brings a day back, so no day shows twice.
+// The shown messages by day, a label wherever the day differs from the message above, and where the "Unread
+// messages" line goes: before the first shown one from `line` (the message that was the first unread one) on. A
+// chat's times only go forward (see pushMessage), so each day shows once and in order; a time that went wrong never
+// pulls the messages after it under its label.
 const listMarks = (messages: Message[], line: string | null) => {
   const groups: DayGroup[] = [];
+  const seen = new Map<number, number>();
   const lineAt = line === null ? -1 : messages.findIndex(message => message.id === line);
   let lineBefore: string | null = null;
 
@@ -77,10 +82,13 @@ const listMarks = (messages: Message[], line: string | null) => {
     const day = startOfDay(message.at);
     const last = groups.at(-1);
 
-    if (last && day <= last.day) {
+    if (last?.day === day) {
       last.messages.push(message);
     } else {
-      groups.push({ day, at: message.at, messages: [message] });
+      const repeats = seen.get(day) ?? 0;
+
+      seen.set(day, repeats + 1);
+      groups.push({ day, key: repeats ? `${day}.${repeats}` : String(day), at: message.at, messages: [message] });
     }
 
     if (lineAt >= 0 && lineBefore === null && index >= lineAt) {
@@ -444,7 +452,7 @@ export const MessageList = ({ convKey }: Props) => {
       {pages.older && <div className={styles.more}><Spinner label={t('chat.loading')} /></div>}
       {marks.groups.map(group => (
         // A day's label sticks at the top while its messages scroll under it, then leaves with them: only one shows.
-        <section key={group.day} className={styles.dayGroup}>
+        <section key={group.key} className={styles.dayGroup}>
           <div className={styles.day}>
             <button type="button" title={t('chat.goToDate')} onClick={() => setDating(group.at)}>
               {format.day(group.at, today)}
