@@ -508,8 +508,21 @@ const run = async (typeB, nameB) => {
 
   check(broken.length === 1 && broken[0].status === 1, 'into the same message on B\'s side');
 
+  // A file deleted by B as soon as its offer comes, before its bytes: it reached B, so A's is just confirmed.
+  await deleteWhenSeen(b.page, m => m.name === 'early.bin');
+  await sendFile(a.page, 'early.bin', 5 * 1024 * 1024, true);
+  await waitFor('B deletes it', 30, async () => await b.page.evaluate(() => window.deletedWhile) !== undefined);
+  check(
+    await waitFor('A done', 30, async () => (await find(a.page, m => m.name === 'early.bin'))?.status === 1),
+    'a file deleted before its bytes came is confirmed',
+  );
+  check(!(await find(b.page, m => m.kind === FILE && m.name === 'early.bin')), 'and nothing of it comes');
+  await b.page.evaluate(() => {
+    delete window.deletedWhile;
+  });
+
   // A big file deleted by B while it is still arriving: A waits, and its retry is just confirmed.
-  await deleteWhenSeen(b.page, m => m.name === 'big-in.bin' && m.status === 0);
+  await deleteWhenSeen(b.page, m => m.name === 'big-in.bin' && m.status === 0 && m.transferred > 0);
   await sendFile(a.page, 'big-in.bin', 40 * 1024 * 1024, true);
   // It starts arriving once A has its fingerprint.
   await waitFor('B deletes it', 30, async () => await b.page.evaluate(() => window.deletedWhile) !== undefined);
