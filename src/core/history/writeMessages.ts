@@ -1,6 +1,5 @@
 import { type Message, MessageKind } from '../chat/types.ts';
 import { data } from '../storage/data.ts';
-import { MAX_READ_ROWS } from '../storage/config.ts';
 import { fileStore } from '../storage/fileStore.ts';
 import { type Change, ChangeType } from '../storage/engineTypes.ts';
 import { chatInfoData } from './chatInfoData.ts';
@@ -8,25 +7,6 @@ import { detachFiles } from './detachFiles.ts';
 import { planMessageWrites } from './planMessageWrites.ts';
 import { positions } from './positions.ts';
 import type { ChatSnapshot } from './types.ts';
-
-// Every saved message of `chat` gets a whole-number place in the same order, and the loaded ones (`known`) their new
-// places: there is room between them again.
-const renumber = async (chat: string, known: ReadonlyMap<string, Message>) => {
-  await data.write([{ type: ChangeType.Renumber, chat }]);
-
-  const ids = [...known.keys()];
-  const places = new Map<string, number>();
-
-  for (let start = 0; start < ids.length; start += MAX_READ_ROWS) {
-    const rows = await data.messagesById(chat, ids.slice(start, start + MAX_READ_ROWS));
-
-    rows.forEach(row => places.set(row.id, row.pos));
-  }
-
-  positions.set(chat, places);
-
-  return places;
-};
 
 const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((id, i) => id === b[i]);
 
@@ -40,15 +20,7 @@ export const writeMessages = async (
   known: ReadonlyMap<string, Message>,
   now: ChatSnapshot,
 ) => {
-  let plan = planMessageWrites(known, now.messages, positions.get(chat) ?? new Map());
-
-  if (!plan) {
-    plan = planMessageWrites(known, now.messages, await renumber(chat, known));
-  }
-
-  if (!plan) {
-    throw new Error('Saved chat: no room to place a message');
-  }
+  const plan = planMessageWrites(known, now.messages, positions.get(chat) ?? new Map());
 
   const kinds = new Map(now.messages.map(message => [message.id, message.kind]));
   const files = detachFiles(chat, [

@@ -73,8 +73,6 @@ export enum ChangeType {
   ClearRows = 11,
   // A chat's own record (see ChatInfoRow), written with the messages it names (null: it goes).
   SetChatInfo = 12,
-  // Every message of the chat gets a whole-number place (1, 2, 3, …), in the same order.
-  Renumber = 13,
 }
 
 export type Change =
@@ -90,8 +88,7 @@ export type Change =
   | { type: ChangeType.DeleteMapPieces; ids: string[] }
   | { type: ChangeType.ClearMap }
   | { type: ChangeType.ClearRows }
-  | { type: ChangeType.SetChatInfo; chat: string; data: string | null }
-  | { type: ChangeType.Renumber; chat: string };
+  | { type: ChangeType.SetChatInfo; chat: string; data: string | null };
 
 // One storage engine. Rows change only through `write`, a transaction. A file's content is saved apart (see
 // fileStore), before its row, and deleted after it, so a closed tab leaves at most content that no row names, which

@@ -52,16 +52,7 @@ describe('what is saved of a message', () => {
 // Each message as last written, by id (see historySaver).
 const known = (list: Message[]) => new Map(list.map(message => [message.id, message]));
 
-// A plan that found room for every message.
-const plan = (...args: Parameters<typeof planMessageWrites>) => {
-  const writes = planMessageWrites(...args);
-
-  if (!writes) {
-    throw new Error('No room');
-  }
-
-  return writes;
-};
+const plan = planMessageWrites;
 
 describe('planMessageWrites', () => {
   it('writes nothing for an unchanged chat, or one where only progress changed', () => {
@@ -76,18 +67,38 @@ describe('planMessageWrites', () => {
     expect(again.deletes).toEqual([]);
   });
 
-  it('puts a new message between its neighbours without moving them', () => {
-    const a = text('a');
-    const c = text('c');
-    const first = plan(new Map(), [a, c], new Map());
-    const b = text('b');
-    const next = plan(known([a, c]), [a, b, c], first.positions);
+  it('puts a new message after the chat\'s last place, without moving anything', () => {
+    const [a, b, c] = ['a', 'b', 'c'].map(id => text(id));
+    const first = plan(new Map(), [a, b], new Map());
 
-    expect(next.upserts.map(row => row.id)).toEqual(['b']);
+    expect([...first.positions.values()]).toEqual([1, 2]);
 
-    const [pa, pb, pc] = ['a', 'b', 'c'].map(id => next.positions.get(id) as number);
+    const next = plan(known([a, b]), [a, b, c], first.positions);
 
-    expect(pa < pb && pb < pc).toBe(true);
+    expect(next.upserts.map(row => row.id)).toEqual(['c']);
+    expect(next.positions.get('c')).toBe(3);
+  });
+
+  it('places only grow: past one being deleted, and for one moved to the end', () => {
+    const [a, b, c, d] = ['a', 'b', 'c', 'd'].map(id => text(id));
+    const saved = new Map([['a', 1], ['b', 2], ['c', 3]]);
+    // c is deleted as d comes: d never takes its place.
+    const past = plan(known([a, b, c]), [a, b, d], saved);
+
+    expect(past.deletes).toEqual(['c']);
+    expect(past.positions.get('d')).toBe(4);
+
+    // Send again moves a to the end.
+    const moved = plan(known([a, b, c]), [b, c, a], saved);
+
+    expect(moved.upserts.map(row => [row.id, row.pos])).toEqual([['a', 4]]);
+  });
+
+  it('gives every message after one out of place a new place at the end', () => {
+    const [a, b, c] = ['a', 'b', 'c'].map(id => text(id));
+    const writes = plan(known([a, b]), [a, c, b], new Map([['a', 1], ['b', 2]]));
+
+    expect(writes.upserts.map(row => [row.id, row.pos])).toEqual([['c', 3], ['b', 4]]);
   });
 
   it('deletes what left, and saves a changed one', () => {
@@ -119,13 +130,6 @@ describe('planMessageWrites', () => {
     const writes = plan(known([a, b, c]), [a, b, c], new Map([['a', 1], ['b', 5], ['c', 9]]));
 
     expect(writes.upserts).toEqual([]);
-  });
-
-  it('says when there is no room left between two places', () => {
-    const [a, b, c] = ['a', 'b', 'c'].map(id => text(id));
-    const saved = new Map([['a', 1], ['b', 1 + Number.EPSILON]]);
-
-    expect(planMessageWrites(known([a, b]), [a, c, b], saved)).toBeNull();
   });
 
   it('keeps one of two messages with the same id', () => {

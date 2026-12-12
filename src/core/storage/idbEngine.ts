@@ -236,22 +236,6 @@ export const createIdbEngine = async (key: CryptoKey): Promise<Engine> => {
 
         return [stores => gone.forEach(id => stores(MESSAGES).delete([chat, id]))];
       }
-      case ChangeType.Renumber: {
-        const chat = await hash(change.chat);
-        const range = IDBKeyRange.bound([chat, -Infinity], [chat, Infinity]);
-
-        // The keys in order first: a place changed while walking the index would move the row along it.
-        return [(stores) => {
-          const messages = stores(MESSAGES);
-          const keys = messages.index('order').getAllKeys(range);
-
-          keys.onsuccess = () => keys.result.forEach((key, i) => {
-            const row = messages.get(key);
-
-            row.onsuccess = () => messages.put({ ...row.result as StoredRow, pos: i + 1 });
-          });
-        }];
-      }
       case ChangeType.DeleteChat: {
         const chat = await hash(change.chat);
 
