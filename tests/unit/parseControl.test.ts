@@ -156,4 +156,33 @@ describe('parseControl', () => {
     });
     expect(parse({ t: ControlType.LocationStop, id: 'p.l1', ...place })).toBeNull();
   });
+
+  it('keeps the forwarded mark only as true, and refuses any other value', () => {
+    const place = { lat: 40.4, lng: 49.8 };
+    const file = { t: ControlType.FileOffer, id: 'f1', name: 'a.txt', size: 3, mime: 'text/plain' };
+
+    expect(parse({ t: ControlType.Text, id: 'abc', text: 'hi', forwarded: true })).toEqual({
+      t: ControlType.Text,
+      id: 'abc',
+      text: 'hi',
+      forwarded: true,
+    });
+    expect(parse({ t: ControlType.Location, id: 'l1', ...place, forwarded: true })).toEqual({
+      t: ControlType.Location,
+      id: 'l1',
+      ...place,
+      forwarded: true,
+    });
+    expect(parse({ ...file, forwarded: true })).toEqual({ ...file, forwarded: true });
+    // Who wrote it never travels.
+    expect(parse({ t: ControlType.Text, id: 'abc', text: 'hi', forwarded: true, author: 'Ann' })).not.toHaveProperty(
+      'author',
+    );
+
+    [false, 1, 'yes', null, {}].forEach((forwarded) => {
+      expect(parse({ t: ControlType.Text, id: 'abc', text: 'hi', forwarded })).toBeNull();
+      expect(parse({ t: ControlType.Location, id: 'l1', ...place, forwarded })).toBeNull();
+      expect(parse({ ...file, forwarded })).toBeNull();
+    });
+  });
 });

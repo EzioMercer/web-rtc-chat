@@ -15,6 +15,7 @@ import { replyField } from '../../chat/replyField.ts';
 import { findMessage } from './findMessage.ts';
 import { checkRoute } from '../session/checkRoute.ts';
 import { AppError } from '../../../core/i18n/AppError.ts';
+import { forwardedField } from '../../../core/chat/forwardedField.ts';
 
 // Progress is reported to the store at most this often (as a fraction of the file).
 const PROGRESS_STEP = 0.01;
@@ -71,6 +72,7 @@ export const uploadFile = (key: string, id: string, prepared?: Prepared): AppThu
     ...(message.note ? { note: message.note } : {}),
     ...(message.caption === undefined ? {} : { caption: message.caption }),
     ...replyField(message),
+    ...forwardedField(message),
   });
 
   try {

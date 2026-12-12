@@ -136,6 +136,28 @@
   visibility: hidden;
 }
 
+/* "Forwarded", at the top of a message passed on from another chat. */
+.forwarded {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-style: italic;
+  opacity: 0.75;
+}
+
+/* Over a map, which fills the bubble almost to its edge. */
+.card .forwarded {
+  margin: 2px 6px 4px;
+}
+
+/* Above a round video message, which has no bubble. */
+.bare .forwarded {
+  color: var(--muted);
+  opacity: 1;
+}
+
 /* A file's caption, under the file. */
 .caption {
   margin-top: 6px;

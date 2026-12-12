@@ -1,5 +1,6 @@
 import type { StoredMessage } from '../history/types.ts';
 import {
+  type ForwardMark,
   FileStatus,
   type LocationMessage,
   MessageAuthor,
@@ -22,6 +23,7 @@ export const validMessages = (messages: unknown): StoredMessage[] => (Array.isAr
     && typeof m?.id === 'string' && /^[\w.-]{1,70}$/.test(m.id)
     && typeof m.kind === 'number' && AUTHORS.has(String(m.from))
     && validLinks(m as Partial<ReplyLinks>)
+    && ((m as ForwardMark).forwarded === undefined || (m as ForwardMark).forwarded === true)
     && ((m as { unsure?: unknown }).unsure === undefined || isUnsure((m as { unsure?: unknown }).unsure))
     && (m.kind !== MessageKind.Text || typeof m.text === 'string')
     && (m.kind !== MessageKind.Location || validPoint(m as Partial<LocationMessage>))

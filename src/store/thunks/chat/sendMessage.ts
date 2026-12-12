@@ -9,11 +9,17 @@ import { ManualStatus } from '../../manual/types.ts';
 import { ControlType } from '../../../core/webrtc/types.ts';
 import { replyField } from '../../chat/replyField.ts';
 import { takeReply } from './takeReply.ts';
+import type { Forwarding } from '../../chat/Forwarding.ts';
+import { forwardedField } from '../../../core/chat/forwardedField.ts';
 
 // Adds `text` to the conversation and sends it over the direct connection. It stays "pending" until the other
 // side confirms it; without a connection it goes out as soon as one opens (see sendPending). Returns whether it
-// was taken. It answers the message chosen for a reply, if any (see takeReply).
-export const sendMessage = (key: string, text: string): AppThunk<boolean> => (dispatch, getState) => {
+// was taken. It answers the message chosen for a reply, if any (see takeReply), unless it comes from the Forward
+// window (`forwarding`).
+export const sendMessage = (key: string, text: string, forwarding?: Forwarding): AppThunk<boolean> => (
+  dispatch,
+  getState,
+) => {
   const trimmed = text.trim();
   const id = nanoid();
 
@@ -24,11 +30,12 @@ export const sendMessage = (key: string, text: string): AppThunk<boolean> => (di
     return false;
   }
 
-  const replyTo = dispatch(takeReply(key));
+  const replyTo = forwarding ? undefined : dispatch(takeReply(key));
+  const mark = forwardedField(forwarding ?? {});
 
-  dispatch(messageQueued({ key, id, text: trimmed, replyTo }));
+  dispatch(messageQueued({ key, id, text: trimmed, replyTo, ...mark }));
 
-  if (sendControl(key, { t: ControlType.Text, text: trimmed, id, ...replyField({ replyTo }) })) {
+  if (sendControl(key, { t: ControlType.Text, text: trimmed, id, ...replyField({ replyTo }), ...mark })) {
     dispatch(messagesSent({ key, ids: [id] }));
   } else if (key !== MANUAL_KEY) {
     void dispatch(connectContact(key));

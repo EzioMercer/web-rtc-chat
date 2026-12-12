@@ -271,7 +271,7 @@ const pair = async (typeB, nameB) => {
 
     const items = await b.page.getByRole('menuitem').allInnerTexts();
 
-    check(items.join() === 'Open,Download,Reply,Copy text,Delete for me', `its menu has Copy text (${items})`);
+    check(items.join() === 'Open,Download,Reply,Forward,Copy text,Delete for me', `its menu has Copy text (${items})`);
     await b.page.getByRole('menuitem', { name: 'Reply', exact: true }).click();
     check(
       (await b.page.locator('form').locator('..').innerText()).includes('Peer\nHere they are'),

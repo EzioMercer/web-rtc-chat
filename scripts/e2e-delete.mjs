@@ -284,8 +284,8 @@ const run = async (typeB, nameB) => {
 
   check(
     (await menuItems(b.page, textBubble(b.page, 'first text'))).join()
-    === 'Reply,Copy text,Delete for me',
-    'their text\'s menu: Reply, Copy text, Delete for me',
+    === 'Reply,Forward,Copy text,Delete for me',
+    'their text\'s menu: Reply, Forward, Copy text, Delete for me',
   );
 
   const question = await pick(b.page, textBubble(b.page, 'first text'), 'right');
@@ -328,8 +328,8 @@ const run = async (typeB, nameB) => {
   await dispatchIn(b.page, slice, 'messageQueued', { key: KEY, id: 'waiting1', text: 'never sent' });
   check(await markOf(b.page, 'never sent') === 'Not sent yet', 'a text not sent yet shows ◷');
   check(
-    (await menuItems(b.page, b.page.getByText('never sent'))).join() === 'Reply,Copy text,Don\'t send',
-    'its menu: Reply, Copy text, Don\'t send',
+    (await menuItems(b.page, b.page.getByText('never sent'))).join() === 'Reply,Forward,Copy text,Don\'t send',
+    'its menu: Reply, Forward, Copy text, Don\'t send',
   );
   check(
     await pick(b.page, b.page.getByText('never sent'), 'right', 'Don\'t send') === null,
@@ -345,8 +345,8 @@ const run = async (typeB, nameB) => {
   await dispatchIn(b.page, slice, 'messagesSent', { key: KEY, ids: ['onway1'] });
   check(await markOf(b.page, 'on its way') === 'Sent', 'a text the connection took shows ✓');
   check(
-    (await menuItems(b.page, b.page.getByText('on its way'))).join() === 'Reply,Copy text,Delete for me',
-    'its menu: Reply, Copy text, Delete for me',
+    (await menuItems(b.page, b.page.getByText('on its way'))).join() === 'Reply,Forward,Copy text,Delete for me',
+    'its menu: Reply, Forward, Copy text, Delete for me',
   );
   await dispatchIn(b.page, slice, 'connectionLost', KEY);
   check(
@@ -354,7 +354,7 @@ const run = async (typeB, nameB) => {
     'when the connection breaks it shows ↻ (it went out once)',
   );
   check(
-    (await menuItems(b.page, b.page.getByText('on its way'))).join() === 'Reply,Copy text,Delete for me',
+    (await menuItems(b.page, b.page.getByText('on its way'))).join() === 'Reply,Forward,Copy text,Delete for me',
     'so it can\'t be held back: Delete for me',
   );
 
@@ -399,8 +399,8 @@ const run = async (typeB, nameB) => {
   await dispatchIn(b.page, slice, 'messagesExpired', Date.now() + 3 * 24 * 60 * 60_000);
   check(await markOf(b.page, 'still waiting') === 'Not sent yet', 'days later it still waits');
   check(
-    (await menuItems(b.page, b.page.getByText('still waiting'))).join() === 'Reply,Copy text,Don\'t send',
-    'its menu: Reply, Copy text, Don\'t send',
+    (await menuItems(b.page, b.page.getByText('still waiting'))).join() === 'Reply,Forward,Copy text,Don\'t send',
+    'its menu: Reply, Forward, Copy text, Don\'t send',
   );
   check((await waitingIn(b.page)).includes('old1'), 'and it is still on the waiting list');
   await sendText(a.page, 'meanwhile');
@@ -543,7 +543,7 @@ const run = async (typeB, nameB) => {
   await sendFile(a.page, 'big-out.bin', 40 * 1024 * 1024, true);
   await waitFor('sending', 10, async () => (await find(a.page, m => m.name === 'big-out.bin'))?.transferred > 0);
   check(
-    (await menuItems(a.page, a.page.getByText('big-out.bin').first())).join() === 'Open,Download,Don\'t send',
+    (await menuItems(a.page, a.page.getByText('big-out.bin').first())).join() === 'Open,Download,Forward,Don\'t send',
     'a file still sending: Don\'t send',
   );
   check(

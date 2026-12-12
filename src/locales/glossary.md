@@ -36,6 +36,8 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | block | заблокировать | заблокувати | zablokuj | blockieren | bloquer | bloquear | bloquear | bloccare |
 | archive | архив | архів | archiwum | Archiv | archives | archivados | arquivadas | archiviate |
 | caption | подпись | підпис | podpis | Beschriftung | légende | comentario | legenda | didascalia |
+| forward | переслать | переслати | przekaż | weiterleiten | transférer | reenviar | encaminhar | inoltra |
+| forwarded (the mark) | пересланное | переслане | przekazana dalej | weitergeleitet | transféré | reenviado | encaminhada | inoltrato |
 
 | English | tr | az | ja | ko | zh-Hans | hi | bn | ar |
 |---|---|---|---|---|---|---|---|---|
@@ -67,3 +69,5 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | block | engelle | blokla | ブロック | 차단 | 屏蔽 | ब्लॉक | ব্লক | حظر |
 | archive | arşiv | arxiv | アーカイブ | 보관함 | 归档 | संग्रह | আর্কাইভ | الأرشيف |
 | caption | açıklama | başlıq | キャプション | 설명 | 说明 | कैप्शन | ক্যাপশন | تعليق |
+| forward | ilet | yönləndir | 転送 | 전달 | 转发 | फ़ॉरवर्ड | ফরোয়ার্ড | إعادة توجيه |
+| forwarded (the mark) | iletildi | yönləndirilib | 転送済み | 전달됨 | 已转发 | फ़ॉरवर्ड किया गया | ফরোয়ার্ড করা | مُعاد توجيهها |

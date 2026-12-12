@@ -27,7 +27,7 @@ export const startLiveLocation = (key: string, point: GeoPoint, duration: number
   });
 
   const open = duration === null;
-  const id = dispatch(sendLocation(key, point, duration ?? LIVE_OPEN_MS, open));
+  const id = dispatch(sendLocation(key, point, { liveFor: duration ?? LIVE_OPEN_MS, open }));
 
   if (!id) {
     return false;

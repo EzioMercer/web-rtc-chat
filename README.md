@@ -15,8 +15,8 @@ Live: https://eziomercer.github.io/web-rtc-chat/
 - 🎙️ **Voice and round video messages**: hold to record, let go to send
 - 📎 **Files of any size**: photos, videos, documents. A tap on the file opens it: photos, videos, sound and PDFs
   in a new tab, anything else is downloaded (a received web page or SVG picture never runs inside the app). A tap
-  beside it, on the bubble, opens its menu: Open, Download, Reply, Delete for me. A very long file name is cut in
-  the middle, so its end and type still show
+  beside it, on the bubble, opens its menu: Open, Download, Reply, Forward, Delete for me. A very long file name is
+  cut in the middle, so its end and type still show
 - 💬 **Captions**: files chosen, pasted or dropped show in a window first, where any can be left out and a caption
   written (what you had typed already is in it). The caption goes with the first file, shown under it, and can be
   copied; a reply to that file quotes it
@@ -32,6 +32,10 @@ Live: https://eziomercer.github.io/web-rtc-chat/
 - ↩️ **Replies**: answer any message, file, voice message or location; on a phone swipe left (right in Arabic)
   anywhere on its line (no need to reach the bubble), on a computer the arrow beside the bubble, or the menu. A tap
   on the quote shows the message answered
+- ↪️ **Forward** a message, file, voice or video message or location to one or more contacts, with a note if you
+  like. It shows as "Forwarded" when someone else wrote it (untick Show as forwarded to send it as your own); it never
+  says who wrote it. A live location goes as its last place. A file isn't copied on your device, and isn't sent
+  again to the contact who sent it to you
 - 🗑️ **Delete for me**: a message, file or location goes from your device only
 - 🚫 **Block a contact** without deleting them: their messages and calls stop reaching you, you never look online to
   them, and they aren't told; unblock any time
@@ -287,6 +291,9 @@ says the map is drawn, with a link to the real one.
 - **A reply carries no copy.** It sends only the id of the message it answers, and each side draws the quote from
   its own chat. When that message is deleted (Delete for me deletes it here only), the replies to it become normal
   messages, with no quote left behind.
+- **Forwarding says nothing about who wrote it.** A forwarded message is a new message of yours: only the word
+  "Forwarded" goes with it (your app says so, and nobody can check it), never the name of the person who wrote it,
+  nor when. Nothing can stop a forward, here or anywhere: what you send can always be passed on or copied.
 - **Locations stay between the two of you.** A shared place goes over the direct connection like a message. The
   map in the chat is drawn by the app (made-up streets, no map pictures are loaded), so no map service learns the
   place. Only the app you open it in (or share it to) gets it. Only the latest spot of a live location is kept, not the

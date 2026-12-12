@@ -92,6 +92,8 @@ export const ICON_PATHS = {
     'M12 6.5a1.8 1.8 0 0 0-1.8 1.8v2.9a1.8 1.8 0 0 0 3.6 0V8.3A1.8 1.8 0 0 0 12 6.5zM15 11a3 3 0 0 1-6 0M12 14v2',
   ].join(' '),
   reply: 'M9 14L4 9l5-5M20 20v-7a4 4 0 0 0-4-4H4',
+  // Reply's arrow turned the other way: passed on.
+  forward: 'M15 14l5-5-5-5M4 20v-7a4 4 0 0 1 4-4h12',
 };
 
 export type IconName = keyof typeof ICON_PATHS;

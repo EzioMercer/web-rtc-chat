@@ -43,7 +43,8 @@ src/
                 contacts/   AddContactDialog (invite / join), ContactList (the chat list, with the archived contacts' view),
                             ArchivedRow, ContactRow, SafetyPanel, ContactsDialog (everyone A to Z with a search:
                             matchesContact), dialogs
-                chat/       ChatPane, Conversation, ChatHeader, MessageList, Composer (its ComposerHandle: files dropped
+                chat/       ChatPane, Conversation, ChatHeader, MessageList, ForwardDialog (contacts ticked, a note,
+                            Show as forwarded), Composer (its ComposerHandle: files dropped
                             on the Conversation), MessageBox (the box a text or caption is written in: grows, Enter
                             sends with a keyboard), SendFilesDialog (files chosen, pasted or dropped before they go:
                             each can be left out; the composer's text is their caption), FileBubble (a tap on the file:
@@ -74,7 +75,8 @@ src/
   core/       Engine code with no React and no Redux in it: it never imports store/, features/, ui/ or hooks/
               (lint enforces it; store/ never imports features/, ui/ or hooks/ either). Types shared by the store and
               the engine live here.
-                chat/       messages' types (Message, ChatState, Unread), config.ts (MAX_TEXT_CHARS), isMessageText
+                chat/       messages' types (Message, ChatState, Unread, ForwardMark), config.ts (MAX_TEXT_CHARS),
+                            canForward, marksForwarded, forwardedField, isMessageText
                             (what may be a text or a caption), textOf (a text's words or a file's caption), needsCare,
                             waitingOf, messageIndex and messageById (the one way to find a message by id), peerMessageId,
                             parseReplyTo; the lists for quick access (a contact's page): Shelf (media, files, voice,
@@ -95,7 +97,8 @@ src/
                 signaling/  what goes through relays (types.ts), sealing and invite links
                 nostr/      relay pool, mailboxes, listen/publish
                 identity/   keys, the encrypted vault (a data key under the protection's key), contacts, settings
-                history/    saved chats through `data`: messages as rows (writeMessages: only those that changed,
+                history/    shareContent (a forwarded file pointing to the same content);
+                            saved chats through `data`: messages as rows (writeMessages: only those that changed,
                             planMessageWrites: places that only grow), files' content kept once per device
                             (saveFileBytes: fingerprints, savedAs, attachContent; fileIndex: which content each message
                             has), createContentWriter (a received file's bytes, saved piece by piece as they come,
@@ -268,6 +271,15 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   there, it joins as a normal message) and `unlink`s them when either is deleted. The reply being written is
   `ui.replying`; whatever is sent next takes it (`takeReply`). `canReply`: not our files before they are sent, not
   ours given up on.
+- **Forwarding** (`forwardMessage`, from the message menu's Forward and `ForwardDialog`): what `canForward` allows
+  (not the app's notes, not a file whose content isn't here) goes to each contact ticked (not blocked) as a new message
+  of ours at the end of their chat, sent like any other (`sendMessage` / `sendLocation` with `Forwarding`, which leaves
+  `ui.replying` alone; `forwardFile`), with no reply link; a live location goes as its last place, once. A forwarded
+  file points to the same content (`shareContent`: the saved row, or this session's file in memory), so nothing is
+  copied, and its sender answers `have`. The window's note follows it in each chat as a text of its own. The mark
+  (`ForwardMark.forwarded`, only ever `true`; on `Text`, `LocationSignal` and `FileOffer`) is put on when the box is
+  ticked and the message is theirs or was forwarded already (`marksForwarded`): never on our own words, never who wrote
+  it. The bubble shows "Forwarded" above its content.
 - **Sending and deleting** (`store/thunks/chat`): ours is `pending` until acked, `sent` while the open connection
   took it (cleared by `connectionLost`), `tried` once one did: ◷ / ↻ / ✓ / ✓✓ (`ui/DeliveryMark`); only ◷ offers
   "Don't send". `app.online` follows the browser: offline, `connectContact` doesn't try; back online and after
@@ -448,8 +460,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   `clockOffText`, and what a save writes (`planMessageWrites`,
   `sameStored`, `chatInfoData`, `needsCare`), pages (`mergeRows`, gap marks in the reducers), `firstWeekday`,
   `periodStart` / `periodAfter` (clock changes), `fileIndex`, the lists (`findLinks`, `shelfOf`, `chatShelves`) and
-  `shortFileName`. Run it before and after a change; when a change of behaviour is
-  meant, change the test with it. Commits and the deploy run it too.
+  `shortFileName`, forwarding (`canForward`, `marksForwarded`, the mark kept and saved). Run it before and after a
+  change; when a change of behaviour is meant, change the test with it. Commits and the deploy run it too.
 - `scripts/e2e-media.mjs`: two browsers connect by hand-copied codes and test voice/video messages, the TURN
   limit, zipped files and echo detection with the guard. It imports the app's modules in the page, so it needs the dev server:
   `VITE_TURN_URL= npx vite --port 5173 --strictPort &` then `node scripts/e2e-media.mjs`.
@@ -561,6 +573,12 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   reload, backups; then the window and bubbles on an
   iPhone, an Android phone and two computers (the time clear of the caption, nothing wider than the screen); pass a
   folder to get screenshots.
+- `scripts/e2e-forward.mjs` (same dev server): forwarding between Chromium and Chromium and WebKit: the Forward
+  window (contacts A to Z, the blocked one left out, the search, Show as forwarded only for theirs), a text to two
+  contacts with a note after it, the mark on both sides and in the bubble, unticked, our own text never marked, a file
+  forwarded back to its sender (one content on each device), voice and round video messages, a live location going as
+  a one-time place, a message from another chat, kept after a reload; then the bubbles and the window on an iPhone, an
+  Android phone and a computer; pass a folder to get screenshots.
 - `scripts/e2e-pages.mjs` (same dev server): a chat of 601 saved messages over four months, in SQLite in Chromium,
   Firefox and WebKit (as a phone) and IndexedDB in Chromium without WebAssembly: only the last page after a reload,
   scrolling up reading the pages before a screen early with what is on screen kept in place, up to the first message;

@@ -2,12 +2,10 @@
 
 Only open items. Everything done is described in the README.
 
-- [ ] Forwarding a message (text, file, voice or video message, location) to another contact, with a "forwarded"
-  mark.
-- [ ] After forwarding: a setting, off by default, "Skip files I already have": a file we got from someone else isn't
-  downloaded again when another contact sends it (they are told "have it"). Saves time and data for both and traffic
-  through the TURN relay, but the sender learns we already had that file, so a contact could test whether we have a
-  known one. Its text says so. (Files already exchanged with the same contact skip already: nothing leaks.)
+- [ ] A setting, off by default, "Skip files I already have": a file we got from someone else isn't downloaded again
+  when another contact sends it (they are told "have it"). Saves time and data for both and traffic through the TURN
+  relay, but the sender learns we already had that file, so a contact could test whether we have a known one. Its text
+  says so. (Files already exchanged with the same contact skip already: nothing leaks.)
 - [ ] Replying to a part of a message's text.
 - [ ] Feedback: links that open a GitHub Issue (bugs) or Discussion (ideas), filled in; logs are attached by hand,
   the app sends nothing by itself.
@@ -19,8 +17,9 @@ Only open items. Everything done is described in the README.
   out.
 - [ ] Hiding profile info one piece at a time, from everyone or per contact; hiding asks their device to remove it
   (they could still keep a copy).
-- [ ] Selecting several messages, then: Delete for me, Delete for everyone (needs the item above), or Copy as plain
-  text that shows who wrote each one, to whom and when, so it reads clearly when pasted into Notepad or similar.
+- [ ] Selecting several messages, then: Forward (in their order, one note after them), Delete for me, Delete for
+  everyone (needs the item above), or Copy as plain text that shows who wrote each one, to whom and when, so it reads
+  clearly when pasted into Notepad or similar.
 - [ ] Selecting several chats, then: Delete (not decided what it does), Block, Archive, Mark as read or Snooze.
 - [ ] Editing sent messages, with an "edited" mark. Quotes need nothing: they are drawn from the message as it is.
 - [ ] Pinning and unpinning a message, for me or for both of us.

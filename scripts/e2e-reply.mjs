@@ -241,7 +241,7 @@ const pair = async (typeB, nameB) => {
     check(helloB.id === `p.${helloA.id}`, 'their ids carry p.');
     await waitFor('confirmed', 5, async () => !(await byText(a.page, 'hello'))?.pending);
     check(
-      (await menuItems(b.page, helloB.id)).join() === 'Reply,Copy text,Delete for me',
+      (await menuItems(b.page, helloB.id)).join() === 'Reply,Forward,Copy text,Delete for me',
       'their text\'s menu starts with Reply',
     );
     await fromMenu(b.page, helloB.id, 'Reply');
@@ -324,7 +324,7 @@ const pair = async (typeB, nameB) => {
     // Our text still waiting can be answered; its Don't send makes the reply a normal message.
     await dispatchChat(a.page, 'messageQueued', { key: KEY, id: 'waiting1', text: 'not yet' });
     check(
-      (await menuItems(a.page, 'waiting1')).join() === 'Reply,Copy text,Don\'t send',
+      (await menuItems(a.page, 'waiting1')).join() === 'Reply,Forward,Copy text,Don\'t send',
       'our waiting text can be answered',
     );
     await fromMenu(a.page, 'waiting1', 'Reply');
@@ -351,7 +351,7 @@ const pair = async (typeB, nameB) => {
 
     const docItems = (await menuItems(a.page, docA.id)).join();
 
-    check(docItems === 'Open,Download,Reply,Delete for me', 'our sent file can be answered');
+    check(docItems === 'Open,Download,Reply,Forward,Delete for me', 'our sent file can be answered');
     await fromMenu(b.page, docB.id, 'Reply');
     await typeAndSend(b.page, 'got the doc');
     check(await arrived(a.page, m => m.text === 'got the doc', 'got'), 'a reply to a file arrives');
@@ -667,7 +667,7 @@ const drawn = async (label, engine, device) => {
 
       await bubble(page, 'p.a4').tap({ position: { x: 12, y: box.height - 10 } });
       check(
-        (await page.getByRole('menuitem').allInnerTexts()).join() === 'Reply,Copy text,Delete for me',
+        (await page.getByRole('menuitem').allInnerTexts()).join() === 'Reply,Forward,Copy text,Delete for me',
         `${label}: a tap opens the menu, Reply first`,
       );
       await page.getByRole('menuitem', { name: 'Reply' }).click();

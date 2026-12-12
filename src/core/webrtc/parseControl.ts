@@ -34,6 +34,11 @@ const duration = (value: unknown) => (typeof value === 'number' && Number.isFini
   ? value
   : undefined);
 
+// The forwarded mark: only ever true (see ForwardMark). Anything else is a message this app doesn't send.
+const isMark = (value: unknown) => value === undefined || value === true;
+
+const mark = (fields: Fields) => (fields.forwarded === true ? { forwarded: true as const } : {});
+
 const optional = <K extends string, T>(key: K, value: T | undefined) => (
   value === undefined ? {} : { [key]: value } as Record<K, T>
 );
@@ -159,6 +164,10 @@ const location = (fields: Fields): ControlMessage | null => {
     return { t: fields.t, id: fields.id, ...place(fields) };
   }
 
+  if (!isMark(fields.forwarded)) {
+    return null;
+  }
+
   const live = duration(fields.live);
 
   return {
@@ -168,6 +177,7 @@ const location = (fields: Fields): ControlMessage | null => {
     ...optional('live', live),
     ...(live !== undefined && fields.open === true ? { open: true } : {}),
     ...optional('replyTo', parseReplyTo(fields.replyTo)),
+    ...mark(fields),
   };
 };
 
@@ -178,7 +188,8 @@ const fileOffer = (fields: Fields): ControlMessage | null => {
     && Number.isSafeInteger(fields.size) && (fields.size as number) >= 0
     && isText(fields.mime, MAX_MIME_CHARS)
     // Like a text: ours never sends one too long or of only spaces (see sendFiles).
-    && (fields.caption === undefined || isMessageText(fields.caption));
+    && (fields.caption === undefined || isMessageText(fields.caption))
+    && isMark(fields.forwarded);
 
   if (!valid) {
     return null;
@@ -196,6 +207,7 @@ const fileOffer = (fields: Fields): ControlMessage | null => {
     // Voice and video messages show none.
     ...(note ? {} : optional('caption', fields.caption as string | undefined)),
     ...optional('replyTo', parseReplyTo(fields.replyTo)),
+    ...mark(fields),
   };
 };
 
@@ -217,12 +229,13 @@ export const parseControl = (data: unknown): ControlMessage | null => {
 
   switch (fields.t) {
     case ControlType.Text:
-      return isPeerId(fields.id) && isMessageText(fields.text)
+      return isPeerId(fields.id) && isMessageText(fields.text) && isMark(fields.forwarded)
         ? {
             t: ControlType.Text,
             id: fields.id,
             text: fields.text,
             ...optional('replyTo', parseReplyTo(fields.replyTo)),
+            ...mark(fields),
           }
         : null;
     case ControlType.Ack:

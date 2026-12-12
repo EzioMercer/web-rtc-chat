@@ -30,6 +30,7 @@ import { startOfDay } from '../../../utils/startOfDay.ts';
 import { LocationBubble } from '../../location/LocationBubble/LocationBubble.tsx';
 import { downloadFile } from '../downloadFile.ts';
 import { FileBubble } from '../FileBubble/FileBubble.tsx';
+import { ForwardDialog } from '../ForwardDialog/ForwardDialog.tsx';
 import { openFile } from '../openFile.ts';
 import { MessageAction } from '../MessageMenu/MessageAction.ts';
 import { MessageMenu } from '../MessageMenu/MessageMenu.tsx';
@@ -186,12 +187,15 @@ export const MessageList = ({ convKey }: Props) => {
   // The open menu: its message and what it offered when it opened (it doesn't change under the finger).
   const [menu, setMenu] = useState<{ id: string; actions: MessageAction[] } | null>(null);
   const [asking, setAsking] = useState<string | null>(null);
+  // The message whose Forward window is open.
+  const [forwarding, setForwarding] = useState<string | null>(null);
   const press = useRef({ at: 0, touch: false });
   // A long press under way (its timer and where it started), and whether one just opened a menu: the click that
   // follows the finger lifting must not also play or open the item.
   const hold = useRef<{ timer: number; x: number; y: number } | null>(null);
   const held = useRef(false);
   const asked = messages.find(message => message.id === asking);
+  const passing = messages.find(message => message.id === forwarding);
   const peerName = usePeerName(convKey);
   const today = useToday();
   const line = useAppSelector(state => (state.ui.unreadLine?.key === convKey ? state.ui.unreadLine.id : null));
@@ -226,6 +230,8 @@ export const MessageList = ({ convKey }: Props) => {
       setAsking(id);
     } else if (action === MessageAction.SendAgain) {
       dispatch(sendAgain(convKey, id));
+    } else if (action === MessageAction.Forward) {
+      setForwarding(id);
     } else if (now?.kind === MessageKind.File && action === MessageAction.Open) {
       openFile(convKey, now);
     } else if (now?.kind === MessageKind.File && action === MessageAction.Download) {
@@ -395,6 +401,12 @@ export const MessageList = ({ convKey }: Props) => {
                 onOpen={() => pages.goTo(original.id)}
               />
             )}
+            {message.forwarded && (
+              <div className={styles.forwarded}>
+                <Icon name="forward" size={14} />
+                {t('chat.forwarded')}
+              </div>
+            )}
             {content(t, convKey, message, rtl, metaPlace(message) === 'corner' && (
               <span className={styles.room} aria-hidden="true">
                 <MessageMeta {...metaFor(message)} />
@@ -480,6 +492,7 @@ export const MessageList = ({ convKey }: Props) => {
           }}
         />
       )}
+      {passing && <ForwardDialog convKey={convKey} message={passing} onClose={() => setForwarding(null)} />}
       {asked && (
         <ConfirmDialog
           title={t('chat.delete.title')}

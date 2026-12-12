@@ -67,7 +67,13 @@ export type ReplyLinks = {
   replies?: string[];
 };
 
-export type TextMessage = ReplyLinks & {
+// Passed on from another chat (see forwardMessage): the sender's app says so, nobody can check it, and it never says
+// who wrote it. A message forwarded without the mark is simply the sender's own.
+export type ForwardMark = {
+  forwarded?: true;
+};
+
+export type TextMessage = ReplyLinks & ForwardMark & {
   kind: MessageKind.Text;
   id: string;
   from: MessageAuthor;
@@ -97,7 +103,7 @@ export type MediaNote = {
   wave?: number[];
 };
 
-export type FileMessage = ReplyLinks & {
+export type FileMessage = ReplyLinks & ForwardMark & {
   kind: MessageKind.File;
   id: string;
   from: MessageAuthor;
@@ -132,7 +138,7 @@ export type GeoPoint = {
 
 // A place shared in the chat: once, or live (it moves with the sender until `liveUntil`). A live one starts like a
 // one-time one (acked, sent again until confirmed); its moves then go without an ack, and an early stop is acked.
-export type LocationMessage = GeoPoint & ReplyLinks & {
+export type LocationMessage = GeoPoint & ReplyLinks & ForwardMark & {
   kind: MessageKind.Location;
   id: string;
   from: MessageAuthor;

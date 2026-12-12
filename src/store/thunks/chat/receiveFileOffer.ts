@@ -2,6 +2,7 @@ import { awaitedFiles } from '../../../core/webrtc/awaitedFiles.ts';
 import { peerMessageId } from '../../../core/chat/peerMessageId.ts';
 import { FileStatus, MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
 import { stamp } from '../../../core/time/stamp.ts';
+import { forwardedField } from '../../../core/chat/forwardedField.ts';
 import type { FileOfferSignal } from '../../../core/webrtc/types.ts';
 import { fileAdded, fileRestarted } from '../../chat/chatSlice.ts';
 import type { AppThunk } from '../../store.ts';
@@ -62,6 +63,7 @@ export const receiveFileOffer = (key: string, offer: FileOfferSignal): AppThunk<
       ...(note ? { note } : {}),
       ...(caption === undefined ? {} : { caption }),
       ...(replyTo === undefined ? {} : { replyTo }),
+      ...forwardedField(offer),
     },
   }));
   awaited();

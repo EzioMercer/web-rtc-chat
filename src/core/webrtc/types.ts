@@ -104,6 +104,7 @@ export type LocationSignal = {
   open?: boolean;
   // Like a text's (see ControlMessage).
   replyTo?: string;
+  forwarded?: true;
 };
 
 // A live location's new place, once its start was confirmed: not acked, not sent again (the next one replaces a
@@ -142,6 +143,7 @@ export type FileOfferSignal = {
   caption?: string;
   // Like a text's (see ControlMessage).
   replyTo?: string;
+  forwarded?: true;
 };
 
 // A file we offered won't come after all: we deleted it, its content is missing on this device, or it is too big
@@ -152,8 +154,9 @@ export type FileStopSignal = { t: ControlType.FileStop; id: string };
 // Everything sent over the control channel, as JSON.
 export type ControlMessage =
   // `id` is answered with "ack", so the sender knows it arrived.
-  // `replyTo`: the message it answers, as the receiver knows it (see ReplyLinks, toTheirId).
-  | { t: ControlType.Text; text: string; id: string; replyTo?: string }
+  // `replyTo`: the message it answers, as the receiver knows it (see ReplyLinks, toTheirId). `forwarded`: passed on
+  // from another chat (see ForwardMark); only ever true.
+  | { t: ControlType.Text; text: string; id: string; replyTo?: string; forwarded?: true }
   // `stop`: it confirms a live location's stop (see LocationStopSignal), not the message.
   | { t: ControlType.Ack; id: string; stop?: boolean }
   | { t: ControlType.Sdp; description: RTCSessionDescriptionInit }

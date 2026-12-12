@@ -1,8 +1,8 @@
 // A file's bubble: tapping the file (its icon, name or picture) opens it in a new tab when the browser shows that type
 // itself (pictures but SVG, video, audio, PDF), and downloads anything else, so a received HTML or SVG never runs in
 // the app's origin; tapping the rest of the bubble (or the right button, or a long press) opens its menu: Open,
-// Download, Reply, Delete for me. Playing a video doesn't open the menu. In Chromium, Firefox and WebKit, and as a
-// phone. It reaches into the app's modules, which only the dev server serves, so run it against that:
+// Download, Reply, Forward, Delete for me. Playing a video doesn't open the menu. In Chromium, Firefox and WebKit, and
+// as a phone. It reaches into the app's modules, which only the dev server serves, so run it against that:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-file-open.mjs [screenshot folder]
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -114,7 +114,7 @@ const beside = async (bubble, how = 'click', top = false) => {
 
 const menuItems = page => page.getByRole('menu').getByRole('menuitem').allTextContents();
 
-const FILE_MENU = 'Open,Download,Reply,Delete for me';
+const FILE_MENU = 'Open,Download,Reply,Forward,Delete for me';
 
 // What tapping the file does: a new tab (its address and type) or a download (its name and bytes), or nothing.
 const outcome = async (page, act) => {

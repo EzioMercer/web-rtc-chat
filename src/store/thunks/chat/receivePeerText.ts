@@ -12,7 +12,7 @@ type TextSignal = Extract<ControlMessage, { t: ControlType.Text }>;
 // Their text joins the chat at the end, with the time it came (see pushMessage). `replyTo`: the message it answers, in
 // our terms (see parseReplyTo); if we don't have it, it comes as a normal one. Both it and the one it answers may be
 // saved but not loaded: they are read first.
-export const receivePeerText = (key: string, { id, text, replyTo }: TextSignal): AppThunk<Promise<void>> =>
+export const receivePeerText = (key: string, { id, text, replyTo, forwarded }: TextSignal): AppThunk<Promise<void>> =>
   async (dispatch) => {
     const ours = peerMessageId(id);
 
@@ -30,6 +30,6 @@ export const receivePeerText = (key: string, { id, text, replyTo }: TextSignal):
       return;
     }
 
-    dispatch(peerTextReceived({ key, id: ours, text, replyTo }));
+    dispatch(peerTextReceived({ key, id: ours, text, replyTo, forwarded }));
     dispatch(noteUnread(key, ours));
   };

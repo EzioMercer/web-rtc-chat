@@ -1,8 +1,10 @@
 import { nanoid, type PayloadAction } from '@reduxjs/toolkit';
 import { messageById } from '../../core/chat/messageById.ts';
 import { messageIndex } from '../../core/chat/messageIndex.ts';
+import { forwardedField } from '../../core/chat/forwardedField.ts';
 import {
   type ChatState,
+  type ForwardMark,
   FileStatus,
   MessageAuthor,
   MessageKind,
@@ -20,6 +22,9 @@ import { untrack } from './untrack.ts';
 import { now } from '../../core/time/now.ts';
 import { stamp } from '../../core/time/stamp.ts';
 import type { Stamp } from '../../core/time/types.ts';
+
+// A text joining a chat, ours or theirs.
+type NewText = ForwardMark & { id: string; text: string; replyTo?: string };
 
 // What happens to messages of any kind: added, on their way, confirmed, sent again, given up, deleted.
 export const messageReducers = {
@@ -48,7 +53,7 @@ export const messageReducers = {
     reducer: (state: ChatState, { payload }: PayloadAction<Keyed<{ message: TextMessage }>>) => {
       pushMessage(state, payload.key, payload.message);
     },
-    prepare: ({ key, id, text, replyTo }: Keyed<{ id: string; text: string; replyTo?: string }>) => ({
+    prepare: ({ key, id, text, replyTo, forwarded }: Keyed<NewText>) => ({
       payload: {
         key,
         message: {
@@ -58,6 +63,7 @@ export const messageReducers = {
           text,
           ...stamp(),
           ...(replyTo === undefined ? {} : { replyTo }),
+          ...forwardedField({ forwarded }),
         },
       },
     }),
@@ -66,7 +72,7 @@ export const messageReducers = {
     reducer: (state: ChatState, { payload }: PayloadAction<Keyed<{ message: TextMessage }>>) => {
       pushMessage(state, payload.key, payload.message);
     },
-    prepare: ({ key, id, text, replyTo }: Keyed<{ id: string; text: string; replyTo?: string }>) => ({
+    prepare: ({ key, id, text, replyTo, forwarded }: Keyed<NewText>) => ({
       payload: {
         key,
         message: {
@@ -77,6 +83,7 @@ export const messageReducers = {
           ...stamp(),
           pending: true,
           ...(replyTo === undefined ? {} : { replyTo }),
+          ...forwardedField({ forwarded }),
         },
       },
     }),

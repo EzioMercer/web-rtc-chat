@@ -11,4 +11,6 @@ export enum MessageAction {
   // A file: opened in a new tab where the browser shows its type, else downloaded (see openFile).
   Open,
   Download,
+  // Send it to other contacts as a new message of ours (see forwardMessage).
+  Forward,
 }

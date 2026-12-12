@@ -10,6 +10,7 @@ import { noteUnread } from '../chat/noteUnread.ts';
 import { loadMessages } from '../pages/loadMessages.ts';
 import { signalTime } from './signalTime.ts';
 import { stamp } from '../../../core/time/stamp.ts';
+import { forwardedField } from '../../../core/chat/forwardedField.ts';
 
 // Their location: a one-time one, or the start of a live one (its moves and stop come apart: see receiveLocationMove,
 // receiveLocationStop), at the end of the chat like a text. A copy of one we have (our confirmation was lost) is only
@@ -54,6 +55,7 @@ export const receiveLocation = (key: string, signal: LocationSignal): AppThunk<P
       ...live,
       ...(live && signal.open === true ? { open: true } : {}),
       ...(signal.replyTo === undefined ? {} : { replyTo: signal.replyTo }),
+      ...forwardedField(signal),
     },
   }));
   dispatch(noteUnread(key, ours));

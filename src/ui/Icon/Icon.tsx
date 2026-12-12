@@ -2,7 +2,7 @@ import { ICON_PATHS, type IconName } from './paths.ts';
 import styles from './Icon.module.css';
 
 // Icons that say back, forward or which way something goes: mirrored in a right-to-left language.
-const DIRECTIONAL = new Set<IconName>(['back', 'chevronLeft', 'chevronRight', 'send', 'reply']);
+const DIRECTIONAL = new Set<IconName>(['back', 'chevronLeft', 'chevronRight', 'send', 'reply', 'forward']);
 
 type Props = {
   name: IconName;

@@ -8,6 +8,7 @@ import { locationSignal } from '../location/locationSignal.ts';
 import { replyField } from '../../chat/replyField.ts';
 import { uploadFile } from './uploadFile.ts';
 import { now } from '../../../core/time/now.ts';
+import { forwardedField } from '../../../core/chat/forwardedField.ts';
 
 // The connection (re)opened: send every message, location and file the other side hasn't confirmed, in order, however
 // long ago it was written. If one already arrived (only the confirmation was lost), the other side ignores the copy.
@@ -25,6 +26,7 @@ export const sendPending = (key: string): AppThunk => (dispatch, getState) => {
         text: message.text,
         id: message.id,
         ...replyField(message),
+        ...forwardedField(message),
       })) {
       sent.push(message.id);
     }
