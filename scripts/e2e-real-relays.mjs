@@ -104,8 +104,9 @@ if (codeB === codeC) {
 }
 
 // Our keys for the contacts are saved encrypted with the rest; the reconnect after the reload below signs with them.
-// Besides the protection and languages: SQLite's key (itself encrypted with the data key) and which engine is used.
-const PLAIN = ['dbkey', 'deviceKey', 'language', 'languages', 'meta', 'store'];
+// Besides the protection and languages: SQLite's key (itself encrypted with the data key), which engine is used and
+// the difference between the world's time and the device clock's.
+const PLAIN = ['clock', 'dbkey', 'deviceKey', 'language', 'languages', 'meta', 'store'];
 
 if ((await plainKeys(a)).some(key => !PLAIN.includes(key))) {
   fail('only what is needed before unlock is kept unencrypted');

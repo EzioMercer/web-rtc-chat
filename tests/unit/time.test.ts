@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clockState } from '../../src/core/time/clockState.ts';
-import { DATE_HEADER_MIDDLE_MS, FAR_ANSWER_MS, JUMP_MS, SLOW_ANSWER_MS } from '../../src/core/time/config.ts';
+import { FAR_ANSWER_MS, JUMP_MS, SLOW_ANSWER_MS, WHOLE_SECOND_MIDDLE_MS } from '../../src/core/time/config.ts';
 import { now } from '../../src/core/time/now.ts';
 import { pickAnswer } from '../../src/core/time/pickAnswer.ts';
 import { readTime } from '../../src/core/time/readTime.ts';
@@ -44,6 +44,10 @@ describe('pickAnswer', () => {
 describe('readTime', () => {
   it('reads Cloudflare\'s trace', async () => {
     expect(await readTime(TimeReading.Trace, response('fl=1\nts=1796854588.123\nip=1'))).toBe(1796854588123);
+    // Whole seconds only: the second's middle.
+    expect(await readTime(TimeReading.Trace, response('ts=1796854588.000'))).toBe(1796854588500);
+    expect(await readTime(TimeReading.Trace, response('ts=1796854588'))).toBe(1796854588500);
+    expect(await readTime(TimeReading.Trace, response('ts=1796854588.050'))).toBe(1796854588050);
     expect(await readTime(TimeReading.Trace, response('fl=1\nip=1'))).toBeNull();
     expect(await readTime(TimeReading.Trace, response('ts=abc'))).toBeNull();
   });
@@ -51,7 +55,7 @@ describe('readTime', () => {
   it('reads a Date header to the middle of its second', async () => {
     const date = 'Sat, 12 Dec 2026 10:00:00 GMT';
 
-    expect(await readTime(TimeReading.DateHeader, response('', date))).toBe(Date.parse(date) + DATE_HEADER_MIDDLE_MS);
+    expect(await readTime(TimeReading.DateHeader, response('', date))).toBe(Date.parse(date) + WHOLE_SECOND_MIDDLE_MS);
     expect(await readTime(TimeReading.DateHeader, response(''))).toBeNull();
     expect(await readTime(TimeReading.DateHeader, response('', 'yesterday'))).toBeNull();
   });

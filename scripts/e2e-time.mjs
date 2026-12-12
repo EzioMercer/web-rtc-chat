@@ -102,6 +102,13 @@ const clock = page => page.evaluate(async () => {
 
 const checked = page => waitFor('a time check', 15, async () => (await clock(page)).known);
 
+// The difference to the device clock as saved for the next page load (see saveClock), or undefined.
+const savedDifference = page => page.evaluate(async () => {
+  const { kv } = await import('/web-rtc-chat/src/core/storage/kv.ts');
+
+  return kv.get('clock');
+});
+
 // A contact with the manual connection's id, its chat open (see e2e-unread).
 const pretendContact = page => page.evaluate(async () => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
@@ -174,8 +181,16 @@ const services = async (type, name) => {
   const ahead = 3 * HOUR;
   const a = await user(type, name, () => Date.now() + ahead);
 
+  // On the setup screen nothing is saved, not even the difference: only once there is an identity.
+  await a.page.goto(URL);
+  check(await checked(a.page), 'the world\'s time is known on the setup screen');
+  check(await savedDifference(a.page) === undefined, 'nothing is saved before there is an identity');
   await createIdentity(a.page);
   check(await checked(a.page), 'the world\'s time is known after the start');
+  check(
+    await waitFor('saved', 5, async () => near(Number(await savedDifference(a.page)), ahead, 2500)),
+    'the difference is saved once the identity is',
+  );
 
   let c = await clock(a.page);
 
@@ -233,6 +248,18 @@ const services = async (type, name) => {
   check(await checked(one.page), 'one service alone is enough');
   check(near((await clock(one.page)).offset, HOUR, 2500), 'and its time is taken');
   await one.browser.close();
+
+  // A temporary identity saves nothing, not even the difference.
+  const temporary = await user(type, name, () => Date.now() + HOUR);
+
+  await temporary.page.goto(URL);
+  await temporary.page.getByText('Temporary', { exact: true }).click();
+  await temporary.page.getByRole('button', { name: 'Create my identity' }).click();
+  await temporary.page.getByRole('button', { name: 'Settings' }).waitFor();
+  check(await checked(temporary.page), 'a temporary identity knows the world\'s time');
+  await pause(500);
+  check(await savedDifference(temporary.page) === undefined, 'but saves nothing of it');
+  await temporary.browser.close();
 
   // One lies (a day off) among honest ones: it is left out.
   const liar = await user(type, name, host => Date.now() + (host === 'cloudflare.com' ? DAY : 0));

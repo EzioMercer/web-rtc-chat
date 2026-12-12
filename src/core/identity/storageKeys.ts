@@ -13,5 +13,6 @@ export const STORAGE_KEYS = {
   languages: 'languages',
   // The difference between the world's time and the device clock's at the last check (ms; see core/time). Not
   // encrypted: the relays' mailboxes, named by the day, are reached before unlock, and it says nothing of the user.
+  // Saved only while an identity is saved on the device (see saveClock).
   clock: 'clock',
 } as const;

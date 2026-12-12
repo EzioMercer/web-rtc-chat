@@ -24,8 +24,9 @@ export const CHECK_WAIT_MS = 3_000;
 export const SLOW_ANSWER_MS = 2_000;
 // An answer this far from the others' middle is wrong (a stale copy, a broken service) and is left out.
 export const FAR_ANSWER_MS = 5_000;
-// A Date header gives whole seconds: the time it was written lies within the second after it.
-export const DATE_HEADER_MIDDLE_MS = 500;
+// A time given in whole seconds (a Date header; Cloudflare's trace, which gives .000) was taken within the second
+// after it: its middle is the likeliest.
+export const WHOLE_SECOND_MIDDLE_MS = 500;
 
 // The time is checked again this often while the app is open (the stopwatch drifts, and stops on some systems while
 // the device sleeps).

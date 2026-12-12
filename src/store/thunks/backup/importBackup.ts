@@ -17,6 +17,7 @@ import { loadSavedChats } from '../app/loadSavedChats.ts';
 import { backupRun } from './backupRun.ts';
 import { goOffline } from './goOffline.ts';
 import { goOnline } from './goOnline.ts';
+import { settleTimes } from '../time/settleTimes.ts';
 import { progressReporter } from './progressReporter.ts';
 import type { TextRef } from '../../../core/i18n/types.ts';
 import { profileInfo } from '../../profile/profileInfo.ts';
@@ -120,6 +121,8 @@ export const importBackup = (
         gaps: {},
       }));
     }
+
+    dispatch(settleTimes());
   } catch (err) {
     error = controller.signal.aborted ? { key: 'restore.stopped' } : errorMessage(err);
   } finally {

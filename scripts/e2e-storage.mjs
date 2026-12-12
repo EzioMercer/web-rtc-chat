@@ -54,7 +54,7 @@ const NAME = '<b>Eve</b>\'); DROP TABLE messages; --';
 // Text that must never be readable in the files on disk or in IndexedDB.
 const SECRETS = ['DROP TABLE', 'Robert', 'window.__xss', 'long long long', 'SQLite format 3', 'CREATE TABLE', 'Eve'];
 // What kv may keep: only what is needed before unlock.
-const PLAIN_KEYS = ['dbkey', 'deviceKey', 'language', 'languages', 'meta', 'store'];
+const PLAIN_KEYS = ['clock', 'dbkey', 'deviceKey', 'language', 'languages', 'meta', 'store'];
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 

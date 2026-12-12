@@ -149,8 +149,9 @@ src/
                             performance.now(); the device clock with the saved difference until then), stamp() (a
                             moment; while the world's time isn't known, marked Unsure), checkTime (TIME_SOURCES asked at
                             once, CHECK_WAIT_MS at most, pickAnswer: the fastest that agree), watchClock (the device
-                            clock against the stopwatch: a jump), startClock (when to check), clockOff, the last world
-                            time known (saveLastWorld / loadLastWorld), config.ts
+                            clock against the stopwatch: a jump), startClock (when to check), clockOff, the difference
+                            saved for the next page (saveClock: only while an identity is saved), the last world time
+                            known (saveLastWorld / loadLastWorld), config.ts
                 map/        the real map's pieces from OpenFreeMap: mapStore (zipped and encrypted under random ids,
                             an encrypted list of what each holds, when last seen; memory only when temporary),
                             mapNetwork (4 at once, screen first, waits after failures, the current build), loadPiece,
@@ -279,7 +280,9 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   `checkTime` asks `TIME_SOURCES` (Cloudflare's trace, jsDelivr's Date header through Fastly, G-Core and Cloudflare,
   timeapi.io) at once and takes the fastest that agree (`pickAnswer`), at start, back online, after a while hidden,
   when `watchClock` sees the device clock jump, every `RECHECK_MS`; then it is kept with the stopwatch. The
-  difference to the device clock is saved in kv (`clock`), the last world time known in the data (`ValueName.Clock`).
+  difference to the device clock is saved in kv (`clock`, `saveClock`: only while an identity is saved, so the setup
+  screen, temporary identities and Delete everything leave nothing), the last world time known in the data
+  (`ValueName.Clock`).
   While the world's time isn't known a stamp is `Unsure` (its page, stopwatch time, `low`: the last world time
   known) and the message waits (`needsCare`); once it is known, `settleTimes` / `settledTimes` give each its time:
   exact from the stopwatch on the same page with no jump since, otherwise boxed between the world times and its

@@ -1,7 +1,7 @@
-import { DATE_HEADER_MIDDLE_MS } from './config.ts';
+import { WHOLE_SECOND_MIDDLE_MS } from './config.ts';
 import { TimeReading } from './TimeReading.ts';
 
-const TRACE = /^ts=(\d+(?:\.\d+)?)$/m;
+const TRACE = /^ts=(\d+)(?:\.(\d+))?$/m;
 
 type Answered = { headers: Headers; text: () => Promise<string> };
 
@@ -11,7 +11,7 @@ export const readTime = async (reading: TimeReading, response: Answered): Promis
     const header = response.headers.get('Date');
     const time = header ? Date.parse(header) : NaN;
 
-    return Number.isFinite(time) ? time + DATE_HEADER_MIDDLE_MS : null;
+    return Number.isFinite(time) ? time + WHOLE_SECOND_MIDDLE_MS : null;
   }
 
   const body = await response.text();
@@ -19,7 +19,15 @@ export const readTime = async (reading: TimeReading, response: Answered): Promis
   if (reading === TimeReading.Trace) {
     const match = TRACE.exec(body);
 
-    return match ? Math.round(Number(match[1]) * 1000) : null;
+    if (!match) {
+      return null;
+    }
+
+    const [, seconds, fraction = ''] = match;
+    const time = Math.round(Number(`${seconds}.${fraction || '0'}`) * 1000);
+
+    // Only whole seconds given (no fraction, or only zeros).
+    return /^0*$/.test(fraction) ? time + WHOLE_SECOND_MIDDLE_MS : time;
   }
 
   try {

@@ -15,6 +15,8 @@ const SHOTS = process.argv[2] ?? null;
 const { check, finish, note, section } = report;
 
 const BAKU = { latitude: 40.4093, longitude: 49.8671, accuracy: 12 };
+// The app's clock is the world's (see core/time), which can be a second or two off this machine's.
+const CLOCK_SLACK_MS = 3000;
 
 // `device`: a viewport, or one of Playwright's phones.
 const user = async (engine, name, device) => {
@@ -273,7 +275,7 @@ const pair = async (label, engineA, engineB, viewport) => {
 
     const left = live.liveUntil - Date.now();
 
-    check(left > 14 * 60_000 && left <= 15 * 60_000, `${label}: 15 min left`);
+    check(left > 14 * 60_000 && left <= 15 * 60_000 + CLOCK_SLACK_MS, `${label}: 15 min left`);
 
     // Both sides draw the same streets.
     const streets = page => page.locator('svg rect').last().getAttribute('x');
@@ -338,7 +340,10 @@ const pair = async (label, engineA, engineB, viewport) => {
     const open = (await locations(a.page))[2];
     const window = open.liveUntil - Date.now();
 
-    check(open.open === true && window > 4 * 60_000 && window <= 5 * 60_000, `${label}: open live runs 5 min ahead`);
+    check(
+      open.open === true && window > 4 * 60_000 && window <= 5 * 60_000 + CLOCK_SLACK_MS,
+      `${label}: open live runs 5 min ahead`,
+    );
     check(!await a.page.getByText(/ left$/).isVisible(), `${label}: no time left shown`);
     await b.context.setGeolocation({ ...BAKU, latitude: BAKU.latitude + 0.006 });
     check(
@@ -356,7 +361,7 @@ const pair = async (label, engineA, engineB, viewport) => {
     check(await waitFor(async () => {
       const late = (await locations(a.page)).find(m => m.id === 'p.waited');
 
-      return late !== undefined && late.liveUntil <= Date.now();
+      return late !== undefined && late.liveUntil <= Date.now() + CLOCK_SLACK_MS;
     }), `${label}: a start that already ended is shown as ended`);
 
     check(
