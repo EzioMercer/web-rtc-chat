@@ -12,6 +12,7 @@ import { newSecret } from '../../../core/signaling/newSecret.ts';
 import { inviteClosed, inviteCreated } from '../../invites/invitesSlice.ts';
 import type { AppThunk } from '../../store.ts';
 import { refreshMailboxes } from '../signal/refreshMailboxes.ts';
+import { now } from '../../../core/time/now.ts';
 
 // Makes a new single-use invite (replacing any previous one), with a new key for whoever uses it, and starts
 // listening for its reply.
@@ -20,7 +21,7 @@ export const createInvite = (): AppThunk<Promise<void>> => async (dispatch) => {
   const key = await newContactKey();
   const secret = newSecret();
   const commitment = await inviteCommitment(key.publicKey);
-  const expiresAt = Date.now() + INVITE_TTL_MS;
+  const expiresAt = now() + INVITE_TTL_MS;
   const mailbox = await deriveInviteMailbox(secret);
   const revealMailbox = (await deriveRevealMailbox(secret)).pk;
   const link = buildInviteLink({ v: 3, c: commitment, s: secret, e: Math.floor(expiresAt / 1000) });

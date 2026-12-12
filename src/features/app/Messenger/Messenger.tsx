@@ -61,7 +61,7 @@ export const Messenger = () => {
       const key = store.getState().ui.selected;
 
       if (document.hidden) {
-        hiddenAt = Date.now();
+        hiddenAt = performance.now();
 
         return;
       }
@@ -70,7 +70,7 @@ export const Messenger = () => {
         dispatch(seeConversation(key));
       }
 
-      if (hiddenAt && Date.now() - hiddenAt > BACKGROUND_RENEW_MS) {
+      if (hiddenAt && performance.now() - hiddenAt > BACKGROUND_RENEW_MS) {
         reconnectRelays();
         reconnectSelected();
       }

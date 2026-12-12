@@ -52,6 +52,7 @@ import { unzipBytes } from './unzipBytes.ts';
 import { validContact } from './validContact.ts';
 import { validMessages } from './validMessages.ts';
 import { AppError } from '../i18n/AppError.ts';
+import { now } from '../time/now.ts';
 
 export type RestorePlan = {
   // Backup chats to restore. A contact on this device with the same id is replaced by the backup's.
@@ -530,7 +531,7 @@ export const restoreBackup = async (
         conversations[chat] = restored;
       }
 
-      const ids = waitingOf(restored, Date.now());
+      const ids = waitingOf(restored, now());
 
       if (ids.length) {
         waiting[chat] = ids;
@@ -550,7 +551,7 @@ export const restoreBackup = async (
   try {
     await data.write([
       ...[...replaced].map((chat): Change => ({ type: ChangeType.DeleteChat, chat })),
-      ...[...chats].flatMap(([chat, list]) => [rowsOf(chat, list), chatInfoOf(chat, list, Date.now())]),
+      ...[...chats].flatMap(([chat, list]) => [rowsOf(chat, list), chatInfoOf(chat, list, now())]),
       ...newBlobs.map((blob): Change => ({ type: ChangeType.PutBlob, blob })),
       ...attachments,
       ...contactsWrites(merged),

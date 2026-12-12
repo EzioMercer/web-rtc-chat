@@ -7,6 +7,7 @@ import { findMessage } from './findMessage.ts';
 import { noteUnread } from './noteUnread.ts';
 import { loadMessages } from '../pages/loadMessages.ts';
 import { type ControlMessage, ControlType } from '../../../core/webrtc/types.ts';
+import { now } from '../../../core/time/now.ts';
 
 type TextSignal = Extract<ControlMessage, { t: ControlType.Text }>;
 
@@ -34,6 +35,6 @@ export const receivePeerText = (key: string, { id, text, waited, replyTo }: Text
     // They stop sending it again after RESEND_MS: a longer wait is not believed, and it counts as written now.
     const delay = waited !== undefined && waited <= RESEND_MS ? waited : 0;
 
-    dispatch(peerTextReceived({ key, id: ours, text, at: Date.now() - delay, replyTo }));
+    dispatch(peerTextReceived({ key, id: ours, text, at: now() - delay, replyTo }));
     dispatch(noteUnread(key, ours));
   };

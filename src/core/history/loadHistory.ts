@@ -13,6 +13,7 @@ import { historyState } from './historyState.ts';
 import { isSaving } from './isSaving.ts';
 import { positions } from './positions.ts';
 import type { StoredChatInfo } from './types.ts';
+import { now } from '../time/now.ts';
 
 // What is unread in a chat, as saved: a first unread message that isn't in the chat any more (or anything this
 // version can't read) is dropped.
@@ -25,13 +26,13 @@ const keepUnread = (value: Unread | undefined, messages: Message[]): Unread | un
 
 // The saved waiting list of a chat (see ChatState.waiting), keeping only the messages that are there and still need
 // something done (one may have changed as it was read: see fromStored).
-const keepWaiting = (ids: unknown, messages: Message[], now: number): string[] => {
+const keepWaiting = (ids: unknown, messages: Message[], time: number): string[] => {
   const byId = new Map(messages.map(message => [message.id, message]));
 
   return (Array.isArray(ids) ? ids : []).filter((id) => {
     const message = typeof id === 'string' ? byId.get(id) : undefined;
 
-    return message !== undefined && needsCare(message, now);
+    return message !== undefined && needsCare(message, time);
   }) as string[];
 };
 
@@ -142,7 +143,7 @@ export const loadHistory = async (contacts: string[]): Promise<ChatState> => {
   const wanted = new Set(contacts);
   const strays: string[] = [];
   const infos = new Map((await data.chatInfo()).map(row => [row.chat, readInfo(row.data)]));
-  const now = Date.now();
+  const time = now();
 
   for (const chat of await data.chats()) {
     if (!wanted.has(chat)) {
@@ -153,7 +154,7 @@ export const loadHistory = async (contacts: string[]): Promise<ChatState> => {
     const info = infos.get(chat) ?? {};
     const places = new Map<string, number>();
     const { messages, gaps } = await loadChat(chat, info, places);
-    const waiting = keepWaiting(info.waiting, messages, now);
+    const waiting = keepWaiting(info.waiting, messages, time);
     const unread = keepUnread(info.unread, messages);
 
     positions.set(chat, places);

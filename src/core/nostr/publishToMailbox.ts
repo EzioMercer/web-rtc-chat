@@ -3,6 +3,7 @@ import { finalizeEvent, generateSecretKey } from 'nostr-tools/pure';
 import { RELAYS, SIGNAL_KIND } from './config.ts';
 import { pool } from './pool.ts';
 import { AppError } from '../i18n/AppError.ts';
+import { now } from '../time/now.ts';
 
 // Sends `plaintext` to a mailbox, encrypted (NIP-44) from a throwaway key that is used once and forgotten.
 // Resolves with how many relays accepted it (at least one), once at least one did and the others answered or failed.
@@ -11,7 +12,7 @@ export const publishToMailbox = async (mailbox: string, plaintext: string): Prom
   const content = encrypt(plaintext, getConversationKey(throwaway, mailbox));
   const event = finalizeEvent({
     kind: SIGNAL_KIND,
-    created_at: Math.floor(Date.now() / 1000),
+    created_at: Math.floor(now() / 1000),
     tags: [['p', mailbox]],
     content,
   }, throwaway);

@@ -5,6 +5,7 @@ import { downloadPiece } from '../../../core/map/loadPiece.ts';
 import { mapNetwork } from '../../../core/map/mapNetwork.ts';
 import { mapStore } from '../../../core/map/mapStore.ts';
 import { pieceName } from '../../../core/map/pieceName.ts';
+import { now } from '../../../core/time/now.ts';
 
 // The map's source of pieces, as named in mapStyle.json.
 const SOURCE = 'openmaptiles';
@@ -41,7 +42,7 @@ export const keepScreenOneDate = (
     if (builds.length === 1) {
       const made = buildDate(newest);
 
-      if (made === null || Date.now() - made < OLD_MAP_MS) {
+      if (made === null || now() - made < OLD_MAP_MS) {
         return;
       }
 

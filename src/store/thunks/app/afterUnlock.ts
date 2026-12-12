@@ -1,4 +1,3 @@
-import { utcDay } from '../../../core/nostr/utcDay.ts';
 import { EXPIRE_CHECK_MS } from '../../../core/webrtc/config.ts';
 import { onlineChanged } from '../../app/appSlice.ts';
 import { messagesExpired } from '../../chat/chatSlice.ts';
@@ -6,7 +5,9 @@ import { connectWaiting } from '../chat/connectWaiting.ts';
 import type { AppThunk } from '../../store.ts';
 import { openInvite } from '../invite/openInvite.ts';
 import { refreshMailboxes } from '../signal/refreshMailboxes.ts';
+import { refreshOnNewDay } from '../signal/refreshOnNewDay.ts';
 import { pendingInvite } from './pendingInvite.ts';
+import { now } from '../../../core/time/now.ts';
 
 const DAY_CHECK_MS = 10 * 60 * 1000;
 
@@ -17,11 +18,10 @@ let started = false;
 // connects to contacts we have something waiting for (now, and whenever the device is back online), and opens an
 // invite the page was opened with.
 export const afterUnlock = (): AppThunk => (dispatch) => {
-  let day = utcDay();
-
   if (!started) {
     started = true;
-    window.setInterval(() => dispatch(messagesExpired(Date.now())), EXPIRE_CHECK_MS);
+    window.setInterval(() => dispatch(messagesExpired(now())), EXPIRE_CHECK_MS);
+    window.setInterval(() => dispatch(refreshOnNewDay()), DAY_CHECK_MS);
     window.addEventListener('offline', () => dispatch(onlineChanged(false)));
     window.addEventListener('online', () => {
       dispatch(onlineChanged(true));
@@ -30,18 +30,10 @@ export const afterUnlock = (): AppThunk => (dispatch) => {
   }
 
   dispatch(onlineChanged(navigator.onLine));
-  dispatch(messagesExpired(Date.now()));
+  dispatch(messagesExpired(now()));
   dispatch(connectWaiting());
 
   void dispatch(refreshMailboxes());
-
-  // Mailbox addresses change every day.
-  window.setInterval(() => {
-    if (utcDay() !== day) {
-      day = utcDay();
-      void dispatch(refreshMailboxes());
-    }
-  }, DAY_CHECK_MS);
 
   if (pendingInvite.text) {
     dispatch(openInvite(pendingInvite.text));

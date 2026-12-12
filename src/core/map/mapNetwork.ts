@@ -48,7 +48,7 @@ const done = () => {
 // Downloads `url`: at most MAX_PARALLEL at once, and after a failure nothing for a while (seconds at first, then
 // longer, up to minutes), so a map that can't load doesn't keep asking.
 const get = async (url: string, signal?: AbortSignal, later = false): Promise<Uint8Array<ArrayBuffer>> => {
-  if (Date.now() < retryAt) {
+  if (performance.now() < retryAt) {
     throw new MapFetchError(status === MapStatus.Fine ? MapStatus.Down : status);
   }
 
@@ -71,7 +71,7 @@ const get = async (url: string, signal?: AbortSignal, later = false): Promise<Ui
   } catch (err) {
     if (err instanceof MapFetchError) {
       failures += 1;
-      retryAt = Date.now() + Math.min(RETRY_MOST_MS, RETRY_FIRST_MS * 2 ** (failures - 1));
+      retryAt = performance.now() + Math.min(RETRY_MOST_MS, RETRY_FIRST_MS * 2 ** (failures - 1));
       setStatus(err.why);
     }
 
@@ -83,7 +83,7 @@ const get = async (url: string, signal?: AbortSignal, later = false): Promise<Ui
 
 // The current map build's name, from OpenFreeMap (asked at most once an hour), else the last one we heard of.
 const currentBuild = async (): Promise<string> => {
-  if (build && Date.now() - build.at < MAP_INFO_EVERY_MS) {
+  if (build && performance.now() - build.at < MAP_INFO_EVERY_MS) {
     return build.name;
   }
 
@@ -98,7 +98,7 @@ const currentBuild = async (): Promise<string> => {
         throw new MapFetchError(MapStatus.Down);
       }
 
-      build = { name, at: Date.now() };
+      build = { name, at: performance.now() };
       void mapStore.noteBuild(name);
 
       return name;

@@ -9,6 +9,7 @@ import { SignalType } from '../../../core/signaling/types.ts';
 import { inviteClosed, requestReceived } from '../../invites/invitesSlice.ts';
 import type { AppThunk } from '../../store.ts';
 import { refreshMailboxes } from '../signal/refreshMailboxes.ts';
+import { now } from '../../../core/time/now.ts';
 
 // Someone used our invite (`mailbox`). They sent their key first, so now we reveal ours, and ask the user to accept.
 export const receiveInviteAccept = (mailbox: string, plaintext: string): AppThunk<Promise<void>> => async (
@@ -17,7 +18,7 @@ export const receiveInviteAccept = (mailbox: string, plaintext: string): AppThun
   const invite = activeInvites.get(mailbox);
   const key = invite && contactKeys.get(invite.id);
 
-  if (!invite || !key || invite.expiresAt < Date.now()) {
+  if (!invite || !key || invite.expiresAt < now()) {
     return;
   }
 

@@ -26,8 +26,8 @@ const attemptAlive = (id: string) => {
   const started = preparing.get(id);
   const session = sessions.get(id);
 
-  return (started !== undefined && Date.now() - started < PREPARE_TIMEOUT_MS)
-    || (session !== undefined && !session.opened && Date.now() - session.restartedAt < PATH_TIMEOUT_MS);
+  return (started !== undefined && performance.now() - started < PREPARE_TIMEOUT_MS)
+    || (session !== undefined && !session.opened && performance.now() - session.restartedAt < PATH_TIMEOUT_MS);
 };
 
 // Tries to open a direct connection to a contact by sending an offer to their mailbox.
@@ -49,7 +49,7 @@ export const connectContact = (id: string): AppThunk<Promise<void>> => async (di
   }
 
   const old = sessions.get(id);
-  const started = Date.now();
+  const started = performance.now();
 
   preparing.set(id, started);
   dispatch(sessionStatusChanged({ key: id, status: SessionStatus.Connecting }));

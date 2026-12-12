@@ -22,6 +22,7 @@ import { removeMessage } from './removeMessage.ts';
 import { track } from './track.ts';
 import { unlink } from './unlink.ts';
 import { untrack } from './untrack.ts';
+import { now } from '../../core/time/now.ts';
 
 // What happens to messages of any kind: added, on their way, confirmed, sent again, given up, deleted.
 export const messageReducers = {
@@ -39,7 +40,7 @@ export const messageReducers = {
           from: MessageAuthor.System,
           text: '',
           notice,
-          at: Date.now(),
+          at: now(),
         },
       },
     }),
@@ -72,7 +73,7 @@ export const messageReducers = {
       id,
       from: MessageAuthor.Me,
       text,
-      at: Date.now(),
+      at: now(),
       pending: true,
       ...(replyTo === undefined ? {} : { replyTo }),
     });
@@ -146,12 +147,12 @@ export const messageReducers = {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { sent, unsent, ...rest } = message;
 
-      list.push({ ...rest, at: Date.now(), pending: true });
+      list.push({ ...rest, at: now(), pending: true });
     } else if (message.kind === MessageKind.File) {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { error, ...rest } = message;
 
-      list.push({ ...rest, at: Date.now(), status: FileStatus.Waiting, transferred: 0 });
+      list.push({ ...rest, at: now(), status: FileStatus.Waiting, transferred: 0 });
     }
 
     track(state, key, list[list.length - 1]);
@@ -159,14 +160,14 @@ export const messageReducers = {
   // Only what is on the waiting lists: ours that waited longer than RESEND_MS are no longer sent by themselves (a
   // live location that never got through ends: its moves would go nowhere), a stop past the time the other side
   // ends it anyway isn't sent any more, markers whose time is up go, and live locations that ended leave the list.
-  messagesExpired: (state: ChatState, { payload: now }: PayloadAction<number>) => {
+  messagesExpired: (state: ChatState, { payload: time }: PayloadAction<number>) => {
     Object.entries(state.waiting).forEach(([key, ids]) => {
       const list = state.conversations[key];
 
       [...ids].forEach((id) => {
         const index = messageIndex(list, id);
         const message = list?.[index];
-        const givenUp = message?.from === MessageAuthor.Me && message.at + RESEND_MS <= now;
+        const givenUp = message?.from === MessageAuthor.Me && message.at + RESEND_MS <= time;
 
         if (!list || !message) {
           untrack(state, key, id);
@@ -174,7 +175,7 @@ export const messageReducers = {
           return;
         }
 
-        if (message.kind === MessageKind.Deleted && message.until <= now) {
+        if (message.kind === MessageKind.Deleted && message.until <= time) {
           removeMessage(state, key, index);
           untrack(state, key, id);
 
@@ -186,19 +187,19 @@ export const messageReducers = {
           message.unsent = true;
           delete message.sent;
 
-          if (message.kind === MessageKind.Location && (message.liveUntil ?? 0) > now) {
-            message.liveUntil = now;
+          if (message.kind === MessageKind.Location && (message.liveUntil ?? 0) > time) {
+            message.liveUntil = time;
           }
         } else if (givenUp && message.kind === MessageKind.File && message.status === FileStatus.Waiting) {
           message.status = FileStatus.Failed;
           message.error = FileError.NotSent;
         }
 
-        if (message.kind === MessageKind.Location && (message.stopUntil ?? Infinity) <= now) {
+        if (message.kind === MessageKind.Location && (message.stopUntil ?? Infinity) <= time) {
           delete message.stopUntil;
         }
 
-        track(state, key, message, now);
+        track(state, key, message, time);
       });
     });
   },
@@ -209,7 +210,7 @@ export const messageReducers = {
     const list = state.conversations[payload.key];
     const index = messageIndex(list, payload.id);
     const message = list?.[index];
-    const now = Date.now();
+    const time = now();
 
     if (!list || !message || message.kind === MessageKind.Deleted) {
       return;
@@ -233,9 +234,9 @@ export const messageReducers = {
     }
 
     if (from === MessageAuthor.Peer) {
-      list[index] = { kind: MessageKind.Deleted, id, from, at, until: markerEnd(message, now) };
-    } else if (message.kind === MessageKind.Location && (message.stopUntil ?? 0) > now) {
-      const until = message.stopUntil ?? now;
+      list[index] = { kind: MessageKind.Deleted, id, from, at, until: markerEnd(message, time) };
+    } else if (message.kind === MessageKind.Location && (message.stopUntil ?? 0) > time) {
+      const until = message.stopUntil ?? time;
 
       list[index] = { kind: MessageKind.Deleted, id, from, at, until, stop: placeOf(message) };
     } else {
@@ -245,6 +246,6 @@ export const messageReducers = {
       return;
     }
 
-    track(state, payload.key, list[index], now);
+    track(state, payload.key, list[index], time);
   },
 };

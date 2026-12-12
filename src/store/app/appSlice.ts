@@ -18,6 +18,7 @@ const initialState: AppState = {
   languageLoading: null,
   languageFailed: null,
   filesMoving: null,
+  clockOff: null,
 };
 
 const appSlice = createSlice({
@@ -59,6 +60,9 @@ const appSlice = createSlice({
     pausedChanged: (state, { payload }: PayloadAction<boolean>) => {
       state.paused = payload;
     },
+    clockChecked: (state, { payload }: PayloadAction<number | null>) => {
+      state.clockOff = payload;
+    },
     onlineChanged: (state, { payload }: PayloadAction<boolean>) => {
       state.online = payload;
     },
@@ -84,6 +88,7 @@ const appSlice = createSlice({
 
 export const {
   otherTabFound,
+  clockChecked,
   setupNeeded,
   lockedFound,
   unlocked,

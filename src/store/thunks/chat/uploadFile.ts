@@ -13,6 +13,7 @@ import { replyField } from '../../chat/replyField.ts';
 import { findMessage } from './findMessage.ts';
 import { checkRoute } from '../session/checkRoute.ts';
 import { AppError } from '../../../core/i18n/AppError.ts';
+import { now } from '../../../core/time/now.ts';
 
 // Progress is reported to the store at most this often (as a fraction of the file).
 const PROGRESS_STEP = 0.01;
@@ -120,7 +121,7 @@ export const uploadFile = (key: string, id: string, prepared?: Prepared): AppThu
       zipped,
       onProgress,
       shouldStop,
-      waited: Math.max(0, Date.now() - message.at),
+      waited: Math.max(0, now() - message.at),
       // As it is now: the message it answers may have been deleted meanwhile.
       ...replyField(find() ?? message),
       hash,

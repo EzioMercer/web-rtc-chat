@@ -5,6 +5,7 @@ import { useFormat } from '../../../hooks/useFormat.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { TextField } from '../../../ui/TextField/TextField.tsx';
 import styles from './FormatsDialog.module.css';
+import { now } from '../../../core/time/now.ts';
 
 type Props = {
   isTime: boolean;
@@ -31,7 +32,7 @@ export const PatternField = ({ isTime, pattern, onSave }: Props) => {
   const t = useT();
   const format = useFormat();
   const [text, setText] = useState(pattern);
-  const [now] = useState(Date.now);
+  const [moment] = useState(now);
   const input = useRef<HTMLInputElement>(null);
   // Where the next piece goes while the field isn't focused (it remembers its cursor, but React moves that to the
   // end when it sets the value), and where to put the cursor after one is put in while it is.
@@ -91,7 +92,7 @@ export const PatternField = ({ isTime, pattern, onSave }: Props) => {
         }}
         hint={error
           ? <span className={styles.error}>{t(error)}</span>
-          : t('formats.shows', { sample: format.pattern(now, text) })}
+          : t('formats.shows', { sample: format.pattern(moment, text) })}
       />
       <div className={styles.pieces}>
         {(isTime ? TIME_LETTERS : DATE_LETTERS).map(letters => (

@@ -32,6 +32,7 @@ import { useFormat } from '../../../hooks/useFormat.ts';
 import { languageName } from '../../../core/i18n/languageName.ts';
 import { useT } from '../../../hooks/useT.ts';
 import type { PlainKey } from '../../../core/i18n/types.ts';
+import { now } from '../../../core/time/now.ts';
 
 type Props = {
   onClose: () => void;
@@ -59,7 +60,7 @@ export const SettingsDialog = ({ onClose }: Props) => {
   const [choosingMap, setChoosingMap] = useState(false);
   const format = useFormat();
   // The Formats row's sample: when Settings opened.
-  const [now] = useState(Date.now);
+  const [moment] = useState(now);
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
   // Going temporary waits for a yes: it deletes what is saved on this device.
@@ -185,7 +186,7 @@ export const SettingsDialog = ({ onClose }: Props) => {
       />
       <SettingsLink
         title={t('formats.title')}
-        value={`${format.date(now, false)} · ${format.time(now)}`}
+        value={`${format.date(moment, false)} · ${format.time(moment)}`}
         onOpen={() => setChoosingFormats(true)}
       />
       <SettingsLink

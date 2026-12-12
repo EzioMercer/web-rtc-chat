@@ -63,7 +63,7 @@ export const moveOver = (session: Session, id: string): AppThunk<Promise<void>> 
     }
   });
 
-  session.restartedAt = Date.now();
+  session.restartedAt = performance.now();
   session.log('The call moved to the direct connection (the TURN one stays for a moment, in case).');
   dispatch(remoteStreamChanged());
 

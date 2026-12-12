@@ -10,6 +10,7 @@ import type { AppThunk } from '../../store.ts';
 import { noteUnread } from '../chat/noteUnread.ts';
 import { loadMessages } from '../pages/loadMessages.ts';
 import { signalTime } from './signalTime.ts';
+import { now } from '../../../core/time/now.ts';
 
 // Their location: a one-time one, or the start of a live one (its moves and stop come apart: see receiveLocationMove,
 // receiveLocationStop). A copy of one we have (our confirmation was lost) is only confirmed again. A live one that
@@ -35,12 +36,12 @@ export const receiveLocation = (key: string, signal: LocationSignal): AppThunk<P
     return;
   }
 
-  const now = Date.now();
+  const time = now();
   const live = signal.live === undefined
     ? undefined
-    : { liveUntil: now + signalTime(signal.live, LIVE_MAX_MS), updatedAt: now };
+    : { liveUntil: time + signalTime(signal.live, LIVE_MAX_MS), updatedAt: time };
   // Longest wait we believe, as for texts (see receivePeerText).
-  const at = now - signalTime(signal.waited, RESEND_MS);
+  const at = time - signalTime(signal.waited, RESEND_MS);
 
   dispatch(peerLocationReceived({
     key,

@@ -21,7 +21,7 @@ let timer: number | null = null;
 // startMove); if not, the relay path is renewed.
 const searchIfRelay = (session: Session): AppThunk => (dispatch, getState) => {
   if (session.route !== SessionRoute.Relay || session.polite || turnServers().length === 0 || session.move
-    || session.rescueSince !== null || Date.now() - session.restartedAt < TURN_RESTART_MS) {
+    || session.rescueSince !== null || performance.now() - session.restartedAt < TURN_RESTART_MS) {
     return;
   }
 
@@ -32,7 +32,7 @@ const searchIfRelay = (session: Session): AppThunk => (dispatch, getState) => {
     return;
   }
 
-  session.restartedAt = Date.now();
+  session.restartedAt = performance.now();
 
   if (key === session.key && status === CallStatus.Active) {
     dispatch(startMove(session));

@@ -32,7 +32,7 @@ export const createSession = (options: Options, dispatch: AppDispatch): Session 
     route: null,
     ourRelay: null,
     theirRelay: false,
-    restartedAt: Date.now(),
+    restartedAt: performance.now(),
     attachOnOffer: false,
     rescueSince: null,
     move: null,

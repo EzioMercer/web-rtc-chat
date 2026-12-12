@@ -12,6 +12,7 @@ import { FormatChoices } from './FormatChoices.tsx';
 import styles from './FormatsDialog.module.css';
 import { PatternField } from './PatternField.tsx';
 import { SAMPLE_HOUR, SAMPLE_MINUTE } from '../config.ts';
+import { now } from '../../../core/time/now.ts';
 
 type Props = {
   onBack: () => void;
@@ -49,7 +50,7 @@ export const FormatsDialog = ({ onBack, onClose }: Props) => {
   const formats = useAppSelector(state => state.settings.formats);
   // The samples' moment: today, when the window opened, at a time every time choice writes differently.
   const weekId = useId();
-  const [now] = useState(() => new Date().setHours(SAMPLE_HOUR, SAMPLE_MINUTE, 0, 0));
+  const [moment] = useState(() => new Date(now()).setHours(SAMPLE_HOUR, SAMPLE_MINUTE, 0, 0));
 
   const as = (change: Partial<Formats>) => makeFormat(language, { ...formats, ...change });
 
@@ -67,7 +68,7 @@ export const FormatsDialog = ({ onBack, onClose }: Props) => {
           value: time,
           label: time === TimeFormat.Custom
             ? t('formats.custom')
-            : named(as({ time }).time(now), time === TimeFormat.Auto),
+            : named(as({ time }).time(moment), time === TimeFormat.Auto),
         }))}
       />
       {formats.time === TimeFormat.Custom && (
@@ -82,7 +83,7 @@ export const FormatsDialog = ({ onBack, onClose }: Props) => {
           value: date,
           label: date === DateFormat.Custom
             ? t('formats.custom')
-            : named(as({ date }).date(now, true), date === DateFormat.Auto),
+            : named(as({ date }).date(moment, true), date === DateFormat.Auto),
         }))}
       />
       {formats.date === DateFormat.Custom && (

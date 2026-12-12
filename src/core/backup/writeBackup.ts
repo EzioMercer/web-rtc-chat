@@ -30,6 +30,7 @@ import type {
 } from './types.ts';
 import { zipBytes } from './zipBytes.ts';
 import { shownName } from '../contacts/shownName.ts';
+import { now } from '../time/now.ts';
 
 export type BackupSource = {
   contacts: Contact[];
@@ -129,7 +130,7 @@ export const writeBackup = async (
   };
 
   const info: BackupInfo = {
-    createdAt: Date.now(),
+    createdAt: now(),
     chats: chosen.map(({ id, media }) => {
       const scan = source.scans[id];
 

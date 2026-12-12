@@ -18,7 +18,7 @@ export const finishRescue = (session: Session): AppThunk => (dispatch) => {
     return;
   }
 
-  session.log(`Found a path again after ${((Date.now() - session.rescueSince) / 1000).toFixed(1)}s.`);
+  session.log(`Found a path again after ${((performance.now() - session.rescueSince) / 1000).toFixed(1)}s.`);
   session.rescueSince = null;
   void dispatch(checkRoute(session));
 };
@@ -30,8 +30,8 @@ export const startRescue = (session: Session, reason: string): AppThunk<boolean>
     return false;
   }
 
-  session.rescueSince = Date.now();
-  session.restartedAt = Date.now();
+  session.rescueSince = performance.now();
+  session.restartedAt = performance.now();
   session.log(reason);
 
   window.setTimeout(() => {

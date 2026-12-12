@@ -14,7 +14,7 @@ export const testMove = (session: Session, id: string): AppThunk => (dispatch) =
     return;
   }
 
-  const started = Date.now();
+  const started = performance.now();
   const ping: ControlMessage = { t: ControlType.Move, step: MoveStep.Ping, id };
 
   move.phase = MovePhase.Testing;
@@ -24,7 +24,7 @@ export const testMove = (session: Session, id: string): AppThunk => (dispatch) =
 
   const timer = window.setInterval(() => {
     const { peer, channel } = move.other;
-    const now = Date.now();
+    const now = performance.now();
 
     if (session.move !== move || move.phase !== MovePhase.Testing) {
       window.clearInterval(timer);

@@ -1,6 +1,7 @@
 import { unlockIdentity } from '../../../core/identity/unlockIdentity.ts';
 import { loadProfile } from '../../../core/identity/loadProfile.ts';
 import { loadSettings } from '../../../core/identity/loadSettings.ts';
+import { loadLastWorld } from '../../../core/time/loadLastWorld.ts';
 import { vault } from '../../../core/identity/vault.ts';
 import { busyStarted, failed, unlocked } from '../../app/appSlice.ts';
 import { contactsLoaded } from '../../contacts/contactsSlice.ts';
@@ -24,6 +25,7 @@ export const unlockApp = (passphrase?: string, quiet = false): AppThunk<Promise<
     await dispatch(moveSavedData());
     dispatch(settingsLoaded(await loadSettings()));
     dispatch(profileLoaded(await loadProfile()));
+    await loadLastWorld();
     await dispatch(loadSavedChats());
   } catch (err) {
     dispatch(failed(quiet ? null : errorMessage(err)));

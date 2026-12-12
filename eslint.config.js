@@ -94,6 +94,17 @@ const layers = {
 
 const vars = ['const', 'let', 'var'];
 
+// The device clock is read only in src/core/time: times come from now() (the world's time when known), durations from
+// performance.now(), which the device clock's changes don't move.
+const CLOCK_MESSAGE = 'Use now() from src/core/time for a time, performance.now() for how long something took.';
+const clockSyntax = [
+  {
+    selector: 'MemberExpression[object.name="Date"][property.name="now"]',
+    message: CLOCK_MESSAGE,
+  },
+  { selector: 'NewExpression[callee.name="Date"][arguments.length=0]', message: CLOCK_MESSAGE },
+];
+
 // Props that hold text a person sees or hears.
 const TEXT_PROPS = 'title|subtitle|label|aria-label|placeholder|alt|hint|confirmLabel|submitLabel|cancelLabel';
 
@@ -149,12 +160,18 @@ export default tseslint.config(
     },
   },
   {
+    files: ['src/**'],
+    ignores: ['src/core/time/**'],
+    rules: { 'no-restricted-syntax': ['error', ...clockSyntax] },
+  },
+  {
     // Every text shown goes through t() (src/locales), so it can be translated. Names that stay as they are (the
     // app's and other products') are allowed.
     files: ['src/**/*.tsx'],
     rules: {
       'no-restricted-syntax': [
         'error',
+        ...clockSyntax,
         {
           selector: 'JSXText[value=/[A-Za-z]/]:not([value=/^\\s*(P2P Chat|Apple Maps|Google Maps)\\s*$/])',
           message: 'Text in JSX must come from t() (see src/locales/en.json).',
@@ -198,9 +215,9 @@ export default tseslint.config(
     rules: { 'app/layers': 'error' },
   },
   {
-    // Fetches TURN credentials, the site's own version number (from GitHub Pages, which serves the app anyway), and
-    // the real map's pieces (from OpenFreeMap, only with the real map on).
-    files: ['src/core/turn/**', 'src/core/update/**', 'src/core/map/fetchMapFile.ts'],
+    // Fetches TURN credentials, the site's own version number (from GitHub Pages, which serves the app anyway), the
+    // real map's pieces (from OpenFreeMap, only with the real map on) and the world's time (see core/time/config.ts).
+    files: ['src/core/turn/**', 'src/core/update/**', 'src/core/map/fetchMapFile.ts', 'src/core/time/askSource.ts'],
     rules: {
       'no-restricted-globals': banGlobals(['fetch']),
       'no-restricted-properties': banProperties(['fetch']),

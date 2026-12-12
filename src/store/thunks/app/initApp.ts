@@ -6,6 +6,7 @@ import type { AppThunk } from '../../store.ts';
 import { startLanguage } from './startLanguage.ts';
 import { takeInviteFromUrl } from './takeInviteFromUrl.ts';
 import { unlockApp } from './unlockApp.ts';
+import { startTime } from '../time/startTime.ts';
 import { ProtectionMode } from '../../../core/identity/types.ts';
 
 // On page load: first launch, locked identity, or (no protection) unlocked right away.
@@ -13,6 +14,7 @@ export const initApp = (): AppThunk<Promise<void>> => async (dispatch, getState)
   takeInviteFromUrl();
   await dispatch(startLanguage());
   await claimTab(() => dispatch(otherTabFound()));
+  dispatch(startTime());
 
   const meta = await readMeta();
 

@@ -4,6 +4,7 @@ import type { SessionsState, SessionStatus } from './types.ts';
 import { ENGLISH } from '../../core/i18n/languageFiles.ts';
 import { translate } from '../../core/i18n/translate.ts';
 import type { TextRef } from '../../core/i18n/types.ts';
+import { now } from '../../core/time/now.ts';
 
 const initialState: SessionsState = {
   status: {},
@@ -14,7 +15,7 @@ const initialState: SessionsState = {
 
 const LOG_LIMIT = 40;
 
-const time = () => new Date().toTimeString().slice(0, 8);
+const time = () => new Date(now()).toTimeString().slice(0, 8);
 
 const sessionsSlice = createSlice({
   name: 'sessions',

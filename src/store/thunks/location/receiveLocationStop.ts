@@ -4,6 +4,7 @@ import { locationChanged } from '../../chat/chatSlice.ts';
 import { peerMessageId } from '../../../core/chat/peerMessageId.ts';
 import type { AppThunk } from '../../store.ts';
 import { runningPeerLocation } from './runningPeerLocation.ts';
+import { now } from '../../../core/time/now.ts';
 
 // They stopped their live location early: it ends at its last place. Always confirmed (a copy, or the stop of one we
 // deleted or never got, too), so they stop sending it; only their running live location changes.
@@ -20,11 +21,11 @@ export const receiveLocationStop = (key: string, signal: LocationStopSignal): Ap
     return;
   }
 
-  const now = Date.now();
+  const time = now();
 
   dispatch(locationChanged({
     key,
     id: ours,
-    change: { lat: signal.lat, lng: signal.lng, accuracy: signal.accuracy, updatedAt: now, liveUntil: now },
+    change: { lat: signal.lat, lng: signal.lng, accuracy: signal.accuracy, updatedAt: time, liveUntil: time },
   }));
 };

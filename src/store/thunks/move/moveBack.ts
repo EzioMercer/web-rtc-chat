@@ -57,7 +57,7 @@ export const moveBack = (session: Session, tell: boolean): AppThunk<Promise<void
 
   broken.channel?.close();
   broken.peer.close();
-  session.restartedAt = Date.now();
+  session.restartedAt = performance.now();
   session.log('The direct connection broke soon after the move; the call is back on the TURN relay.');
   dispatch(remoteStreamChanged());
 

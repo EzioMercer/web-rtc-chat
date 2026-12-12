@@ -21,7 +21,7 @@ const backupSlice = createSlice({
       note: payload.note ?? 'progress.note',
       done: 0,
       total: payload.total,
-      startedAt: Date.now(),
+      startedAt: performance.now(),
     }),
     backupProgress: (state, { payload }: PayloadAction<number>) => {
       state.done = payload;

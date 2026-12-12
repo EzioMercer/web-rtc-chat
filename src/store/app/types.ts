@@ -37,4 +37,7 @@ export type AppState = {
   languageFailed: string | null;
   // Saved files being copied to faster storage in the background (see moveSavedFiles): bytes done of total.
   filesMoving: { done: number; total: number } | null;
+  // How far the device clock is from the world's time (ms, positive when it is behind), as the last time check said;
+  // null before any check on this device (see core/time).
+  clockOff: number | null;
 };

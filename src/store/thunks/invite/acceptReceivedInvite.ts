@@ -16,6 +16,7 @@ import { selectConversation } from '../chat/selectConversation.ts';
 import { refreshMailboxes } from '../signal/refreshMailboxes.ts';
 import { saveContact } from './saveContact.ts';
 import { errorMessage } from '../app/errorMessage.ts';
+import { now } from '../../../core/time/now.ts';
 
 // We used someone's invite: send them, signed with a new key just for them, that key and the secret for our
 // mailboxes, then wait for them to reveal their key (it must match the link) and save them as a contact. They
@@ -30,7 +31,7 @@ export const acceptReceivedInvite = (name: string, replaceId: string | null): Ap
     return;
   }
 
-  if (invite.expiresAt < Date.now()) {
+  if (invite.expiresAt < now()) {
     dispatch(inviteError({ key: 'invite.expired' }));
 
     return;

@@ -9,6 +9,7 @@ import { ChangeType, ValueName } from '../storage/engineTypes.ts';
 import { readValue } from '../storage/readValue.ts';
 import { setValue } from '../storage/setValue.ts';
 import { MAX_PIECE_BYTES, SAVE_LIST_DELAY_MS, UNUSED_MS } from './config.ts';
+import { now } from '../time/now.ts';
 
 // One saved piece: a map piece ("14/8800/5400") or one of the map's files (a font's letters, the icons).
 export type SavedPiece = {
@@ -139,7 +140,7 @@ export const mapStore = {
 
       const bytes = await toBytes(await inflateBlob(new Blob([zipped]), MAX_PIECE_BYTES));
 
-      piece.seen = Date.now();
+      piece.seen = now();
       saveList(state);
 
       return { bytes, build: piece.build };
@@ -170,7 +171,7 @@ export const mapStore = {
 
     const before = state.list.pieces[name];
 
-    state.list.pieces[name] = { id, build, seen: Date.now(), size: zipped.byteLength, keep: keep || undefined };
+    state.list.pieces[name] = { id, build, seen: now(), size: zipped.byteLength, keep: keep || undefined };
     saveList(state);
 
     if (before) {
@@ -188,9 +189,9 @@ export const mapStore = {
     }
   },
   // Removes the pieces no screen showed for a month (counted from when one last did).
-  removeUnused: async (now = Date.now()): Promise<void> => {
+  removeUnused: async (time = now()): Promise<void> => {
     const state = await load();
-    const old = Object.entries(state.list.pieces).filter(([, piece]) => !piece.keep && now - piece.seen > UNUSED_MS);
+    const old = Object.entries(state.list.pieces).filter(([, piece]) => !piece.keep && time - piece.seen > UNUSED_MS);
 
     if (!old.length) {
       return;

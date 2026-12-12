@@ -88,7 +88,7 @@ export const startRecorder = async (video: boolean, onSize: (bytes: number) => v
 
   recorder.start(RECORDER_SLICE_MS);
 
-  const startedAt = Date.now();
+  const startedAt = performance.now();
 
   return {
     video,
@@ -96,7 +96,7 @@ export const startRecorder = async (video: boolean, onSize: (bytes: number) => v
     startedAt,
     level: () => Math.min(1, meter.now() / FULL_LEVEL),
     stop: () => new Promise((resolve) => {
-      const duration = Date.now() - startedAt;
+      const duration = performance.now() - startedAt;
 
       const done = () => {
         release();

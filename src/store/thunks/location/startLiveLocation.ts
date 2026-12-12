@@ -10,6 +10,7 @@ import { moveOurLocation } from './moveOurLocation.ts';
 import { sendLocation } from './sendLocation.ts';
 import { stopLiveLocation } from './stopLiveLocation.ts';
 import { stopLiveWatch } from './stopLiveWatch.ts';
+import { now } from '../../../core/time/now.ts';
 
 // Shares our location live in conversation `key` for `duration` ms (null: until it is stopped), starting at `point`.
 // It follows the device's position while the app is open: a move goes once it moved LIVE_MOVE_M, and every
@@ -33,7 +34,7 @@ export const startLiveLocation = (key: string, point: GeoPoint, duration: number
   }
 
   let sent = point;
-  let sentAt = Date.now();
+  let sentAt = performance.now();
   let latest = point;
   // A move that came too soon after the last send goes out once LIVE_MIN_GAP_MS has passed.
   let held: number | null = null;
@@ -42,7 +43,7 @@ export const startLiveLocation = (key: string, point: GeoPoint, duration: number
   const running = () => {
     const message = dispatch(findOurLocation(key, id));
 
-    if (!message?.liveUntil || message.liveUntil <= Date.now()) {
+    if (!message?.liveUntil || message.liveUntil <= now()) {
       stopLiveWatch(id);
 
       return false;
@@ -58,7 +59,7 @@ export const startLiveLocation = (key: string, point: GeoPoint, duration: number
     }
 
     sent = latest;
-    sentAt = Date.now();
+    sentAt = performance.now();
     dispatch(moveOurLocation(key, id, latest));
   };
 
@@ -69,7 +70,7 @@ export const startLiveLocation = (key: string, point: GeoPoint, duration: number
       return;
     }
 
-    const wait = LIVE_MIN_GAP_MS - (Date.now() - sentAt);
+    const wait = LIVE_MIN_GAP_MS - (performance.now() - sentAt);
 
     if (wait <= 0) {
       send();
@@ -88,7 +89,7 @@ export const startLiveLocation = (key: string, point: GeoPoint, duration: number
   const watch = navigator.geolocation.watchPosition(moved, failed, { enableHighAccuracy: true, maximumAge: 5_000 });
 
   const timer = window.setInterval(() => {
-    if (running() && Date.now() - sentAt >= LIVE_HEARTBEAT_MS - 1_000) {
+    if (running() && performance.now() - sentAt >= LIVE_HEARTBEAT_MS - 1_000) {
       send();
     }
   }, LIVE_HEARTBEAT_MS);

@@ -7,8 +7,8 @@ export const progressReporter = (dispatch: AppDispatch) => {
   let last = 0;
 
   return (done: number) => {
-    if (Date.now() - last >= PROGRESS_MS) {
-      last = Date.now();
+    if (performance.now() - last >= PROGRESS_MS) {
+      last = performance.now();
       dispatch(backupProgress(done));
     }
   };

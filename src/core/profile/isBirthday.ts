@@ -1,4 +1,5 @@
 import { MIN_BIRTH_YEAR } from './config.ts';
+import { now } from '../time/now.ts';
 
 // A birthday as we save and send it: "2001-02-28", or "--02-28" without the year (ISO 8601's form for that). The day
 // must exist in that month (29 February only in a leap year, or with no year), and the year can't be before
@@ -14,7 +15,7 @@ export const isBirthday = (value: unknown): value is string => {
   const month = Number(match[2]);
   const day = Number(match[3]);
 
-  if (year !== null && (year < MIN_BIRTH_YEAR || year > new Date().getFullYear())) {
+  if (year !== null && (year < MIN_BIRTH_YEAR || year > new Date(now()).getFullYear())) {
     return false;
   }
 

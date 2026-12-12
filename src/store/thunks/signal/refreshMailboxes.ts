@@ -6,7 +6,9 @@ import { pendingJoins } from '../../../core/signaling/pendingJoins.ts';
 import { RouteKind, routes, type Route } from '../../../core/signaling/routes.ts';
 import type { AppThunk } from '../../store.ts';
 import { handleSignal } from './handleSignal.ts';
+import { mailboxDay } from './mailboxDay.ts';
 import { AppPhase } from '../../app/types.ts';
+import { now } from '../../../core/time/now.ts';
 
 let version = 0;
 
@@ -31,6 +33,8 @@ export const refreshMailboxes = (): AppThunk<Promise<void>> => async (dispatch, 
   const next = new Map<string, Route>();
   const days = [utcDay(-1), utcDay(), utcDay(1)];
 
+  mailboxDay.day = days[1];
+
   for (const contact of getState().contacts.list.filter(c => !c.blocked)) {
     for (const secret of contact.secrets) {
       for (const day of days) {
@@ -43,7 +47,7 @@ export const refreshMailboxes = (): AppThunk<Promise<void>> => async (dispatch, 
   }
 
   activeInvites.forEach(({ sk, expiresAt }, pk) => {
-    if (expiresAt > Date.now()) {
+    if (expiresAt > now()) {
       keys.set(pk, sk);
       next.set(pk, { kind: RouteKind.Invite });
     }

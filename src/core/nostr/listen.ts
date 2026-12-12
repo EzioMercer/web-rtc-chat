@@ -3,6 +3,7 @@ import type { SubCloser } from 'nostr-tools/pool';
 import type { Event } from 'nostr-tools/pure';
 import { MAX_SKEW_S, RELAY_CHECK_MS, RELAYS, SIGNAL_KIND } from './config.ts';
 import { pool } from './pool.ts';
+import { now } from '../time/now.ts';
 
 type Handler = (mailbox: string, plaintext: string) => void;
 
@@ -55,7 +56,7 @@ const subscribe = () => {
 
   state.sub = pool.subscribeMany(
     RELAYS,
-    { 'kinds': [SIGNAL_KIND], '#p': [...state.mailboxes.keys()], 'since': Math.floor(Date.now() / 1000) - MAX_SKEW_S },
+    { 'kinds': [SIGNAL_KIND], '#p': [...state.mailboxes.keys()], 'since': Math.floor(now() / 1000) - MAX_SKEW_S },
     { onevent: onEvent },
   );
 };

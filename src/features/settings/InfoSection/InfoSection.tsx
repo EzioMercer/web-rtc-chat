@@ -20,6 +20,7 @@ import { checkBirthday } from './checkBirthday.ts';
 import { checkPhoneField } from './checkPhoneField.ts';
 import styles from './InfoSection.module.css';
 import { useT } from '../../../hooks/useT.ts';
+import { now } from '../../../core/time/now.ts';
 
 // A saved birthday as the form shows it: day, month and year as text, '' where there is none.
 const splitBirthday = (birthday: string) => {
@@ -84,7 +85,7 @@ export const InfoSection = ({ busy }: Props) => {
     || year !== initial.year
     || (Boolean(digits) && country !== initial.country);
   const phone = checkPhoneField(option, digits);
-  const birthday = checkBirthday(day, month, year, new Date());
+  const birthday = checkBirthday(day, month, year, new Date(now()));
   const tooLong = about.length > MAX_ABOUT_CHARS;
   const ready = changed && !busy && !tooLong && 'phone' in phone && 'birthday' in birthday;
 

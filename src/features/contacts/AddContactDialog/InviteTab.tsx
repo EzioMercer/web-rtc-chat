@@ -10,13 +10,14 @@ import styles from './AddContactDialog.module.css';
 import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { Rich } from '../../../ui/Rich/Rich.tsx';
+import { now } from '../../../core/time/now.ts';
 
 // Shows our single-use invite as a QR code and a link.
 export const InviteTab = () => {
   const dispatch = useAppDispatch();
   const t = useT();
   const mine = useAppSelector(state => state.invites.mine);
-  const [now, setNow] = useState(Date.now);
+  const [time, setTime] = useState(now);
 
   useEffect(() => {
     if (!mine) {
@@ -25,7 +26,7 @@ export const InviteTab = () => {
   }, [dispatch, mine]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    const timer = window.setInterval(() => setTime(now()), 1000);
 
     return () => window.clearInterval(timer);
   }, []);
@@ -58,7 +59,7 @@ export const InviteTab = () => {
       </div>
       {'share' in navigator && <Button variant={ButtonVariant.Secondary} onClick={share}>{t('invite.share')}</Button>}
       <p className={styles.muted}>
-        {t('invite.single', { time: formatRemaining(mine.expiresAt - now) })}
+        {t('invite.single', { time: formatRemaining(mine.expiresAt - time) })}
       </p>
       <Button variant={ButtonVariant.Ghost} onClick={() => void dispatch(createInvite())}>
         {t('invite.new')}

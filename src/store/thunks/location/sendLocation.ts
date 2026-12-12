@@ -8,6 +8,7 @@ import type { AppThunk } from '../../store.ts';
 import { connectContact } from '../contact/connectContact.ts';
 import { takeReply } from '../chat/takeReply.ts';
 import { locationSignal } from './locationSignal.ts';
+import { now } from '../../../core/time/now.ts';
 
 // Adds our location to the conversation and sends it, like a text (see sendMessage): once, or live for `liveFor`
 // ms (`open`: until it is stopped, `liveFor` then being only until the next send). It answers the message chosen for
@@ -25,15 +26,15 @@ export const sendLocation = (
     return null;
   }
 
-  const now = Date.now();
+  const time = now();
   const replyTo = dispatch(takeReply(key));
   const message: LocationMessage = {
     kind: MessageKind.Location,
     id: nanoid(),
     from: MessageAuthor.Me,
     ...point,
-    at: now,
-    ...(liveFor === undefined ? {} : { liveUntil: now + liveFor, updatedAt: now }),
+    at: time,
+    ...(liveFor === undefined ? {} : { liveUntil: time + liveFor, updatedAt: time }),
     ...(open ? { open: true } : {}),
     pending: true,
     ...(replyTo === undefined ? {} : { replyTo }),

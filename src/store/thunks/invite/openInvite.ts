@@ -2,6 +2,7 @@ import { activeInvites } from '../../../core/signaling/activeInvites.ts';
 import { parseInviteLink } from '../../../core/signaling/parseInviteLink.ts';
 import { inviteError, inviteReceived } from '../../invites/invitesSlice.ts';
 import type { AppThunk } from '../../store.ts';
+import { now } from '../../../core/time/now.ts';
 
 // Someone gave us an invite (link, QR or pasted code). Returns whether it is usable.
 export const openInvite = (text: string): AppThunk<boolean> => (dispatch) => {
@@ -19,7 +20,7 @@ export const openInvite = (text: string): AppThunk<boolean> => (dispatch) => {
     return false;
   }
 
-  if (payload.e * 1000 < Date.now()) {
+  if (payload.e * 1000 < now()) {
     dispatch(inviteError({ key: 'invite.expired' }));
 
     return false;

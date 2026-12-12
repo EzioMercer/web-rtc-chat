@@ -11,4 +11,7 @@ export const STORAGE_KEYS = {
   // The languages downloaded to this device (codes), besides English, which is built in. Not encrypted, like the
   // language: the first screen's list needs it.
   languages: 'languages',
+  // The difference between the world's time and the device clock's at the last check (ms; see core/time). Not
+  // encrypted: the relays' mailboxes, named by the day, are reached before unlock, and it says nothing of the user.
+  clock: 'clock',
 } as const;

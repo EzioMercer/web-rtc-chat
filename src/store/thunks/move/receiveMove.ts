@@ -54,7 +54,7 @@ export const receiveMove = (key: string, signal: MoveSignal): AppThunk<Promise<v
 
         break;
       case MoveStep.Pong:
-        move.lastPong = Date.now();
+        move.lastPong = performance.now();
         break;
       case MoveStep.Switch:
       case MoveStep.Done:

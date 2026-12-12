@@ -2,23 +2,24 @@ import { unzipText } from '../compression/unzipText.ts';
 import { verifyText } from '../identity/verifyText.ts';
 import { MAX_SKEW_S } from '../nostr/config.ts';
 import type { Envelope, SignedBody } from './types.ts';
+import { now } from '../time/now.ts';
 
 const seenNonces = new Map<string, number>();
 
 const isFresh = (ts: number, nonce: string): boolean => {
-  const now = Math.floor(Date.now() / 1000);
+  const time = Math.floor(now() / 1000);
 
   seenNonces.forEach((seenAt, key) => {
-    if (now - seenAt > MAX_SKEW_S * 2) {
+    if (time - seenAt > MAX_SKEW_S * 2) {
       seenNonces.delete(key);
     }
   });
 
-  if (Math.abs(now - ts) > MAX_SKEW_S || seenNonces.has(nonce)) {
+  if (Math.abs(time - ts) > MAX_SKEW_S || seenNonces.has(nonce)) {
     return false;
   }
 
-  seenNonces.set(nonce, now);
+  seenNonces.set(nonce, time);
 
   return true;
 };

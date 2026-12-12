@@ -22,6 +22,7 @@ import { parseFileMeta } from '../../../core/webrtc/parseFileMeta.ts';
 import { sessions } from '../../../core/webrtc/state.ts';
 import type { FileMeta } from '../../../core/webrtc/types.ts';
 import { FileError, MessageAuthor, FileStatus, MessageKind } from '../../../core/chat/types.ts';
+import { now } from '../../../core/time/now.ts';
 
 // Progress is reported to the store at most this often (as a fraction of the file).
 const PROGRESS_STEP = 0.01;
@@ -281,7 +282,7 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
         ...(packed ? { packed } : {}),
         ...(replyTo === undefined ? {} : { replyTo }),
         // They stop sending it again after RESEND_MS: a longer wait counts as sent now (see receivePeerText).
-        at: Date.now() - (typeof waited === 'number' && waited > 0 && waited <= RESEND_MS ? waited : 0),
+        at: now() - (typeof waited === 'number' && waited > 0 && waited <= RESEND_MS ? waited : 0),
       },
     }));
     dispatch(noteUnread(key, id));
