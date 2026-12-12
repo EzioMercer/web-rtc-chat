@@ -31,7 +31,13 @@ import {
 import type { Contact } from '../core/contacts/types.ts';
 import { infoChosen, pictureChosen } from './profile/profileSlice.ts';
 import type { ProfileState } from '../core/profile/types.ts';
-import { echoGuardChosen, formatsChosen, mapChosen, settingsLoaded } from './settings/settingsSlice.ts';
+import {
+  echoGuardChosen,
+  formatsChosen,
+  mapChosen,
+  settingsLoaded,
+  skipKnownFilesChosen,
+} from './settings/settingsSlice.ts';
 import { MapChoice, type SettingsState } from '../core/settings/types.ts';
 import { keepMapFiles } from '../core/worker/keepMapFiles.ts';
 import { refreshMailboxes } from './thunks/signal/refreshMailboxes.ts';
@@ -75,7 +81,7 @@ persistence.startListening({
 
 // Saves this device's (encrypted) settings whenever the user changes one.
 persistence.startListening({
-  matcher: isAnyOf(echoGuardChosen, formatsChosen, mapChosen),
+  matcher: isAnyOf(echoGuardChosen, formatsChosen, mapChosen, skipKnownFilesChosen),
   effect: async (_action, api) => {
     await saveSettings((api.getState() as { settings: SettingsState }).settings);
   },

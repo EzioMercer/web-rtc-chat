@@ -36,7 +36,8 @@ src/
                             a Select, Automatic or any day) -> ProfileDialog
                             (loaded when opened: PictureSection, InfoSection with first and last name, MoodField (a
                             small box that only ever holds one emoji), PhoneField, CountryDialog and BirthdayField),
-                            StorageSection, LegalDialog
+                            StorageSection, FilesSection (Skip files I already have; not in Temporary mode),
+                            LegalDialog
                             (LEGAL.ts: the keys of the disclaimer and privacy text, whose English in en.json is the one
                             that applies; other languages show a note and Show original)
                 backup/     ExportDialog, ImportDialog, BackupProgress (covers the app while one runs)
@@ -367,8 +368,10 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   sent with its fingerprint (`FileMeta.hash`, `fileFingerprint`) and waits for `go` or `have`: the receiver (once a
   copy it may have and the message it answers are loaded: `loadMessages`) answers `have`
   when this contact and we already exchanged it (`exchanged`: only this chat's messages with that content, from
-  `fileIndex.messagesWith`), and `go` otherwise; content we have from elsewhere
-  still comes, checked against the fingerprint and thrown away (`discard`), and a mismatch arrives damaged.
+  `fileIndex.messagesWith`), or when it has the content from anywhere and "Skip files I already have" is on
+  (`settings.skipKnownFiles`, off by default: the sender then learns we had it), and `go` otherwise; content we have
+  from elsewhere otherwise still comes, checked against the fingerprint and thrown away (`discard`), and a mismatch
+  arrives damaged.
 - **Pages** (`ChatState.gaps`, `store/thunks/pages`): a chat is loaded in parts. At unlock `loadHistory` reads each
   chat's last `PAGE_MESSAGES` (from its first unread on, if older) and each message on its waiting list. The loaded
   messages are in the chat's order, in stretches with nothing saved between them; `gaps` lists the loaded messages
@@ -559,7 +562,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   SVG never run), a tap beside it, the right button or a long press opens the menu (Open, Download, Reply, Forward,
   Delete for me), playing a video doesn't; pass a folder to get screenshots.
 - `scripts/e2e-known-files.mjs` (same dev server): a file we have sent again: by the same contact not sent (`have`),
-  from another one checked and thrown away, a sender whose bytes don't match their fingerprint (damaged); a big file
+  from another one checked and thrown away, or not sent with Skip files I already have ticked in Settings (kept after
+  a reload), a sender whose bytes don't match their fingerprint (damaged); a big file
   saved while it comes, not kept in memory; senders that lie (more or fewer bytes, an endless size, a zip bomb)
   leaving nothing saved.
 - `scripts/e2e-long-text.mjs` (same dev server): in Chromium, Firefox and WebKit, an iPhone and an Android phone, a

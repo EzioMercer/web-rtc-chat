@@ -1,0 +1,36 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { loadSettings } from '../../src/core/identity/loadSettings.ts';
+import { DEFAULT_SETTINGS } from '../../src/core/settings/config.ts';
+
+// What the saved settings hold, as readValue would give it.
+let saved: unknown = null;
+
+vi.mock('../../src/core/storage/readValue.ts', () => ({ readValue: () => Promise.resolve(saved) }));
+
+beforeEach(() => {
+  saved = null;
+});
+
+describe('loadSettings: Skip files I already have', () => {
+  it('is off on a new device', async () => {
+    expect(DEFAULT_SETTINGS.skipKnownFiles).toBe(false);
+    expect((await loadSettings()).skipKnownFiles).toBe(false);
+  });
+
+  it('is off when settings were saved without it', async () => {
+    saved = { echoGuard: 0 };
+    expect((await loadSettings()).skipKnownFiles).toBe(false);
+  });
+
+  it('reads back on', async () => {
+    saved = { skipKnownFiles: true };
+    expect((await loadSettings()).skipKnownFiles).toBe(true);
+  });
+
+  it('takes anything but true as off', async () => {
+    for (const value of [1, 'true', {}, null, false]) {
+      saved = { skipKnownFiles: value };
+      expect((await loadSettings()).skipKnownFiles).toBe(false);
+    }
+  });
+});

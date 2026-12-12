@@ -82,7 +82,8 @@ export const FILE_DONE = 'done';
 
 // Receiver's answer to a file's first message when it carries a fingerprint: send it (also when this device has the
 // content from someone else: the bytes come and are checked, so the sender can't tell), or don't, as this contact
-// and we already exchanged that content (they know we have it).
+// and we already exchanged that content (they know we have it), or as the receiver chose to skip content it has from
+// anyone ("Skip files I already have": then the sender learns it).
 export const FILE_GO = 'go';
 export const FILE_HAVE = 'have';
 

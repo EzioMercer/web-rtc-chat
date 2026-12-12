@@ -52,6 +52,7 @@ export const loadSettings = async (): Promise<SettingsState> => {
       echoGuard: toEchoGuard(saved.echoGuard),
       formats: toFormats(saved.formats),
       map: oneOf(MapChoice, saved.map, DEFAULT_SETTINGS.map),
+      skipKnownFiles: saved.skipKnownFiles === true,
     };
   } catch {
     return DEFAULT_SETTINGS;

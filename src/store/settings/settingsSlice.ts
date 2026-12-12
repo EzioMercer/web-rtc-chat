@@ -16,9 +16,18 @@ const settingsSlice = createSlice({
     mapChosen: (state, { payload }: PayloadAction<MapChoice>) => {
       state.map = payload;
     },
+    skipKnownFilesChosen: (state, { payload }: PayloadAction<boolean>) => {
+      state.skipKnownFiles = payload;
+    },
   },
 });
 
-export const { settingsLoaded, echoGuardChosen, formatsChosen, mapChosen } = settingsSlice.actions;
+export const {
+  settingsLoaded,
+  echoGuardChosen,
+  formatsChosen,
+  mapChosen,
+  skipKnownFilesChosen,
+} = settingsSlice.actions;
 
 export const settingsReducer = settingsSlice.reducer;

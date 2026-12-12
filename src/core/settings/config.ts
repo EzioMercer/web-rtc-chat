@@ -6,4 +6,5 @@ export const DEFAULT_SETTINGS: SettingsState = {
   echoGuard: EchoGuardSetting.Auto,
   formats: DEFAULT_FORMATS,
   map: null,
+  skipKnownFiles: false,
 };

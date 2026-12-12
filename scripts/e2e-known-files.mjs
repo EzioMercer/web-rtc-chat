@@ -1,11 +1,11 @@
 // Files whose content the receiver already has (see receiveFile): sent with their fingerprint. Content this contact
 // and we already exchanged isn't sent again; content we have from another chat comes like any file (its progress
-// follows the bytes) but is only checked and thrown away, and the message points to our copy; bytes that don't
-// match their fingerprint (a lying sender) arrive damaged, and our copy stays as it was. Zipped files too, and all of
-// it after a reload. A received file is saved piece by piece as it comes, not kept in memory; a sender that lies
-// about the size (more bytes, fewer, an endless size, a zip bomb) gets nothing saved. Chromium sends to Chromium and
-// to WebKit. It reaches into the app's modules, which only the dev
-// server serves:
+// follows the bytes) but is only checked and thrown away, and the message points to our copy, unless Skip files I
+// already have is ticked in Settings: then it isn't sent either (and the setting stays after a reload); bytes that
+// don't match their fingerprint (a lying sender) arrive damaged, and our copy stays as it was. Zipped files too, and
+// all of it after a reload. A received file is saved piece by piece as it comes, not kept in memory; a sender that
+// lies about the size (more bytes, fewer, an endless size, a zip bomb) gets nothing saved. Chromium sends to Chromium
+// and to WebKit. It reaches into the app's modules, which only the dev server serves:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-known-files.mjs [folder]
 // With a folder, the receiver's chat is saved there as a screenshot.
 import { join } from 'node:path';
@@ -321,6 +321,23 @@ const contents = page => run(page, `
   return { rows: (await data.blobs()).length, stored: (await fileStore.owners()).length };
 `);
 
+// Ticks or unticks Skip files I already have in Settings; resolves whether it is ticked once the window closes.
+const skipKnown = async (page, tick) => {
+  await page.getByRole('button', { name: 'Settings' }).click();
+
+  const box = page.getByRole('checkbox', { name: 'Skip files I already have' });
+
+  if (tick !== undefined) {
+    await box.setChecked(tick);
+  }
+
+  const ticked = await box.isChecked();
+
+  await page.keyboard.press('Escape');
+
+  return ticked;
+};
+
 const arrived = (page, name, status = DONE) => waitFor(`${name} arrives`, 60, async () => (
   await fileIn(page, name))?.status === status);
 
@@ -425,6 +442,27 @@ const pair = async (typeB) => {
 
   check(zippedKnown, `[${label}] zipped content we have: checked and pointed to our copy`);
 
+  // 6b. With Skip files I already have ticked, content we have from another chat isn't sent either.
+  check(!await skipKnown(b.page), `[${label}] Skip files I already have is off at first`);
+  await skipKnown(b.page, true);
+  await keepFromElsewhere(b.page, { name: 'eight.bin', seed: 8 });
+
+  const eightBefore = await savedOf(b.page, ['eight.bin']);
+
+  await sendFile(a.page, { name: 'eight.bin', seed: 8 });
+  await arrived(b.page, 'eight.bin');
+  await waitFor('A sees it sent', 15, async () => (await fileIn(a.page, 'eight.bin'))?.status === DONE);
+
+  const eightAfter = await savedOf(b.page, ['eight.bin']);
+  const skipped = await sentBytes(a.page);
+
+  check(skipped === 0, `[${label}] ticked: content we have from someone else isn't sent (${skipped} bytes)`);
+
+  const ourCopy = eightAfter.blobs === eightBefore.blobs
+    && eightAfter.files['manual/eight.bin'].hash === eightBefore.files['other/eight.bin'].hash;
+
+  check(ourCopy, `[${label}] and it points to our copy`);
+
   // 7. A big new file (its last piece not full) is saved piece by piece as it comes, and not kept in memory.
   await writtenWhenDone(b.page, 'big.bin');
   await sendFile(a.page, { name: 'big.bin', seed: 11, size: 24 * 1024 * 1024 + 12345 });
@@ -482,7 +520,7 @@ const pair = async (typeB) => {
   check(nothing, `[${label}] and nothing of them is saved (${JSON.stringify([saved8, after8])})`);
 
   // 9. After a reload everything reads back from storage.
-  const names = ['one.bin', 'one again.bin', 'two.bin', 'notes.txt', 'big.bin'];
+  const names = ['one.bin', 'one again.bin', 'two.bin', 'notes.txt', 'eight.bin', 'big.bin'];
   const saved = await savedOf(b.page, names);
 
   await b.page.reload();
@@ -494,6 +532,7 @@ const pair = async (typeB) => {
     === JSON.stringify(Object.values(saved.files).map(f => f.hash))
     && Object.values(reloaded.files).every(f => !f.hash.startsWith('error')), `[${label}] all of it after a reload`);
   check(reloaded.blobs === saved.blobs, `[${label}] still one copy of each content (${reloaded.blobs})`);
+  check(await skipKnown(b.page), `[${label}] Skip files I already have is still ticked after a reload`);
 
   await a.browser.close();
   await b.browser.close();

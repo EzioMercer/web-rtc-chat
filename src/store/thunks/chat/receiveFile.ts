@@ -45,8 +45,9 @@ const pause = (ms: number) => new Promise((resolve) => {
 // is just confirmed. A channel for a file that wasn't offered is refused.
 // With its fingerprint, content this device keeps once (see saveFileBytes): content we and this contact already
 // exchanged isn't sent (FILE_HAVE); content we have from elsewhere comes like any file, but its bytes are only
-// checked against the fingerprint and thrown away, and the message points to our copy. Bytes that don't match their
-// fingerprint arrive damaged.
+// checked against the fingerprint and thrown away, and the message points to our copy, unless "Skip files I already
+// have" is on (SettingsState.skipKnownFiles): then it isn't sent either. Bytes that don't match their fingerprint
+// arrive damaged.
 // A big file is refused while the connection goes through the TURN relay, also if the path changes mid-way: the
 // sender stops it too, but the relay's traffic is ours to pay for, so this side doesn't rely on that.
 export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppDispatch) => {
@@ -184,9 +185,14 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
     });
   });
 
+  // Content we have, that we may say we have: exchanged with this contact, or from anywhere if the setting says so.
+  const skip = (hash: string, size: number) => exchanged(hash, size) || dispatch((_, getState) => (
+    getState().settings.skipKnownFiles && fileIndex.find(hash, size) !== undefined
+  ));
+
   // The answer to a file with a fingerprint (see the top).
   const answer = async (file: Incoming, hash: string) => {
-    if (exchanged(hash, file.size) && await attachSaved(key, id, hash, file.size)) {
+    if (skip(hash, file.size) && await attachSaved(key, id, hash, file.size)) {
       done = true;
       ignoring = true;
       dispatch(fileCompleted({ key, id, url: null }));

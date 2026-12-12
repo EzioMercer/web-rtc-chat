@@ -14,6 +14,10 @@ export type SettingsState = {
   formats: Formats;
   // Which map the location windows show; null until chosen (the drawn one, with a hint that a real one exists).
   map: MapChoice | null;
+  // A file whose content this device has from another chat isn't sent again: its sender is told we have it (see
+  // receiveFile), which tells them we had that file. Off by default; files exchanged with the same contact skip
+  // anyway, as that tells them nothing.
+  skipKnownFiles: boolean;
 };
 
 // The map in the location windows: drawn by the app (made-up streets, nothing downloaded), or the real map

@@ -59,6 +59,9 @@
   "settings.echoGuard.on": "An",
   "settings.echoGuard.off": "Aus",
   "settings.echoGuard.text": "Wenn die andere Person ihre eigene Stimme hört, nimmt dein Mikrofon deinen Lautsprecher auf. Der Echoschutz dreht dein Mikrofon leiser, solange nur sie spricht.",
+  "settings.files.title": "Dateien",
+  "settings.files.skipKnown": "Dateien überspringen, die ich schon habe",
+  "settings.files.skipKnownText": "Wenn dir ein Kontakt eine Datei schickt, die du schon von jemand anderem bekommen hast, wird sie nicht noch einmal heruntergeladen. Das spart Zeit und Daten, aber der Absender erfährt, dass du diese Datei schon hast. So könnte ein Kontakt eine bekannte Datei schicken, um herauszufinden, ob du sie hast.",
   "settings.relays.title": "Relays",
   "settings.relays.connected": {
     "one": "{connected} von {count} Relay verbunden. Relays leiten nur Verbindungsanfragen weiter.",
@@ -954,6 +957,7 @@
   "legal.privacy.p1": "Der Autor betreibt keine Konten, keine Analyse, keine Cookies und keine Nachrichtenspeicherung. Nachrichten und Anrufe gehen direkt zwischen den beiden Browsern, Ende-zu-Ende-verschlüsselt. Deine Schlüssel, Kontakte (mit dem Zeitpunkt, wann du zuletzt mit jedem verbunden warst), Einstellungen, Bilder und Chats (Nachrichten und Dateien) werden nur verschlüsselt auf deinem Gerät gespeichert (oder im temporären Modus gar nicht). Dein Browser kann sie von sich aus löschen, zum Beispiel wenn auf dem Gerät der Platz knapp wird. „Für mich löschen“ entfernt eine Nachricht nur von deinem Gerät: Die andere Person behält ihre Kopie. Die Sprache der App wird, falls du eine gewählt hast, unverschlüsselt gespeichert, da sie schon vor dem Entsperren gebraucht wird.",
   "legal.privacy.p2": "Wenn du ein Bild, einen Namen, eine Stimmung, eine Telefonnummer, eine Beschreibung oder einen Geburtstag hinzufügst, gehen sie auf demselben Weg direkt an jeden deiner Kontakte, die sie auf ihrem Gerät behalten. Alle Kontakte bekommen dasselbe.",
   "legal.privacy.p3": "Ein Standort, den du teilst, geht auf demselben Weg nur an diese Person. Die Karte im Chat zeichnet die App selbst, sodass kein Kartendienst den Ort sieht, es sei denn, jemand sieht ihn auf der echten Karte an (siehe unten), öffnet ihn in einer Karten- oder Taxi-App oder teilt ihn: Dann erhält ihn dieser Dienst oder der Anbieter dieser App, nach dessen eigener Datenschutzerklärung. Ein Live-Standort wird gesendet, solange die App geöffnet ist, bis er endet oder du ihn beendest.",
+  "legal.privacy.files": "Wenn du „Dateien überspringen, die ich schon habe“ einschaltest (Einstellungen → Dateien), erfährt ein Kontakt, der dir eine Datei schickt, die du schon von jemand anderem bekommen hast, dass du sie hast.",
   "legal.privacy.p4": "Eine Sicherungsdatei wird mit einem Passwort verschlüsselt, das du wählst. Sie gehört dir: Der Autor sieht sie nie, und wo du sie aufbewahrst und wem du sie gibst, entscheidest du.",
   "legal.privacy.p5": "Damit Verbindungen funktionieren und die Zeit stimmt, nutzt die App Dienste Dritter. Sie können deine IP-Adresse sehen, aber nicht deine Nachrichten oder Anrufe:",
   "legal.privacy.item1": "GitHub Pages hostet die Website.",

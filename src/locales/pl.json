@@ -59,6 +59,9 @@
   "settings.echoGuard.on": "Wł.",
   "settings.echoGuard.off": "Wył.",
   "settings.echoGuard.text": "Jeśli rozmówca słyszy własny głos, Twój mikrofon wyłapuje dźwięk z głośnika. Ochrona przed echem ścisza mikrofon, gdy mówi tylko rozmówca.",
+  "settings.files.title": "Pliki",
+  "settings.files.skipKnown": "Pomijaj pliki, które już mam",
+  "settings.files.skipKnownText": "Gdy kontakt wyśle Ci plik, który masz już od kogoś innego, nie zostanie on pobrany ponownie. Oszczędza to czas i dane, ale nadawca dowiaduje się, że masz już ten plik, więc kontakt mógłby wysłać znany plik, by sprawdzić, czy go masz.",
   "settings.relays.title": "Przekaźniki",
   "settings.relays.connected": {
     "one": "Połączono {connected} z {count} przekaźnika. Przekaźniki tylko przekazują prośby o połączenie.",
@@ -984,6 +987,7 @@
   "legal.privacy.p1": "Autor nie prowadzi kont, analityki, plików cookie ani przechowywania wiadomości. Wiadomości i połączenia idą bezpośrednio między dwiema przeglądarkami, zaszyfrowane end-to-end. Twoje klucze, kontakty (z informacją, kiedy ostatnio byliście połączeni), ustawienia, zdjęcia i czaty (wiadomości i pliki) są zapisywane tylko na Twoim urządzeniu, zaszyfrowane (lub nigdzie w trybie tymczasowym). Przeglądarka może je usunąć sama, na przykład gdy na urządzeniu brakuje miejsca. „Usuń u mnie” usuwa wiadomość tylko z Twojego urządzenia: rozmówca zachowuje swoją kopię. Język aplikacji, jeśli go wybrano, jest zapisywany bez szyfrowania, bo jest potrzebny jeszcze przed odblokowaniem.",
   "legal.privacy.p2": "Jeśli dodasz zdjęcie, imię i nazwisko, nastrój, numer telefonu, opis lub urodziny, trafiają one tą samą drogą bezpośrednio do każdego z Twoich kontaktów, które przechowują je na swoich urządzeniach. Każdy kontakt dostaje to samo.",
   "legal.privacy.p3": "Udostępniona lokalizacja idzie tą samą drogą, tylko do tej osoby. Mapę w czacie rysuje sama aplikacja, więc żaden serwis map nie widzi tego miejsca, chyba że ktoś obejrzy je na prawdziwej mapie (patrz niżej), otworzy je w aplikacji map lub taksówek albo je udostępni: wtedy otrzyma je ten serwis lub twórca tej aplikacji, zgodnie z własną polityką prywatności. Lokalizacja na żywo jest wysyłana, gdy aplikacja jest otwarta, dopóki się nie skończy lub jej nie zatrzymasz.",
+  "legal.privacy.files": "Jeśli włączysz „Pomijaj pliki, które już mam” (Ustawienia → Pliki), kontakt, który wyśle Ci plik otrzymany już przez Ciebie od kogoś innego, dowie się, że go masz.",
   "legal.privacy.p4": "Plik kopii zapasowej jest szyfrowany hasłem, które wybierasz. Należy do Ciebie: autor nigdy go nie widzi, a to, gdzie go przechowujesz i komu dajesz, zależy od Ciebie.",
   "legal.privacy.p5": "Aby połączenia działały, a czas był właściwy, aplikacja korzysta z usług stron trzecich. Widzą one Twój adres IP, ale nie Twoje wiadomości ani połączenia:",
   "legal.privacy.item1": "GitHub Pages hostuje witrynę.",

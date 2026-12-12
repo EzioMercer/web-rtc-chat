@@ -18,6 +18,7 @@ import type { ProfileDialog } from '../ProfileDialog/ProfileDialog.tsx';
 import { loadProfileDialog } from '../ProfileDialog/loadProfileDialog.ts';
 import { SettingsLink } from '../SettingsLink/SettingsLink.tsx';
 import { StorageSection } from '../StorageSection/StorageSection.tsx';
+import { FilesSection } from '../FilesSection/FilesSection.tsx';
 import { ProtectionPicker } from '../../setup/ProtectionPicker/ProtectionPicker.tsx';
 import { SegmentedControl } from '../../../ui/SegmentedControl/SegmentedControl.tsx';
 import { MODE_KEYS } from './MODE_KEYS.ts';
@@ -209,6 +210,8 @@ export const SettingsDialog = ({ onClose }: Props) => {
       </section>
 
       <StorageSection onExport={() => setExporting(true)} onImport={() => setImporting(true)} />
+
+      <FilesSection />
 
       <section className={styles.section}>
         <div className={styles.titleRow}>

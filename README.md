@@ -146,7 +146,8 @@ the build follows.
    - **A file is kept once.** The same file, photo or recording sent or received in several chats is saved once on
      the device; deleting the last message that holds it deletes it. A file this contact and you already exchanged
      isn't sent again: it shows at once. One you have from someone else comes like any other, its bytes checked
-     against what you have and thrown away (a file whose bytes don't match what it claims to be arrives damaged).
+     against what you have and thrown away (a file whose bytes don't match what it claims to be arrives damaged),
+     unless **Skip files I already have** is on (Settings → Files, off by default): then it isn't sent either.
    - **A received file is saved as it comes,** piece by piece, so even a very big one never fills the memory. It must
      be exactly the size the sender announced (unzipped too, so a small zipped file can't swell into a huge one) and
      match its fingerprint; otherwise it arrives damaged and what was saved of it is deleted. If the device runs out
@@ -294,6 +295,10 @@ says the map is drawn, with a link to the real one.
 - **Forwarding says nothing about who wrote it.** A forwarded message is a new message of yours: only the word
   "Forwarded" goes with it (your app says so, and nobody can check it), never the name of the person who wrote it,
   nor when. Nothing can stop a forward, here or anywhere: what you send can always be passed on or copied.
+- **Nobody learns which files you have.** A file you got from someone else still comes in full when another contact
+  sends it, so they can't tell you had it. **Skip files I already have** (Settings → Files, off by default) saves that
+  time and data, but then the sender learns you already had the file, so a contact could send a known file to check.
+  A file you and that contact already exchanged is never sent twice: that tells them nothing new.
 - **Locations stay between the two of you.** A shared place goes over the direct connection like a message. The
   map in the chat is drawn by the app (made-up streets, no map pictures are loaded), so no map service learns the
   place. Only the app you open it in (or share it to) gets it. Only the latest spot of a live location is kept, not the

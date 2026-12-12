@@ -59,6 +59,9 @@
   "settings.echoGuard.on": "Sí",
   "settings.echoGuard.off": "No",
   "settings.echoGuard.text": "Si la otra persona oye su propia voz, tu micrófono está captando tu altavoz. La protección contra eco baja tu micrófono mientras solo habla ella.",
+  "settings.files.title": "Archivos",
+  "settings.files.skipKnown": "Omitir archivos que ya tengo",
+  "settings.files.skipKnownText": "Cuando un contacto te envía un archivo que ya recibiste de otra persona, no se vuelve a descargar. Así ahorras tiempo y datos, pero quien lo envía sabe que ya tienes ese archivo, así que un contacto podría enviar un archivo conocido para averiguar si lo tienes.",
   "settings.relays.title": "Relés",
   "settings.relays.connected": {
     "one": "Relés conectados: {connected} de {count}. Los relés solo transmiten solicitudes de conexión.",
@@ -969,6 +972,7 @@
   "legal.privacy.p1": "El autor no gestiona cuentas, analíticas, cookies ni almacenamiento de mensajes. Los mensajes y las llamadas van directamente entre los dos navegadores, cifrados de extremo a extremo. Tus claves, tus contactos (con cuándo estuviste conectado por última vez con cada uno), tus ajustes, tus fotos y tus chats (mensajes y archivos) se guardan solo en tu dispositivo, cifrados (o en ningún sitio, en modo temporal). Tu navegador puede borrarlos por su cuenta, por ejemplo cuando el dispositivo se queda sin espacio. «Eliminar para mí» quita un mensaje solo de tu dispositivo: la otra persona conserva su copia. El idioma de la aplicación, si elegiste uno, se guarda sin cifrar, porque se necesita antes de desbloquear.",
   "legal.privacy.p2": "Si añades una foto, un nombre, un estado de ánimo, un número de teléfono, una descripción o un cumpleaños, siguen el mismo camino, directamente a cada uno de tus contactos, que los guardan en su dispositivo. Todos los contactos reciben lo mismo.",
   "legal.privacy.p3": "Una ubicación que compartes sigue el mismo camino, solo a esa persona. El mapa del chat lo dibuja la propia aplicación, así que ningún servicio de mapas ve el lugar, salvo que alguien lo mire en el mapa real (ver abajo), lo abra en una aplicación de mapas o de taxis o lo comparta: entonces lo recibe ese servicio o el creador de esa aplicación, según su propia política de privacidad. Una ubicación en tiempo real se envía mientras la aplicación está abierta, hasta que termina o la detienes.",
+  "legal.privacy.files": "Si activas «Omitir archivos que ya tengo» (Ajustes → Archivos), un contacto que te envíe un archivo que ya recibiste de otra persona sabrá que lo tienes.",
   "legal.privacy.p4": "Un archivo de copia de seguridad se cifra con una contraseña que tú eliges. Es tuyo: el autor nunca lo ve, y dónde lo guardas y a quién se lo das lo decides tú.",
   "legal.privacy.p5": "Para que las conexiones funcionen y la hora sea correcta, la aplicación usa servicios de terceros. Pueden ver tu dirección IP, pero no tus mensajes ni tus llamadas:",
   "legal.privacy.item1": "GitHub Pages aloja el sitio.",

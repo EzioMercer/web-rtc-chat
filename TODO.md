@@ -2,10 +2,6 @@
 
 Only open items. Everything done is described in the README.
 
-- [ ] A setting, off by default, "Skip files I already have": a file we got from someone else isn't downloaded again
-  when another contact sends it (they are told "have it"). Saves time and data for both and traffic through the TURN
-  relay, but the sender learns we already had that file, so a contact could test whether we have a known one. Its text
-  says so. (Files already exchanged with the same contact skip already: nothing leaks.)
 - [ ] Replying to a part of a message's text.
 - [ ] Feedback: links that open a GitHub Issue (bugs) or Discussion (ideas), filled in; logs are attached by hand,
   the app sends nothing by itself.

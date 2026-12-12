@@ -59,6 +59,9 @@
   "settings.echoGuard.on": "Açık",
   "settings.echoGuard.off": "Kapalı",
   "settings.echoGuard.text": "Karşı taraf kendi sesini geri duyuyorsa mikrofonunuz hoparlörünüzü alıyordur. Yankı koruması, yalnızca karşı taraf konuşurken mikrofonunuzun sesini kısar.",
+  "settings.files.title": "Dosyalar",
+  "settings.files.skipKnown": "Zaten bende olan dosyaları atla",
+  "settings.files.skipKnownText": "Bir kişi size başka birinden zaten aldığınız bir dosyayı gönderdiğinde dosya yeniden indirilmez. Bu, zaman ve veri tasarrufu sağlar, ancak gönderen bu dosyanın sizde zaten olduğunu öğrenir; bu yüzden bir kişi, sizde olup olmadığını anlamak için bilinen bir dosyayı gönderebilir.",
   "settings.relays.title": "Aktarıcılar",
   "settings.relays.connected": {
     "one": "{count} aktarıcıdan {connected} tanesine bağlı. Aktarıcılar yalnızca bağlantı isteklerini iletir.",
@@ -954,6 +957,7 @@
   "legal.privacy.p1": "Yazar hesap, analiz, çerez ya da mesaj depolama işletmez. Mesajlar ve aramalar iki tarayıcı arasında doğrudan, uçtan uca şifreli olarak gider. Anahtarlarınız, kişileriniz (her biriyle en son ne zaman bağlandığınız bilgisiyle), ayarlarınız, resimleriniz ve sohbetleriniz (mesajlar ve dosyalar) yalnızca cihazınızda şifreli olarak kaydedilir (geçici modda hiçbir yerde). Tarayıcınız onları kendiliğinden silebilir, örneğin cihazda yer azaldığında. \"Benden sil\" bir mesajı yalnızca sizin cihazınızdan kaldırır: karşı taraf kendi kopyasını saklar. Uygulamanın dili, bir dil seçtiyseniz, şifrelenmeden kaydedilir; çünkü kilit açılmadan önce gereklidir.",
   "legal.privacy.p2": "Bir resim, ad, ruh hali, telefon numarası, açıklama ya da doğum günü eklerseniz bunlar da aynı yoldan, doğrudan her bir kişinize gider ve onların cihazında saklanır. Her kişi aynılarını alır.",
   "legal.privacy.p3": "Paylaştığınız bir konum da aynı yoldan, yalnızca o kişiye gider. Sohbetteki haritayı uygulamanın kendisi çizer; bu yüzden biri ona gerçek haritada bakmadıkça (aşağıya bakın), onu bir harita ya da taksi uygulamasında açmadıkça veya paylaşmadıkça hiçbir harita hizmeti yeri görmez: o durumda o hizmet ya da o uygulamanın yapımcısı, kendi gizlilik politikasına göre onu alır. Canlı konum, uygulama açık olduğu sürece, sona erene ya da siz durdurana kadar gönderilir.",
+  "legal.privacy.files": "\"Zaten bende olan dosyaları atla\" seçeneğini açarsanız (Ayarlar → Dosyalar), size başka birinden zaten aldığınız bir dosyayı gönderen kişi, dosyanın sizde olduğunu öğrenir.",
   "legal.privacy.p4": "Bir yedek dosyası, sizin seçtiğiniz bir parolayla şifrelenir. Sizindir: yazar onu asla görmez; nerede saklayacağınıza ve kime vereceğinize siz karar verirsiniz.",
   "legal.privacy.p5": "Bağlantıların çalışması ve saatin doğru olması için uygulama üçüncü taraf hizmetler kullanır. Bunlar IP adresinizi görebilir ama mesajlarınızı ya da aramalarınızı göremez:",
   "legal.privacy.item1": "GitHub Pages siteyi barındırır.",

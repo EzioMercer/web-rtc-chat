@@ -59,6 +59,9 @@
   "settings.echoGuard.on": "Açıq",
   "settings.echoGuard.off": "Bağlı",
   "settings.echoGuard.text": "Qarşı tərəf öz səsini geri eşidirsə, mikrofonunuz dinamikinizin səsini tutur. Əks-səda qoruması yalnız qarşı tərəf danışanda mikrofonunuzun səsini azaldır.",
+  "settings.files.title": "Fayllar",
+  "settings.files.skipKnown": "Artıq məndə olan fayllar yenidən yüklənməsin",
+  "settings.files.skipKnownText": "Kontakt sizə başqasından artıq aldığınız faylı göndərəndə o, yenidən yüklənmir. Bu, vaxta və trafikə qənaət edir, amma göndərən həmin faylın artıq sizdə olduğunu öyrənir, ona görə də kontakt məlum bir fayl göndərib onun sizdə olub-olmadığını yoxlaya bilər.",
   "settings.relays.title": "Ötürücülər",
   "settings.relays.connected": {
     "one": "{count} ötürücüdən {connected} qoşulub. Ötürücülər yalnız qoşulma sorğularını ötürür.",
@@ -954,6 +957,7 @@
   "legal.privacy.p1": "Müəllifin heç bir hesabı, analitikası, kukisi və ya mesaj saxlancı yoxdur. Mesajlar və zənglər iki brauzer arasında birbaşa, ucdan-uca şifrələnmiş şəkildə gedir. Açarlarınız, kontaktlarınız (hər biri ilə sonuncu dəfə nə vaxt qoşulduğunuz da daxil olmaqla), ayarlarınız, şəkilləriniz və söhbətləriniz (mesajlar və fayllar) yalnız cihazınızda şifrəli şəkildə saxlanılır (müvəqqəti rejimdə isə heç yerdə). Brauzeriniz onları özbaşına silə bilər, məsələn, cihazda yer azalanda. \"Məndə sil\" mesajı yalnız sizin cihazınızdan silir: qarşı tərəf öz nüsxəsini saxlayır. Tətbiqin dili, əgər birini seçmisinizsə, şifrələnmədən saxlanılır, çünki kilid açılmazdan əvvəl lazımdır.",
   "legal.privacy.p2": "Şəkil, ad, əhval, telefon nömrəsi, təsvir və ya ad günü əlavə etsəniz, onlar da eyni yolla birbaşa hər bir kontaktınıza gedir və onların cihazında saxlanılır. Bütün kontaktlar eynisini alır.",
   "legal.privacy.p3": "Paylaşdığınız məkan da eyni yolla yalnız həmin şəxsə gedir. Söhbətdəki xəritəni tətbiqin özü çəkir, ona görə də kimsə ona əsl xəritədə baxmasa (aşağıya baxın), onu xəritə və ya taksi tətbiqində açmasa və ya paylaşmasa, heç bir xəritə xidməti yeri görmür: belə olduqda onu həmin xidmət və ya həmin tətbiqin yaradıcısı öz məxfilik siyasətinə uyğun alır. Canlı məkan tətbiq açıq olduqca, bitənə və ya siz dayandırana qədər göndərilir.",
+  "legal.privacy.files": "\"Artıq məndə olan fayllar yenidən yüklənməsin\" seçimini açsanız (Ayarlar → Fayllar), sizə başqasından artıq aldığınız faylı göndərən kontakt onun sizdə olduğunu öyrənir.",
   "legal.privacy.p4": "Ehtiyat nüsxə faylı sizin seçdiyiniz parolla şifrələnir. O sizindir: müəllif onu heç vaxt görmür, onu harada saxlayacağınıza və kimə verəcəyinizə siz qərar verirsiniz.",
   "legal.privacy.p5": "Bağlantıların işləməsi və vaxtın düzgün olması üçün tətbiq üçüncü tərəf xidmətlərindən istifadə edir. Onlar IP ünvanınızı görə bilər, amma mesajlarınızı və ya zənglərinizi görə bilməz:",
   "legal.privacy.item1": "GitHub Pages saytı yerləşdirir.",
