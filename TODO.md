@@ -48,7 +48,7 @@ Only open items. Everything done is described in the README.
 - [ ] A longer relay list with fallback when relays die. It must be the same, in the same order, for everyone, so peers
   still meet on the same relays. Possibly fetched from a source we control, such as a file in this repo.
 - [ ] Files confirmed piece by piece: the receiver confirms each 1 MB piece it saved (each has its own fingerprint);
-  the sender sends a piece until confirmed, at most 3 times (then the file shows "Not sent"), and never again once
+  the sender sends a piece until confirmed, at most 3 times (then the file fails, with Send again), and never again once
   confirmed, even if asked. A broken upload goes on from the first unconfirmed piece at the next connection, and a
   contact whose app never confirms wastes at most a few pieces, not the whole file again and again. The
   half-received file is kept across connections and reloads; a zipped file starts over (it is small).
@@ -57,8 +57,8 @@ Only open items. Everything done is described in the README.
   saying so plainly and hiding what can't work.
 - [ ] Getting a file back from a contact who still has it, when ours is lost.
 - [ ] Different accounts on one device.
-- [ ] Messages to a contact who is offline while you close the app (today they go only while your tab is open, for
-  up to an hour), encrypted.
+- [ ] Messages to a contact who is offline while you close the app (today they wait and go only while both apps are
+  open at the same time), encrypted.
 - [ ] Groups.
 - [ ] Channels (need groups).
 - [ ] Push notifications when the tab is closed, through a stateless Cloudflare Worker that forwards end-to-end

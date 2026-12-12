@@ -23,9 +23,10 @@ src/
                 Rich (a translated sentence with a link, button or bold word inside it, put where each language's
                 {placeholder} is), Spinner, Calendar (a month's days in weeks from the first weekday of Formats;
                 its title opens the year's months, theirs the years; only the days, months and years given can be
-                chosen)
+                chosen), Notice (a small box under the chat list with buttons: the update and clock notices)
   features/   Screens, one folder per feature, with the hooks and helpers only that feature uses.
-                app/        Messenger (main layout), Sidebar, EmptyPane, UpdateNotice, OtherTabScreen
+                app/        Messenger (main layout), Sidebar, EmptyPane, UpdateNotice, ClockNotice (the device clock far
+                            from the world's: clockOffText), OtherTabScreen
                 setup/      SetupScreen, UnlockScreen, ProtectionPicker
                 settings/   SettingsDialog, SettingsLink (a row opening its own window: Profile info, Language,
                             Formats, Maps), MapsDialog (drawn or real map, the saved map's size and Clear), FormatsDialog (time, date, digits: choices named by what they write, Custom's
@@ -84,13 +85,15 @@ src/
                             through helpers here: callAudioLevels, connectionStats, remoteStreamOf, localCallStream,
                             overRelayLimitFor, logToSession), data channels, files, routes, parseControl (every
                             control message from the other side is checked here once, before anything reads it;
-                            unknown fields dropped), parseFileMeta, config.ts (all timeouts and limits,
-                            TURN_FILE_LIMIT, MAX_CONTROL_CHARS), echoConfig.ts
+                            unknown fields dropped; a file's offer, `FileOffer`, with its note: parseNote),
+                            parseFileStart (a file channel's first message), awaitedFiles (their files offered, their
+                            channel not come yet), config.ts (all timeouts and limits, TURN_FILE_LIMIT,
+                            MAX_CONTROL_CHARS, MARKER_KEEP_MS), echoConfig.ts
                 signaling/  what goes through relays (types.ts), sealing and invite links
                 nostr/      relay pool, mailboxes, listen/publish
                 identity/   keys, the encrypted vault (a data key under the protection's key), contacts, settings
                 history/    saved chats through `data`: messages as rows (writeMessages: only those that changed,
-                            planMessageWrites: a place each that sorts them), files' content kept once per device
+                            planMessageWrites: places that only grow), files' content kept once per device
                             (saveFileBytes: fingerprints, savedAs, attachContent; fileIndex: which content each message
                             has), createContentWriter (a received file's bytes, saved piece by piece as they come,
                             or kept in memory or only checked: ContentSink; then attachReceived), loadHistory,
@@ -139,7 +142,15 @@ src/
                             IndexedDB meanwhile. fileStore: files' content in 1 MB sealed pieces,
                             through fileWorker (fileOps, on the page without workers): one OPFS file per content with
                             SQLite, IndexedDB otherwise. wipe: both databases and every OPFS file
-                turn/, update/, map/fetchMapFile.ts  the only modules allowed to fetch (lint enforces it)
+                turn/, update/, map/fetchMapFile.ts, time/askSource.ts  the only modules allowed to fetch (lint
+                            enforces it)
+                time/       the app's clock, the ONLY place that reads the device clock (lint forbids Date.now() and
+                            new Date() elsewhere): now() (the world's time from checkTime, kept with the stopwatch,
+                            performance.now(); the device clock with the saved difference until then), stamp() (a
+                            moment; while the world's time isn't known, marked Unsure), checkTime (TIME_SOURCES asked at
+                            once, CHECK_WAIT_MS at most, pickAnswer: the fastest that agree), watchClock (the device
+                            clock against the stopwatch: a jump), startClock (when to check), clockOff, the last world
+                            time known (saveLastWorld / loadLastWorld), config.ts
                 map/        the real map's pieces from OpenFreeMap: mapStore (zipped and encrypted under random ids,
                             an encrypted list of what each holds, when last seen; memory only when temporary),
                             mapNetwork (4 at once, screen first, waits after failures, the current build), loadPiece,
@@ -160,8 +171,9 @@ src/
               profile, backup), thunks/<area>/ for everything with side effects, persistence.ts saves contacts, settings,
               chats, files and what is unread as they change. chat/: chatSlice.ts joins messageReducers,
               locationReducers, fileReducers and unreadReducers, with the helpers they share (track, untrack,
-              pushMessage, insertByTime, linked, unlink, removeMessage, …). thunks/session/: the glue between a
-              connection and the store (createSession, wirePeer, bindChannel, handleControlMessage). thunks/pages/:
+              pushMessage, linked, unlink, removeMessage, …), timesSettledReducer. thunks/session/: the glue between
+              a connection and the store (createSession, wirePeer, bindChannel, handleControlMessage, peerQueue,
+              markersAfterOpen). thunks/time/: startTime, timeChecked, settleTimes. thunks/pages/:
               reading more of a chat (readSaved, loadOlder, loadNewer, loadAround, loadMessages) and the questions
               about a whole chat (chatPeriods, chatSpan, findDay, partlyLoaded).
   locales/    The app's text: en.json (built in, the keys' source) and one file per language, named by its code
@@ -182,8 +194,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 ## How the main flows work
 
 - **Start:** `App` → `initApp` thunk → `startLanguage` (the saved language or the device's, its file loaded before
-  the first screen) → `claimTab` (a second tab waits) → setup, unlock or (no protection) straight
-  in → `loadSavedChats` → `afterUnlock` starts listening on the Nostr mailboxes.
+  the first screen) → `claimTab` (a second tab waits) → `startTime` (the world's time asked, see Time) → setup,
+  unlock or (no protection) straight in → `loadSavedChats` → `afterUnlock` starts listening on the Nostr mailboxes.
 - **Connecting to a contact:** `connectContact` creates a session (`store/thunks/session/createSession.ts`), sends a sealed,
   signed offer to the contact's daily mailbox (`core/signaling`, `core/nostr`); `receiveOffer` / `receiveAnswer`
   answer it. Once the data channel opens, `sessionOpened` checks the route (direct or TURN) and starts
@@ -197,11 +209,16 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   an ack. Everything that comes on it goes through `parseControl` first (in `handleControlMessage`): a message
   that is too long (`MAX_CONTROL_CHARS`), of the wrong shape or with a wrong field is dropped whole, and handlers
   trust what they get. A text is at most `MAX_TEXT_CHARS` and never only spaces and new lines (`isMessageText`: the
-  composer and `sendMessage` stop there too). **Files** each get their own data channel (`sendFile` / `receiveFile`),
-  each a message of its own; they show in `SendFilesDialog` first, and its caption (`FileMessage.caption`, sent in
-  `FileMeta.caption`, the same rules as a text, refused whole otherwise; never on voice or video messages) goes with
-  the first one that goes, as a reply does (`sendFiles`), in the order chosen. Text-like files are zipped
-  first (`core/compression/packFile.ts`, `packed` in the file's first message). Over TURN only files up to
+  composer and `sendMessage` stop there too). Their texts, locations and files' offers are handled one at a time,
+  in the order they came (`peerQueue`). **Files** are each a message of their own: first offered on the control
+  channel (`FileOffer`: name, size, type, note, caption, reply; `uploadFile` sends it before anything else, so files
+  sent together keep their order), where the receiver puts the message at once (`receiveFileOffer`), then their
+  bytes come on a data channel of their own (`sendFile` / `receiveFile`, its first message `FileStart`: the id, the
+  fingerprint, `packed`). An offer withdrawn (`FileStop`: missing on the device, too big for the relay, Don't send)
+  takes it away on their side. They show in `SendFilesDialog` first, and its caption (`FileMessage.caption`, the
+  same rules as a text, refused whole otherwise; never on voice or video messages) goes with the first one that
+  goes, as a reply does (`sendFiles`), in the order chosen. Text-like files are zipped first
+  (`core/compression/packFile.ts`). Over TURN only files up to
   `TURN_FILE_LIMIT` (10 MB, counted zipped) go, checked on both sides. A received file is unzipped and saved as it
   comes (`createInflater`, `createContentWriter`), never whole in memory; its size must be a whole number, and more
   or fewer bytes than announced (also unzipped) or a wrong fingerprint make it damaged and remove what was saved.
@@ -240,7 +257,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   move, on both sides, so it lapses there if ours goes quiet.
 - **Voice/video messages** are files with a `note` (type, duration, waveform) in their first message.
 - **Replies** (`ReplyLinks`): a reply has `replyTo` (the id it answers), the answered message has `replies`; only ids
-  travel (`replyTo` on a text, `LocationSignal` or `FileMeta`, in the receiver's ids: `toTheirId`), and each side
+  travel (`replyTo` on a text, `LocationSignal` or `FileOffer`, in the receiver's ids: `toTheirId`), and each side
   draws the quote from its own chat. The chat slice links them as a message joins (`linked`: if the original isn't
   there, it joins as a normal message) and `unlink`s them when either is deleted. The reply being written is
   `ui.replying`; whatever is sent next takes it (`takeReply`). `canReply`: not our files before they are sent, not
@@ -249,11 +266,26 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   took it (cleared by `connectionLost`), `tried` once one did: ◷ / ↻ / ✓ / ✓✓ (`ui/DeliveryMark`); only ◷ offers
   "Don't send". `app.online` follows the browser: offline, `connectContact` doesn't try; back online and after
   unlock, `connectWaiting` connects every contact with something waiting. `sendPending` resends texts, locations
-  (a live one's start) and `FileStatus.Waiting` files (`uploadFile`, from the start, bytes saved when chosen) for `RESEND_MS`
-  (1 hour, `waited` places them by time); then `messagesExpired` marks them not sent (Send again: `sendAgain`, to the
-  end). `deleteMessage` is "Delete for me" / "Don't send": theirs leaves a `MessageKind.Deleted` marker until
-  their retries are over (`until`), so copies are dropped (a file copy is just confirmed); our live location keeps
-  its unconfirmed stop in one, until `stopUntil`.
+  (a live one's start) and `FileStatus.Waiting` files (`uploadFile`, from the start, bytes saved when chosen), until
+  they are confirmed, however long: there is no time after which ours stop going. A file that failed (missing on
+  the device, too big for the relay) offers Send again (`sendAgain`, to the end). `deleteMessage` is "Delete for me"
+  / "Don't send": theirs leaves a `MessageKind.Deleted` marker, so copies are dropped (a file copy is just
+  confirmed), until a connection that opened after it has been open `MARKER_KEEP_MS` (`markersAfterOpen`,
+  `markersPassed`: their copies come as it opens; a copy of a file waits for its channel, `awaitedFiles`); our live
+  location keeps its unconfirmed stop in one, until `stopUntil` (its `until`).
+- **Order and time** (`core/time`, `pushMessage`): every message joins its chat at the end, ours when written,
+  theirs when it arrives, with `stamp()`'s time, never before the one above it (a time stamped earlier stays in
+  `unsure.at`); nobody's clock decides the order and nothing carries a time across. `now()` is the world's time:
+  `checkTime` asks `TIME_SOURCES` (Cloudflare's trace, jsDelivr's Date header through Fastly, G-Core and Cloudflare,
+  timeapi.io) at once and takes the fastest that agree (`pickAnswer`), at start, back online, after a while hidden,
+  when `watchClock` sees the device clock jump, every `RECHECK_MS`; then it is kept with the stopwatch. The
+  difference to the device clock is saved in kv (`clock`), the last world time known in the data (`ValueName.Clock`).
+  While the world's time isn't known a stamp is `Unsure` (its page, stopwatch time, `low`: the last world time
+  known) and the message waits (`needsCare`); once it is known, `settleTimes` / `settledTimes` give each its time:
+  exact from the stopwatch on the same page with no jump since, otherwise boxed between the world times and its
+  neighbours (`keptInOrder`: one written a year ahead goes back to its day). So a chat's times only go forward, and
+  the day labels show wherever the day changes (`listMarks`). `app.clockOff` and `ClockNotice` say when the device
+  clock is more than `CLOCK_OFF_WARN_MS` off. Time zones are untouched: only the UTC number is the world's.
 - **Waiting list** (`ChatState.waiting`): per chat, the ids of the messages that still need something done
   (`needsCare`: ours not confirmed, our files still to go, live locations running or with a stop to send, markers).
   Every reducer that adds, changes or removes a message puts it on or takes it off (`track`). `messagesExpired`
@@ -280,7 +312,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - **Unread** (`Unread` in `core/chat/types.ts`): per chat, `from` (their first message not seen) and `dot` (marked
   as unread by hand). The count is worked out from the chat (`unreadCount`), never saved; `from` and `dot` are saved in the chat's
   record with the waiting list. `noteUnread` sets `from`
-  when theirs comes while the chat isn't in view (or moves it back to one that waited); deleting it moves `from` to
+  when theirs comes while the chat isn't in view; deleting it moves `from` to
   the next. Opening (`selectConversation`) puts the "Unread messages" line (`ui.unreadLine`, not saved) there and
   clears both; coming back to the tab (`seeConversation`) clears only `from`. Mark as read takes a list
   (`chatsRead`): one chat from its menu, every unread one from the sidebar (`markAllChatsRead`). A message's `at` is
@@ -301,8 +333,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   messages whose objects changed (the store never mutates in place) and save differently (`sameStored`: `sent`, a
   file's progress and its `url` aren't saved), each a row (`id`, `pos`, `at`, `data`) of its chat; it only ever
   looks at loaded messages (`historySaver.adopt`: a page read is saved as it is). A new or moved message gets a `pos`
-  between its neighbours', so no other row is rewritten; with no room left, the chat is renumbered
-  (`ChangeType.Renumber`) and the loaded places read again. The engine
+  after the chat's last (messages only join at the end, see Order and time), so no other row is rewritten. The engine
   is chosen when the identity is made (SQLite if it starts in time) and saved in kv (`store`); SQLite's key is random,
   sealed under the data key (`dbkey`). Saved data that can't be opened stops the unlock with the reason. Until every
   chat was read this session (`historyState.loaded`), nothing about the chats is written: if loading fails, the app
@@ -323,7 +354,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   messages are in the chat's order, in stretches with nothing saved between them; `gaps` lists the loaded messages
   with unloaded ones right before them (a stretch's start), so the newest stretch always reaches the end. Reads go
   through `readSaved` (in the saver's queue) and `mergeRows`, which never brings back one deleted but not yet written
-  (`positions` knows it) and lets what is loaded win. `insertByTime` never crosses a gap mark; `removeMessage` moves
+  (`positions` knows it) and lets what is loaded win. `pushMessage` adds at the end; `removeMessage` moves
   one to the next message. MessageList shows one stretch (`useChatPages`): `loadOlder` / `loadNewer` a screen before
   its ends, the scroll kept by hand (`overflow-anchor: none`), `loadAround` for a message gone to (a reply's quote, a
   date: `findDay`), and a button back to the newest. Code that needs a message that may not be loaded asks
@@ -378,6 +409,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - Arrow functions only, one exported function or component per file, named like the file.
 - Comments in plain English that say why; no "removed" or history comments.
 - Constants and limits go in the area's `config.ts` with a comment.
+- The time is `now()` or `stamp()` (`core/time`), never `Date.now()` or `new Date()` (lint enforces it): the device
+  clock can be wrong.
 - Enums whose numbers are saved or sent (chat, signaling, control, protection, settings, backup records) have their
   values written out: never change one, add new ones at the end. A saved message kind this version doesn't know
   shows as "needs a newer version" and stays saved.
@@ -401,8 +434,10 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 
 - `npm run build` must pass.
 - `npm test` (Vitest, `tests/unit/`, a few seconds, no browser): what isn't screens or connections, e.g.
-  `parseControl` and `parseFileMeta` against odd and hostile messages, the chat reducers (the waiting list,
-  confirmations, giving up, markers, live stops, replies, unread), and what a save writes (`planMessageWrites`,
+  `parseControl` (file offers too) and `parseFileStart` against odd and hostile messages, the chat reducers (the
+  waiting list, confirmations, waiting however long, markers, live stops, replies, unread, every message at the end),
+  the clock (`pickAnswer`, `now`, `watchClock`, `readTime`), unsure times settled (`settledTimes`, `keptInOrder`),
+  `clockOffText`, and what a save writes (`planMessageWrites`,
   `sameStored`, `chatInfoData`, `needsCare`), pages (`mergeRows`, gap marks in the reducers), `firstWeekday`,
   `periodStart` / `periodAfter` (clock changes), `fileIndex`, the lists (`findLinks`, `shelfOf`, `chatShelves`) and
   `shortFileName`. Run it before and after a change; when a change of behaviour is
@@ -442,13 +477,15 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   the worker's copy in Chromium, Firefox and WebKit: first visit, reload, a downloaded language kept, offline, a new
   version in one reload with only changed files downloaded (the language comes along), a language removed, the map
   engine's files kept only while the real map is on, and in Chromium a full reload and DevTools' "Disable cache".
-- `scripts/e2e-delete.mjs` (same dev server): Delete for me / Don't send / Send again, the delivery marks, resending
-  for an hour and placing by time, file retries, markers, the waiting list saved and read back after a reload (a text
-  more than 50 messages back, given up after the hour), in Chromium with Chromium and with WebKit.
+- `scripts/e2e-delete.mjs` (same dev server): Delete for me / Don't send / Send again, the delivery marks, a text
+  still waiting days later and going once connected, a late text joining the other side's chat where it comes, file
+  retries (Don't send taking a file away on their side), markers (kept for days), the waiting list saved and read
+  back after a reload (a text more than 50 messages back), in Chromium with Chromium and with WebKit.
 - `scripts/e2e-reply.mjs` (same dev server): replies between Chromium and Chromium and WebKit (menu, button, links,
   deleting either end, odd ids, resending, reload, backups), then the bubbles and the bar on an iPhone, an Android
   phone (a real finger swipe) and three computers; pass a folder to get screenshots.
-- `scripts/e2e-unread.mjs` (same dev server): unread counts, the line, a hidden tab, a message that waited, Mark as
+- `scripts/e2e-unread.mjs` (same dev server): unread counts, the line, a hidden tab, a message that waited (at the
+  end, the first unread), Mark as
   read / unread, a reload, Chromium with Chromium and with WebKit; then the day labels with a set clock and time zone,
   and midnight passing; pass a folder to get screenshots.
 - `scripts/e2e-block.mjs` (same dev server): the backup check, a new invite keeping the block, then blocking from the
@@ -494,7 +531,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   batches deleted from IndexedDB once copied, files opening meanwhile, also half moved, a new file saved at once, a
   deleted one not copied, resumed), the old copy deleted; every page read (the last messages, before and after a
   place, by id, the first at or after a time, the count) against what was written, also with times out of order, and
-  the chat renumbered when there is no room. `ONLY=files`, `ONLY=moving` or `ONLY=pages` runs one part.
+  the places only growing (1500 messages joining at the end, each writing only itself). `ONLY=files`, `ONLY=moving`
+  or `ONLY=pages` runs one part.
 - `scripts/e2e-file-open.mjs` (same dev server): a file's bubble in Chromium, Firefox and WebKit and as an iPhone and
   an Android phone: a tap on the file opens a picture, video or PDF in a new tab and downloads anything else (HTML and
   SVG never run), a tap beside it, the right button or a long press opens the menu (Open, Download, Reply, Delete
@@ -510,7 +548,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - `scripts/e2e-caption.mjs` (same dev server): captions between Chromium and Chromium and WebKit: the Send files
   window (chosen, pasted and dropped files, one left out, the typed text as the caption and given back on closing,
   Enter and Shift+Enter, only spaces), the caption on the first file only, under it, Copy text, a reply's quote, none
-  on a voice message, sent again from the saved message, after a reload, backups; then the window and bubbles on an
+  on a voice message, the files in the chosen order on both sides, sent again from the saved message, after a
+  reload, backups; then the window and bubbles on an
   iPhone, an Android phone and two computers (the time clear of the caption, nothing wider than the screen); pass a
   folder to get screenshots.
 - `scripts/e2e-pages.mjs` (same dev server): a chat of 601 saved messages over four months, in SQLite in Chromium,
@@ -521,6 +560,14 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   showing its first message; a year's months and the years, only those with messages, a message two years back gone
   to; one day label at the top; the week starting on Sunday when chosen in Formats' list of eight); pass a folder to
   get screenshots.
+- `scripts/e2e-time.mjs` (same dev server): the world's time in Chromium, Firefox and WebKit, its services answered by
+  the test (`scripts/worldTime.mjs`; the context blocks service workers, which in Firefox and WebKit would make the
+  requests past the test) and the device clock moved through `Date.now`: all services 3 hours ahead (the bar, a
+  message's time, the difference saved for a reload where none answers, an unsure time settled), one alone, a liar
+  left out, none, too slow; a year ahead online, a year ahead and back offline (the wrong day shown, then settled
+  between its neighbours, only Today), the same across a reload, and the other side's clock a year ahead (Chromium
+  with Chromium and with WebKit); pass a folder to get screenshots. A test that sets the page's clock blocks the
+  services (`blockWorldTime`) so the app goes by it.
 - `scripts/check-turn.mjs`, `scripts/check-relays.mjs`.
 - The e2e scripts print through `scripts/report.mjs`: only failures (under their section) and one last line with the
   counts. `VERBOSE=1 node scripts/e2e-….mjs` prints every check and note.

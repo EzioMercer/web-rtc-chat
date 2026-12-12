@@ -24,7 +24,11 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   OpenFreeMap, saved on your device and economical with data) or on a drawn one that downloads nothing; open it in
   your maps app with one tap
 - 📬 **Time and delivery marks** on every message: ◷ waiting, ↻ sent again, ✓ sent, ✓✓ delivered; what waits
-  goes by itself when you're both online
+  goes by itself when you're both online, however long that takes
+- 🕰️ **The right time**, even when your device's clock is wrong: the app asks big time services for the world's
+  time, and a bar says when your device's clock is off. Nobody's clock decides the order of a chat: each message
+  joins it when it is written or arrives, so files sent together stay in their order and a wrong clock can't mix
+  anything up
 - ↩️ **Replies**: answer any message, file, voice message or location; on a phone swipe left (right in Arabic)
   anywhere on its line (no need to reach the bubble), on a computer the arrow beside the bubble, or the menu. A tap
   on the quote shows the message answered
@@ -134,7 +138,7 @@ the build follows.
      those still waiting to be sent or confirmed) are decrypted into memory; the rest stay on the device, encrypted,
      until you scroll to them or go to a date. To find a date, SQLite looks it up by its time; in IndexedDB, where
      even the time is encrypted, the app opens about 20 messages, halving the chat each time (messages are saved in
-     order, which nearly always is time order).
+     the order they joined the chat, which is time order).
    - **A file is kept once.** The same file, photo or recording sent or received in several chats is saved once on
      the device; deleting the last message that holds it deletes it. A file this contact and you already exchanged
      isn't sent again: it shows at once. One you have from someone else comes like any other, its bytes checked
@@ -144,16 +148,31 @@ the build follows.
      match its fingerprint; otherwise it arrives damaged and what was saved of it is deleted. If the device runs out
      of room, it shows "Not saved".
    - **Sending while they're offline:** a message, location, file or recording waits (◷) and goes by itself when
-     you are both online (✓ sent, ✓✓ they got it). If the connection breaks before ✓✓, it shows ↻ and goes again;
-     a file starts over. When the device is back online, the app connects to everyone it has something waiting
-     for. After an hour without ✓✓ it shows "Not sent", with **Send again**, which puts it at the end of the chat.
+     you are both online (✓ sent, ✓✓ they got it), however long that takes: there is no server to hold it, so it
+     goes the next time both apps are open. If the connection breaks before ✓✓, it shows ↻ and goes again; a file
+     starts over. When the device is back online, the app connects to everyone it has something waiting for. A file
+     that couldn't be sent (gone from the device, or too big for the relay) offers **Send again**, which puts it at
+     the end of the chat.
+   - **Order and time:** a message joins the chat at the end when you write it, and theirs when it arrives, with the
+     time of that moment; nobody's clock decides where it goes. Files sent together are announced in order on the
+     same channel before their bytes, so they stay in the order chosen. Times are the world's, not your device's: the
+     app asks Cloudflare, jsDelivr (through Fastly, G-Core and Cloudflare) and timeapi.io at once, at the start, when
+     the device is back online, after a while away, when the device clock jumps and every 6 hours, leaves out one that
+     is far from the others and takes the fastest of the rest, then keeps time with a stopwatch the device clock
+     doesn't move.
+     The difference to the device clock is saved, so the time is right offline too. If the clock is changed while no
+     service can be reached, what is written meanwhile shows the device's time until a service answers; then it
+     takes its real time (from the stopwatch, or between the messages around it), so a message written with the clock
+     a year ahead goes back to its day. Times are saved as one moment for the whole world (UTC) and shown in your own
+     time zone; a day's label shows wherever the day changes.
    - **Delete for me** removes a message from your device only: the other person keeps theirs. One that never left
-     your device (◷) can be held back with **Don't send**. Deleting your live location stops sharing it. Their deleted message
-     leaves only its id, hidden, for about an hour, so a copy they send again doesn't bring it back.
+     your device (◷) can be held back with **Don't send** (a file already on its way disappears on their side too).
+     Deleting your live location stops sharing it. Their deleted message leaves only its id, hidden, until a later
+     connection has been open a minute, so a copy they send again (when your ✓✓ was lost) doesn't bring it back.
    - **Unread:** the app keeps, on your device only, which of their messages was the first you haven't seen. The
      count is their messages from there on, and opening the chat starts at an "Unread messages" line above it. A chat's
      menu marks it as read without opening it, or as unread (a dot, until you open it); the button beside Settings
-     marks every chat as read. Nothing about reading is sent to the other person. Times are saved as one moment for the whole world (UTC) and shown in your own time zone.
+     marks every chat as read. Nothing about reading is sent to the other person.
    - **Last connected:** under a contact's name the chat shows "online" while you're connected, otherwise when you
      were last connected to them: the time today, "yesterday", the number of days within a week, then weeks, months
      and years, counted by the calendar. It is what your device saw, saved only there (renewed every 5 minutes while
@@ -162,8 +181,8 @@ the build follows.
    - **Blocking** (a contact's menu): a call with them ends and the connection closes. Then the app stops listening
      on their mailboxes and never connects to them, so their notes don't even reach your device, and nothing is sent
      to them: to them you just stay offline (they keep the name and picture they already had, but get no changes).
-     What they send meanwhile is lost: their app shows "Not sent" after an hour. The chat stays readable, but
-     nothing can be sent in it until you unblock them; what of yours was waiting goes then, if its hour isn't over.
+     What they send meanwhile waits on their side (◷) and arrives only if you unblock them. The chat stays readable,
+     but nothing can be sent in it until you unblock them; what of yours was waiting goes then.
      A new invite from them doesn't undo a block. The block is saved with the contact and in backups.
    - **Archiving** (a contact's menu) only tidies your list: the contact moves from it to the archived contacts,
      which one "Archived" row at the top opens, with the unread messages of all of them counted on it (or a dot when
@@ -320,8 +339,10 @@ Restore (or "Restore from a backup file" on the first screen) brings them back, 
 - **A compromised device.** Malware that can read your screen, keyboard or memory can read anything while the app
   is unlocked. With "no protection", it can also copy your keys from disk. No app can defend against that.
 - **IP addresses.** The other person sees your IP address when the connection is direct. Relays, the STUN server
-  and the TURN relay see it too, as any website would, and so does OpenFreeMap with the real map on. Relays can also
-  see *when* your app is online.
+  and the TURN relay see it too, as any website would, and so does OpenFreeMap with the real map on. So do the time
+  services (Cloudflare, jsDelivr's Fastly, G-Core and Cloudflare, and timeapi.io) when the app asks them the time:
+  the request carries nothing else. Relays can also see *when* your app is online.
 - **Availability.** If all 4 relays are down or block the app, contacts can't find each other. The manual mode
-  still works.
+  still works. If no time service can be reached, the app goes by the device's clock (with the difference it last
+  knew) and corrects what it wrote meanwhile once one answers.
 - **The code you download.** You trust that the files served from GitHub Pages are the ones in this repository.
