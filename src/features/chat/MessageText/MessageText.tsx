@@ -1,7 +1,7 @@
 import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react';
-import { useT } from '../../../hooks/useT.ts';
 import { cx } from '../../../utils/cx.ts';
 import { LONG_TEXT_LINES, MIN_LINE_CHARS } from '../config.ts';
+import { ShowMore } from '../ShowMore/ShowMore.tsx';
 import styles from './MessageText.module.css';
 
 type Props = {
@@ -17,7 +17,6 @@ const mightBeLong = (text: string) => text.length > LONG_TEXT_LINES * MIN_LINE_C
 // A chat text in its own direction. A long one shows its first LONG_TEXT_LINES lines and Show more, which shows the
 // rest in place; whether it was opened isn't kept.
 export const MessageText = ({ text, mine }: Props) => {
-  const t = useT();
   const ref = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
   const [cut, setCut] = useState(false);
@@ -53,19 +52,7 @@ export const MessageText = ({ text, mine }: Props) => {
       >
         {text}
       </span>
-      {cut && (
-        <button
-          className={cx(styles.more, mine && styles.onMine)}
-          type="button"
-          // Only opens the text: a tap elsewhere on the bubble opens its menu.
-          onClick={(e) => {
-            e.stopPropagation();
-            setOpen(true);
-          }}
-        >
-          {t('chat.showMore')}
-        </button>
-      )}
+      {cut && <ShowMore mine={mine} onShow={() => setOpen(true)} />}
     </>
   );
 };

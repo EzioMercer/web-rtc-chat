@@ -1,0 +1,20 @@
+.more {
+  display: block;
+  align-self: flex-start;
+  padding: 4px 0 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.more:hover {
+  text-decoration: underline;
+}
+
+/* The accent doesn't stand out on our own (blue) bubbles. */
+.onMine {
+  color: #ffffff;
+}

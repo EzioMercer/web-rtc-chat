@@ -1,6 +1,7 @@
 // Long texts and long file names in a chat: a text longer than 20 lines shows them and Show more, which shows the rest
 // in place without opening the message's menu; a shorter one has no button; a file name longer than 100 characters is
-// cut in the middle, its end (with the extension) kept, the whole name in its title; a reply's quote of it too. In
+// cut in the middle, its end (with the extension) kept, the whole name in its title and shown by its own Show more
+// (no menu, the file not opened); a reply's quote of it cut too. In
 // Chromium, Firefox and WebKit, and as a phone. It reaches into the app's modules, which only the dev server serves:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-long-text.mjs [screenshot folder]
 import { mkdirSync } from 'node:fs';
@@ -138,6 +139,19 @@ const run = async (type, name, options) => {
   const quote = await bubbleOf(page, 'reply').getByRole('button').first().textContent();
 
   check('the quote of it is cut the same way', quote.includes(shown));
+
+  const file = bubbleOf(page, 'p.file');
+
+  check('a long file name has Show more', await more(file).count() === 1);
+  await file.scrollIntoViewIfNeeded();
+  await shot(page, `${type.name()}-${name}-file-cut`);
+  await more(file).click();
+  check('Show more shows the whole name', await label.textContent() === LONG_NAME);
+  check('Show more is gone once the name is whole', await more(file).count() === 0);
+  check('Show more on a name opens no menu and no file', await page.getByRole('menu').count() === 0
+    && page.context().pages().length === 1);
+  check('the whole name fits the bubble', await label.evaluate(span => span.scrollWidth <= span.clientWidth));
+  await shot(page, `${type.name()}-${name}-file-whole`);
   await lines.scrollIntoViewIfNeeded();
   await shot(page, `${type.name()}-${name}-open`);
   await browser.close();

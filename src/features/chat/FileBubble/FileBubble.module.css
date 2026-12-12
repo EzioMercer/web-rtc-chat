@@ -64,12 +64,17 @@ button.open {
   flex-shrink: 0;
 }
 
-/* Whole, on as many lines as it needs: a very long one is already cut in the middle (see shortFileName), so its
-   extension always shows. */
+/* Whole, on as many lines as it needs: a very long one is cut in the middle until Show more (see shortFileName), so
+   its extension always shows. */
 .name {
   min-width: 0;
   overflow-wrap: anywhere;
   font-weight: 600;
+}
+
+/* Show more lines up with the name, past the icon. */
+.more {
+  padding-inline-start: 32px;
 }
 
 /* Under the name, beside the icon. */

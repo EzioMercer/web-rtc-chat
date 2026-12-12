@@ -49,8 +49,9 @@ src/
                             each can be left out; the composer's text is their caption), FileBubble (a tap on the file:
                             openFile, a new tab only for the types viewableType allows, else downloadFile; beside it,
                             on the bubble: the menu with Open, Download, Reply, Delete for me; shortFileName: a name
-                            over 100 characters cut in the middle, its end and extension kept), MessageText (a text
-                            over LONG_TEXT_LINES lines shows them and Show more), useChatPages (MessageList's loaded
+                            over 100 characters cut in the middle, its end and extension kept, with Show more under
+                            it), MessageText (a text over LONG_TEXT_LINES lines shows them and Show more), ShowMore
+                            (the button for both), useChatPages (MessageList's loaded
                             stretch, pages read PRELOAD_SCREENS early, the scroll kept, goTo, toNewest), DateDialog
                             (a day label's calendar: chatSpan, chatPeriods, findDay), config.ts
                 recording/  voice and round video messages: useRecording (tap/hold/slide logic), RecordButton,
@@ -552,7 +553,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - `scripts/e2e-long-text.mjs` (same dev server): in Chromium, Firefox and WebKit, an iPhone and an Android phone, a
   long text (many lines or many words) showing 20 lines and Show more, which shows the rest without opening the menu,
   a short one without it, a file name over 100 characters cut in the middle (its end, extension and icon kept, the
-  whole name in its title), and a reply's quote of it; pass a folder to get screenshots.
+  whole name in its title and shown by its Show more, which opens no menu and no file), and a reply's quote of it; pass a folder to get screenshots.
 - `scripts/e2e-caption.mjs` (same dev server): captions between Chromium and Chromium and WebKit: the Send files
   window (chosen, pasted and dropped files, one left out, the typed text as the caption and given back on closing,
   Enter and Shift+Enter, only spaces), the caption on the first file only, under it, Copy text, a reply's quote, none
