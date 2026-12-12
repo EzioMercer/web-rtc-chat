@@ -161,6 +161,7 @@ export const CallPanel = () => {
                   <IconButton
                     icon="hangUp"
                     label={t('call.decline')}
+                    caption={t('call.caption.decline')}
                     variant={IconButtonVariant.Danger}
                     onClick={() => dispatch(declineCall())}
                   />
@@ -168,6 +169,7 @@ export const CallPanel = () => {
                     <IconButton
                       icon="phone"
                       label={t('call.acceptAudio')}
+                      caption={t('call.caption.audioOnly')}
                       variant={IconButtonVariant.Success}
                       onClick={() => dispatch(acceptCall(true))}
                     />
@@ -175,6 +177,7 @@ export const CallPanel = () => {
                   <IconButton
                     icon={video ? 'video' : 'phone'}
                     label={t('call.accept')}
+                    caption={t('call.caption.accept')}
                     variant={IconButtonVariant.Success}
                     onClick={() => dispatch(acceptCall())}
                   />
@@ -185,12 +188,14 @@ export const CallPanel = () => {
                   <IconButton
                     icon={mic ? 'mic' : 'micOff'}
                     label={t(mic ? 'call.mute' : 'call.unmute')}
+                    caption={t('call.caption.mute')}
                     variant={mic ? IconButtonVariant.Neutral : IconButtonVariant.Off}
                     onClick={() => dispatch(toggleMic())}
                   />
                   <IconButton
                     icon="echo"
                     label={t(echoGuard ? 'call.echoOff' : 'call.echoOn')}
+                    caption={t('call.caption.echo')}
                     variant={echoGuard ? IconButtonVariant.Success : IconButtonVariant.Neutral}
                     onClick={() => dispatch(echoGuardToggled())}
                   />
@@ -200,6 +205,7 @@ export const CallPanel = () => {
                     <IconButton
                       icon={cam ? 'video' : 'videoOff'}
                       label={t(cam ? 'call.camOff' : 'call.camOn')}
+                      caption={t('call.caption.camera')}
                       variant={cam ? IconButtonVariant.Neutral : IconButtonVariant.Off}
                       onClick={() => dispatch(toggleCam())}
                     />
@@ -208,6 +214,7 @@ export const CallPanel = () => {
                     <IconButton
                       icon="switchCamera"
                       label={t('call.switchCamera')}
+                      caption={t('call.caption.flip')}
                       variant={IconButtonVariant.Neutral}
                       onClick={() => void dispatch(switchCamera())}
                     />
@@ -216,6 +223,7 @@ export const CallPanel = () => {
                     <IconButton
                       icon="screen"
                       label={t(screen ? 'call.stopScreen' : 'call.shareScreen')}
+                      caption={t('call.caption.screen')}
                       variant={screen ? IconButtonVariant.Success : IconButtonVariant.Neutral}
                       onClick={() => void dispatch(toggleScreen())}
                     />
@@ -224,6 +232,7 @@ export const CallPanel = () => {
                     <IconButton
                       icon={full ? 'minimize' : 'maximize'}
                       label={t(full ? 'call.exitFull' : 'call.full')}
+                      caption={t('call.caption.full')}
                       variant={IconButtonVariant.Neutral}
                       onClick={toggleFull}
                     />
@@ -231,6 +240,7 @@ export const CallPanel = () => {
                   <IconButton
                     icon="hangUp"
                     label={t('call.hangUp')}
+                    caption={t('call.caption.end')}
                     variant={IconButtonVariant.Danger}
                     onClick={() => dispatch(hangUp())}
                   />

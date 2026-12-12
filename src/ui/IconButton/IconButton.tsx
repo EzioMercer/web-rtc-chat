@@ -6,21 +6,43 @@ import { IconButtonVariant } from './IconButtonVariant.ts';
 
 type Props = {
   icon: IconName;
+  // What it does, for screen readers and the mouse's tooltip: "Turn camera off".
   label: string;
+  // A short word shown under the circle ("Camera"), where an icon alone isn't clear enough. The whole of it is the
+  // button; the circle's look still says whether it is on.
+  caption?: string;
   variant?: IconButtonVariant;
   disabled?: boolean;
   onClick: () => void;
 };
 
-export const IconButton = ({ icon, label, variant = IconButtonVariant.Plain, disabled, onClick }: Props) => (
-  <button
-    className={cx(styles.button, styles[variant])}
-    type="button"
-    title={label}
-    aria-label={label}
-    disabled={disabled}
-    onClick={onClick}
-  >
-    <Icon name={icon} />
-  </button>
-);
+export const IconButton = ({ icon, label, caption, variant = IconButtonVariant.Plain, disabled, onClick }: Props) => {
+  if (caption === undefined) {
+    return (
+      <button
+        className={cx(styles.button, styles.circle, styles[variant])}
+        type="button"
+        title={label}
+        aria-label={label}
+        disabled={disabled}
+        onClick={onClick}
+      >
+        <Icon name={icon} />
+      </button>
+    );
+  }
+
+  return (
+    <button
+      className={cx(styles.button, styles.captioned)}
+      type="button"
+      title={label}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <span className={cx(styles.circle, styles[variant])}><Icon name={icon} /></span>
+      <span className={styles.caption} aria-hidden="true">{caption}</span>
+    </button>
+  );
+};

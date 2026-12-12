@@ -10,7 +10,8 @@ explains the product and its privacy promises; read it before changing anything 
 ```
 src/
   ui/         Reusable building blocks. Look here before writing a new button, dialog or field.
-                Button, IconButton, Icon (+ paths.ts: every icon), Dialog (the browser's own <dialog>, showModal:
+                Button, IconButton (caption: a short word under the circle, as in the call panel), Icon (+ paths.ts:
+                every icon), Dialog (the browser's own <dialog>, showModal:
                 a tap beside, Escape, Android's back or X closes it; busy while working: nothing closes it;
                 closeButton={false} when its own buttons have Cancel; onBack for a window that replaces another:
                 ← returns, X closes both; a popup over another window gets only X), ConfirmDialog (a yes/no
