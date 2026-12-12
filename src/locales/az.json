@@ -324,6 +324,20 @@
   "sidebar.addContact": "Kontakt əlavə et",
   "empty.choose": "Söhbətə başlamaq üçün kontakt seçin.",
   "empty.first": "Söhbətə başlamaq üçün ilk kontaktınızı əlavə edin.",
+  "clock.minutes": {
+    "one": "Cihazınızın saatı {count} dəqiqə səhvdir.",
+    "other": "Cihazınızın saatı {count} dəqiqə səhvdir."
+  },
+  "clock.hours": {
+    "one": "Cihazınızın saatı {count} saat səhvdir.",
+    "other": "Cihazınızın saatı {count} saat səhvdir."
+  },
+  "clock.days": {
+    "one": "Cihazınızın saatı {count} gün səhvdir.",
+    "other": "Cihazınızın saatı {count} gün səhvdir."
+  },
+  "clock.fine": "Tətbiq yenə də düzgün vaxtı göstərir. Cihazı düzəltmək üçün onun ayarlarında avtomatik tarix və vaxtı açın.",
+  "clock.close": "Aydındır",
   "update.title": "Yeni versiya var.",
   "update.temporary": "Yenidən yükləmək bu tabdakı söhbətləri və müvəqqəti hesabınızı silir.",
   "update.stay": "Söhbətləriniz qalır; yalnız hələ yolda olan fayllar dayanır.",

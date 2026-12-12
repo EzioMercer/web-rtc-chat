@@ -330,6 +330,23 @@
   "sidebar.addContact": "Añadir contacto",
   "empty.choose": "Elige un contacto para empezar a chatear.",
   "empty.first": "Añade tu primer contacto para empezar a chatear.",
+  "clock.minutes": {
+    "one": "El reloj de tu dispositivo va {count} minuto desfasado.",
+    "many": "El reloj de tu dispositivo va {count} minutos desfasado.",
+    "other": "El reloj de tu dispositivo va {count} minutos desfasado."
+  },
+  "clock.hours": {
+    "one": "El reloj de tu dispositivo va {count} hora desfasado.",
+    "many": "El reloj de tu dispositivo va {count} horas desfasado.",
+    "other": "El reloj de tu dispositivo va {count} horas desfasado."
+  },
+  "clock.days": {
+    "one": "El reloj de tu dispositivo va {count} día desfasado.",
+    "many": "El reloj de tu dispositivo va {count} días desfasado.",
+    "other": "El reloj de tu dispositivo va {count} días desfasado."
+  },
+  "clock.fine": "La aplicación muestra la hora correcta de todos modos. Para corregir el dispositivo, activa la fecha y hora automáticas en sus ajustes.",
+  "clock.close": "Entendido",
   "update.title": "Hay una versión nueva disponible.",
   "update.temporary": "Recargar borra los chats de esta pestaña y tu identidad temporal.",
   "update.stay": "Tus chats se mantienen; solo se detienen los archivos que aún están en camino.",

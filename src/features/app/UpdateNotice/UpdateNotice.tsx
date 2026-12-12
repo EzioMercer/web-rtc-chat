@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNewVersion } from '../useNewVersion.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { Button } from '../../../ui/Button/Button.tsx';
-import styles from './UpdateNotice.module.css';
+import { Notice } from '../../../ui/Notice/Notice.tsx';
 import { ProtectionMode } from '../../../core/identity/types.ts';
 import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
 import { useT } from '../../../hooks/useT.ts';
@@ -22,15 +22,16 @@ export const UpdateNotice = () => {
   const loses = t(temporary ? 'update.temporary' : 'update.stay');
 
   return (
-    <div className={styles.notice} role="status">
-      <span>
-        <b>{t('update.title')}</b>
-        {` ${loses}`}
-      </span>
-      <div className={styles.actions}>
-        <Button variant={ButtonVariant.Ghost} onClick={() => setDismissed(latest)}>{t('update.later')}</Button>
-        <Button onClick={() => window.location.reload()}>{t('update.reload')}</Button>
-      </div>
-    </div>
+    <Notice
+      actions={(
+        <>
+          <Button variant={ButtonVariant.Ghost} onClick={() => setDismissed(latest)}>{t('update.later')}</Button>
+          <Button onClick={() => window.location.reload()}>{t('update.reload')}</Button>
+        </>
+      )}
+    >
+      <b>{t('update.title')}</b>
+      {` ${loses}`}
+    </Notice>
   );
 };

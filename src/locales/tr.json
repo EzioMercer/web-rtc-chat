@@ -324,6 +324,20 @@
   "sidebar.addContact": "Kişi ekle",
   "empty.choose": "Sohbete başlamak için bir kişi seçin.",
   "empty.first": "Sohbete başlamak için ilk kişinizi ekleyin.",
+  "clock.minutes": {
+    "one": "Cihazınızın saati {count} dakika yanlış.",
+    "other": "Cihazınızın saati {count} dakika yanlış."
+  },
+  "clock.hours": {
+    "one": "Cihazınızın saati {count} saat yanlış.",
+    "other": "Cihazınızın saati {count} saat yanlış."
+  },
+  "clock.days": {
+    "one": "Cihazınızın saati {count} gün yanlış.",
+    "other": "Cihazınızın saati {count} gün yanlış."
+  },
+  "clock.fine": "Uygulama yine de doğru saati gösterir. Cihazı düzeltmek için ayarlarından otomatik tarih ve saati açın.",
+  "clock.close": "Tamam",
   "update.title": "Yeni bir sürüm var.",
   "update.temporary": "Yeniden yüklemek bu sekmedeki sohbetleri ve geçici kimliğinizi siler.",
   "update.stay": "Sohbetleriniz kalır; yalnızca hâlâ yolda olan dosyalar durur.",

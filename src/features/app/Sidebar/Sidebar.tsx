@@ -12,6 +12,7 @@ import { SettingsDialog } from '../../settings/SettingsDialog/SettingsDialog.tsx
 import { useAnyUnread } from '../../contacts/useAnyUnread.ts';
 import { FilesMoving } from '../FilesMoving/FilesMoving.tsx';
 import { UpdateNotice } from '../UpdateNotice/UpdateNotice.tsx';
+import { ClockNotice } from '../ClockNotice/ClockNotice.tsx';
 import styles from './Sidebar.module.css';
 import { useT } from '../../../hooks/useT.ts';
 
@@ -50,6 +51,7 @@ export const Sidebar = () => {
       </div>
       <FilesMoving />
       <ContactList />
+      <ClockNotice />
       <UpdateNotice />
       {dialog === SidebarDialog.Add && <AddContactDialog onClose={() => setDialog(null)} />}
       {dialog === SidebarDialog.Contacts && <ContactsDialog onClose={() => setDialog(null)} />}

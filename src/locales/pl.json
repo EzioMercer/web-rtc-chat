@@ -336,6 +336,26 @@
   "sidebar.addContact": "Dodaj kontakt",
   "empty.choose": "Wybierz kontakt, aby zacząć rozmowę.",
   "empty.first": "Dodaj pierwszy kontakt, aby zacząć rozmowę.",
+  "clock.minutes": {
+    "one": "Zegar urządzenia różni się o {count} minutę.",
+    "few": "Zegar urządzenia różni się o {count} minuty.",
+    "many": "Zegar urządzenia różni się o {count} minut.",
+    "other": "Zegar urządzenia różni się o {count} minuty."
+  },
+  "clock.hours": {
+    "one": "Zegar urządzenia różni się o {count} godzinę.",
+    "few": "Zegar urządzenia różni się o {count} godziny.",
+    "many": "Zegar urządzenia różni się o {count} godzin.",
+    "other": "Zegar urządzenia różni się o {count} godziny."
+  },
+  "clock.days": {
+    "one": "Zegar urządzenia różni się o {count} dzień.",
+    "few": "Zegar urządzenia różni się o {count} dni.",
+    "many": "Zegar urządzenia różni się o {count} dni.",
+    "other": "Zegar urządzenia różni się o {count} dnia."
+  },
+  "clock.fine": "Aplikacja i tak pokazuje właściwy czas. Aby naprawić urządzenie, włącz automatyczną datę i godzinę w jego ustawieniach.",
+  "clock.close": "OK",
   "update.title": "Dostępna jest nowa wersja.",
   "update.temporary": "Ponowne wczytanie usunie czaty w tej karcie i Twoją tymczasową tożsamość.",
   "update.stay": "Twoje czaty zostaną; zatrzymają się tylko pliki, które są jeszcze w drodze.",

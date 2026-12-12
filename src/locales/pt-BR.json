@@ -330,6 +330,23 @@
   "sidebar.addContact": "Adicionar contato",
   "empty.choose": "Escolha um contato para começar a conversar.",
   "empty.first": "Adicione seu primeiro contato para começar a conversar.",
+  "clock.minutes": {
+    "one": "O relógio do seu dispositivo está {count} minuto errado.",
+    "many": "O relógio do seu dispositivo está {count} minutos errado.",
+    "other": "O relógio do seu dispositivo está {count} minutos errado."
+  },
+  "clock.hours": {
+    "one": "O relógio do seu dispositivo está {count} hora errado.",
+    "many": "O relógio do seu dispositivo está {count} horas errado.",
+    "other": "O relógio do seu dispositivo está {count} horas errado."
+  },
+  "clock.days": {
+    "one": "O relógio do seu dispositivo está {count} dia errado.",
+    "many": "O relógio do seu dispositivo está {count} dias errado.",
+    "other": "O relógio do seu dispositivo está {count} dias errado."
+  },
+  "clock.fine": "O app mostra a hora certa mesmo assim. Para corrigir o dispositivo, ative data e hora automáticas nas configurações dele.",
+  "clock.close": "Entendi",
   "update.title": "Uma nova versão está disponível.",
   "update.temporary": "Recarregar apaga as conversas desta aba e sua identidade temporária.",
   "update.stay": "Suas conversas ficam; só param os arquivos que ainda estão a caminho.",

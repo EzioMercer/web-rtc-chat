@@ -324,6 +324,20 @@
   "sidebar.addContact": "Kontakt hinzufügen",
   "empty.choose": "Wähle einen Kontakt, um zu chatten.",
   "empty.first": "Füge deinen ersten Kontakt hinzu, um zu chatten.",
+  "clock.minutes": {
+    "one": "Die Uhr deines Geräts geht {count} Minute falsch.",
+    "other": "Die Uhr deines Geräts geht {count} Minuten falsch."
+  },
+  "clock.hours": {
+    "one": "Die Uhr deines Geräts geht {count} Stunde falsch.",
+    "other": "Die Uhr deines Geräts geht {count} Stunden falsch."
+  },
+  "clock.days": {
+    "one": "Die Uhr deines Geräts geht {count} Tag falsch.",
+    "other": "Die Uhr deines Geräts geht {count} Tage falsch."
+  },
+  "clock.fine": "Die App zeigt trotzdem die richtige Zeit. Um das Gerät zu korrigieren, schalte in seinen Einstellungen Datum und Uhrzeit auf automatisch.",
+  "clock.close": "OK",
   "update.title": "Eine neue Version ist verfügbar.",
   "update.temporary": "Neu laden löscht die Chats in diesem Tab und deine temporäre Identität.",
   "update.stay": "Deine Chats bleiben; nur Dateien, die noch unterwegs sind, stoppen.",

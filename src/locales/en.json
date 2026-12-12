@@ -324,6 +324,20 @@
   "sidebar.addContact": "Add contact",
   "empty.choose": "Choose a contact to start chatting.",
   "empty.first": "Add your first contact to start chatting.",
+  "clock.minutes": {
+    "one": "Your device's clock is {count} minute off.",
+    "other": "Your device's clock is {count} minutes off."
+  },
+  "clock.hours": {
+    "one": "Your device's clock is {count} hour off.",
+    "other": "Your device's clock is {count} hours off."
+  },
+  "clock.days": {
+    "one": "Your device's clock is {count} day off.",
+    "other": "Your device's clock is {count} days off."
+  },
+  "clock.fine": "The app keeps the right time anyway. To fix the device, turn on automatic date and time in its settings.",
+  "clock.close": "OK",
   "update.title": "A new version is available.",
   "update.temporary": "Reloading clears the chats in this tab and your temporary identity.",
   "update.stay": "Your chats stay; only files still on their way stop.",

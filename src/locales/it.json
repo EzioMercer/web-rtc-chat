@@ -330,6 +330,23 @@
   "sidebar.addContact": "Aggiungi contatto",
   "empty.choose": "Scegli un contatto per iniziare a chattare.",
   "empty.first": "Aggiungi il tuo primo contatto per iniziare a chattare.",
+  "clock.minutes": {
+    "one": "L'orologio del tuo dispositivo è sbagliato di {count} minuto.",
+    "many": "L'orologio del tuo dispositivo è sbagliato di {count} minuti.",
+    "other": "L'orologio del tuo dispositivo è sbagliato di {count} minuti."
+  },
+  "clock.hours": {
+    "one": "L'orologio del tuo dispositivo è sbagliato di {count} ora.",
+    "many": "L'orologio del tuo dispositivo è sbagliato di {count} ore.",
+    "other": "L'orologio del tuo dispositivo è sbagliato di {count} ore."
+  },
+  "clock.days": {
+    "one": "L'orologio del tuo dispositivo è sbagliato di {count} giorno.",
+    "many": "L'orologio del tuo dispositivo è sbagliato di {count} giorni.",
+    "other": "L'orologio del tuo dispositivo è sbagliato di {count} giorni."
+  },
+  "clock.fine": "L'app mostra comunque l'ora giusta. Per correggere il dispositivo, attiva data e ora automatiche nelle sue impostazioni.",
+  "clock.close": "OK",
   "update.title": "È disponibile una nuova versione.",
   "update.temporary": "Ricaricare cancella le chat di questa scheda e la tua identità temporanea.",
   "update.stay": "Le tue chat restano; si fermano solo i file ancora in viaggio.",
