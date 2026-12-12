@@ -1,7 +1,7 @@
 // Replies: two browsers connected by hand-copied codes (the manual connection stands in for a contact, as in
 // e2e-delete, so the chat is saved). Reply from the menu (right button, or a tap on a phone), the button beside a
 // bubble (mouse) and a swipe to the left (touch); the reply bar, Escape and X; texts, files and locations as replies
-// and as the messages answered; what can't be answered (our files not sent yet, ours given up on, the app's notes);
+// and as the messages answered; what can't be answered (our files not sent yet, the app's notes);
 // the links on both sides; deleting either end (here only); a reply to a message the other side doesn't have, a
 // bad id, a copy sent again; sent again after the connection; kept after a reload and in backups. Chromium with
 // Chromium, then Chromium with WebKit (Firefox can't connect to another browser in the cloud container). Then the
@@ -304,7 +304,6 @@ const pair = async (typeB, nameB) => {
         transferred: 0, status });
       return [
         canReply({ kind: 0, id: 't', from: 'me', text: 'x', pending: true }),
-        canReply({ kind: 0, id: 't', from: 'me', text: 'x', pending: true, unsent: true }),
         canReply({ kind: 0, id: 't', from: 'system', text: 'x' }),
         canReply(file('me', 3)),
         canReply(file('me', 0)),
@@ -318,8 +317,8 @@ const pair = async (typeB, nameB) => {
     `);
 
     check(
-      rules.join() === 'true,false,false,false,false,false,true,true,true,false,false',
-      'answerable: ours waiting yes, given up no, notes no; our files only once sent; theirs any time',
+      rules.join() === 'true,false,false,false,false,true,true,true,false,false',
+      'answerable: ours waiting yes, notes no; our files only once sent; theirs any time',
     );
 
     // Our text still waiting can be answered; its Don't send makes the reply a normal message.
@@ -339,15 +338,6 @@ const pair = async (typeB, nameB) => {
     await fromMenu(a.page, 'waiting1', 'Don\'t send');
     check((await byText(a.page, 'about not yet')).replyTo === undefined, 'Don\'t send: our reply loses its link');
     check(await quoteOf(a.page, (await byText(a.page, 'about not yet')).id) === null, 'and its quote');
-
-    // Ours given up on can't be answered.
-    await dispatchChat(a.page, 'messageQueued', { key: KEY, id: 'given1', text: 'given up' });
-    await dispatchChat(a.page, 'messagesExpired', Date.now() + 2 * 60 * 60_000);
-    check(
-      (await menuItems(a.page, 'given1')).join() === 'Copy text,Send again,Delete for me',
-      'ours given up on: no Reply',
-    );
-    await deleteForMe(a.page, 'given1');
 
     // Files: one of ours is answered once it arrived; a file can be a reply; of several, only the first is.
     await sendFiles(a.page, ['doc.txt']);

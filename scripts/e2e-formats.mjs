@@ -11,6 +11,7 @@
 import { mkdirSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright';
 import { report } from './report.mjs';
+import { blockWorldTime } from './worldTime.mjs';
 
 const URL = 'http://localhost:5173/web-rtc-chat/';
 const SHOTS = process.argv[2];
@@ -36,8 +37,15 @@ const shoot = async (page, name) => {
 // The engine in one page: what each case writes.
 const engine = async (type, name) => {
   const browser = await type.launch();
-  const page = await (await browser.newContext({ locale: 'en-GB', timezoneId: 'Europe/London' })).newPage();
+  // Without the app's worker, which Firefox and WebKit let make requests past the test's (see worldTime.mjs).
+  const page = await (await browser.newContext({
+    locale: 'en-GB',
+    timezoneId: 'Europe/London',
+    serviceWorkers: 'block',
+  })).newPage();
 
+  // The app goes by the page's clock only while no service tells it the world's time.
+  await blockWorldTime(page);
   await page.clock.setFixedTime(NOW);
   await page.goto(URL);
   await page.getByText('No protection', { exact: true }).waitFor();
@@ -205,10 +213,12 @@ const run = async (type, name) => {
     locale: 'en-US',
     timezoneId: 'Europe/London',
     viewport: { width: 1000, height: 800 },
+    serviceWorkers: 'block',
   });
   const page = await context.newPage();
 
   page.on('pageerror', err => note(`[${name} error] ${err.message}`));
+  await blockWorldTime(page);
   await page.clock.install({ time: NOW });
   await page.goto(URL);
   await page.getByText('No protection', { exact: true }).click();
@@ -219,14 +229,19 @@ const run = async (type, name) => {
   await page.getByRole('button', { name: 'Connect manually' }).click();
   await page.evaluate(async () => {
     const { store } = await import('/web-rtc-chat/src/store/store.ts');
-    const { peerTextReceived } = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
+    const { messagesLoaded } = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
     const manual = await import('/web-rtc-chat/src/store/manual/manualSlice.ts');
     const day = 24 * 60 * 60 * 1000;
     const now = Date.now();
 
     store.dispatch(manual.connected([]));
-    [['last year', now - 400 * day], ['last month', now - 30 * day], ['today', now - 60000]]
-      .forEach(([text, at], i) => store.dispatch(peerTextReceived({ key: 'manual', id: `p.t${i}`, text, at })));
+    // A message's time is when it came: they are put in the chat as a page read from saved data would be.
+    store.dispatch(messagesLoaded({
+      key: 'manual',
+      messages: [['last year', now - 400 * day], ['last month', now - 30 * day], ['today', now - 60000]]
+        .map(([text, at], i) => ({ kind: 0, id: `p.t${i}`, from: 'peer', text, at })),
+      gaps: [],
+    }));
   });
   await page.getByText('last year').waitFor();
 

@@ -70,7 +70,16 @@ const seed = page => page.evaluate(async ({ key, days, perDay, old }) => {
   const { contactKeys } = await import('/web-rtc-chat/src/core/identity/contactKeys.ts');
   const { selectConversation } = await import('/web-rtc-chat/src/store/thunks/chat/selectConversation.ts');
   const { historySaver } = await import('/web-rtc-chat/src/core/history/historySaver.ts');
+  const { clockState } = await import('/web-rtc-chat/src/core/time/clockState.ts');
   const contactKey = await newContactKey();
+  // Their message's time is when it came: the app's clock is set to each one's time as it comes, then put back.
+  const kept = { world: clockState.world, tick: clockState.tick };
+
+  const arrive = (at, message) => {
+    clockState.world = at;
+    clockState.tick = performance.now();
+    store.dispatch(peerTextReceived({ key, ...message }));
+  };
 
   contactKeys.set(key, contactKey);
   store.dispatch(contactAdded({
@@ -91,7 +100,7 @@ const seed = page => page.evaluate(async ({ key, days, perDay, old }) => {
   for (let i = 0; i < old; i += 1) {
     const at = new Date(2024, 2, 10, 9, i).getTime();
 
-    store.dispatch(peerTextReceived({ key, id: `p.old${i}`, text: `old ${i}`, at }));
+    arrive(at, { id: `p.old${i}`, text: `old ${i}` });
   }
 
   let n = 0;
@@ -100,18 +109,14 @@ const seed = page => page.evaluate(async ({ key, days, perDay, old }) => {
     for (let i = 0; i < perDay; i += 1) {
       const at = new Date(2026, 7, 1 + day, 9, i).getTime();
 
-      store.dispatch(peerTextReceived({ key, id: `p.m${n}`, text: `msg ${n}`, at }));
+      arrive(at, { id: `p.m${n}`, text: `msg ${n}` });
       n += 1;
     }
   }
 
-  store.dispatch(peerTextReceived({
-    key,
-    id: `p.m${n}`,
-    text: 'the reply',
-    at: new Date(2026, 7, days, 9, 0).getTime(),
-    replyTo: 'p.m5',
-  }));
+  arrive(new Date(2026, 7, days, 9, 0).getTime(), { id: `p.m${n}`, text: 'the reply', replyTo: 'p.m5' });
+  clockState.world = kept.world;
+  clockState.tick = kept.tick;
   store.dispatch(selectConversation(key));
   await historySaver.flush();
 }, { key: KEY, days: DAYS, perDay: PER_DAY, old: OLD });

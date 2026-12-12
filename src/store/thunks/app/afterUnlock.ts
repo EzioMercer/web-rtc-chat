@@ -9,6 +9,7 @@ import { refreshOnNewDay } from '../signal/refreshOnNewDay.ts';
 import { pendingInvite } from './pendingInvite.ts';
 import { settleTimes } from '../time/settleTimes.ts';
 import { now } from '../../../core/time/now.ts';
+import { saveLastWorld } from '../../../core/time/saveLastWorld.ts';
 
 const DAY_CHECK_MS = 10 * 60 * 1000;
 
@@ -30,8 +31,10 @@ export const afterUnlock = (): AppThunk => (dispatch) => {
     });
   }
 
-  // The world's time may have come before the unlock: what was stamped without it, on an earlier page, takes it now.
+  // The world's time may have come before the unlock: what was stamped without it, on an earlier page, takes it now,
+  // and it is saved for the next page load (checks before the unlock couldn't save it).
   dispatch(settleTimes());
+  saveLastWorld().catch((err: unknown) => console.warn('Time not saved', err));
   dispatch(onlineChanged(navigator.onLine));
   dispatch(messagesExpired(now()));
   dispatch(connectWaiting());

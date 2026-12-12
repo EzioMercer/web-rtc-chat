@@ -232,7 +232,7 @@ const pageChecks = page => page.evaluate(async () => {
   }
 
   check(wrong === 0, `the first message at or after a time (${tries - wrong} of ${tries})`);
-  check(lateWrong === 0, `the same with some that waited (${tries - lateWrong} of ${tries})`);
+  check(lateWrong === 0, `the same with times out of order (${tries - lateWrong} of ${tries})`);
   check(await data.messageFrom(chat, rows[1234].at) !== null
     && (await data.messageFrom(chat, rows[1234].at)).at === rows[1234].at, 'at exactly a message\'s time');
   check(await data.messageFrom('nobody', 0) === null, 'nothing in an empty chat');
@@ -329,8 +329,8 @@ const savedOnDevice = async (page) => {
   return null;
 };
 
-// planMessageWrites on its own, and writeMessages' places (renumbered when there is no room) written to and read back
-// from a scratch chat.
+// planMessageWrites on its own, and writeMessages' places (they only grow: messages join a chat at its end) written to
+// and read back from a scratch chat.
 const planChecks = page => page.evaluate(async () => {
   const { planMessageWrites } = await import('/web-rtc-chat/src/core/history/planMessageWrites.ts');
   const { writeMessages } = await import('/web-rtc-chat/src/core/history/writeMessages.ts');
@@ -347,25 +347,22 @@ const planChecks = page => page.evaluate(async () => {
   const chat = 'plan-scratch';
   let before = { messages: [], waiting: [], unread: undefined, gaps: [] };
   let known = new Map();
-  let renumbered = 0;
 
-  // Saves `now` as the app does, and says what was planned (nothing when there was no room: the chat is renumbered).
+  // Saves `now` as the app does, and says what was planned.
   const apply = async (now) => {
     const plan = planMessageWrites(known, now, positions.get(chat) ?? new Map());
     const snapshot = { messages: now, waiting: [], unread: undefined, gaps: [] };
-
-    if (!plan) {
-      renumbered += 1;
-    }
 
     await writeMessages(chat, before, known, snapshot);
     before = snapshot;
     known = new Map(now.map(message => [message.id, message]));
 
-    return plan ?? { upserts: [], deletes: [] };
+    return plan;
   };
 
   const readBack = async () => (await data.lastMessages(chat, 5000)).map(row => row.id);
+
+  const place = id => positions.get(chat)?.get(id);
 
   const first = Array.from({ length: 10 }, (_, i) => text(`m${i}`));
   let plan = await apply(first);
@@ -374,32 +371,45 @@ const planChecks = page => page.evaluate(async () => {
   plan = await apply([...first]);
   ok(plan.upserts.length === 0 && plan.deletes.length === 0, 'nothing changed: nothing written');
 
-  const middle = [...first.slice(0, 5), text('new'), ...first.slice(5)];
-
-  plan = await apply(middle);
-  ok(plan.upserts.length === 1 && plan.upserts[0].id === 'new', 'one put in the middle: only it is written');
-
-  const edges = [text('start'), ...middle, text('end')];
-
-  plan = await apply(edges);
-  ok(plan.upserts.length === 2, 'at the start and the end: only those two');
-  ok(same(await readBack(), edges.map(m => m.id)), 'read back in order');
-
-  // Very many at one spot, one at a time: each fits between, until the places can't be told apart.
-  let list = edges;
+  // Very many joining at the end, one at a time: each writes only itself, with the next place.
+  let list = first;
+  let alone = 0;
 
   for (let i = 0; i < 1500; i += 1) {
-    list = [...list.slice(0, 3), text(`s${i}`), ...list.slice(3)];
-    await apply(list);
+    list = [...list, text(`s${i}`)];
+    plan = await apply(list);
+    alone += plan.upserts.length === 1 && plan.upserts[0].id === `s${i}` ? 1 : 0;
   }
 
-  ok(renumbered >= 1 && renumbered <= 40, `many at one spot renumber now and then (${renumbered} times)`);
+  ok(alone === 1500, `1500 joining at the end: each writes only itself (${alone})`);
+  ok(place('s1499') === 1510, `their places only grow, one by one (the last: ${place('s1499')})`);
   ok(same(await readBack(), list.map(m => m.id)), 'and the order read back is right');
 
+  // One moved to the end (Send again): only it is written, after the last.
+  const moved = [...list.filter(m => m.id !== 'm3'), list[3]];
+
+  plan = await apply(moved);
+  ok(plan.upserts.length === 1 && plan.upserts[0].id === 'm3' && plan.upserts[0].pos === 1511, 'one moved to the end');
+  ok(same(await readBack(), moved.map(m => m.id)), 'moved order read back');
+
+  // The last one deleted, then a new one: it comes after the last one left.
+  const dropped = moved.slice(0, -1);
+
+  plan = await apply(dropped);
+  ok(plan.deletes.length === 1 && plan.deletes[0] === 'm3' && plan.upserts.length === 0, 'the last one deleted');
+  plan = await apply([...dropped, text('after')]);
+  ok(plan.upserts.length === 1 && plan.upserts[0].pos === 1511, 'a new one after it: the next place');
+  list = [...dropped, text('after')];
+  ok(same(await readBack(), list.map(m => m.id)), 'read back in order');
+
+  // Two swapped (the app never does it, but it is kept right): the second and all after it move to the end.
   const swapped = [list[1], list[0], ...list.slice(2)];
 
   plan = await apply(swapped);
-  ok(plan.upserts.length === 1, 'two swapped: one moves');
+  ok(
+    plan.upserts.length === swapped.length - 1,
+    `two swapped at the start: all after the first move (${plan.upserts.length})`,
+  );
   ok(same(await readBack(), swapped.map(m => m.id)), 'swapped order read back');
 
   const edited = swapped.map((m, i) => (i === 7 ? { ...m, text: 'edited' } : m));

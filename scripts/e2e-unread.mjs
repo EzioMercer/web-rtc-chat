@@ -1,6 +1,6 @@
 // Unread chats and day labels. Two browsers connected by hand-copied codes (the manual connection stands in for a
 // contact, as in e2e-delete, so the chat is saved): their messages count while the chat isn't in view, deleting an
-// unread one lowers the count, a message that waited is put before ones already read and becomes the first unread
+// unread one lowers the count, a message that waited joins at the end, after ones already read, as the first unread
 // one, a hidden tab counts and coming back shows the line, the count stays after a reload, opening the chat shows the
 // "Unread messages" line above the first unread one (it stays while the chat is open), Mark as unread (a dot, no
 // number), Mark as read, Mark all as read. Then, in a page of its own with a set clock and time zone: the day labels
@@ -10,6 +10,7 @@
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-unread.mjs [screenshot folder]
 import { chromium, webkit } from 'playwright';
 import { newContext } from './newContext.mjs';
+import { blockWorldTime } from './worldTime.mjs';
 import { report } from './report.mjs';
 
 const URL = 'http://localhost:5173/web-rtc-chat/';
@@ -295,7 +296,8 @@ const unread = async (type, name) => {
   check(await a.page.getByText('Unread messages').count() === 0, 'a dot alone draws no line');
   await select(a.page, null);
 
-  // A message that waited is put before ones already read: it becomes the first unread one.
+  // A message that waited joins at the end, where it comes (nobody's clock decides the order): after the ones already
+  // read, the first unread one.
   const late = { key: KEY, id: 'late1', text: 'written first' };
 
   await dispatchIn(b.page, 'store/chat/chatSlice.ts', 'messageQueued', late);
@@ -313,7 +315,7 @@ const unread = async (type, name) => {
 
   const texts = now.messages.map(m => m.text);
 
-  check(texts.indexOf('written first') < texts.indexOf('read before'), 'it is placed by its time');
+  check(texts.at(-1) === 'written first', 'it joins at the end');
   check(now.unread?.from === (await byText(a.page, 'written first')).id, 'and it is the first unread one');
 
   // After a reload the count is still there (the connection is gone, the saved chat isn't).
@@ -402,18 +404,22 @@ const days = async (type, name) => {
 
   // UTC+14: the start of a local day is still the day before in UTC.
   const timezoneId = 'Pacific/Kiritimati';
-  const a = await user(type, 'A', { timezoneId });
+  // Without the app's worker, which Firefox and WebKit let make requests past the test's (see worldTime.mjs).
+  const a = await user(type, 'A', { timezoneId, serviceWorkers: 'block' });
 
   // 25 November 2026, 23:00 there.
+  // The app goes by the page's clock only while no service tells it the world's time.
+  await blockWorldTime(a.context);
   await a.page.clock.install({ time: new Date('2026-11-25T23:00:00+14:00') });
   await createIdentity(a.page);
   await pretendContact(a.page, 'friend');
 
   // Their texts on different days, all on the device's own clock: just after the local midnight starting today (still
-  // yesterday in UTC), yesterday, three days ago, in October, and last year.
+  // yesterday in UTC), yesterday, three days ago, in October, and last year. A message's time is when it came, so
+  // they are put in the chat as a page read from the saved data would be.
   await a.page.evaluate(async (dayMs) => {
     const { store } = await import('/web-rtc-chat/src/store/store.ts');
-    const { peerTextReceived } = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
+    const { messagesLoaded } = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
     const today = new Date().setHours(0, 0, 0, 0);
     const texts = [
       ['last year', new Date('2025-12-31T12:00:00+14:00').getTime()],
@@ -425,7 +431,11 @@ const days = async (type, name) => {
       ['tonight', Date.now() - 60000],
     ];
 
-    texts.forEach(([text, at], i) => store.dispatch(peerTextReceived({ key: 'friend', id: `p.d${i}`, text, at })));
+    store.dispatch(messagesLoaded({
+      key: 'friend',
+      messages: texts.map(([text, at], i) => ({ kind: 0, id: `p.d${i}`, from: 'peer', text, at })),
+      gaps: [],
+    }));
   }, DAY);
   await select(a.page, 'friend');
   await a.page.getByText('tonight').waitFor();

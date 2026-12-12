@@ -365,7 +365,7 @@ const pair = async (label, engineA, engineB, viewport) => {
     );
 
     // Their live location shared until stopped, deleted: it never comes back, not even once the marker is gone
-    // (after their hour of sending its start again).
+    // (as it goes a minute into a connection after it, see markersAfterOpen).
     await share(b.page, 'Until I stop');
     check(
       await waitFor(async () => (await locations(a.page)).filter(m => m.liveUntil > Date.now()).length === 1),
@@ -376,7 +376,7 @@ const pair = async (label, engineA, engineB, viewport) => {
 
     await run(a.page, `const { deleteMessage } = await import('/web-rtc-chat/src/store/thunks/chat/deleteMessage.ts');
       store.dispatch(deleteMessage(key, arg));`, deleted.id);
-    await run(a.page, 'store.dispatch(chat.messagesExpired(Date.now() + 2 * 60 * 60_000));');
+    await run(a.page, 'store.dispatch(chat.markersPassed({ key, ids: [arg] }));', deleted.id);
     check(
       !await run(a.page, 'return store.getState().chat.conversations[key].some(m => m.id === arg);', deleted.id),
       `${label}: deleted, and its marker gone`,

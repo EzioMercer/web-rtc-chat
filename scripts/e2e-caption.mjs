@@ -227,8 +227,9 @@ const pair = async (typeB, nameB) => {
     const files = page => messages(page).then(list => list.filter(m => m.kind === 1).map(m => m.name).join());
 
     check(await files(a.page) === 'sunset.png,notes.txt,pasted.txt,dropped.txt', 'ours are in the chosen order');
-    // They go at once, each on its own channel, and each is placed by when it came: the order there can differ.
-    note(`theirs: ${await files(b.page)}`);
+    // They go at once, each bytes on its own channel, but each is offered first on the control channel, in order:
+    // the order there is the same.
+    check(await files(b.page) === 'sunset.png,notes.txt,pasted.txt,dropped.txt', 'theirs are in the same order');
     check(
       (await byName(b.page, 'sunset.png')).caption === 'Here they are\nfrom the trip',
       'the first one carries the caption',

@@ -1,11 +1,11 @@
 // Deleting a message on our side only, and how our messages are sent: two browsers connected by hand-copied codes
 // (the manual connection stands in for a contact, as in e2e-profile, so the chat is saved). The menu (right button
-// or long press): Delete for me (asks), Don't send (doesn't), Send again; the marks ◷ / ✓ / ✓✓ / Not sent, ◷
-// again when the connection breaks, giving up after an hour, a late text placed by time; texts, files, files still
+// or long press): Delete for me (asks), Don't send (doesn't), Send again; the marks ◷ / ↻ / ✓ / ✓✓, ◷ again
+// when the connection breaks, waiting for days, a late text joining the other side's chat where it comes; files still
 // travelling (deleted by either side, or broken and sent again into the same message), a file sent again to one
 // who has or deleted it, live locations (theirs keeps moving, ours stops, its stop sent later); copies sent again
 // don't come back, a reload keeps it deleted, a file's saved pieces go, left-over pieces are removed at unlock,
-// markers go after the hour, and deleting an older message doesn't scroll the chat. Chromium with
+// markers stay for days, and deleting an older message doesn't scroll the chat. Chromium with
 // Chromium, then Chromium with WebKit (Firefox can't connect to another browser in the cloud container). It reaches
 // into the app's modules, which only the dev server serves, so run it against that:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-delete.mjs
@@ -245,6 +245,12 @@ const dispatchIn = (page, module, name, payload) => page.evaluate(async ({ m, n,
 
 const slice = 'store/chat/chatSlice.ts';
 
+const waitingIn = page => page.evaluate(async () => {
+  const { store: appStore } = await import('/web-rtc-chat/src/store/store.ts');
+
+  return appStore.getState().chat.waiting.manual ?? [];
+});
+
 const sendPendingIn = page => page.evaluate(async () => {
   const { store: appStore } = await import('/web-rtc-chat/src/store/store.ts');
   const { sendPending } = await import('/web-rtc-chat/src/store/thunks/chat/sendPending.ts');
@@ -291,8 +297,8 @@ const run = async (typeB, nameB) => {
   const stub = await find(b.page, m => m.id === first.id);
 
   check(
-    stub?.kind === DELETED && stub.text === undefined && stub.until > Date.now() + 60 * 60_000 - 60_000,
-    'only its id stays, for about an hour',
+    stub?.kind === DELETED && stub.text === undefined && stub.until === undefined,
+    'only its id stays, with no end of its own (it goes a minute into a later connection)',
   );
 
   // A sends it again, as after a lost confirmation: it doesn't come back.
@@ -365,7 +371,8 @@ const run = async (typeB, nameB) => {
   await b.page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
   check(Boolean(await find(b.page, m => m.id === 'race1')), 'and Cancel keeps it');
 
-  // A retry is placed where it was written: B's text waited, A answered meanwhile.
+  // A retry joins the other side's chat where it comes (nobody's clock decides the order): B's text waited, A
+  // answered meanwhile.
   await sendPendingIn(b.page);
   check(
     await waitFor('A gets it', 10, async () => Boolean(await find(a.page, m => m.text === 'on its way'))),
@@ -382,33 +389,35 @@ const run = async (typeB, nameB) => {
   );
 
   const order = (await messages(a.page)).map(m => m.text);
+  const ownOrder = (await messages(b.page)).map(m => m.text);
 
-  check(order.indexOf('written first') < order.indexOf('answered later'), 'it is placed before what came after it');
+  check(order.indexOf('answered later') < order.indexOf('written first'), 'there it comes after what came first');
+  check(ownOrder.indexOf('written first') < ownOrder.indexOf('answered later'), 'on its own side it stays first');
 
-  // Not confirmed within an hour: "Not sent", with Send again, which puts it at the end.
-  await dispatchIn(b.page, slice, 'messageQueued', { key: KEY, id: 'old1', text: 'given up' });
-  await dispatchIn(b.page, slice, 'messagesExpired', Date.now() + 60 * 60_000 + 5000);
-  check(await markOf(b.page, 'given up') === 'Not sent', 'after an hour it shows Not sent');
-  await sendPendingIn(b.page);
-  await pause(800);
-  check(!(await find(a.page, m => m.text === 'given up')), 'and is no longer sent by itself');
+  // Not confirmed for days: it still waits, with Don't send, and goes by itself once a connection takes it.
+  await dispatchIn(b.page, slice, 'messageQueued', { key: KEY, id: 'old1', text: 'still waiting' });
+  await dispatchIn(b.page, slice, 'messagesExpired', Date.now() + 3 * 24 * 60 * 60_000);
+  check(await markOf(b.page, 'still waiting') === 'Not sent yet', 'days later it still waits');
   check(
-    (await menuItems(b.page, b.page.getByText('given up'))).join() === 'Copy text,Send again,Delete for me',
-    'its menu: Copy text, Send again, Delete for me',
+    (await menuItems(b.page, b.page.getByText('still waiting'))).join() === 'Reply,Copy text,Don\'t send',
+    'its menu: Reply, Copy text, Don\'t send',
   );
+  check((await waitingIn(b.page)).includes('old1'), 'and it is still on the waiting list');
   await sendText(a.page, 'meanwhile');
   await waitFor('B gets meanwhile', 10, async () => Boolean(await find(b.page, m => m.text === 'meanwhile')));
-  await pick(b.page, b.page.getByText('given up'), 'right', 'Send again');
+  await sendPendingIn(b.page);
   check(
-    await waitFor('A gets it', 10, async () => Boolean(await find(a.page, m => m.text === 'given up'))),
-    'Send again sends it',
+    await waitFor('A gets it', 10, async () => Boolean(await find(a.page, m => m.text === 'still waiting'))),
+    'it goes when the connection takes it',
   );
-
-  const mine = (await messages(b.page)).filter(m => m.kind !== DELETED).map(m => m.text);
-  const theirs = (await messages(a.page)).map(m => m.text);
-
-  check(mine.at(-1) === 'given up' && theirs.at(-1) === 'given up', 'at the end, on both sides');
-  check(await waitFor('✓✓', 5, async () => await markOf(b.page, 'given up') === 'Delivered'), 'and it is delivered');
+  check(
+    (await messages(a.page)).map(m => m.text).at(-1) === 'still waiting',
+    'at the end on the other side',
+  );
+  check(
+    await waitFor('✓✓', 5, async () => await markOf(b.page, 'still waiting') === 'Delivered'),
+    'and it is delivered',
+  );
 
   // A file that arrived and was saved: deleted with a long press, its saved pieces go too.
   await sendFile(a.page, 'notes.txt', 3 * 1024 * 1024, false);
@@ -528,10 +537,12 @@ const run = async (typeB, nameB) => {
     await pick(a.page, a.page.getByText('big-out.bin').first(), 'right', 'Don\'t send') === null,
     'and no question',
   );
+  // It never arrived whole: on their side it goes as if it never came (see FileStopSignal).
   check(
-    await waitFor('B sees it stop', 30, async () => (await find(b.page, m => m.name === 'big-out.bin'))?.status === 2),
-    'Don\'t send stops it on their side',
+    await waitFor('B drops it', 30, async () => !(await find(b.page, m => m.name === 'big-out.bin'))),
+    'Don\'t send takes it away on their side',
   );
+  check(!(await b.page.getByText('big-out.bin').count()), 'nothing of it is shown there');
   check(!(await find(a.page, m => m.name === 'big-out.bin')), 'and it is gone for the sender');
 
   // Their live location: deleted, its next moves don't bring it back.
@@ -666,10 +677,23 @@ const run = async (typeB, nameB) => {
   check(listed.saved.includes('deep') && listed.saved.includes(first.id), 'and was saved with the chat');
   check(after.find(m => m.id === 'deep')?.pending === true, 'the waiting text still waits after the reload');
 
-  // Once their retries are over, the markers go too, and ours that waited too long is given up.
-  await dispatchIn(b.page, slice, 'messagesExpired', Date.now() + 2 * 60 * 60_000);
-  check(!(await messages(b.page)).some(m => m.kind === DELETED), 'after the hour, nothing of them is left');
-  check((await find(b.page, m => m.id === 'deep'))?.unsent === true, 'the text far back shows as not sent');
+  // Days pass: the markers stay (they go a minute into the next connection, see markersAfterOpen; the unit tests
+  // cover that), and ours keeps waiting.
+  await dispatchIn(b.page, slice, 'messagesExpired', Date.now() + 3 * 24 * 60 * 60_000);
+  check((await messages(b.page)).some(m => m.kind === DELETED), 'days later their markers are still kept');
+  check((await find(b.page, m => m.id === 'deep'))?.pending === true, 'and the text far back still waits');
+
+  // The markers' minute passed (as markersAfterOpen does it), and Don't send for the text far back.
+  await b.page.evaluate(async () => {
+    const { store: appStore } = await import('/web-rtc-chat/src/store/store.ts');
+    const { markersPassed } = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
+    const { deleteMessage } = await import('/web-rtc-chat/src/store/thunks/chat/deleteMessage.ts');
+    const ids = appStore.getState().chat.conversations.manual.filter(m => m.kind === 3).map(m => m.id);
+
+    appStore.dispatch(markersPassed({ key: 'manual', ids }));
+    await appStore.dispatch(deleteMessage('manual', 'deep'));
+  });
+  check(!(await messages(b.page)).some(m => m.kind === DELETED), 'then nothing of them is left');
   check((await waiting()).memory.length === 0, 'and nothing is left waiting');
   await b.page.evaluate(async () => {
     const { historySaver } = await import('/web-rtc-chat/src/core/history/historySaver.ts');
