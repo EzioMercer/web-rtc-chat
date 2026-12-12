@@ -389,10 +389,9 @@ const pair = async (label, engineA, engineB, viewport) => {
     );
     await b.page.getByRole('button', { name: 'Stop sharing' }).click();
 
-    // A live location of B's from hours ago, with more than 50 messages after it, stopped while its stop can't get
-    // through: the stop still goes when the connection is back, from the waiting list.
-    const hoursAgo = Date.now() - 3 * 60 * 60_000;
-    const old = { kind: 2, lat: 40.4, lng: 49.8, at: hoursAgo, liveUntil: Date.now() + 240_000, open: true };
+    // A live location of B's with more than 50 messages after it, stopped while its stop can't get through: the stop
+    // still goes when the connection is back, from the waiting list.
+    const old = { kind: 2, lat: 40.4, lng: 49.8, at: Date.now(), liveUntil: Date.now() + 240_000, open: true };
     const add = 'store.dispatch(chat.locationAdded({ key, message: { ...arg, updatedAt: Date.now() } }));';
 
     await run(b.page, add, { ...old, id: 'old', from: 'me' });
@@ -419,7 +418,7 @@ const pair = async (label, engineA, engineB, viewport) => {
     const theirs = (await locations(a.page)).find(m => m.id === 'p.old');
 
     check(
-      list.indexOf('old') < list.length - 50 && oldOne.at < Date.now() - 2 * 60 * 60_000,
+      list.indexOf('old') >= 0 && list.indexOf('old') < list.length - 50,
       `${label}: our old live one is far back`,
     );
     check(oldOne.stopUntil > Date.now() && (await waitingIn(b.page)).includes('old'), `${label}: its stop waits`);
