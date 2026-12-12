@@ -21,17 +21,17 @@ describe('parseControl', () => {
   });
 
   it('keeps a text and only its own fields', () => {
-    expect(parse({ t: ControlType.Text, id: 'abc', text: 'hi', waited: 5, replyTo: 'p.x', extra: 1 })).toEqual({
+    // A time of theirs is never sent nor believed: their message's time is when it came (see pushMessage).
+    expect(parse({ t: ControlType.Text, id: 'abc', text: 'hi', waited: 5, at: 1, replyTo: 'p.x', extra: 1 })).toEqual({
       t: ControlType.Text,
       id: 'abc',
       text: 'hi',
-      waited: 5,
       replyTo: 'p.x',
     });
   });
 
   it('drops odd parts of a text and refuses a wrong one', () => {
-    expect(parse({ t: ControlType.Text, id: 'abc', text: 'hi', waited: -1, replyTo: 'a b' })).toEqual({
+    expect(parse({ t: ControlType.Text, id: 'abc', text: 'hi', replyTo: 'a b' })).toEqual({
       t: ControlType.Text,
       id: 'abc',
       text: 'hi',
@@ -142,7 +142,6 @@ describe('parseControl', () => {
       ...place,
       live: 60000,
       open: true,
-      waited: 3,
     });
     expect(parse({ t: ControlType.Location, id: 'l1', ...place, open: true })).toEqual({
       t: ControlType.Location,

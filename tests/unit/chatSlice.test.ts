@@ -46,7 +46,15 @@ const messages = (state: ChatState) => state.conversations[K] ?? [];
 
 const byId = (state: ChatState, id: string) => messages(state).find(message => message.id === id);
 
-const peerText = (id: string, at = NOW, replyTo?: string) => peerTextReceived({ key: K, id, text: id, at, replyTo });
+// Their text, coming at `at` (our clock).
+const peerText = (id: string, at = NOW, replyTo?: string) => {
+  vi.setSystemTime(at);
+
+  return peerTextReceived({ key: K, id, text: id, replyTo });
+};
+
+// The world's time is known in these tests (see the time tests for times stamped while it isn't).
+vi.mock('../../src/core/time/stamp.ts', () => ({ stamp: () => ({ at: Date.now() }) }));
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -107,10 +115,22 @@ describe('texts and the waiting list', () => {
     expect(state.waiting[K]).toEqual(['a']);
   });
 
-  it('theirs that waited goes where its time belongs', () => {
-    const state = run(empty(), peerText('p.1', NOW), peerText('p.3', NOW + 30), peerText('p.2', NOW + 10));
+  it('every message joins at the end as it comes, its time never before the one above it', () => {
+    const state = run(
+      empty(),
+      peerText('p.1', NOW),
+      messageQueued({ key: K, id: 'a', text: 'a' }),
+      peerText('p.3', NOW + 30),
+      // The device clock went back: it keeps the order, with the time above it.
+      peerText('p.2', NOW + 10),
+    );
 
-    expect(messages(state).map(message => message.id)).toEqual(['p.1', 'p.2', 'p.3']);
+    expect(messages(state).map(message => [message.id, message.at])).toEqual([
+      ['p.1', NOW],
+      ['a', NOW],
+      ['p.3', NOW + 30],
+      ['p.2', NOW + 30],
+    ]);
   });
 });
 
@@ -168,11 +188,12 @@ describe('deleting', () => {
 
 describe('unread', () => {
   it('starts at their first unseen message and moves on when it is deleted', () => {
-    let state = run(empty(), peerText('p.1', NOW), peerText('p.2', NOW + 1), unreadArrived({ key: K, id: 'p.2' }));
+    let state = run(empty(), peerText('p.0', NOW), peerText('p.1', NOW + 1), unreadArrived({ key: K, id: 'p.1' }));
 
-    expect(state.unread[K]).toEqual({ from: 'p.2' });
+    expect(state.unread[K]).toEqual({ from: 'p.1' });
 
-    state = run(state, unreadArrived({ key: K, id: 'p.1' }));
+    // Later ones join after it: the first unseen one stays.
+    state = run(state, peerText('p.2', NOW + 2), unreadArrived({ key: K, id: 'p.2' }));
     expect(state.unread[K]).toEqual({ from: 'p.1' });
 
     state = run(state, messageDeleted({ key: K, id: 'p.1' }));
@@ -346,11 +367,12 @@ describe('a chat read in pages', () => {
     expect(run(state, messagesLoaded({ key: K, messages: [text('a'), text('b')], gaps: [] })).gaps[K]).toBeUndefined();
   });
 
-  it('never puts a message that waited before one with unloaded messages before it', () => {
+  it('puts a new message at the end, after the stretches with gaps', () => {
     let state = run(empty(), messagesLoaded({ key: K, messages: [text('a', NOW - 100), text('b', NOW)], gaps: ['a'] }));
 
     state = run(state, peerText('w', NOW - 500));
-    expect(messages(state).map(message => message.id)).toEqual(['a', 'w', 'b']);
+    expect(messages(state).map(message => message.id)).toEqual(['a', 'b', 'w']);
+    expect(state.gaps[K]).toEqual(['a']);
   });
 
   it('moves the gap to the next message when one with a gap before it goes', () => {

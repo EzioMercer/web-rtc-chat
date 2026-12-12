@@ -1,15 +1,44 @@
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { messageById } from '../../core/chat/messageById.ts';
-import { type ChatState, type FileError, type FileMessage, FileStatus, MessageKind } from '../../core/chat/types.ts';
+import {
+  type ChatState,
+  type FileError,
+  type FileMessage,
+  FileStatus,
+  MessageAuthor,
+  MessageKind,
+} from '../../core/chat/types.ts';
 import { changeFile } from './changeFile.ts';
-import { insertByTime } from './insertByTime.ts';
+import { messageIndex } from '../../core/chat/messageIndex.ts';
+import { moveUnreadPast } from './moveUnreadPast.ts';
+import { pushMessage } from './pushMessage.ts';
+import { removeMessage } from './removeMessage.ts';
+import { unlink } from './unlink.ts';
+import { untrack } from './untrack.ts';
 import type { Keyed } from './Keyed.ts';
 
 // Files on their way, either way: added, sent or coming again, progress, done or failed.
 export const fileReducers = {
-  // Where its time belongs: ours at the end, theirs maybe earlier (it may have waited on their side), like a text.
+  // Ours when chosen, theirs when offered (see FileOfferSignal): at the end, like a text.
   fileAdded: (state: ChatState, { payload }: PayloadAction<Keyed<{ file: Omit<FileMessage, 'kind'> }>>) => {
-    insertByTime(state, payload.key, { ...payload.file, kind: MessageKind.File });
+    pushMessage(state, payload.key, { ...payload.file, kind: MessageKind.File });
+  },
+  // Theirs, offered but withdrawn before it arrived whole (see FileStopSignal): it goes as if it never came, without a
+  // marker (sent again, it comes as new). Its replies become normal messages (see unlink).
+  peerFileWithdrawn: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string }>>) => {
+    const list = state.conversations[payload.key];
+    const index = messageIndex(list, payload.id);
+    const file = list?.[index];
+
+    if (!list || file?.kind !== MessageKind.File || file.from !== MessageAuthor.Peer
+      || file.status === FileStatus.Done) {
+      return;
+    }
+
+    unlink(list, file);
+    moveUnreadPast(state, payload.key, list, index);
+    removeMessage(state, payload.key, index);
+    untrack(state, payload.key, file.id);
   },
   // It goes again from the start: ours sent again, or theirs coming again after it broke.
   fileRestarted: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; packed?: number }>>) => {

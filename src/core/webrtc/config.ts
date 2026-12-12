@@ -61,7 +61,7 @@ export const CONTROL_LABEL = 'control';
 // nothing we send is longer (a profile picture is the biggest).
 export const MAX_CONTROL_CHARS = 256 * 1024;
 
-// The longest file name and file type accepted with a file (see parseFileMeta).
+// The longest file name and file type accepted with a file (see parseControl).
 export const MAX_FILE_NAME_CHARS = 1024;
 export const MAX_MIME_CHARS = 255;
 
@@ -110,6 +110,10 @@ export const RESCUE_TIMEOUT_MS = 15_000;
 
 // Wait this long before each automatic reconnect attempt after a connection dropped.
 export const RECONNECT_DELAYS_MS = [2000, 5000, 15_000];
+
+// A file's channel that came before its offer was handled (see receiveFile) waits this long for it, then is refused
+// (the file goes again with the next connection).
+export const FILE_OFFER_WAIT_MS = 2_000;
 
 // Our messages (texts, one-time locations, files) not confirmed yet are sent again whenever the connection opens, for
 // this long after they were written; then they show as "Not sent", with Send again. Theirs saying they waited

@@ -7,14 +7,12 @@ import type { Keyed } from './Keyed.ts';
 // What is unread in each chat (see Unread).
 export const unreadReducers = {
   // Their message `id` came while its chat wasn't in view: unread from there on, unless an earlier one already is
-  // (a message that waited can be put before the first unread one).
+  // (messages join at the end, so one that came before it).
   unreadArrived: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string }>>) => {
     const list = state.conversations[payload.key] ?? [];
     const unread = (state.unread[payload.key] ??= {});
-    const first = unread.from === undefined ? -1 : messageIndex(list, unread.from);
-    const index = messageIndex(list, payload.id);
 
-    if (index >= 0 && (first < 0 || index < first)) {
+    if (unread.from === undefined && messageIndex(list, payload.id) >= 0) {
       unread.from = payload.id;
     }
   },

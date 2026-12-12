@@ -27,6 +27,10 @@ export enum ControlType {
   LocationMove = 13,
   // A live location stopped early.
   LocationStop = 14,
+  // One of our files: what it is, before its bytes come on a channel of their own (see FileOfferSignal).
+  FileOffer = 15,
+  // A file we offered won't come after all (see FileStopSignal).
+  FileStop = 16,
 }
 
 // Saved or sent as numbers: never change a value; add new ones at the end.
@@ -98,8 +102,6 @@ export type LocationSignal = {
   accuracy?: number;
   live?: number;
   open?: boolean;
-  // Like a text's: how long it waited on the sender's side before this send.
-  waited?: number;
   // Like a text's (see ControlMessage).
   replyTo?: string;
 };
@@ -123,13 +125,35 @@ export type LocationStopSignal = {
   accuracy?: number;
 };
 
+// One of our files, sent on the control channel when its sending starts, before anything waits (reading, zipping,
+// its fingerprint), so it takes its place among our texts and other files in the order we sent them: the receiver
+// puts every message at the end of the chat as it comes (see handleControlMessage). Its bytes follow on a channel of
+// their own (see FileStart), all files at once. Not acked: the file's own confirmation is the answer. Sent again with
+// every try of it.
+export type FileOfferSignal = {
+  t: ControlType.FileOffer;
+  id: string;
+  name: string;
+  size: number;
+  mime: string;
+  // Voice and video messages.
+  note?: MediaNote;
+  // Text sent with the file (see FileMessage).
+  caption?: string;
+  // Like a text's (see ControlMessage).
+  replyTo?: string;
+};
+
+// A file we offered won't come after all: we deleted it, its content is missing on this device, or it is too big
+// for the TURN relay the connection goes through. The receiver removes what it showed of it (if it hasn't arrived
+// whole); sent again later (Send again), it comes as new.
+export type FileStopSignal = { t: ControlType.FileStop; id: string };
+
 // Everything sent over the control channel, as JSON.
 export type ControlMessage =
   // `id` is answered with "ack", so the sender knows it arrived.
-  // `waited`: how long (ms) it waited on the sender's side before this send (it was written while offline), so
-  // the receiver can put it in place without relying on the two devices' clocks agreeing.
   // `replyTo`: the message it answers, as the receiver knows it (see ReplyLinks, toTheirId).
-  | { t: ControlType.Text; text: string; id: string; waited?: number; replyTo?: string }
+  | { t: ControlType.Text; text: string; id: string; replyTo?: string }
   // `stop`: it confirms a live location's stop (see LocationStopSignal), not the message.
   | { t: ControlType.Ack; id: string; stop?: boolean }
   | { t: ControlType.Sdp; description: RTCSessionDescriptionInit }
@@ -141,24 +165,15 @@ export type ControlMessage =
   | LocationSignal
   | LocationMoveSignal
   | LocationStopSignal
+  | FileOfferSignal
+  | FileStopSignal
   | { t: ControlType.Route; relay: boolean };
 
-// First message of every file channel; binary chunks follow.
-export type FileMeta = {
+// First message of every file channel: which offered file its bytes are (see FileOfferSignal). Binary chunks follow.
+export type FileStart = {
   id: string;
-  name: string;
-  size: number;
-  mime: string;
-  // Voice and video messages.
-  note?: MediaNote;
-  // Text sent with the file (see FileMessage).
-  caption?: string;
-  // Sent zipped: this many bytes come, which unzip into `size` (see packFile).
+  // Sent zipped: this many bytes come, which unzip into the offered size (see packFile).
   packed?: number;
-  // How long it waited on their side since it was written (ms): sent again after the connection broke.
-  waited?: number;
-  // The message it answers, as the receiver knows it (see ReplyLinks, toTheirId).
-  replyTo?: string;
   // Its fingerprint (see fileOps): the sender waits for FILE_GO, FILE_HAVE or FILE_DONE before any bytes go. A file
   // whose bytes don't match it arrives damaged.
   hash: string;

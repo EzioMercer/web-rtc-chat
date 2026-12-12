@@ -19,21 +19,18 @@ export const sendPending = (key: string): AppThunk => (dispatch, getState) => {
   const sent: string[] = [];
 
   waitingMessages(getState().chat, key).forEach((message) => {
-    const waited = now() - message.at;
-
     if (message.kind === MessageKind.Text && message.pending && !message.unsent
       && sendControl(key, {
         t: ControlType.Text,
         text: message.text,
         id: message.id,
-        waited,
         ...replyField(message),
       })) {
       sent.push(message.id);
     }
 
     if (message.kind === MessageKind.Location && message.from === MessageAuthor.Me) {
-      if (message.pending && !message.unsent && sendControl(key, locationSignal(message, waited))) {
+      if (message.pending && !message.unsent && sendControl(key, locationSignal(message))) {
         sent.push(message.id);
       }
 

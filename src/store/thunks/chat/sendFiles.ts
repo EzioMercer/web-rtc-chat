@@ -14,7 +14,7 @@ import { takeReply } from './takeReply.ts';
 import { isMessageText } from '../../../core/chat/isMessageText.ts';
 import { uploadFile } from './uploadFile.ts';
 import type { TextRef } from '../../../core/i18n/types.ts';
-import { now } from '../../../core/time/now.ts';
+import { stamp } from '../../../core/time/stamp.ts';
 
 // What goes with the files: a voice or video message's note (then there is one file), or a caption for the first.
 type Extra = {
@@ -92,7 +92,7 @@ export const sendFiles = (key: string, files: File[], { note, caption }: Extra =
         url: URL.createObjectURL(file),
         transferred: 0,
         status: FileStatus.Waiting,
-        at: now(),
+        ...stamp(),
         ...(note ? { note } : {}),
         ...(carries === undefined ? {} : { caption: carries }),
         ...(answers === undefined ? {} : { replyTo: answers }),

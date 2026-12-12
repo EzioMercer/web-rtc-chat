@@ -5,7 +5,8 @@ import { validPoint } from '../location/validPoint.ts';
 import { isPicture } from '../profile/isPicture.ts';
 import { isProfileInfo } from '../profile/isProfileInfo.ts';
 import { isSecret } from '../signaling/isSecret.ts';
-import { MAX_CONTROL_CHARS } from './config.ts';
+import { MAX_CONTROL_CHARS, MAX_FILE_NAME_CHARS, MAX_MIME_CHARS } from './config.ts';
+import { parseNote } from './parseNote.ts';
 import { TrackKind } from './TrackKind.ts';
 import { type ControlMessage, CallAction, ControlType, MoveStep } from './types.ts';
 
@@ -166,7 +167,34 @@ const location = (fields: Fields): ControlMessage | null => {
     ...place(fields),
     ...optional('live', live),
     ...(live !== undefined && fields.open === true ? { open: true } : {}),
-    ...optional('waited', duration(fields.waited)),
+    ...optional('replyTo', parseReplyTo(fields.replyTo)),
+  };
+};
+
+const fileOffer = (fields: Fields): ControlMessage | null => {
+  const valid = isPeerId(fields.id)
+    && isText(fields.name, MAX_FILE_NAME_CHARS)
+    // A whole number of bytes: a size like Infinity would never finish.
+    && Number.isSafeInteger(fields.size) && (fields.size as number) >= 0
+    && isText(fields.mime, MAX_MIME_CHARS)
+    // Like a text: ours never sends one too long or of only spaces (see sendFiles).
+    && (fields.caption === undefined || isMessageText(fields.caption));
+
+  if (!valid) {
+    return null;
+  }
+
+  const note = parseNote(fields.note);
+
+  return {
+    t: ControlType.FileOffer,
+    id: fields.id as string,
+    name: fields.name as string,
+    size: fields.size as number,
+    mime: fields.mime as string,
+    ...optional('note', note),
+    // Voice and video messages show none.
+    ...(note ? {} : optional('caption', fields.caption as string | undefined)),
     ...optional('replyTo', parseReplyTo(fields.replyTo)),
   };
 };
@@ -194,7 +222,6 @@ export const parseControl = (data: unknown): ControlMessage | null => {
             t: ControlType.Text,
             id: fields.id,
             text: fields.text,
-            ...optional('waited', duration(fields.waited)),
             ...optional('replyTo', parseReplyTo(fields.replyTo)),
           }
         : null;
@@ -229,6 +256,10 @@ export const parseControl = (data: unknown): ControlMessage | null => {
     case ControlType.LocationMove:
     case ControlType.LocationStop:
       return location(fields);
+    case ControlType.FileOffer:
+      return fileOffer(fields);
+    case ControlType.FileStop:
+      return isPeerId(fields.id) ? { t: ControlType.FileStop, id: fields.id } : null;
     default:
       return null;
   }

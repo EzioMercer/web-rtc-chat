@@ -6,6 +6,8 @@ import { fileTransfers } from '../../../core/webrtc/fileTransfers.ts';
 import { overRelayLimit } from '../../../core/webrtc/overRelayLimit.ts';
 import { sendFile } from '../../../core/webrtc/sendFile.ts';
 import { sessions } from '../../../core/webrtc/state.ts';
+import { sendControl } from '../../../core/webrtc/sendControl.ts';
+import { ControlType } from '../../../core/webrtc/types.ts';
 import { fileCompleted, fileFailed, fileProgress, fileRestarted, fileWaiting } from '../../chat/chatSlice.ts';
 import { FileError, FileStatus, MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
 import type { AppThunk } from '../../store.ts';
@@ -13,7 +15,6 @@ import { replyField } from '../../chat/replyField.ts';
 import { findMessage } from './findMessage.ts';
 import { checkRoute } from '../session/checkRoute.ts';
 import { AppError } from '../../../core/i18n/AppError.ts';
-import { now } from '../../../core/time/now.ts';
 
 // Progress is reported to the store at most this often (as a fraction of the file).
 const PROGRESS_STEP = 0.01;
@@ -25,11 +26,13 @@ const DELETED = 'Deleted.';
 // The file and its zipped form, when the caller already has them (a file just chosen).
 type Prepared = { file: File; zipped: Blob | null };
 
-// Sends our waiting file `id` from the start over its own data channel: right after it is chosen, again when the
-// connection opens after it broke, or after Send again. Its content comes from this session's memory, or from
-// storage after a reload. Text-like files are zipped first; through the TURN relay only small ones go (counted
-// zipped). It goes with its fingerprint, so content they and we already exchanged isn't sent again. If the
-// connection breaks, it waits for the next one (see sendPending).
+// Sends our waiting file `id` from the start: right after it is chosen, again when the connection opens after it
+// broke, or after Send again. It is offered on the control channel first, before anything waits, so the other side
+// puts it among our texts and files in the order we sent them (see FileOfferSignal); its bytes then go over a data
+// channel of its own. Its content comes from this session's memory, or from storage after a reload. Text-like files
+// are zipped first; through the TURN relay only small ones go (counted zipped). It goes with its fingerprint, so
+// content they and we already exchanged isn't sent again. When it can't go after all, the offer is withdrawn (see
+// FileStopSignal). If the connection breaks, it waits for the next one (see sendPending).
 export const uploadFile = (key: string, id: string, prepared?: Prepared): AppThunk<Promise<void>> => async (
   dispatch,
 ) => {
@@ -55,8 +58,20 @@ export const uploadFile = (key: string, id: string, prepared?: Prepared): AppThu
     deleted = true;
   };
 
+  const withdraw = () => sendControl(key, { t: ControlType.FileStop, id });
+
   // From now on it can be deleted (see deleteMessage), also while it is being read or zipped.
   fileTransfers.set(transfer, stop);
+  sendControl(key, {
+    t: ControlType.FileOffer,
+    id,
+    name: message.name,
+    size: message.size,
+    mime: message.mime,
+    ...(message.note ? { note: message.note } : {}),
+    ...(message.caption === undefined ? {} : { caption: message.caption }),
+    ...replyField(message),
+  });
 
   try {
     if (session.route === null) {
@@ -71,6 +86,7 @@ export const uploadFile = (key: string, id: string, prepared?: Prepared): AppThu
           id,
           error: err instanceof AppError ? FileError.MissingOnDevice : FileError.Unknown,
         }));
+        withdraw();
 
         return null;
       });
@@ -92,6 +108,7 @@ export const uploadFile = (key: string, id: string, prepared?: Prepared): AppThu
 
     if (overRelayLimit(session, wireSize)) {
       dispatch(fileFailed({ key, id, error: FileError.TooBigForRelay }));
+      withdraw();
 
       return;
     }
@@ -115,17 +132,7 @@ export const uploadFile = (key: string, id: string, prepared?: Prepared): AppThu
       return overRelayLimit(session, wireSize) ? MOVED_TO_RELAY : null;
     };
 
-    await sendFile(session.peer, id, file, {
-      note: message.note,
-      caption: message.caption,
-      zipped,
-      onProgress,
-      shouldStop,
-      waited: Math.max(0, now() - message.at),
-      // As it is now: the message it answers may have been deleted meanwhile.
-      ...replyField(find() ?? message),
-      hash,
-    });
+    await sendFile(session.peer, id, file, { zipped, onProgress, shouldStop, hash });
     dispatch(fileCompleted({ key, id, url: find()?.url ?? null }));
   } catch (err) {
     if (deleted) {
@@ -135,6 +142,7 @@ export const uploadFile = (key: string, id: string, prepared?: Prepared): AppThu
     // Anything else broke the transfer (the connection, or the channel): it goes again with the next connection.
     if (err instanceof Error && err.message === MOVED_TO_RELAY) {
       dispatch(fileFailed({ key, id, error: FileError.MovedToRelay }));
+      withdraw();
     } else {
       dispatch(fileWaiting({ key, id }));
     }
@@ -142,5 +150,10 @@ export const uploadFile = (key: string, id: string, prepared?: Prepared): AppThu
     if (fileTransfers.get(transfer) === stop) {
       fileTransfers.delete(transfer);
     }
+  }
+
+  // A new connection opened while this one was used: its own try found this one still going, so it goes there now.
+  if (sessions.get(key) !== session && find()?.status === FileStatus.Waiting) {
+    void dispatch(uploadFile(key, id));
   }
 };

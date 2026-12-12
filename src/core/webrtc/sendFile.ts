@@ -1,4 +1,3 @@
-import type { MediaNote } from '../chat/types.ts';
 import {
   FILE_BUFFER_HIGH,
   FILE_BUFFER_LOW,
@@ -8,52 +7,35 @@ import {
   FILE_HAVE,
   FILE_LABEL,
 } from './config.ts';
-import type { FileMeta } from './types.ts';
+import type { FileStart } from './types.ts';
 import { trackFileChannel } from './trackFileChannel.ts';
 import { waitForDrain } from './waitForDrain.ts';
 
 type Options = {
-  note?: MediaNote;
-  // Text sent with it (see FileMeta).
-  caption?: string;
   // The file zipped (see packFile): sent instead of the file.
   zipped?: Blob | null;
   onProgress: (sent: number) => void;
   // Checked before every chunk: a reason to stop sending (in words for the user), or null to go on.
   shouldStop: () => string | null;
-  // How long it waited on our side since it was written (ms), so they place it among the messages by time.
-  waited?: number;
-  // The message it answers, as they know it (see FileMeta).
-  replyTo?: string;
-  // Its fingerprint (see FileMeta): it goes only once they say so.
+  // Its fingerprint (see FileStart): it goes only once they say so.
   hash: string;
 };
 
-// Streams `file` (or its zipped form) over its own data channel, once the peer answers its first message. Resolves
-// once they confirm they received everything, or that they have it already (nothing is sent then).
+// Streams the bytes of `file` (or its zipped form), already offered on the control channel (see FileOfferSignal),
+// over its own data channel, once the peer answers its first message. Resolves once they confirm they received
+// everything, or that they have it already (nothing is sent then).
 export const sendFile = (
   peer: RTCPeerConnection,
   id: string,
   file: File,
-  { note, caption, zipped, onProgress, shouldStop, waited, replyTo, hash }: Options,
+  { zipped, onProgress, shouldStop, hash }: Options,
 ): Promise<void> => new Promise((resolve, reject) => {
   const channel = peer.createDataChannel(FILE_LABEL, { ordered: true });
 
   trackFileChannel(peer, channel);
 
   const data = zipped ?? file;
-  const meta: FileMeta = {
-    id,
-    name: file.name,
-    size: file.size,
-    mime: file.type,
-    ...(note ? { note } : {}),
-    ...(caption === undefined ? {} : { caption }),
-    ...(zipped ? { packed: zipped.size } : {}),
-    ...(waited ? { waited } : {}),
-    ...(replyTo === undefined ? {} : { replyTo }),
-    hash,
-  };
+  const start: FileStart = { id, ...(zipped ? { packed: zipped.size } : {}), hash };
   let confirmed = false;
   let stopped: string | null = null;
 
@@ -87,7 +69,7 @@ export const sendFile = (
 
   channel.onopen = async () => {
     try {
-      channel.send(JSON.stringify(meta));
+      channel.send(JSON.stringify(start));
       await answered;
 
       // They have it, or the channel closed while it waited.

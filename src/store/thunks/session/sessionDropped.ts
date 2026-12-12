@@ -2,7 +2,8 @@ import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
 import { closeSession } from '../../../core/webrtc/closeSession.ts';
 import { sessions } from '../../../core/webrtc/state.ts';
 import type { Session } from '../../../core/webrtc/types.ts';
-import { addNotice, connectionLost } from '../../chat/chatSlice.ts';
+import { addNotice, connectionLost, fileFailed } from '../../chat/chatSlice.ts';
+import { awaitedFiles } from '../../../core/webrtc/awaitedFiles.ts';
 import { connectionFailed, disconnected } from '../../manual/manualSlice.ts';
 import { failureDetail } from '../../../core/webrtc/failureDetail.ts';
 import { sessionDetail, sessionLogged, sessionStatusChanged } from '../../sessions/sessionsSlice.ts';
@@ -31,6 +32,9 @@ export const sessionDropped = (session: Session): AppThunk => (dispatch, getStat
 
   closeSession(session);
   dispatch(connectionLost(key));
+  // Their files offered on it whose bytes never started: they come again with the next connection.
+  awaitedFiles.get(key)?.forEach(id => dispatch(fileFailed({ key, id })));
+  awaitedFiles.delete(key);
 
   if (session.opened) {
     dispatch(noteConnected(key));

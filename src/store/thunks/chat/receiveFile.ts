@@ -8,34 +8,41 @@ import { historyState } from '../../../core/history/historyState.ts';
 import { isSaving } from '../../../core/history/isSaving.ts';
 import { memoryFileKey } from '../../../core/history/memoryFileKey.ts';
 import { memoryFiles } from '../../../core/history/memoryFiles.ts';
-import { fileAdded, fileCompleted, fileFailed, fileProgress, fileRestarted } from '../../chat/chatSlice.ts';
+import { fileCompleted, fileFailed, fileProgress, fileRestarted } from '../../chat/chatSlice.ts';
 import { peerMessageId } from '../../../core/chat/peerMessageId.ts';
 import type { AppDispatch } from '../../store.ts';
-import { noteUnread } from './noteUnread.ts';
 import { findMessage } from './findMessage.ts';
 import { messageById } from '../../../core/chat/messageById.ts';
 import { loadMessages } from '../pages/loadMessages.ts';
-import { FILE_DONE, FILE_GO, FILE_HAVE, RESEND_MS } from '../../../core/webrtc/config.ts';
+import { FILE_DONE, FILE_GO, FILE_HAVE, FILE_OFFER_WAIT_MS } from '../../../core/webrtc/config.ts';
+import { awaitedFiles } from '../../../core/webrtc/awaitedFiles.ts';
 import { fileTransfers } from '../../../core/webrtc/fileTransfers.ts';
 import { overRelayLimit } from '../../../core/webrtc/overRelayLimit.ts';
-import { parseFileMeta } from '../../../core/webrtc/parseFileMeta.ts';
+import { parseFileStart } from '../../../core/webrtc/parseFileStart.ts';
 import { sessions } from '../../../core/webrtc/state.ts';
-import type { FileMeta } from '../../../core/webrtc/types.ts';
+import type { FileStart } from '../../../core/webrtc/types.ts';
+import { peerQueue } from '../session/peerQueue.ts';
 import { FileError, MessageAuthor, FileStatus, MessageKind } from '../../../core/chat/types.ts';
-import { now } from '../../../core/time/now.ts';
 
 // Progress is reported to the store at most this often (as a fraction of the file).
 const PROGRESS_STEP = 0.01;
 
-// Bytes that travel: the zipped size when it was sent zipped.
-const wireSize = (file: FileMeta) => file.packed ?? file.size;
+// What we know of a file coming: from its offer (see FileOfferSignal) and its channel's first message (FileStart).
+type Incoming = { size: number; mime: string; packed?: number; hash: string };
 
-// Receives a file sent by the peer over `channel` and adds it to `key`'s conversation, where its time belongs if it
-// waited on their side. Its bytes are unzipped as they come (when it was sent zipped) and saved piece by piece (see
+// Bytes that travel: the zipped size when it was sent zipped.
+const wireSize = (file: Incoming) => file.packed ?? file.size;
+
+const pause = (ms: number) => new Promise((resolve) => {
+  window.setTimeout(resolve, ms);
+});
+
+// Receives the bytes of a file the peer offered (see receiveFileOffer: its message is already in `key`'s chat) over
+// `channel`. Its bytes are unzipped as they come (when it was sent zipped) and saved piece by piece (see
 // createContentWriter), so a big file never fills the memory; it must be exactly the size they announced and match
 // its fingerprint, or it arrives damaged and what was saved of it goes. They send a file again when the connection
 // broke before we confirmed it: one that broke here comes again into the same message, and one we have (or deleted)
-// is just confirmed.
+// is just confirmed. A channel for a file that wasn't offered is refused.
 // With its fingerprint, content this device keeps once (see saveFileBytes): content we and this contact already
 // exchanged isn't sent (FILE_HAVE); content we have from elsewhere comes like any file, but its bytes are only
 // checked against the fingerprint and thrown away, and the message points to our copy. Bytes that don't match their
@@ -43,7 +50,7 @@ const wireSize = (file: FileMeta) => file.packed ?? file.size;
 // A big file is refused while the connection goes through the TURN relay, also if the path changes mid-way: the
 // sender stops it too, but the relay's traffic is ours to pay for, so this side doesn't rely on that.
 export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppDispatch) => {
-  let meta: FileMeta | null = null;
+  let meta: Incoming | null = null;
   // Our id for it (see peerMessageId).
   let id = '';
   let received = 0;
@@ -77,7 +84,7 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
     && dispatch((_, getState) => getState().contacts.list.some(contact => contact.id === key));
 
   // Where its bytes go, ready before they come.
-  const begin = (file: FileMeta) => {
+  const begin = (file: Incoming) => {
     const sink = discard ? ContentSink.Discard : storing() ? ContentSink.Store : ContentSink.Memory;
     const output = createContentWriter(file.size, sink, file.mime);
 
@@ -86,7 +93,7 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
   };
 
   // The bytes matched content we have: the message points to it. Gone meanwhile: not confirmed, so it comes again.
-  const finishKnown = async (file: FileMeta, hash: string) => {
+  const finishKnown = async (file: Incoming, hash: string) => {
     if (deleted) {
       return;
     }
@@ -102,7 +109,7 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
     channel.send(FILE_DONE);
   };
 
-  const finish = async (file: FileMeta) => {
+  const finish = async (file: Incoming) => {
     const output = writer;
 
     done = true;
@@ -154,7 +161,7 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
     }
   };
 
-  const refuseIfTooBig = (file: FileMeta) => {
+  const refuseIfTooBig = (file: Incoming) => {
     if (!overRelayLimit(sessions.get(key), wireSize(file))) {
       return false;
     }
@@ -178,7 +185,7 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
   });
 
   // The answer to a file with a fingerprint (see the top).
-  const answer = async (file: FileMeta, hash: string) => {
+  const answer = async (file: Incoming, hash: string) => {
     if (exchanged(hash, file.size) && await attachSaved(key, id, hash, file.size)) {
       done = true;
       ignoring = true;
@@ -202,93 +209,75 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
     }
   };
 
-  // The first message, then our answer. The copy we may have, or the message it answers, may be saved but not
-  // loaded: they are read first.
-  const first = async (data: unknown) => {
-    const parsed = parseFileMeta(data);
-    const ours = parsed && peerMessageId(parsed.id);
+  // Its first message: which offered file it is. Its offer came first on the control channel, and is handled before
+  // (see peerQueue); one handled late is waited for a moment. We have it (only our confirmation was lost) or deleted
+  // it: they need only the confirmation. Not offered, or another message has this id: refused.
+  const start = (parsed: FileStart) => {
+    const known = dispatch(findMessage(key, id));
 
-    if (parsed && ours) {
-      await dispatch(loadMessages(key, [ours, parsed.replyTo]));
+    if (known && (known.kind === MessageKind.Deleted
+      || (known.kind === MessageKind.File && known.from === MessageAuthor.Peer && known.status === FileStatus.Done))) {
+      ignoring = true;
+      channel.send(FILE_DONE);
+
+      return null;
     }
 
-    // start() sets meta (TypeScript can't see that through the call).
-    const file = start(parsed) ? meta as FileMeta | null : null;
+    if (known?.kind !== MessageKind.File || known.from !== MessageAuthor.Peer) {
+      return null;
+    }
 
-    if (file && !refuseIfTooBig(file)) {
+    awaitedFiles.get(key)?.delete(id);
+    // It can be deleted from now on. An older copy still coming stops.
+    fileTransfers.get(memoryFileKey(key, id))?.();
+    fileTransfers.set(memoryFileKey(key, id), stop);
+    meta = {
+      size: known.size,
+      mime: known.mime,
+      hash: parsed.hash,
+      ...(parsed.packed ? { packed: parsed.packed } : {}),
+    };
+    dispatch(fileRestarted({ key, id, packed: parsed.packed }));
+
+    return meta;
+  };
+
+  // The first message, then our answer. The copy we may have may be saved but not loaded: it is read first.
+  const first = async (data: unknown) => {
+    const parsed = parseFileStart(data);
+
+    id = (parsed && peerMessageId(parsed.id)) ?? '';
+
+    if (!parsed || !id) {
+      channel.close();
+
+      return;
+    }
+
+    await peerQueue.drained(key);
+    await dispatch(loadMessages(key, [id]));
+
+    if (!dispatch(findMessage(key, id))) {
+      await pause(FILE_OFFER_WAIT_MS);
+      await peerQueue.drained(key);
+    }
+
+    const file = start(parsed);
+
+    if (!file) {
+      if (!ignoring) {
+        channel.close();
+      }
+
+      return;
+    }
+
+    if (!refuseIfTooBig(file)) {
       await answer(file, file.hash);
     }
   };
 
   channel.binaryType = 'arraybuffer';
-
-  // Its first message: what file it is.
-  const start = (parsed: FileMeta | null) => {
-    meta = parsed;
-    id = (meta && peerMessageId(meta.id)) ?? '';
-
-    const known = id ? dispatch(findMessage(key, id)) : undefined;
-
-    if (!meta || !id) {
-      meta = null;
-      channel.close();
-
-      return false;
-    }
-
-    // We have it (only our confirmation was lost), or deleted it: they need only the confirmation.
-    if (known && (known.kind === MessageKind.Deleted
-      || (known.kind === MessageKind.File && known.from === MessageAuthor.Peer && known.status === FileStatus.Done))) {
-      meta = null;
-      ignoring = true;
-      channel.send(FILE_DONE);
-
-      return false;
-    }
-
-    // Any other message with this id would be replaced: refused.
-    if (known && (known.kind !== MessageKind.File || known.from !== MessageAuthor.Peer)) {
-      meta = null;
-      channel.close();
-
-      return false;
-    }
-
-    // Before it shows: it can be deleted from then on. An older copy still coming stops.
-    fileTransfers.get(memoryFileKey(key, id))?.();
-    fileTransfers.set(memoryFileKey(key, id), stop);
-
-    if (known) {
-      dispatch(fileRestarted({ key, id, packed: meta.packed }));
-
-      return true;
-    }
-
-    const { name, size, mime, note, caption, packed, waited, replyTo } = meta;
-
-    dispatch(fileAdded({
-      key,
-      file: {
-        id,
-        from: MessageAuthor.Peer,
-        name,
-        size,
-        mime,
-        url: null,
-        transferred: 0,
-        status: FileStatus.Transferring,
-        ...(note ? { note } : {}),
-        ...(caption === undefined ? {} : { caption }),
-        ...(packed ? { packed } : {}),
-        ...(replyTo === undefined ? {} : { replyTo }),
-        // They stop sending it again after RESEND_MS: a longer wait counts as sent now (see receivePeerText).
-        at: now() - (typeof waited === 'number' && waited > 0 && waited <= RESEND_MS ? waited : 0),
-      },
-    }));
-    dispatch(noteUnread(key, id));
-
-    return true;
-  };
 
   channel.onmessage = (e: MessageEvent) => {
     if (ignoring) {

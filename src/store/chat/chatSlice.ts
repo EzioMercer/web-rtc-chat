@@ -62,6 +62,7 @@ export const {
   peerLocationReceived,
   locationChanged,
   fileAdded,
+  peerFileWithdrawn,
   fileRestarted,
   fileWaiting,
   fileProgress,

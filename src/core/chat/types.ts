@@ -1,4 +1,5 @@
 import type { TextRef } from '../i18n/types.ts';
+import type { Unsure } from '../time/types.ts';
 
 // Strings: they are also the CSS class names of the message bubbles.
 export enum MessageAuthor {
@@ -73,9 +74,12 @@ export type TextMessage = ReplyLinks & {
   id: string;
   from: MessageAuthor;
   text: string;
-  // When it was written: ms since 1970 in UTC (so it means the same in every time zone), on this device's clock
-  // (see receivePeerText for theirs). Shown in the device's own time zone.
+  // When it was written (ours) or came (theirs): ms since 1970 in UTC (so it means the same in every time zone), the
+  // world's time (see core/time). Shown in the device's own time zone. Never before the message above it: a chat's
+  // order is the order its messages were added in, and its times only go forward (see pushMessage).
   at: number;
+  // Stamped while the world's time wasn't known: `at` is the device clock's until it is (see settledTimes).
+  unsure?: Unsure;
   // Our messages: waiting for the other side to confirm it arrived (sent again when the connection reopens).
   pending?: boolean;
   // Ours, pending: the open connection took it (it may be on its way). Cleared when the connection closes.
@@ -116,7 +120,9 @@ export type FileMessage = ReplyLinks & {
   caption?: string;
   // Sent zipped: this many bytes travel (and count toward the TURN limit) instead of `size`.
   packed?: number;
+  // As for texts (see TextMessage).
   at: number;
+  unsure?: Unsure;
   // Ours: a transfer of it broke, so it may have arrived (as for texts, see TextMessage).
   tried?: boolean;
 };
@@ -134,7 +140,9 @@ export type LocationMessage = GeoPoint & ReplyLinks & {
   kind: MessageKind.Location;
   id: string;
   from: MessageAuthor;
+  // As for texts (see TextMessage).
   at: number;
+  unsure?: Unsure;
   // Live location: when it stops, on this device's clock (an early stop sets it to the time of the stop). Missing
   // for a one-time location.
   liveUntil?: number;

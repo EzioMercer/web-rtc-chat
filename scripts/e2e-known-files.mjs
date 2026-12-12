@@ -261,10 +261,14 @@ const writtenWhenDone = (page, name) => run(page, `
   });
 `, name);
 
-// What a lying sender sends on a file channel of its own: `meta` as it is (a string, so it can say what JSON can't),
-// then `bytes` (or `zipped`: a text of that many zeros, zipped), then the channel closes.
-const sendRaw = (page, meta, { bytes = 0, zipped = 0 }) => run(page, `
+// What a lying sender sends: the file's offer on the control channel and its channel's first message, each as it is
+// (strings, so they can say what JSON can't), then `bytes` (or `zipped`: a text of that many zeros, zipped) on the
+// file's channel, which then closes.
+const sendRaw = (page, { offer, start }, { bytes = 0, zipped = 0 }) => run(page, `
   const { sessions } = await import('/web-rtc-chat/src/core/webrtc/state.ts');
+
+  sessions.get('manual').channel.send(a.offer);
+
   const channel = sessions.get('manual').peer.createDataChannel('file', { ordered: true });
 
   channel.binaryType = 'arraybuffer';
@@ -276,7 +280,7 @@ const sendRaw = (page, meta, { bytes = 0, zipped = 0 }) => run(page, `
     channel.onclose = () => resolve(null);
   });
 
-  channel.send(a.meta);
+  channel.send(a.start);
 
   if (await answer !== 'go') {
     return 0;
@@ -298,7 +302,13 @@ const sendRaw = (page, meta, { bytes = 0, zipped = 0 }) => run(page, `
   channel.close();
 
   return data.length;
-`, { meta, bytes, zipped });
+`, { offer, start, bytes, zipped });
+
+// A file offered as `offer` says (see FileOfferSignal), whose channel then starts with `start` (see FileStart).
+const lie = (offer, start) => ({
+  offer: JSON.stringify({ t: 15, mime: 'x/y', ...offer }),
+  start: JSON.stringify({ id: offer.id, hash: NO_MATCH, ...start }),
+});
 
 // A fingerprint the bytes sent don't match (see FileMeta.hash): the lies below are caught before it is checked.
 const NO_MATCH = '0'.repeat(64);
@@ -431,31 +441,18 @@ const pair = async (typeB) => {
   // 8. A sender that lies about the size: nothing of it is saved.
   const saved8 = await contents(b.page);
 
-  await sendRaw(a.page, JSON.stringify({
-    id: 'more',
-    name: 'more.bin',
-    size: 100000,
-    mime: 'x/y',
-    hash: NO_MATCH,
-  }), {
-    bytes: 200000,
-  });
+  await sendRaw(a.page, lie({ id: 'more', name: 'more.bin', size: 100000 }), { bytes: 200000 });
   await arrived(b.page, 'more.bin', FAILED);
   check((await fileIn(b.page, 'more.bin'))?.error === DAMAGED, `[${label}] more bytes than announced: damaged`);
 
-  await sendRaw(a.page, JSON.stringify({
-    id: 'less',
-    name: 'less.bin',
-    size: 200000,
-    mime: 'x/y',
-    hash: NO_MATCH,
-  }), {
-    bytes: 100000,
-  });
+  await sendRaw(a.page, lie({ id: 'less', name: 'less.bin', size: 200000 }), { bytes: 100000 });
   await arrived(b.page, 'less.bin', FAILED);
   check(true, `[${label}] fewer bytes, then the channel closes: failed`);
 
-  const endless = `{"id":"endless","name":"endless.bin","size":1e999,"mime":"x/y","hash":"${NO_MATCH}"}`;
+  const endless = {
+    offer: '{"t":15,"id":"endless","name":"endless.bin","size":1e999,"mime":"x/y"}',
+    start: `{"id":"endless","hash":"${NO_MATCH}"}`,
+  };
 
   await sendRaw(a.page, endless, { bytes: 100000 });
   await pause(1000);
@@ -468,16 +465,9 @@ const pair = async (typeB) => {
 
     return (await new Response(stream).arrayBuffer()).byteLength;
   `, zeros);
-  const bomb = {
-    id: 'bomb',
-    name: 'bomb.txt',
-    size: 1024 * 1024,
-    mime: 'text/plain',
-    packed: bombSize,
-    hash: NO_MATCH,
-  };
+  const bomb = lie({ id: 'bomb', name: 'bomb.txt', size: 1024 * 1024, mime: 'text/plain' }, { packed: bombSize });
 
-  await sendRaw(a.page, JSON.stringify(bomb), { zipped: zeros });
+  await sendRaw(a.page, bomb, { zipped: zeros });
   await arrived(b.page, 'bomb.txt', FAILED);
 
   const bombed = (await fileIn(b.page, 'bomb.txt'))?.error === DAMAGED;

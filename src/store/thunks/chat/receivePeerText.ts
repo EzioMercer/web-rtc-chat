@@ -1,4 +1,3 @@
-import { RESEND_MS } from '../../../core/webrtc/config.ts';
 import { sendControl } from '../../../core/webrtc/sendControl.ts';
 import { peerTextReceived } from '../../chat/chatSlice.ts';
 import { peerMessageId } from '../../../core/chat/peerMessageId.ts';
@@ -7,14 +6,13 @@ import { findMessage } from './findMessage.ts';
 import { noteUnread } from './noteUnread.ts';
 import { loadMessages } from '../pages/loadMessages.ts';
 import { type ControlMessage, ControlType } from '../../../core/webrtc/types.ts';
-import { now } from '../../../core/time/now.ts';
 
 type TextSignal = Extract<ControlMessage, { t: ControlType.Text }>;
 
-// `waited`: how long it waited on their side before being sent. It is shown where it was written, among ours.
-// `replyTo`: the message it answers, in our terms (see parseReplyTo); if we don't have it, it comes as a normal one.
-// Both it and the one it answers may be saved but not loaded: they are read first.
-export const receivePeerText = (key: string, { id, text, waited, replyTo }: TextSignal): AppThunk<Promise<void>> =>
+// Their text joins the chat at the end, with the time it came (see pushMessage). `replyTo`: the message it answers, in
+// our terms (see parseReplyTo); if we don't have it, it comes as a normal one. Both it and the one it answers may be
+// saved but not loaded: they are read first.
+export const receivePeerText = (key: string, { id, text, replyTo }: TextSignal): AppThunk<Promise<void>> =>
   async (dispatch) => {
     const ours = peerMessageId(id);
 
@@ -32,9 +30,6 @@ export const receivePeerText = (key: string, { id, text, waited, replyTo }: Text
       return;
     }
 
-    // They stop sending it again after RESEND_MS: a longer wait is not believed, and it counts as written now.
-    const delay = waited !== undefined && waited <= RESEND_MS ? waited : 0;
-
-    dispatch(peerTextReceived({ key, id: ours, text, at: now() - delay, replyTo }));
+    dispatch(peerTextReceived({ key, id: ours, text, replyTo }));
     dispatch(noteUnread(key, ours));
   };

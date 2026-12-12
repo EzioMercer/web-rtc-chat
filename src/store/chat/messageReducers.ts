@@ -11,11 +11,9 @@ import {
 } from '../../core/chat/types.ts';
 import type { TextRef } from '../../core/i18n/types.ts';
 import { RESEND_MS } from '../../core/webrtc/config.ts';
-import { countsAsUnread } from './countsAsUnread.ts';
-import { dropIfRead } from './dropIfRead.ts';
-import { insertByTime } from './insertByTime.ts';
 import type { Keyed } from './Keyed.ts';
 import { markerEnd } from './markerEnd.ts';
+import { moveUnreadPast } from './moveUnreadPast.ts';
 import { placeOf } from './placeOf.ts';
 import { pushMessage } from './pushMessage.ts';
 import { removeMessage } from './removeMessage.ts';
@@ -23,6 +21,8 @@ import { track } from './track.ts';
 import { unlink } from './unlink.ts';
 import { untrack } from './untrack.ts';
 import { now } from '../../core/time/now.ts';
+import { stamp } from '../../core/time/stamp.ts';
+import type { Stamp } from '../../core/time/types.ts';
 
 // What happens to messages of any kind: added, on their way, confirmed, sent again, given up, deleted.
 export const messageReducers = {
@@ -40,43 +40,49 @@ export const messageReducers = {
           from: MessageAuthor.System,
           text: '',
           notice,
-          at: now(),
+          ...stamp(),
         },
       },
     }),
   },
-  // Their text, written `at` (already converted to our clock). `id` is theirs (see peerMessageId); `replyTo` is
-  // in our chat's terms (see parseReplyTo).
-  peerTextReceived: (
-    state: ChatState,
-    { payload }: PayloadAction<Keyed<{ id: string; text: string; at: number; replyTo?: string }>>,
-  ) => {
-    const { key, id, text, at, replyTo } = payload;
-
-    insertByTime(state, key, {
-      kind: MessageKind.Text,
-      id,
-      from: MessageAuthor.Peer,
-      text,
-      at,
-      ...(replyTo === undefined ? {} : { replyTo }),
-    });
+  // Their text, at the end, with the time it came. `id` is theirs (see peerMessageId); `replyTo` is in our chat's
+  // terms (see parseReplyTo).
+  peerTextReceived: {
+    reducer: (state: ChatState, { payload }: PayloadAction<Keyed<{ message: TextMessage }>>) => {
+      pushMessage(state, payload.key, payload.message);
+    },
+    prepare: ({ key, id, text, replyTo }: Keyed<{ id: string; text: string; replyTo?: string }>) => ({
+      payload: {
+        key,
+        message: {
+          kind: MessageKind.Text as const,
+          id,
+          from: MessageAuthor.Peer,
+          text,
+          ...stamp(),
+          ...(replyTo === undefined ? {} : { replyTo }),
+        },
+      },
+    }),
   },
-  messageQueued: (
-    state: ChatState,
-    { payload }: PayloadAction<Keyed<{ id: string; text: string; replyTo?: string }>>,
-  ) => {
-    const { key, id, text, replyTo } = payload;
-
-    pushMessage(state, key, {
-      kind: MessageKind.Text,
-      id,
-      from: MessageAuthor.Me,
-      text,
-      at: now(),
-      pending: true,
-      ...(replyTo === undefined ? {} : { replyTo }),
-    });
+  messageQueued: {
+    reducer: (state: ChatState, { payload }: PayloadAction<Keyed<{ message: TextMessage }>>) => {
+      pushMessage(state, payload.key, payload.message);
+    },
+    prepare: ({ key, id, text, replyTo }: Keyed<{ id: string; text: string; replyTo?: string }>) => ({
+      payload: {
+        key,
+        message: {
+          kind: MessageKind.Text as const,
+          id,
+          from: MessageAuthor.Me,
+          text,
+          ...stamp(),
+          pending: true,
+          ...(replyTo === undefined ? {} : { replyTo }),
+        },
+      },
+    }),
   },
   // The open connection took these (texts and locations of ours): they are on their way.
   messagesSent: (state: ChatState, { payload }: PayloadAction<Keyed<{ ids: string[] }>>) => {
@@ -129,33 +135,34 @@ export const messageReducers = {
 
     track(state, key, message);
   },
-  // Send again, after it was given up (see RESEND_MS): it goes to the end, as written now.
-  messageMovedToEnd: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string }>>) => {
-    const { key } = payload;
-    const list = state.conversations[key];
-    const index = messageIndex(list, payload.id);
-    const message = list?.[index];
+  // Send again, after it was given up: it goes to the end, as written now.
+  messageMovedToEnd: {
+    reducer: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; stamp: Stamp }>>) => {
+      const { key } = payload;
+      const list = state.conversations[key];
+      const index = messageIndex(list, payload.id);
+      const message = list?.[index];
 
-    if (!list || !message || message.from !== MessageAuthor.Me) {
-      return;
-    }
+      if (!list || !message || message.from !== MessageAuthor.Me) {
+        return;
+      }
 
-    removeMessage(state, key, index);
-    untrack(state, key, message.id);
+      removeMessage(state, key, index);
+      untrack(state, key, message.id);
 
-    if (message.kind === MessageKind.Text || message.kind === MessageKind.Location) {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { sent, unsent, ...rest } = message;
+      if (message.kind === MessageKind.Text || message.kind === MessageKind.Location) {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { sent, unsent, unsure, ...rest } = message;
 
-      list.push({ ...rest, at: now(), pending: true });
-    } else if (message.kind === MessageKind.File) {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { error, ...rest } = message;
+        pushMessage(state, key, { ...rest, ...payload.stamp, pending: true });
+      } else if (message.kind === MessageKind.File) {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { error, unsure, ...rest } = message;
 
-      list.push({ ...rest, at: now(), status: FileStatus.Waiting, transferred: 0 });
-    }
-
-    track(state, key, list[list.length - 1]);
+        pushMessage(state, key, { ...rest, ...payload.stamp, status: FileStatus.Waiting, transferred: 0 });
+      }
+    },
+    prepare: ({ key, id }: Keyed<{ id: string }>) => ({ payload: { key, id, stamp: stamp() } }),
   },
   // Only what is on the waiting lists: ours that waited longer than RESEND_MS are no longer sent by themselves (a
   // live location that never got through ends: its moves would go nowhere), a stop past the time the other side
@@ -217,21 +224,9 @@ export const messageReducers = {
     }
 
     const { id, from, at } = message;
-    const unread = state.unread[payload.key];
 
     unlink(list, message);
-
-    // The first unread one is going: the next of theirs is the first now.
-    if (unread?.from === id) {
-      const next = list.slice(index + 1).find(countsAsUnread);
-
-      if (next) {
-        unread.from = next.id;
-      } else {
-        delete unread.from;
-        dropIfRead(state, payload.key);
-      }
-    }
+    moveUnreadPast(state, payload.key, list, index);
 
     if (from === MessageAuthor.Peer) {
       list[index] = { kind: MessageKind.Deleted, id, from, at, until: markerEnd(message, time) };

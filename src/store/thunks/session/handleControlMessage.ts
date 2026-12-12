@@ -1,6 +1,8 @@
 import { messageDelivered } from '../../chat/chatSlice.ts';
 import type { AppDispatch } from '../../store.ts';
 import { receiveCallSignal } from '../call/receiveCallSignal.ts';
+import { receiveFileOffer } from '../chat/receiveFileOffer.ts';
+import { receiveFileStop } from '../chat/receiveFileStop.ts';
 import { receivePeerText } from '../chat/receivePeerText.ts';
 import { receiveLocation } from '../location/receiveLocation.ts';
 import { receiveLocationMove } from '../location/receiveLocationMove.ts';
@@ -8,6 +10,7 @@ import { receiveLocationStop } from '../location/receiveLocationStop.ts';
 import { receiveRotate } from '../contact/receiveRotate.ts';
 import { receiveMove } from '../move/receiveMove.ts';
 import { receiveProfile } from '../profile/receiveProfile.ts';
+import { peerQueue } from './peerQueue.ts';
 import { receiveRoute } from './receiveRoute.ts';
 import { handleCandidate } from '../../../core/webrtc/handleCandidate.ts';
 import { handleDescription } from '../../../core/webrtc/handleDescription.ts';
@@ -15,7 +18,8 @@ import { parseControl } from '../../../core/webrtc/parseControl.ts';
 import { sessions } from '../../../core/webrtc/state.ts';
 import { ControlType, CallAction } from '../../../core/webrtc/types.ts';
 
-// Routes a message received on `key`'s control channel, once checked (see parseControl).
+// Routes a message received on `key`'s control channel, once checked (see parseControl). Those that add to the chat
+// or change what is in it are handled one at a time, in the order they came (see peerQueue).
 export const handleControlMessage = (key: string, data: unknown, dispatch: AppDispatch) => {
   const message = parseControl(data);
 
@@ -25,7 +29,7 @@ export const handleControlMessage = (key: string, data: unknown, dispatch: AppDi
 
   switch (message.t) {
     case ControlType.Text:
-      dispatch(receivePeerText(key, message));
+      void peerQueue.add(key, () => dispatch(receivePeerText(key, message)));
       break;
     case ControlType.Ack:
       dispatch(messageDelivered({ key, id: message.id, stop: message.stop === true }));
@@ -59,13 +63,19 @@ export const handleControlMessage = (key: string, data: unknown, dispatch: AppDi
       void dispatch(receiveProfile(key, message));
       break;
     case ControlType.Location:
-      dispatch(receiveLocation(key, message));
+      void peerQueue.add(key, () => dispatch(receiveLocation(key, message)));
       break;
     case ControlType.LocationMove:
-      dispatch(receiveLocationMove(key, message));
+      void peerQueue.add(key, () => dispatch(receiveLocationMove(key, message)));
       break;
     case ControlType.LocationStop:
-      dispatch(receiveLocationStop(key, message));
+      void peerQueue.add(key, () => dispatch(receiveLocationStop(key, message)));
+      break;
+    case ControlType.FileOffer:
+      void peerQueue.add(key, () => dispatch(receiveFileOffer(key, message)));
+      break;
+    case ControlType.FileStop:
+      void peerQueue.add(key, () => dispatch(receiveFileStop(key, message)));
       break;
   }
 };
