@@ -7,6 +7,7 @@ import {
   type ReplyLinks,
 } from '../chat/types.ts';
 import { validPoint } from '../location/validPoint.ts';
+import { isUnsure } from '../time/isUnsure.ts';
 
 const AUTHORS = new Set<string>(Object.values(MessageAuthor));
 
@@ -21,6 +22,7 @@ export const validMessages = (messages: unknown): StoredMessage[] => (Array.isAr
     && typeof m?.id === 'string' && /^[\w.-]{1,70}$/.test(m.id)
     && typeof m.kind === 'number' && AUTHORS.has(String(m.from))
     && validLinks(m as Partial<ReplyLinks>)
+    && ((m as { unsure?: unknown }).unsure === undefined || isUnsure((m as { unsure?: unknown }).unsure))
     && (m.kind !== MessageKind.Text || typeof m.text === 'string')
     && (m.kind !== MessageKind.Location || validPoint(m as Partial<LocationMessage>))
     && (m.kind !== MessageKind.File || (typeof m.name === 'string' && typeof m.mime === 'string'

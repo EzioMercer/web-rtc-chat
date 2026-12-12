@@ -172,6 +172,8 @@ export type DeletedMessage = {
   id: string;
   from: MessageAuthor;
   at: number;
+  // The deleted message's, until its time is known (see TextMessage).
+  unsure?: Unsure;
   until: number;
   stop?: GeoPoint;
 };

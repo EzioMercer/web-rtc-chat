@@ -223,17 +223,18 @@ export const messageReducers = {
       return;
     }
 
-    const { id, from, at } = message;
+    const { id, from, at, unsure } = message;
+    const timed = { at, ...(unsure ? { unsure } : {}) };
 
     unlink(list, message);
     moveUnreadPast(state, payload.key, list, index);
 
     if (from === MessageAuthor.Peer) {
-      list[index] = { kind: MessageKind.Deleted, id, from, at, until: markerEnd(message, time) };
+      list[index] = { kind: MessageKind.Deleted, id, from, ...timed, until: markerEnd(message, time) };
     } else if (message.kind === MessageKind.Location && (message.stopUntil ?? 0) > time) {
       const until = message.stopUntil ?? time;
 
-      list[index] = { kind: MessageKind.Deleted, id, from, at, until, stop: placeOf(message) };
+      list[index] = { kind: MessageKind.Deleted, id, from, ...timed, until, stop: placeOf(message) };
     } else {
       removeMessage(state, payload.key, index);
       untrack(state, payload.key, id);

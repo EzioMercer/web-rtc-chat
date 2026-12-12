@@ -4,6 +4,7 @@ import type { Keyed } from './Keyed.ts';
 import { fileReducers } from './fileReducers.ts';
 import { locationReducers } from './locationReducers.ts';
 import { messageReducers } from './messageReducers.ts';
+import { timesSettledReducer } from './timesSettledReducer.ts';
 import { unreadReducers } from './unreadReducers.ts';
 
 const initialState: ChatState = {
@@ -23,6 +24,7 @@ const chatSlice = createSlice({
     ...locationReducers,
     ...fileReducers,
     ...unreadReducers,
+    timesSettled: timesSettledReducer,
     // The saved chats, after unlocking or restoring a backup. Replaces what was in memory.
     historyLoaded: (state, { payload }: PayloadAction<ChatState>) => {
       state.conversations = payload.conversations;
@@ -77,6 +79,7 @@ export const {
   historyLoaded,
   messagesLoaded,
   conversationCleared,
+  timesSettled,
 } = chatSlice.actions;
 
 export const chatReducer = chatSlice.reducer;

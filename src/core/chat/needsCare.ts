@@ -3,9 +3,14 @@ import { FileStatus, MessageAuthor, MessageKind } from './types.ts';
 
 // Whether a message still needs something done, so it is on its chat's waiting list (see ChatState): ours not
 // confirmed yet (sent again, or given up after RESEND_MS), a file of ours still to go, a live location still running
-// or with its stop to send, and a marker until it goes. Everything else needs nothing, ever.
+// or with its stop to send, a marker until it goes, and one whose time is still to be known (see settledTimes).
+// Everything else needs nothing, ever.
 export const needsCare = (message: StoredMessage, now: number): boolean => {
   const ours = message.from === MessageAuthor.Me;
+
+  if ('unsure' in message && message.unsure) {
+    return true;
+  }
 
   switch (message.kind) {
     case MessageKind.Deleted:
