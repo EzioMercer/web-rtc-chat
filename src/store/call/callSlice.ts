@@ -5,12 +5,11 @@ const initialState: CallState = {
   key: null,
   status: CallStatus.Idle,
   video: false,
-  ownVideo: false,
   mic: true,
-  cam: true,
+  cam: false,
   rearCamera: false,
   remoteMic: true,
-  remoteCam: true,
+  remoteCam: false,
   screen: false,
   remoteScreen: false,
   remoteStreamVersion: 0,
@@ -37,14 +36,14 @@ const callSlice = createSlice({
       key: payload.key,
       status: payload.status,
       video: payload.video,
-      ownVideo: payload.video,
+      cam: payload.video,
+      remoteCam: payload.video,
       echoGuard: payload.echoGuard,
     }),
     callActive: (state) => {
       state.status = CallStatus.Active;
     },
     answeredWithAudioOnly: (state) => {
-      state.ownVideo = false;
       state.cam = false;
     },
     callEnded: state => ({ ...initialState, remoteStreamVersion: state.remoteStreamVersion }),
@@ -54,9 +53,8 @@ const callSlice = createSlice({
     camToggled: (state) => {
       state.cam = !state.cam;
     },
-    // We turned our camera on in a call we answered without it, or switched to another camera.
+    // We turned our camera on in a call that had none, or switched to another camera.
     cameraChanged: (state, { payload }: PayloadAction<{ rear: boolean }>) => {
-      state.ownVideo = true;
       state.cam = true;
       state.rearCamera = payload.rear;
       state.localStreamVersion += 1;

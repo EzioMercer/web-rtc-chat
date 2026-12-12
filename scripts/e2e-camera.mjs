@@ -1,7 +1,7 @@
-// Two browsers connect by hand-copied codes and test the camera in calls: a video call answered with audio only,
-// where the camera is turned on later; switching between two cameras; and that each side's word about its end of
-// the path (the TURN relay or not) decides the route shown on the other side. It reaches into the app's modules,
-// which only the dev server serves, so run it against that:
+// Two browsers connect by hand-copied codes and test the camera in calls: an audio call where either side turns its
+// camera on and off; a video call answered with audio only, where the camera is turned on later; switching between
+// two cameras; and that each side's word about its end of the path (the TURN relay or not) decides the route shown
+// on the other side. It reaches into the app's modules, which only the dev server serves, so run it against that:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-camera.mjs
 import { chromium } from 'playwright';
 import { report } from './report.mjs';
@@ -99,6 +99,43 @@ const theirFrame = page => page.evaluate(() => {
   return canvas.toDataURL();
 });
 
+// An audio call: either side turns its camera on and off, and the call grows into a video one and back.
+const testAudioCall = async (a, b) => {
+  const fullButton = page => page.getByRole('button', { name: 'Full screen' }).count();
+
+  await a.getByRole('button', { name: 'Audio call' }).click();
+  await b.getByRole('button', { name: 'Accept', exact: true }).click();
+  await a.getByRole('button', { name: 'Hang up' }).waitFor();
+  await a.waitForTimeout(2000);
+
+  check(!(await videoPlays(a, false)) && !(await videoPlays(b, false)), 'audio call: no video on either side');
+  check(await fullButton(a) === 0, 'audio call: no full screen');
+  check(await a.getByRole('button', { name: 'Turn camera on' }).count() === 1
+    && await b.getByRole('button', { name: 'Turn camera on' }).count() === 1, 'both can turn the camera on');
+
+  await a.getByRole('button', { name: 'Turn camera on' }).click();
+  check(await waitFor('their video', 15, () => videoPlays(b, false)), 'the other side sees the camera turned on');
+  check(await videoPlays(a, true), 'the one who turned it on sees their preview');
+  check(await fullButton(a) === 1 && await fullButton(b) === 1, 'the call grows into a video one on both sides');
+
+  await b.getByRole('button', { name: 'Turn camera on' }).click();
+  check(await waitFor('their video', 15, () => videoPlays(a, false)), 'then both see each other');
+
+  await a.getByRole('button', { name: 'Turn camera off' }).click();
+  await b.getByRole('button', { name: 'Turn camera off' }).click();
+
+  const noVideo = async () => !(await videoPlays(a, false)) && !(await videoPlays(b, false));
+
+  check(await waitFor('no video', 10, noVideo), 'both cameras off: no video shown');
+  check(await waitFor('audio stage', 5, async () => await fullButton(a) === 0), 'and it is an audio call again');
+
+  await a.getByRole('button', { name: 'Turn camera on' }).click();
+  check(await waitFor('their video', 10, () => videoPlays(b, false)), 'a camera turned off comes back on');
+
+  await a.getByRole('button', { name: 'Hang up' }).click();
+  await b.getByRole('button', { name: 'Hang up' }).waitFor({ state: 'detached' });
+};
+
 const testAudioAnswer = async (a, b) => {
   await a.getByRole('button', { name: 'Video call' }).click();
   await b.getByRole('button', { name: 'Accept with audio only' }).click();
@@ -169,6 +206,7 @@ try {
   await connect(A.page, B.page);
   note('connected');
   await testRoute(A.page, B.page);
+  await testAudioCall(A.page, B.page);
   await testAudioAnswer(A.page, B.page);
   await testSwitch(A.page, B.page);
   await testSwitch(B.page, A.page);

@@ -10,7 +10,8 @@ import type { AppThunk } from '../../store.ts';
 import { sendCallState } from './sendCallState.ts';
 import { CallStatus } from '../../call/types.ts';
 
-// Opens our camera in a call that has none working (answered with audio only, or the camera failed) and sends it.
+// Opens our camera in a call that has none working (an audio call, a video call answered with audio only, or the
+// camera failed) and sends it. Their side shows it once their call state says our camera is on.
 export const startCamera = (): AppThunk<Promise<void>> => async (dispatch, getState) => {
   const { key, status } = getState().call;
   const session = key ? sessions.get(key) : undefined;

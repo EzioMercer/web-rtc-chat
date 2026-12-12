@@ -10,7 +10,7 @@ Live: https://eziomercer.github.io/web-rtc-chat/
 ## Features
 
 - 💬 **Private chat**, straight from your browser to theirs. A long message shows its first lines and Show more
-- 📞 **Audio and video calls**, with front and back camera
+- 📞 **Audio and video calls**, with front and back camera; turn your camera on in an audio call too
 - 🖥️ **Screen sharing**
 - 🎙️ **Voice and round video messages**: hold to record, let go to send
 - 📎 **Files of any size**: photos, videos, documents. A tap on the file opens it: photos, videos, sound and PDFs

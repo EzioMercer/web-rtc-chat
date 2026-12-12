@@ -230,8 +230,10 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   Chat text is not zipped: it is too short to gain anything.
 - **Calls** use media tracks on the same connection; call control (`invite`, `accept`, `state`, `echo`, …) goes
   over the control channel and is handled in `store/thunks/call/receiveCallSignal.ts`. Switching cameras replaces
-  the track on the senders (`replaceCamera`, no new offer); turning the camera on after an audio-only answer
-  (`startCamera`) adds a track, which sends a new offer.
+  the track on the senders (`replaceCamera`, no new offer); turning the camera on in an audio call or after an
+  audio-only answer (`startCamera`) adds a track, which sends a new offer. `call.cam` is our camera on and sent,
+  `remoteCam` theirs (their call state; at first what the call's kind says); an audio call shows as a video one while
+  either camera or screen is shown.
 - **Route shown** (`checkRoute`): through TURN if either end of the selected path is the relay. Their relay address
   can look ordinary to us ("prflx"), so each side tells the other about its own end (`ControlType.Route`). The chat
   header shows it as the Connection log button's icon (link or cloud).
@@ -453,7 +455,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   (also across them), errors, name clashes, protection changes, one tab, a 1 GB backup's memory use, and each file
   once in a backup with the saved map ticked or not, restored into SQLite and IndexedDB (`ONLY=once`: only that).
   Restart the dev server after editing files: a reloaded module is a second copy, and the test would talk to that.
-- `scripts/e2e-camera.mjs` (same dev server): a video call answered with audio only, then the camera turned on;
+- `scripts/e2e-camera.mjs` (same dev server): an audio call with each camera turned on and off; a video call
+  answered with audio only, then the camera turned on;
   switching between two (fake) cameras; the route shown from the other side's word about its end of the path.
 - `scripts/e2e-move.mjs` (same dev server): a call moves to a new connection, goes back when it breaks, and stays when
   the test fails.

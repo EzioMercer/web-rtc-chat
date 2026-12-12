@@ -45,14 +45,14 @@ export const CallPanel = () => {
   const panelRef = useRef<HTMLDivElement>(null);
   const { full, toggleFull } = useFullScreen(panelRef);
   const call = useAppSelector(state => state.call);
-  const { status, video, ownVideo, mic, cam, remoteMic, remoteCam, remoteStreamVersion, key } = call;
+  const { status, video, mic, cam, remoteMic, remoteCam, remoteStreamVersion, key } = call;
   const { screen, remoteScreen, echoGuard, echoPrompt, rearCamera, localStreamVersion } = call;
   const contact = useAppSelector(state => state.contacts.list.find(c => c.id === key));
   const remoteStream = remoteStreamOf(key);
   const stats = useCallStats(key, status === CallStatus.Active);
 
   // Switching cameras is offered while ours is on and shown.
-  const canSwitch = status === CallStatus.Active && ownVideo && cam && !screen;
+  const canSwitch = status === CallStatus.Active && cam && !screen;
   const cameras = useCameraCount(canSwitch);
 
   useEchoGuard(key, status === CallStatus.Active && echoGuard && mic);
@@ -77,9 +77,10 @@ export const CallPanel = () => {
   }
 
   const active = status === CallStatus.Active;
-  const showRemoteVideo = active && ((video && remoteCam) || remoteScreen);
-  const showLocalVideo = screen || (ownVideo && cam && status !== CallStatus.Incoming);
-  const videoStage = video || screen || remoteScreen;
+  const showRemoteVideo = active && (remoteCam || remoteScreen);
+  const showLocalVideo = screen || (cam && status !== CallStatus.Incoming);
+  // An audio call grows into a video one while either side's camera or screen is shown.
+  const videoStage = video || showRemoteVideo || showLocalVideo;
   const hidden = full && !controlsShown;
   const nothing = stats?.received === 0;
   const lossy = (stats?.audioLoss ?? 0) >= AUDIO_LOSS_WARNING;
@@ -193,8 +194,9 @@ export const CallPanel = () => {
                     variant={echoGuard ? IconButtonVariant.Success : IconButtonVariant.Neutral}
                     onClick={() => dispatch(echoGuardToggled())}
                   />
-                  {/* Also after answering a video call with audio only: it turns our camera on. */}
-                  {video && (
+                  {/* In an audio call, or a video call answered with audio only, it turns our camera on once
+                      the call is answered. */}
+                  {(video || active) && (
                     <IconButton
                       icon={cam ? 'video' : 'videoOff'}
                       label={t(cam ? 'call.camOff' : 'call.camOn')}

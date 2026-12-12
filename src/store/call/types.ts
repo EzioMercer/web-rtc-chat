@@ -15,14 +15,15 @@ export type CallState = {
   // Conversation the call belongs to (only one call at a time).
   key: string | null;
   status: CallStatus;
+  // The call was started as a video call (either side can still turn its camera on or off).
   video: boolean;
-  // We send our camera (false when a video call was answered with audio only).
-  ownVideo: boolean;
   mic: boolean;
+  // Our camera is on and goes out. Off: turned off, or none yet (an audio call, or answered with audio only).
   cam: boolean;
   // Our camera is a phone's back one: its picture isn't shown mirrored.
   rearCamera: boolean;
   remoteMic: boolean;
+  // Their camera is on, as their call state says; until it comes, what the call's kind says.
   remoteCam: boolean;
   // We share our screen / they share theirs (it goes out instead of the camera).
   screen: boolean;
