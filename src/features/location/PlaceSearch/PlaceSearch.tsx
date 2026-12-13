@@ -96,7 +96,12 @@ export const PlaceSearch = ({ near, from, onPick }: Props) => {
         <ul className={styles.list} aria-label={t('location.search.found')}>
           {shown.map(({ place, far }) => (
             <li key={`${place.lat},${place.lng},${place.name}`}>
-              <button className={styles.row} type="button" onClick={() => pick(place)}>
+              <button
+                className={styles.row}
+                type="button"
+                title={place.detail ? `${place.name}, ${place.detail}` : place.name}
+                onClick={() => pick(place)}
+              >
                 <span className={styles.names}>
                   <span className={styles.name} dir="auto">{place.name}</span>
                   {place.detail && <span className={styles.detail} dir="auto">{place.detail}</span>}

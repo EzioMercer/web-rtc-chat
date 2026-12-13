@@ -627,7 +627,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   while typing, Enter and the button, the places nearest first with their distances, a pick flying the map there and the place
   arriving on the other side, the same search not asked again, two searches a second apart, nothing found, the service
   down, offline, no search in live mode or with the drawn map; Firefox and WebKit (the drawn map without WebGL: no
-  search); pass a folder to get screenshots (a phone, an iPhone, an Android phone, Arabic).
+  search); the list's rows by screen height (2.5, 4.5 or 6.5: a half row at its end), all one height; pass a folder
+  to get screenshots (a phone, an iPhone, an Android phone, a computer, a short screen, Arabic).
 - `scripts/check-turn.mjs`, `scripts/check-relays.mjs`.
 - The e2e scripts print through `scripts/report.mjs`: only failures (under their section) and one last line with the
   counts. `VERBOSE=1 node scripts/e2e-….mjs` prints every check and note.

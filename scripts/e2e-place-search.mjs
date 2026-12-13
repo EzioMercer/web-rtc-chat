@@ -342,9 +342,15 @@ const chromiumSearch = async () => {
 const looks = async () => {
   section('looks');
 
-  const phones = [['iphone', devices['iPhone 15']], ['android', devices['Pixel 7']]];
+  // Rows shown by the screen's height: a half row at the end says there is more.
+  const screens = [
+    ['iphone', devices['iPhone 15'], 4.5],
+    ['android', devices['Pixel 7'], 4.5],
+    ['computer', { viewport: { width: 1440, height: 960 } }, 6.5],
+    ['short', { viewport: { width: 900, height: 560 } }, 2.5],
+  ];
 
-  for (const [name, device] of phones) {
+  for (const [name, device, expected] of screens) {
     const { browser, page } = await user(chromium, name, { ...device, defaultBrowserType: undefined });
 
     try {
@@ -358,6 +364,15 @@ const looks = async () => {
       const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
 
       check(!wide, `${name}: nothing wider than the screen`);
+
+      const list = await page.getByRole('list', { name: 'Places found' }).evaluate((element) => {
+        const heights = [...element.querySelectorAll('button')].map(row => row.getBoundingClientRect().height);
+
+        return { shown: element.clientHeight / heights[0], same: heights.every(height => height === heights[0]) };
+      });
+
+      check(list.same, `${name}: every row the same height`);
+      check(Math.abs(list.shown - expected) < 0.05, `${name}: ${expected} rows shown (${list.shown.toFixed(2)})`);
       await shot(page, `${name}-places`);
     } finally {
       await browser.close();
