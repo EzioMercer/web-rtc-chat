@@ -2,9 +2,6 @@
 
 Only open items. Everything done is described in the README.
 
-- [ ] Feedback: links that open a GitHub Issue (bugs) or Discussion (ideas), filled in; logs are attached by hand,
-  the app sends nothing by itself.
-- [ ] GIFs: they already play when sent as files. Decide whether a GIF search is worth a third-party server.
 - [ ] Finding a place by its address when sending a location (needs the real map). A search service would see what is
   typed: OpenStreetMap's Nominatim, for example, allows one search a second and no search as you type.
 - [ ] Deleting a message on both sides (the other side could still keep a copy). Its replies become normal
@@ -77,3 +74,11 @@ Only open items. Everything done is described in the README.
     data must not depend on the site it points to.
   - [ ] Different versions talking: people on different sites run different versions, so what apps send needs a
     version and tolerance for older ones (the end of "no backward compatibility" for the protocol).
+
+## Ideas
+
+Not decided yet whether to do them.
+
+- [ ] Feedback: links that open a GitHub Issue (bugs) or Discussion (ideas), filled in; logs are attached by hand,
+  the app sends nothing by itself.
+- [ ] GIFs: they already play when sent as files. Decide whether a GIF search is worth a third-party server.
