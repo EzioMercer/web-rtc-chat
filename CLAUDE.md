@@ -70,7 +70,9 @@ src/
                 location/   LocationBubble (one-time and live, always a drawn map; a Google Maps link: with the real
                             map on a tap opens MapWindow, otherwise the device's way (openInMaps): geo: on Android,
                             OpenWithDialog on Apple devices), LocationDialog (watches the place while open and sends
-                            the newest; with the real map, a drag chooses another place; Share live location turns it
+                            the newest; with the real map, a drag chooses another place, or PlaceSearch finds one by its
+                            address (Search or Enter only; its places with their distances; a pick flies the map there:
+                            RealMap's goTo); Share live location turns it
                             into the live one, with a time or until stopped; the drawn map's hint), LocationMap (a drawn
                             map: made-up streets from a seed, no map pictures loaded), MapWindow (a location on the
                             real map: one place per person, live ones moving), MapView (RealMap, or the drawn map
@@ -135,7 +137,7 @@ src/
                             textDirection, intlFallback (the one check of which Intl parts this browser lacks for a
                             language: dates, numbers, language and country names; those come from the language file's
                             "@intl" words then)
-                format/     how times, dates, numbers, sizes and durations are written (makeFormat -> Format, through
+                format/     how times, dates, numbers, sizes, distances and durations are written (makeFormat -> Format, through
                             useFormat or t's values): the Formats setting, patterns (readPattern, checkPattern,
                             formatPattern, withoutYear), formatLocale (the device's region when it speaks the app's
                             language), firstWeekday (Intl's week info, Monday where an older Firefox lacks it; Formats can choose another), Intl's words
@@ -156,8 +158,8 @@ src/
                             IndexedDB meanwhile. fileStore: files' content in 1 MB sealed pieces,
                             through fileWorker (fileOps, on the page without workers): one OPFS file per content with
                             SQLite, IndexedDB otherwise. wipe: both databases and every OPFS file
-                turn/, update/, map/fetchMapFile.ts, time/askSource.ts  the only modules allowed to fetch (lint
-                            enforces it)
+                turn/, update/, map/fetchMapFile.ts, time/askSource.ts, places/searchPlaces.ts  the only modules allowed
+                            to fetch (lint enforces it)
                 time/       the app's clock, the ONLY place that reads the device clock (lint forbids Date.now() and
                             new Date() elsewhere): now() (the world's time from checkTime, kept with the stopwatch,
                             performance.now(); the device clock with the saved difference until then), stamp() (a
@@ -166,6 +168,10 @@ src/
                             clock against the stopwatch: a jump), startClock (when to check), clockOff, the difference
                             saved for the next page (saveClock: only while an identity is saved), the last world time
                             known (saveLastWorld / loadLastWorld), config.ts
+                places/     finding a place by its address: searchPlaces (Nominatim, one search at a time at least
+                            SEARCH_GAP_MS apart, answers kept in memory by search, the site's address as referrer as its
+                            policy asks), roughArea (the area sent: a box around the map's centre snapped to a grid),
+                            parsePlaces (its answer checked, anything odd left out), config.ts
                 map/        the real map's pieces from OpenFreeMap: mapStore (zipped and encrypted under random ids,
                             an encrypted list of what each holds, when last seen; memory only when temporary),
                             mapNetwork (4 at once, screen first, waits after failures, the current build), loadPiece,
@@ -475,7 +481,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   the clock (`pickAnswer`, `now`, `watchClock`, `readTime`), unsure times settled (`settledTimes`, `keptInOrder`),
   `clockOffText`, and what a save writes (`planMessageWrites`,
   `sameStored`, `chatInfoData`, `needsCare`), pages (`mergeRows`, gap marks in the reducers), `firstWeekday`,
-  `periodStart` / `periodAfter` (clock changes), `fileIndex`, the lists (`findLinks`, `shelfOf`, `chatShelves`) and
+  `periodStart` / `periodAfter` (clock changes), `fileIndex`, the address search (`parsePlaces`, `roughArea`,
+  `searchPlaces`' requests, gap and memory, `Format.distance`), the lists (`findLinks`, `shelfOf`, `chatShelves`) and
   `shortFileName`, forwarding (`canForward`, `marksForwarded`, the mark kept and saved). Run it before and after a
   change; when a change of behaviour is meant, change the test with it. Commits and the deploy run it too.
 - `scripts/e2e-media.mjs`: two browsers connect by hand-copied codes and test voice/video messages, the TURN
@@ -615,6 +622,12 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   between its neighbours, only Today), the same across a reload, and the other side's clock a year ahead (Chromium
   with Chromium and with WebKit); pass a folder to get screenshots. A test that sets the page's clock blocks the
   services (`blockWorldTime`) so the app goes by it.
+- `scripts/e2e-place-search.mjs` (same dev server, real OpenFreeMap, Nominatim answered by the test): in Chromium what
+  a search sends (the words, the language, the rough area, no cookies, only the site's address as referrer), nothing
+  while typing, Enter and the button, the places with their distances, a pick flying the map there and the place
+  arriving on the other side, the same search not asked again, two searches a second apart, nothing found, the service
+  down, offline, no search in live mode or with the drawn map; Firefox and WebKit (the drawn map without WebGL: no
+  search); pass a folder to get screenshots (a phone, an iPhone, an Android phone, Arabic).
 - `scripts/check-turn.mjs`, `scripts/check-relays.mjs`.
 - The e2e scripts print through `scripts/report.mjs`: only failures (under their section) and one last line with the
   counts. `VERBOSE=1 node scripts/e2e-….mjs` prints every check and note.

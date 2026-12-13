@@ -216,8 +216,15 @@ export default tseslint.config(
   },
   {
     // Fetches TURN credentials, the site's own version number (from GitHub Pages, which serves the app anyway), the
-    // real map's pieces (from OpenFreeMap, only with the real map on) and the world's time (see core/time/config.ts).
-    files: ['src/core/turn/**', 'src/core/update/**', 'src/core/map/fetchMapFile.ts', 'src/core/time/askSource.ts'],
+    // real map's pieces (from OpenFreeMap, only with the real map on), the world's time (see core/time/config.ts) and
+    // the address search (Nominatim, only when Search is pressed: see core/places/config.ts).
+    files: [
+      'src/core/turn/**',
+      'src/core/update/**',
+      'src/core/map/fetchMapFile.ts',
+      'src/core/time/askSource.ts',
+      'src/core/places/searchPlaces.ts',
+    ],
     rules: {
       'no-restricted-globals': banGlobals(['fetch']),
       'no-restricted-properties': banProperties(['fetch']),

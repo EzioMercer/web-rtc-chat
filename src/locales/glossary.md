@@ -2,7 +2,7 @@
 
 The words each language uses for the app's own ideas, so every screen says them the same way. Write a new text with
 these; change a word here and everywhere it is used. Names stay as they are: P2P Chat, TURN, Nostr, GitHub, Google,
-Cloudflare, Apple Maps, Google Maps, OpenFreeMap, Safari, iPhone, iPad, Argon2id, .p2pchat.
+Cloudflare, Apple Maps, Google Maps, OpenFreeMap, OpenStreetMap, Nominatim, Safari, iPhone, iPad, Argon2id, .p2pchat.
 
 Passkey follows what Google calls it in that language (its Password Manager is where most people meet the word).
 

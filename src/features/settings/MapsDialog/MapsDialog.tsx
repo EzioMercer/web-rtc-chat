@@ -64,6 +64,7 @@ export const MapsDialog = ({ onBack, onClose }: Props) => {
         ))}
       </fieldset>
       <p className={styles.note}>{t('maps.privacy')}</p>
+      <p className={styles.note}>{t('maps.searchPrivacy')}</p>
       <section className={styles.saved}>
         <p>
           {size ? t(temporary ? 'maps.savedTemporary' : 'maps.saved', { size: { bytes: size } }) : t('maps.nothing')}

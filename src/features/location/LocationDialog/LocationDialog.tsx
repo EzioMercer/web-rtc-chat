@@ -18,6 +18,8 @@ import { SegmentedControl } from '../../../ui/SegmentedControl/SegmentedControl.
 import { formatLeft } from '../formatLeft.ts';
 import { LocationMap } from '../LocationMap/LocationMap.tsx';
 import { MapView } from '../MapView/MapView.tsx';
+import { PlaceSearch } from '../PlaceSearch/PlaceSearch.tsx';
+import type { FoundPlace } from '../../../core/places/FoundPlace.ts';
 import styles from './LocationDialog.module.css';
 import { useT } from '../../../hooks/useT.ts';
 import type { PlainKey, TextRef } from '../../../core/i18n/types.ts';
@@ -41,7 +43,7 @@ const durationText = (value: number): TextRef => (
 // Finds where we are and sends it once, or, after "Share live location", live for the chosen time or until stopped.
 // The place is watched while the window is open, so it gets more accurate as it waits, and the newest one is sent.
 // On the real map, moving it by hand chooses another place to send once (its button brings us back). With the drawn
-// map not chosen yet, a line says a real one exists.
+// map not chosen yet, a line says a real one exists. With the real map, a place can also be found by its address.
 export const LocationDialog = ({ convKey, onClose }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();
@@ -59,6 +61,9 @@ export const LocationDialog = ({ convKey, onClose }: Props) => {
   const [attempt, setAttempt] = useState(0);
   // The place under the real map's pin, once the map was moved by hand.
   const [chosen, setChosen] = useState<GeoPoint | null>(null);
+  // A place found by its address, for the real map to go to; and whether the real map shows (else no search).
+  const [goTo, setGoTo] = useState<{ point: GeoPoint; bounds?: FoundPlace['bounds'] } | null>(null);
+  const [realShown, setRealShown] = useState(false);
   // The times never break ("15 min" on one line), so only "Until I stop" wraps when they don't fit.
   const durations = [
     ...LIVE_DURATIONS_MS.map(value => ({ value, label: t(formatLeft(value)).replace(/ /g, '\u00a0') })),
@@ -73,6 +78,13 @@ export const LocationDialog = ({ convKey, onClose }: Props) => {
     },
     err => setError(positionError(err)),
   ), [attempt]);
+
+  const pickFound = (place: FoundPlace) => {
+    const found = { lat: place.lat, lng: place.lng };
+
+    setChosen(found);
+    setGoTo({ point: found, bounds: place.bounds });
+  };
 
   const retry = () => {
     setError(null);
@@ -119,6 +131,8 @@ export const LocationDialog = ({ convKey, onClose }: Props) => {
             places={here}
             follow
             onChoose={live ? undefined : setChosen}
+            goTo={live ? null : goTo}
+            onReal={() => setRealShown(true)}
             seed={`preview-${convKey}`}
           />
           {!point && !picked && (
@@ -156,6 +170,7 @@ export const LocationDialog = ({ convKey, onClose }: Props) => {
       onClose={onClose}
       onBack={live ? () => setLive(false) : undefined}
     >
+      {real && realShown && !live && <PlaceSearch near={chosen ?? point} from={point ?? chosen} onPick={pickFound} />}
       {map()}
       {mapChoice === null && (
         <p className={styles.hint}>
@@ -200,6 +215,7 @@ export const LocationDialog = ({ convKey, onClose }: Props) => {
             onClick={() => {
               setLive(true);
               setChosen(null);
+              setGoTo(null);
             }}
           >
             <Icon name="live" size={18} />

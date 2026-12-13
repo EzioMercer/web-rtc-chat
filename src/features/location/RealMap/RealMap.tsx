@@ -42,11 +42,17 @@ type Props = {
   // Lets a place be chosen: once the map is moved by hand, a pin stays in its middle and the place under it is told
   // as the map moves; null when the button brings the first place (where we are) back.
   onChoose?: (point: GeoPoint | null) => void;
+  // A place to go to (a new object each time): the map flies there as if moved by hand, so with onChoose it is the
+  // place chosen; zoomed to show its box (west, south, east, north) if it has one.
+  goTo?: { point: GeoPoint; bounds?: [number, number, number, number] } | null;
 };
 
 // How long a place takes to glide to where it moved.
 const GLIDE_MS = 1000;
 const STREET_VIEW_ZOOM = 15;
+// The closest a place gone to is shown (a house), and the room kept around its box.
+const GO_TO_MAX_ZOOM = 17;
+const GO_TO_PADDING = 40;
 const ACCURACY = 'accuracy';
 
 // The old pieces are removed once a visit, when a map first opens.
@@ -87,7 +93,7 @@ type Shown = { marker: Marker; element: HTMLElement; at: GeoPoint; glide: number
 
 // The real map (MapLibre, with OpenFreeMap's pieces saved on this device): pinch or two-finger scroll zooms, a drag
 // moves it. Says how old the map on screen is, and when it can't download, that it shows what is saved.
-export const RealMap = ({ places, follow = false, onChoose }: Props) => {
+export const RealMap = ({ places, follow = false, onChoose, goTo }: Props) => {
   const t = useT();
   const format = useFormat();
   const language = useAppSelector(state => state.app.language);
@@ -277,6 +283,30 @@ export const RealMap = ({ places, follow = false, onChoose }: Props) => {
       setElements(new Map([...markers].map(([id, item]) => [id, item.element])));
     }
   }, [places, first, follow, following]);
+
+  // A place to go to: following stops (the pin stays in the middle and the button brings the first place back), and the
+  // map's moves tell onChoose where it is, ending on the place.
+  useEffect(() => {
+    const map = mapRef.current;
+
+    if (!map || !goTo) {
+      return;
+    }
+
+    const { point, bounds } = goTo;
+
+    // The window may have just changed around the map (the search's list closing): sized first, as a resize during
+    // the flight would land it off the place.
+    map.resize();
+
+    const fit = bounds ? map.cameraForBounds(bounds, { padding: GO_TO_PADDING })?.zoom : undefined;
+
+    placed.current = true;
+    followingRef.current = false;
+    setFollowing(false);
+    map.flyTo({ center: [point.lng, point.lat], zoom: Math.min(GO_TO_MAX_ZOOM, fit ?? STREET_VIEW_ZOOM) });
+    prefetchAround(point.lat, point.lng);
+  }, [goTo]);
 
   // The device switched between light and dark: the same map, recoloured.
   const shownDark = useRef(dark);

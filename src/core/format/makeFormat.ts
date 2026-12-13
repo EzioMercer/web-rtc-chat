@@ -117,6 +117,17 @@ export const makeFormat = (language: string, formats: Formats): Format => {
         numberingSystem,
       }).format(value);
     },
+    // Metres to the nearest 10 under a kilometre, then kilometres: one decimal under 10, whole above.
+    distance: (meters) => {
+      const km = meters >= 1000;
+
+      return new Intl.NumberFormat(numberLanguage, {
+        style: 'unit',
+        unit: km ? 'kilometer' : 'meter',
+        maximumFractionDigits: km && meters < 10_000 ? 1 : 0,
+        numberingSystem,
+      }).format(km ? meters / 1000 : Math.round(meters / 10) * 10);
+    },
     duration: (ms) => {
       const seconds = Math.max(0, Math.floor(ms / 1000));
 

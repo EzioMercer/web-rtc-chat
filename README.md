@@ -20,9 +20,9 @@ Live: https://eziomercer.github.io/web-rtc-chat/
 - 💬 **Captions**: files chosen, pasted or dropped show in a window first, where any can be left out and a caption
   written (what you had typed already is in it). The caption goes with the first file, shown under it, and can be
   copied; a reply to that file quotes it
-- 📍 **Share your location**, once or live, or any place you pick on the map. See it on a **real map** (from
-  OpenFreeMap, saved on your device and economical with data) or on a drawn one that downloads nothing; open it in
-  your maps app with one tap
+- 📍 **Share your location**, once or live, or any place you pick on the map or find by its address. See it on a
+  **real map** (from OpenFreeMap, saved on your device and economical with data) or on a drawn one that downloads
+  nothing; open it in your maps app with one tap
 - 📬 **Time and delivery marks** on every message: ◷ waiting, ↻ sent again, ✓ sent, ✓✓ delivered; what waits
   goes by itself when you're both online, however long that takes
 - 🕰️ **The right time**, even when your device's clock is wrong: the app asks big time services for the world's
@@ -245,7 +245,10 @@ says the map is drawn, with a link to the real one.
   zooms, a drag moves the map.
 - **Sending:** one **Location** item. Its window keeps watching where you are while it is open, so the place gets more
   accurate as you wait, and the newest one goes. With the real map, move the map by hand to send any place under the
-  pin; the map's button brings you back. **Share live location** turns it into the live one: for 15 minutes, 30
+  pin; the map's button brings you back. Or **find a place** by its address or name: type it and press Search (or
+  Enter), and up to 10 places come, best match first, each with how far it is from you in a straight line (worked out
+  on your device); a tap flies the map there, and that place is what goes. Places near the map come first, far ones
+  are found too. **Share live location** turns it into the live one: for 15 minutes, 30
   minutes, 1 hour or **until you stop**. One until you stop runs on the other side for 5 minutes past each update (they
   come at least every 30 seconds), so it ends there by itself if your app closes.
 
@@ -314,6 +317,15 @@ says the map is drawn, with a link to the real one.
   saved on your device, encrypted like your chats. Pieces you haven't looked at for a month are removed by
   themselves. What OpenFreeMap does with what it sees is up to them: their [terms](https://openfreemap.org/tos/) and
   [privacy policy](https://openfreemap.org/privacy/) apply. With the drawn map (the default), nothing is downloaded.
+
+  **Finding a place by its address** (with the real map) asks Nominatim, OpenStreetMap's search, run by the
+  OpenStreetMap Foundation, only when you press Search: never while you type. It gets the words, the app's language
+  and a rough area around the map's centre (a box about 100 km across, snapped to a grid, so it says roughly which
+  city, as your IP address does, never the spot), so places near you come first. It also sees your IP address and
+  the site's address (the referrer, as its [usage policy](https://operations.osmfoundation.org/policies/nominatim/)
+  asks, so a busy copy of the app can be told apart from others), but not who you send the place to. Its answers are
+  kept only in the open tab, so the same search isn't asked twice; searches go at most one a second. Its
+  [privacy policy](https://osmfoundation.org/wiki/Privacy_Policy) applies.
 - **No accounts, analytics, trackers or third-party scripts.**
 
 ## Backups
@@ -356,7 +368,8 @@ Restore (or "Restore from a backup file" on the first screen) brings them back, 
 - **A compromised device.** Malware that can read your screen, keyboard or memory can read anything while the app
   is unlocked. With "no protection", it can also copy your keys from disk. No app can defend against that.
 - **IP addresses.** The other person sees your IP address when the connection is direct. Relays, the STUN server
-  and the TURN relay see it too, as any website would, and so does OpenFreeMap with the real map on. So do the time
+  and the TURN relay see it too, as any website would, and so does OpenFreeMap with the real map on, and Nominatim
+  when you search for an address. So do the time
   services (Cloudflare, jsDelivr's Fastly, G-Core and Cloudflare, and timeapi.io) when the app asks them the time:
   the request carries nothing else. Relays can also see *when* your app is online.
 - **Availability.** If all 4 relays are down or block the app, contacts can't find each other. The manual mode

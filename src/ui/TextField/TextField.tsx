@@ -1,4 +1,5 @@
 import { type ReactNode, type Ref, useId } from 'react';
+import type { EnterKey } from './EnterKey.ts';
 import styles from './TextField.module.css';
 import { TextFieldType } from './TextFieldType.ts';
 
@@ -15,6 +16,8 @@ type Props = {
   maxLength?: number;
   // Typed letter by letter, like a code or a pattern: left to right, and the phone adds no capitals or corrections.
   code?: boolean;
+  // The word on a phone keyboard's Enter key.
+  enterKey?: EnterKey;
 };
 
 export const TextField = ({
@@ -29,6 +32,7 @@ export const TextField = ({
   ref,
   maxLength,
   code,
+  enterKey,
 }: Props) => {
   const id = useId();
 
@@ -47,6 +51,7 @@ export const TextField = ({
           autoComplete="off"
           spellCheck={false}
           maxLength={maxLength}
+          enterKeyHint={enterKey}
           autoCapitalize={code ? 'off' : undefined}
           autoCorrect={code ? 'off' : undefined}
           dir={code ? 'ltr' : 'auto'}

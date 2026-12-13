@@ -12,13 +12,16 @@ type Props = {
   places: MapPlace[];
   follow?: boolean;
   onChoose?: Parameters<typeof RealMap>[0]['onChoose'];
+  goTo?: Parameters<typeof RealMap>[0]['goTo'];
+  // Told once the real map shows (not the drawn one instead).
+  onReal?: () => void;
   // The drawn map shown instead when the real one can't be: its streets' seed.
   seed: string;
 };
 
 // The real map, once its code is loaded. When it can't be shown, the drawn map, with a line saying why: this device
 // can't draw it (no WebGL), or it is offline before any of the map was saved.
-export const MapView = ({ places, follow, onChoose, seed }: Props) => {
+export const MapView = ({ places, follow, onChoose, goTo, onReal, seed }: Props) => {
   const t = useT();
   const [Real, setReal] = useState<typeof RealMap | null>(null);
   const [why, setWhy] = useState<PlainKey | null>(() => (hasWebGl() ? null : 'map.noWebGl'));
@@ -39,17 +42,24 @@ export const MapView = ({ places, follow, onChoose, seed }: Props) => {
     };
 
     start().then(
-      module => alive && setReal(() => module.RealMap),
+      (module) => {
+        if (alive) {
+          setReal(() => module.RealMap);
+          onReal?.();
+        }
+      },
       () => alive && setWhy('map.offlineFirst'),
     );
 
     return () => {
       alive = false;
     };
+    // onReal is told once, when the map loads.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [why]);
 
   if (Real) {
-    return <Real places={places} follow={follow} onChoose={onChoose} />;
+    return <Real places={places} follow={follow} onChoose={onChoose} goTo={goTo} />;
   }
 
   const first = places[0] as MapPlace | undefined;

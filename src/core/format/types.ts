@@ -26,6 +26,8 @@ export type Format = {
   language: string;
   number: (value: number) => string;
   bytes: (bytes: number) => string;
+  // A distance in metres: "850 m", "3.2 km", "9,012 km".
+  distance: (meters: number) => string;
   // 75000 -> "1:15".
   duration: (ms: number) => string;
   time: (at: number) => string;
