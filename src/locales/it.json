@@ -802,7 +802,6 @@
   "location.search.none": "Nessun risultato. Prova altre parole o aggiungi la città.",
   "location.search.offline": "Offline: per cercare serve internet.",
   "location.search.down": "La ricerca non risponde. Riprova più tardi.",
-  "location.search.note": "La ricerca invia le tue parole e la zona approssimativa della mappa a Nominatim (OpenStreetMap).",
   "map.offline": "Offline: viene mostrata la mappa salvata",
   "map.down": "Il servizio di mappe non risponde: viene mostrata la mappa salvata",
   "map.date": "Mappa del {date}",

@@ -814,7 +814,6 @@
   "location.search.none": "Nic nie znaleziono. Spróbuj innych słów albo dodaj miasto.",
   "location.search.offline": "Brak sieci: wyszukiwanie wymaga internetu.",
   "location.search.down": "Wyszukiwarka nie odpowiada. Spróbuj później.",
-  "location.search.note": "Wyszukiwanie wysyła Twoje słowa i przybliżony obszar mapy do Nominatim (OpenStreetMap).",
   "map.offline": "Brak sieci: pokazana jest zapisana mapa",
   "map.down": "Serwis map nie odpowiada: pokazana jest zapisana mapa",
   "map.date": "Mapa z {date}",

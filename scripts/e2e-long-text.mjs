@@ -149,7 +149,7 @@ const run = async (type, name, options) => {
   check('Show more shows the whole name', await label.textContent() === LONG_NAME);
   check('Show more is gone once the name is whole', await more(file).count() === 0);
   check('Show more on a name opens no menu and no file', await page.getByRole('menu').count() === 0
-    && page.context().pages().length === 1);
+  && page.context().pages().length === 1);
   check('the whole name fits the bubble', await label.evaluate(span => span.scrollWidth <= span.clientWidth));
   await shot(page, `${type.name()}-${name}-file-whole`);
   await lines.scrollIntoViewIfNeeded();

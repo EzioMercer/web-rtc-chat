@@ -778,7 +778,6 @@
   "location.search.none": "什么也没找到。换个说法试试，或者加上城市名。",
   "location.search.offline": "离线：搜索需要联网。",
   "location.search.down": "搜索没有响应。请稍后再试。",
-  "location.search.note": "搜索会把你输入的文字和地图的大致区域发送给 Nominatim（OpenStreetMap）。",
   "map.offline": "离线：显示已保存的地图",
   "map.down": "地图服务没有响应：显示已保存的地图",
   "map.date": "{date} 的地图",

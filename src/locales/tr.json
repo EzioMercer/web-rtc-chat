@@ -790,7 +790,6 @@
   "location.search.none": "Hiçbir şey bulunamadı. Başka kelimeler deneyin ya da şehri ekleyin.",
   "location.search.offline": "Çevrimdışı: arama için internet gerekir.",
   "location.search.down": "Arama yanıt vermiyor. Daha sonra yeniden deneyin.",
-  "location.search.note": "Arama, kelimelerinizi ve haritanın yaklaşık alanını Nominatim'e (OpenStreetMap) gönderir.",
   "map.offline": "Çevrimdışı: kayıtlı harita gösteriliyor",
   "map.down": "Harita hizmeti yanıt vermiyor: kayıtlı harita gösteriliyor",
   "map.date": "{date} tarihli harita",

@@ -778,7 +778,6 @@
   "location.search.none": "見つかりませんでした。別の言葉を試すか、市区町村名を加えてください。",
   "location.search.offline": "オフライン: 検索にはインターネットが必要です。",
   "location.search.down": "検索サービスが応答しません。後でもう一度お試しください。",
-  "location.search.note": "検索すると、入力した言葉と地図のおおよその範囲が Nominatim (OpenStreetMap) に送られます。",
   "map.offline": "オフライン: 保存済みの地図を表示中",
   "map.down": "地図サービスが応答しません: 保存済みの地図を表示中",
   "map.date": "{date} の地図",

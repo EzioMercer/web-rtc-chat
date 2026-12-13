@@ -71,7 +71,7 @@ src/
                             map on a tap opens MapWindow, otherwise the device's way (openInMaps): geo: on Android,
                             OpenWithDialog on Apple devices), LocationDialog (watches the place while open and sends
                             the newest; with the real map, a drag chooses another place, or PlaceSearch finds one by its
-                            address (Search or Enter only; its places with their distances; a pick flies the map there:
+                            address (Search or Enter only; its places nearest first, with their distances; a pick flies the map there:
                             RealMap's goTo); Share live location turns it
                             into the live one, with a time or until stopped; the drawn map's hint), LocationMap (a drawn
                             map: made-up streets from a seed, no map pictures loaded), MapWindow (a location on the
@@ -624,7 +624,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   services (`blockWorldTime`) so the app goes by it.
 - `scripts/e2e-place-search.mjs` (same dev server, real OpenFreeMap, Nominatim answered by the test): in Chromium what
   a search sends (the words, the language, the rough area, no cookies, only the site's address as referrer), nothing
-  while typing, Enter and the button, the places with their distances, a pick flying the map there and the place
+  while typing, Enter and the button, the places nearest first with their distances, a pick flying the map there and the place
   arriving on the other side, the same search not asked again, two searches a second apart, nothing found, the service
   down, offline, no search in live mode or with the drawn map; Firefox and WebKit (the drawn map without WebGL: no
   search); pass a folder to get screenshots (a phone, an iPhone, an Android phone, Arabic).

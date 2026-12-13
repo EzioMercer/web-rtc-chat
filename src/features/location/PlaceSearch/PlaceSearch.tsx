@@ -24,8 +24,8 @@ type Props = {
 };
 
 // A field to find a place by its address or name. Nominatim is asked only when Search or Enter is pressed (its rules
-// forbid searching as the words are typed); its places show in its order, best match first, each with how far it is
-// (worked out here, nothing more sent). A pick closes the list; the words stay.
+// forbid searching as the words are typed); its places show nearest first, each with how far it is (worked out here,
+// nothing more sent; in Nominatim's order while we don't know where we are). A pick closes the list; the words stay.
 export const PlaceSearch = ({ near, from, onPick }: Props) => {
   const t = useT();
   const format = useFormat();
@@ -60,6 +60,11 @@ export const PlaceSearch = ({ near, from, onPick }: Props) => {
     ).finally(() => latest.current === id && setBusy(false));
   };
 
+  // Nearest first, each with its distance.
+  const shown = (places ?? [])
+    .map(place => ({ place, far: from ? distanceMeters(from, place) : null }))
+    .sort((a, b) => (a.far ?? 0) - (b.far ?? 0));
+
   const pick = (place: FoundPlace) => {
     setPlaces(null);
     onPick(place);
@@ -70,7 +75,7 @@ export const PlaceSearch = ({ near, from, onPick }: Props) => {
       return <span className={styles.problem}>{t(problem)}</span>;
     }
 
-    return places?.length === 0 ? t('location.search.none') : t('location.search.note');
+    return places?.length === 0 ? t('location.search.none') : undefined;
   };
 
   return (
@@ -87,16 +92,16 @@ export const PlaceSearch = ({ near, from, onPick }: Props) => {
           ? <span className={styles.busy}><Spinner label={t('location.search.searching')} /></span>
           : <IconButton icon="search" label={t('location.search.go')} onClick={() => search()} />}
       />
-      {places && places.length > 0 && (
+      {shown.length > 0 && (
         <ul className={styles.list} aria-label={t('location.search.found')}>
-          {places.map(place => (
+          {shown.map(({ place, far }) => (
             <li key={`${place.lat},${place.lng},${place.name}`}>
               <button className={styles.row} type="button" onClick={() => pick(place)}>
                 <span className={styles.names}>
                   <span className={styles.name} dir="auto">{place.name}</span>
                   {place.detail && <span className={styles.detail} dir="auto">{place.detail}</span>}
                 </span>
-                {from && <span className={styles.far}>{format.distance(distanceMeters(from, place))}</span>}
+                {far !== null && <span className={styles.far}>{format.distance(far)}</span>}
               </button>
             </li>
           ))}

@@ -790,7 +790,6 @@
   "location.search.none": "Heç nə tapılmadı. Başqa sözlər yoxlayın və ya şəhəri əlavə edin.",
   "location.search.offline": "Şəbəkə yoxdur: axtarış üçün internet lazımdır.",
   "location.search.down": "Axtarış cavab vermir. Bir azdan yenidən cəhd edin.",
-  "location.search.note": "Axtarış sözlərinizi və xəritənin təxmini ərazisini Nominatim-ə (OpenStreetMap) göndərir.",
   "map.offline": "Şəbəkə yoxdur: saxlanılmış xəritə göstərilir",
   "map.down": "Xəritə xidməti cavab vermir: saxlanılmış xəritə göstərilir",
   "map.date": "{date} tarixli xəritə",

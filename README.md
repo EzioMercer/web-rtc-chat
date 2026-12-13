@@ -246,8 +246,8 @@ says the map is drawn, with a link to the real one.
 - **Sending:** one **Location** item. Its window keeps watching where you are while it is open, so the place gets more
   accurate as you wait, and the newest one goes. With the real map, move the map by hand to send any place under the
   pin; the map's button brings you back. Or **find a place** by its address or name: type it and press Search (or
-  Enter), and up to 10 places come, best match first, each with how far it is from you in a straight line (worked out
-  on your device); a tap flies the map there, and that place is what goes. Places near the map come first, far ones
+  Enter), and up to 10 places come, nearest first, each with how far it is from you in a straight line (worked out on
+  your device); a tap flies the map there, and that place is what goes. Places near the map come first, far ones
   are found too. **Share live location** turns it into the live one: for 15 minutes, 30
   minutes, 1 hour or **until you stop**. One until you stop runs on the other side for 5 minutes past each update (they
   come at least every 30 seconds), so it ends there by itself if your app closes.

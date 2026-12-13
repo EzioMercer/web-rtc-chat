@@ -790,7 +790,6 @@
   "location.search.none": "Nothing found. Try other words, or add the city.",
   "location.search.offline": "You're offline: searching needs the internet.",
   "location.search.down": "The search isn't answering. Try again later.",
-  "location.search.note": "Searching sends your words and the map's rough area to Nominatim (OpenStreetMap).",
   "map.offline": "Offline: showing the saved map",
   "map.down": "The map service isn't answering: showing the saved map",
   "map.date": "Map of {date}",

@@ -35,10 +35,18 @@ const nominatim = (words) => {
   });
 
   if (/nizami/i.test(words)) {
+    // Ten, as Nominatim gives at most for the app's limit, in its order (best match first), not by distance.
     return [
       place('Nizami Street', 40.3777, 49.8452, 'Nizami Street, Sabail, Baku, AZ1000, Azerbaijan', BAKU_BOX),
       place('Nizami Street', 40.6828, 46.3606, 'Nizami Street, Ganja, Azerbaijan', [40.680, 40.686, 46.355, 46.366]),
       place('Nizami Ganjavi Monument', 40.3712, 49.837, 'Nizami Ganjavi Monument, Sabail, Baku', MONUMENT_BOX),
+      place('Nizami Street', 40.5897, 49.6686, 'Nizami Street, Sumgait, Azerbaijan', [40.587, 40.592, 49.664, 49.673]),
+      place('Nizami Museum of Literature', 40.3693, 49.8355, 'Istiglaliyyat Street, Sabail, Baku', MONUMENT_BOX),
+      place('Nizami Street', 41.1919, 47.1706, 'Nizami Street, Shaki, Azerbaijan', [41.19, 41.19, 47.17, 47.17]),
+      place('Nizami Cinema', 40.3783, 49.8466, 'Nizami Street, Nasimi, Baku', MONUMENT_BOX),
+      place('Nizami metro station', 40.3794, 49.8301, 'Nasimi, Baku, Azerbaijan', MONUMENT_BOX),
+      place('Nizami Street', 39.2089, 45.4123, 'Nizami Street, Nakhchivan, Azerbaijan', [39.2, 39.21, 45.41, 45.42]),
+      place('Nizami Park', 40.4105, 49.8732, 'Narimanov, Baku, Azerbaijan', MONUMENT_BOX),
     ];
   }
 
@@ -210,7 +218,7 @@ const chromiumSearch = async () => {
 
     // Enter searches.
     await search(a.page, 'Nizami street');
-    check(await waitFor(() => rows(a.page).count().then(n => n === 3), 5000), 'Enter finds three places');
+    check(await waitFor(() => rows(a.page).count().then(n => n === 10), 5000), 'Enter finds ten places');
 
     const asked = a.searches[0];
     const params = asked ? new globalThis.URL(asked.url).searchParams : new URLSearchParams();
@@ -229,13 +237,23 @@ const chromiumSearch = async () => {
     const texts = await rows(a.page).allInnerTexts();
 
     note(`places: ${texts.map(text => text.replace(/\n/g, ' / ')).join(' | ')}`);
-    check(/Sabail, Baku/.test(texts[0]) && /\d(\.\d)? km$/.test(texts[0]), 'the first place, its address and distance');
-    check(/Ganja/.test(texts[1]) && /\d{3} km$/.test(texts[1]), 'a far one, hundreds of km away');
-    check(/m$/.test(texts[2]), 'the order Nominatim gave, distances shown in m or km');
+
+    const meters = texts.map((text) => {
+      const [, value, unit] = text.match(/([\d.,]+) (m|km)$/) ?? [];
+
+      return value ? Number(value.replace(/,/g, '')) * (unit === 'km' ? 1000 : 1) : NaN;
+    });
+
+    check(meters.every((far, i) => i === 0 || far >= meters[i - 1]), 'nearest first, each with its distance');
+    check(/^Nizami Park/.test(texts[0]) && / m$/.test(texts[0]), 'the nearest in metres');
+    check(/Nakhchivan/.test(texts[9]) && /\d{3} km$/.test(texts[9]), 'the farthest last, hundreds of km away');
     await shot(a.page, 'search-places');
+    // The list scrolls inside itself: its end, to see the rest.
+    await rows(a.page).last().scrollIntoViewIfNeeded();
+    await shot(a.page, 'search-places-end');
 
     // A pick moves the map there, and that place is sent.
-    await rows(a.page).first().click();
+    await rows(a.page).filter({ hasText: 'AZ1000' }).click();
     check(await rows(a.page).count() === 0, 'a pick closes the list');
     check(await field(a.page).inputValue() === 'Nizami street', 'the words stay');
 
@@ -273,7 +291,7 @@ const chromiumSearch = async () => {
     const before = a.searches.length;
 
     await search(a.page, 'Nizami street', 'button');
-    check(await waitFor(() => rows(a.page).count().then(n => n === 3), 3000), 'the Search button finds them again');
+    check(await waitFor(() => rows(a.page).count().then(n => n === 10), 3000), 'the Search button finds them again');
     check(a.searches.length === before, 'the same search isn\'t asked again');
 
     // Two quick searches go a second apart.
@@ -335,7 +353,7 @@ const looks = async () => {
       await openWindow(page);
       check(await mapDrawn(page), `${name}: the real map`);
       await search(page, 'Nizami street');
-      check(await waitFor(() => rows(page).count().then(n => n === 3), 5000), `${name}: the places`);
+      check(await waitFor(() => rows(page).count().then(n => n === 10), 5000), `${name}: the places`);
 
       const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
 
@@ -362,7 +380,7 @@ const looks = async () => {
     await arabicField.fill('Nizami street');
     await arabicField.press('Enter');
     check(await waitFor(() => page.getByRole('list', { name: 'الأماكن التي عُثر عليها' }).getByRole('button').count()
-      .then(n => n === 3), 5000), 'Arabic: the places');
+      .then(n => n === 10), 5000), 'Arabic: the places');
     await page.waitForTimeout(3000);
     await shot(page, 'arabic-places');
   } finally {

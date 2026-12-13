@@ -802,7 +802,6 @@
   "location.search.none": "Rien trouvé. Essayez d'autres mots, ou ajoutez la ville.",
   "location.search.offline": "Hors ligne : la recherche a besoin d’internet.",
   "location.search.down": "La recherche ne répond pas. Réessayez plus tard.",
-  "location.search.note": "La recherche envoie vos mots et la zone approximative de la carte à Nominatim (OpenStreetMap).",
   "map.offline": "Hors ligne : carte enregistrée affichée",
   "map.down": "Le service de cartes ne répond pas : carte enregistrée affichée",
   "map.date": "Carte du {date}",

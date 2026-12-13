@@ -778,7 +778,6 @@
   "location.search.none": "찾은 결과가 없습니다. 다른 단어를 쓰거나 도시 이름을 더해 보세요.",
   "location.search.offline": "오프라인: 검색하려면 인터넷이 필요합니다.",
   "location.search.down": "검색이 응답하지 않습니다. 나중에 다시 시도하세요.",
-  "location.search.note": "검색하면 입력한 단어와 지도의 대략적인 지역이 Nominatim(OpenStreetMap)으로 전송됩니다.",
   "map.offline": "오프라인: 저장된 지도를 표시 중",
   "map.down": "지도 서비스가 응답하지 않음: 저장된 지도를 표시 중",
   "map.date": "{date} 지도",
