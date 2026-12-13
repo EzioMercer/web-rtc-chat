@@ -7,14 +7,16 @@ import {
   MessageKind,
   type ReplyLinks,
 } from '../chat/types.ts';
+import { parsePart } from '../chat/parsePart.ts';
 import { validPoint } from '../location/validPoint.ts';
 import { isUnsure } from '../time/isUnsure.ts';
 
 const AUTHORS = new Set<string>(Object.values(MessageAuthor));
 
-// A reply's link and the list of its replies are ids (see ReplyLinks).
+// A reply's link and the list of its replies are ids, and a part answered goes only with a link (see ReplyLinks).
 const validLinks = (m: Partial<ReplyLinks>) => (m.replyTo === undefined || typeof m.replyTo === 'string')
-  && (m.replies === undefined || (Array.isArray(m.replies) && m.replies.every(id => typeof id === 'string')));
+  && (m.replies === undefined || (Array.isArray(m.replies) && m.replies.every(id => typeof id === 'string')))
+  && (m.part === undefined || (m.replyTo !== undefined && parsePart(m.part) !== undefined));
 
 // Keeps the messages from a backup that look like messages (with an id safe to use in storage keys); the rest is
 // dropped. Kinds this version doesn't know are kept as they are (see MessageList).

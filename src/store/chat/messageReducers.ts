@@ -11,6 +11,8 @@ import {
   type TextMessage,
 } from '../../core/chat/types.ts';
 import type { TextRef } from '../../core/i18n/types.ts';
+import type { Answer } from './Answer.ts';
+import { answerOf } from './answerOf.ts';
 import type { Keyed } from './Keyed.ts';
 import { moveUnreadPast } from './moveUnreadPast.ts';
 import { placeOf } from './placeOf.ts';
@@ -24,7 +26,7 @@ import { stamp } from '../../core/time/stamp.ts';
 import type { Stamp } from '../../core/time/types.ts';
 
 // A text joining a chat, ours or theirs.
-type NewText = ForwardMark & { id: string; text: string; replyTo?: string };
+type NewText = ForwardMark & Answer & { id: string; text: string };
 
 // What happens to messages of any kind: added, on their way, confirmed, sent again, given up, deleted.
 export const messageReducers = {
@@ -53,7 +55,7 @@ export const messageReducers = {
     reducer: (state: ChatState, { payload }: PayloadAction<Keyed<{ message: TextMessage }>>) => {
       pushMessage(state, payload.key, payload.message);
     },
-    prepare: ({ key, id, text, replyTo, forwarded }: Keyed<NewText>) => ({
+    prepare: ({ key, id, text, replyTo, part, forwarded }: Keyed<NewText>) => ({
       payload: {
         key,
         message: {
@@ -62,7 +64,7 @@ export const messageReducers = {
           from: MessageAuthor.Peer,
           text,
           ...stamp(),
-          ...(replyTo === undefined ? {} : { replyTo }),
+          ...answerOf({ replyTo, part }),
           ...forwardedField({ forwarded }),
         },
       },
@@ -72,7 +74,7 @@ export const messageReducers = {
     reducer: (state: ChatState, { payload }: PayloadAction<Keyed<{ message: TextMessage }>>) => {
       pushMessage(state, payload.key, payload.message);
     },
-    prepare: ({ key, id, text, replyTo, forwarded }: Keyed<NewText>) => ({
+    prepare: ({ key, id, text, replyTo, part, forwarded }: Keyed<NewText>) => ({
       payload: {
         key,
         message: {
@@ -82,7 +84,7 @@ export const messageReducers = {
           text,
           ...stamp(),
           pending: true,
-          ...(replyTo === undefined ? {} : { replyTo }),
+          ...answerOf({ replyTo, part }),
           ...forwardedField({ forwarded }),
         },
       },

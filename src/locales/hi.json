@@ -263,6 +263,7 @@
   "chat.delete.text": "यह सिर्फ़ इस डिवाइस पर मिटेगा।",
   "chat.delete.textLive": "यह सिर्फ़ इस डिवाइस पर मिटेगा। आपकी लाइव लोकेशन शेयर होना भी बंद हो जाएगा।",
   "chat.cancelReply": "जवाब रद्द करें",
+  "chat.replyToSelection": "चुने गए शब्दों का जवाब दें",
   "composer.offline": "ऑफ़लाइन: उनके ऑनलाइन आते ही भेजा जाएगा",
   "composer.notConnected": "कनेक्ट नहीं",
   "composer.placeholder": "मैसेज लिखें…",

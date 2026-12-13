@@ -268,6 +268,7 @@
   "chat.delete.text": "Viene eliminato solo su questo dispositivo.",
   "chat.delete.textLive": "Viene eliminato solo su questo dispositivo. Anche la condivisione della tua posizione in tempo reale si interrompe.",
   "chat.cancelReply": "Annulla risposta",
+  "chat.replyToSelection": "Rispondi alle parole selezionate",
   "composer.offline": "Offline: verrà inviato quando sarà online",
   "composer.notConnected": "Non connesso",
   "composer.placeholder": "Scrivi un messaggio…",

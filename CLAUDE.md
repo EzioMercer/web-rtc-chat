@@ -52,10 +52,16 @@ src/
                             openFile, a new tab only for the types viewableType allows, else downloadFile; beside it,
                             on the bubble: the menu with Open, Download, Reply, Forward, Delete for me; shortFileName:
                             a name over 100 characters cut in the middle, its end and extension kept, with Show more
-                            under it), MessageText (a text over LONG_TEXT_LINES lines shows them and Show more), ShowMore
+                            under it), MessageText (a text over LONG_TEXT_LINES lines shows them and Show more; its
+                            words marked data-text; `lit`: a reply's part gone to, Show more opened for it), ShowMore
                             (the button for both), useChatPages (MessageList's loaded
-                            stretch, pages read PRELOAD_SCREENS early, the scroll kept, goTo, toNewest), DateDialog
-                            (a day label's calendar: chatSpan, chatPeriods, findDay), config.ts
+                            stretch, pages read PRELOAD_SCREENS early, the scroll kept, goTo with a part to light up,
+                            toNewest), DateDialog (a day label's calendar: chatSpan, chatPeriods, findDay),
+                            ReplyQuote (one line; a part: a quote mark, in a bubble up to three lines), ReplyBar,
+                            SelectionReply (Reply to selected words above the field while words of one message are
+                            selected: selectedWords reads the selection, trimPart; kept from pointerdown, as a phone's
+                            tap can clear the selection before the click; words under it, as on the newest message's
+                            last line, move up above it, the list making room at its end while it shows), config.ts
                 recording/  voice and round video messages: useRecording (tap/hold/slide logic), RecordButton,
                             RecordingBar, VideoNotePreview, VoiceBubble, VideoNoteBubble
                 calls/      CallPanel (controls), CallStage (videos), CallBanner, EchoPrompt, useEchoGuard,
@@ -80,7 +86,8 @@ src/
                             canForward, marksForwarded, forwardedField, isMessageText
                             (what may be a text or a caption), textOf (a text's words or a file's caption), needsCare,
                             waitingOf, messageIndex and messageById (the one way to find a message by id), peerMessageId,
-                            parseReplyTo; the lists for quick access (a contact's page): Shelf (media, files, voice,
+                            parseReplyTo, parsePart and fitsPart (a reply's part: its words exactly there, not all of
+                            it); the lists for quick access (a contact's page): Shelf (media, files, voice,
                             links), shelfOf (the one rule of which list a message is on), findLinks, chatShelves (a
                             chat's lists, worked out once per version of it; the one place to change when chats are
                             read in pages) and store/chat/shelfMessages to select one; stretchOf (the loaded stretch
@@ -266,12 +273,17 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   (`fromStored`, its stop waiting). One shared until stopped (`open`) has its end moved to `LIVE_OPEN_MS` past each
   move, on both sides, so it lapses there if ours goes quiet.
 - **Voice/video messages** are files with a `note` (type, duration, waveform) in their first message.
-- **Replies** (`ReplyLinks`): a reply has `replyTo` (the id it answers), the answered message has `replies`; only ids
+- **Replies** (`ReplyLinks`): a reply has `replyTo` (the id it answers), the answered message has `replies`; ids
   travel (`replyTo` on a text, `LocationSignal` or `FileOffer`, in the receiver's ids: `toTheirId`), and each side
-  draws the quote from its own chat. The chat slice links them as a message joins (`linked`: if the original isn't
-  there, it joins as a normal message) and `unlink`s them when either is deleted. The reply being written is
-  `ui.replying`; whatever is sent next takes it (`takeReply`). `canReply`: not our files before they are sent, not
-  ours given up on.
+  draws the quote from its own chat. A reply to some of a message's words (of a text or a caption) also has `part`
+  (`ReplyPart`: a copy of the words and where they start, `at`, in UTF-16 units; it travels next to `replyTo`,
+  `replyField`): the words are chosen by selecting them (`SelectionReply`, trimmed; all of it is a reply to the whole
+  message), and its quote shows the copy. The chat slice links them as a message joins (`linked`: if the original
+  isn't there, it joins as a normal message; a part stays only if `fitsPart`: exactly there in our copy and not all of
+  it, else it answers the whole message) and `unlink`s them when either is deleted (the part goes with the link). The
+  reply being written is `ui.replying` (`Replying`: the id and the part); whatever is sent next takes it
+  (`takeReply`, the part only while it fits). `canReply`: not our files before they are sent, not ours given up on. A
+  tap on a part's quote lights its words up (`goTo` with the part, MessageText's `lit`), else the bubble flashes.
 - **Forwarding** (`forwardMessage`, from the message menu's Forward and `ForwardDialog`): what `canForward` allows
   (not the app's notes, not a file whose content isn't here) goes to each contact ticked (not blocked) as a new message
   of ours at the end of their chat, sent like any other (`sendMessage` / `sendLocation` with `Forwarding`, which leaves
@@ -458,7 +470,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - `npm run build` must pass.
 - `npm test` (Vitest, `tests/unit/`, a few seconds, no browser): what isn't screens or connections, e.g.
   `parseControl` (file offers too) and `parseFileStart` against odd and hostile messages, the chat reducers (the
-  waiting list, confirmations, waiting however long, markers, live stops, replies, unread, every message at the end),
+  waiting list, confirmations, waiting however long, markers, live stops, replies and their parts (`parsePart`,
+  `fitsPart`, `trimPart`), unread, every message at the end),
   the clock (`pickAnswer`, `now`, `watchClock`, `readTime`), unsure times settled (`settledTimes`, `keptInOrder`),
   `clockOffText`, and what a save writes (`planMessageWrites`,
   `sameStored`, `chatInfoData`, `needsCare`), pages (`mergeRows`, gap marks in the reducers), `firstWeekday`,
@@ -506,8 +519,11 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   retries (Don't send taking a file away on their side), markers (kept for days), the waiting list saved and read
   back after a reload (a text more than 50 messages back), in Chromium with Chromium and with WebKit.
 - `scripts/e2e-reply.mjs` (same dev server): replies between Chromium and Chromium and WebKit (menu, button, links,
-  deleting either end, odd ids, resending, reload, backups), then the bubbles and the bar on an iPhone, an Android
-  phone (a real finger swipe) and three computers; pass a folder to get screenshots.
+  deleting either end, odd ids, resending, reload, backups); replies to some words (selected in a text or a caption,
+  Reply to selected words above the field, only those words in the bar and the quote on both sides, a tap lighting
+  them up, all of it or two messages selected, a file taking the words, odd parts dropped, deleting the original),
+  then the bubbles, the bar and choosing words (on the newest message's last line too, never hidden by the button) on
+  an iPhone, an Android phone (a real finger swipe) and three computers; pass a folder to get screenshots.
 - `scripts/e2e-unread.mjs` (same dev server): unread counts, the line, a hidden tab, a message that waited (at the
   end, the first unread), Mark as
   read / unread, a reload, Chromium with Chromium and with WebKit; then the day labels with a set clock and time zone,

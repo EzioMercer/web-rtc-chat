@@ -273,6 +273,7 @@
   "chat.delete.text": "Zostanie usunięta tylko na tym urządzeniu.",
   "chat.delete.textLive": "Zostanie usunięta tylko na tym urządzeniu. Udostępnianie Twojej lokalizacji na żywo też się zakończy.",
   "chat.cancelReply": "Anuluj odpowiedź",
+  "chat.replyToSelection": "Odpowiedz na zaznaczone słowa",
   "composer.offline": "Offline: zostanie wysłana, gdy rozmówca będzie online",
   "composer.notConnected": "Brak połączenia",
   "composer.placeholder": "Napisz wiadomość…",

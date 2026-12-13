@@ -10,6 +10,7 @@ import { type MediaNote, NoteType, MessageAuthor, FileStatus } from '../../../co
 import type { AppThunk } from '../../store.ts';
 import { connectContact } from '../contact/connectContact.ts';
 import { checkRoute } from '../session/checkRoute.ts';
+import type { Answer } from '../../chat/Answer.ts';
 import { takeReply } from './takeReply.ts';
 import { isMessageText } from '../../../core/chat/isMessageText.ts';
 import { uploadFile } from './uploadFile.ts';
@@ -44,7 +45,7 @@ export const sendFiles = (key: string, files: File[], { note, caption }: Extra =
     return;
   }
 
-  let replyTo = dispatch(takeReply(key));
+  let answer: Answer = dispatch(takeReply(key));
   const trimmed = caption?.trim();
   let text = !note && isMessageText(trimmed) ? trimmed : undefined;
 
@@ -75,10 +76,10 @@ export const sendFiles = (key: string, files: File[], { note, caption }: Extra =
     }
 
     const id = nanoid();
-    const answers = replyTo;
+    const answers = answer;
     const carries = text;
 
-    replyTo = undefined;
+    answer = {};
     text = undefined;
     memoryFiles.set(memoryFileKey(key, id), file);
     dispatch(fileAdded({
@@ -95,7 +96,7 @@ export const sendFiles = (key: string, files: File[], { note, caption }: Extra =
         ...stamp(),
         ...(note ? { note } : {}),
         ...(carries === undefined ? {} : { caption: carries }),
-        ...(answers === undefined ? {} : { replyTo: answers }),
+        ...answers,
       },
     }));
 

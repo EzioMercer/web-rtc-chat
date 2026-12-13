@@ -15,3 +15,11 @@ export const MIN_LINE_CHARS = 15;
 // The next page of a chat is read once the list is this many screens from the end of what is loaded, so scrolling
 // rarely reaches it.
 export const PRELOAD_SCREENS = 1;
+
+// The Reply to selected words button stays this long after it is pressed (ms), though the selection is gone: a tap on
+// a phone can clear the selection before its click comes (see SelectionReply).
+export const SELECTION_PRESS_MS = 1500;
+
+// The room kept between the words chosen and that button above the message field (px): words it would cover are
+// moved up to here.
+export const SELECTION_GAP = 16;

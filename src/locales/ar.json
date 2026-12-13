@@ -283,6 +283,7 @@
   "chat.delete.text": "تُحذف من هذا الجهاز فقط.",
   "chat.delete.textLive": "تُحذف من هذا الجهاز فقط. وتتوقف أيضًا مشاركة موقعك المباشر.",
   "chat.cancelReply": "إلغاء الرد",
+  "chat.replyToSelection": "الرد على الكلمات المحددة",
   "composer.offline": "غير متصل: ستُرسل عندما يصبح الطرف الآخر متصلًا",
   "composer.notConnected": "غير متصل",
   "composer.placeholder": "اكتب رسالة…",

@@ -258,6 +258,7 @@
   "chat.delete.text": "このデバイスからのみ削除されます。",
   "chat.delete.textLive": "このデバイスからのみ削除されます。ライブ位置情報の共有も止まります。",
   "chat.cancelReply": "返信をキャンセル",
+  "chat.replyToSelection": "選択した部分に返信",
   "composer.offline": "オフライン：相手がオンラインになったら送信されます",
   "composer.notConnected": "未接続",
   "composer.placeholder": "メッセージを入力…",

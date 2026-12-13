@@ -1,5 +1,5 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import type { UiState } from './types.ts';
+import type { Replying, UiState } from './types.ts';
 
 const initialState: UiState = {
   selected: null,
@@ -18,8 +18,8 @@ const uiSlice = createSlice({
     archiveShown: (state, { payload }: PayloadAction<boolean>) => {
       state.archiveOpen = payload;
     },
-    replyStarted: (state, { payload }: PayloadAction<{ key: string; id: string }>) => {
-      state.replying[payload.key] = payload.id;
+    replyStarted: (state, { payload: { key, ...replying } }: PayloadAction<Replying & { key: string }>) => {
+      state.replying[key] = replying;
     },
     replyEnded: (state, { payload }: PayloadAction<string>) => {
       delete state.replying[payload];

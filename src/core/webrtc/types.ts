@@ -1,4 +1,4 @@
-import type { MediaNote } from '../chat/types.ts';
+import type { MediaNote, ReplyPart } from '../chat/types.ts';
 import type { ProfileInfo } from '../profile/types.ts';
 import type { SessionRoute } from './SessionRoute.ts';
 import type { TrackKind } from './TrackKind.ts';
@@ -104,6 +104,7 @@ export type LocationSignal = {
   open?: boolean;
   // Like a text's (see ControlMessage).
   replyTo?: string;
+  part?: ReplyPart;
   forwarded?: true;
 };
 
@@ -143,6 +144,7 @@ export type FileOfferSignal = {
   caption?: string;
   // Like a text's (see ControlMessage).
   replyTo?: string;
+  part?: ReplyPart;
   forwarded?: true;
 };
 
@@ -154,9 +156,9 @@ export type FileStopSignal = { t: ControlType.FileStop; id: string };
 // Everything sent over the control channel, as JSON.
 export type ControlMessage =
   // `id` is answered with "ack", so the sender knows it arrived.
-  // `replyTo`: the message it answers, as the receiver knows it (see ReplyLinks, toTheirId). `forwarded`: passed on
-  // from another chat (see ForwardMark); only ever true.
-  | { t: ControlType.Text; text: string; id: string; replyTo?: string; forwarded?: true }
+  // `replyTo`: the message it answers, as the receiver knows it (see ReplyLinks, toTheirId); `part`: the words of it
+  // answered, if only some (see ReplyPart). `forwarded`: passed on from another chat (see ForwardMark); only ever true.
+  | { t: ControlType.Text; text: string; id: string; replyTo?: string; part?: ReplyPart; forwarded?: true }
   // `stop`: it confirms a live location's stop (see LocationStopSignal), not the message.
   | { t: ControlType.Ack; id: string; stop?: boolean }
   | { t: ControlType.Sdp; description: RTCSessionDescriptionInit }

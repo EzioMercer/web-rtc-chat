@@ -258,6 +258,7 @@
   "chat.delete.text": "只会在此设备上删除。",
   "chat.delete.textLive": "只会在此设备上删除。你的实时位置共享也会停止。",
   "chat.cancelReply": "取消回复",
+  "chat.replyToSelection": "回复所选文字",
   "composer.offline": "离线：对方上线后发送",
   "composer.notConnected": "未连接",
   "composer.placeholder": "输入消息…",

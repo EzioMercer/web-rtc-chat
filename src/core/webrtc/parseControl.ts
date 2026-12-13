@@ -1,4 +1,5 @@
 import { isMessageText } from '../chat/isMessageText.ts';
+import { parsePart } from '../chat/parsePart.ts';
 import { parseReplyTo } from '../chat/parseReplyTo.ts';
 import { peerMessageId } from '../chat/peerMessageId.ts';
 import { validPoint } from '../location/validPoint.ts';
@@ -42,6 +43,14 @@ const mark = (fields: Fields) => (fields.forwarded === true ? { forwarded: true 
 const optional = <K extends string, T>(key: K, value: T | undefined) => (
   value === undefined ? {} : { [key]: value } as Record<K, T>
 );
+
+// The message a text, location or file answers, and the part of it, if only some of its words (only with the message:
+// a part alone is dropped).
+const reply = (fields: Fields) => {
+  const replyTo = parseReplyTo(fields.replyTo);
+
+  return replyTo === undefined ? {} : { replyTo, ...optional('part', parsePart(fields.part)) };
+};
 
 const place = (fields: Fields) => ({
   lat: fields.lat as number,
@@ -176,7 +185,7 @@ const location = (fields: Fields): ControlMessage | null => {
     ...place(fields),
     ...optional('live', live),
     ...(live !== undefined && fields.open === true ? { open: true } : {}),
-    ...optional('replyTo', parseReplyTo(fields.replyTo)),
+    ...reply(fields),
     ...mark(fields),
   };
 };
@@ -206,7 +215,7 @@ const fileOffer = (fields: Fields): ControlMessage | null => {
     ...optional('note', note),
     // Voice and video messages show none.
     ...(note ? {} : optional('caption', fields.caption as string | undefined)),
-    ...optional('replyTo', parseReplyTo(fields.replyTo)),
+    ...reply(fields),
     ...mark(fields),
   };
 };
@@ -234,7 +243,7 @@ export const parseControl = (data: unknown): ControlMessage | null => {
             t: ControlType.Text,
             id: fields.id,
             text: fields.text,
-            ...optional('replyTo', parseReplyTo(fields.replyTo)),
+            ...reply(fields),
             ...mark(fields),
           }
         : null;

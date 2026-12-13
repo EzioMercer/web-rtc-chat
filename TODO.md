@@ -2,7 +2,6 @@
 
 Only open items. Everything done is described in the README.
 
-- [ ] Replying to a part of a message's text.
 - [ ] Feedback: links that open a GitHub Issue (bugs) or Discussion (ideas), filled in; logs are attached by hand,
   the app sends nothing by itself.
 - [ ] GIFs: they already play when sent as files. Decide whether a GIF search is worth a third-party server.
@@ -17,7 +16,13 @@ Only open items. Everything done is described in the README.
   everyone (needs the item above), or Copy as plain text that shows who wrote each one, to whom and when, so it reads
   clearly when pasted into Notepad or similar.
 - [ ] Selecting several chats, then: Delete (not decided what it does), Block, Archive, Mark as read or Snooze.
-- [ ] Editing sent messages, with an "edited" mark. Quotes need nothing: they are drawn from the message as it is.
+- [ ] Editing sent messages, with an "edited" mark on the edited bubble. An edit sends the whole new text. Quotes of
+  replies to the whole message need nothing: they are drawn from the message as it is. Replies to some of its words
+  (`ReplyPart`) keep their copy of the words and never show "edited": each device compares the old and new text (by
+  words) and moves `at` in the part replies to it (its `replies`, loading those not loaded): words added before the
+  chosen ones move it, words added after change nothing, and of identical words next to them the first is taken. An
+  edit that changes anything inside the chosen words drops `at` (then `ReplyPart.at` is optional): the quote still
+  shows the old words, and a tap only goes to the message, with nothing lit up.
 - [ ] Pinning and unpinning a message, for me or for both of us.
 - [ ] Reactions.
 - [ ] Read receipts (a double check).

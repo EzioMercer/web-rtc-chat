@@ -1,0 +1,36 @@
+/* Between the messages and the message field, taking no room: the button floats over the end of the messages, in the
+   middle, above the field (and the reply bar), clear of the phone's own menu, which shows by the selection. */
+.dock {
+  position: relative;
+  z-index: 3;
+  height: 0;
+}
+
+.button {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 10px 18px;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent-fill);
+  color: var(--accent-text);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.55);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transform: translateX(-50%);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.button > svg {
+  flex-shrink: 0;
+}

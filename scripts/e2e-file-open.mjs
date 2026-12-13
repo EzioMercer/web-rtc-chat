@@ -244,7 +244,7 @@ const computer = async (type) => {
   const replying = await page.evaluate(async () => {
     const { store } = await import('/web-rtc-chat/src/store/store.ts');
 
-    return store.getState().ui.replying.friend;
+    return store.getState().ui.replying.friend?.id;
   });
 
   check('Reply starts a reply', replying === 'p.notes.txt');

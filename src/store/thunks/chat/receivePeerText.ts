@@ -1,4 +1,5 @@
 import { sendControl } from '../../../core/webrtc/sendControl.ts';
+import { answerOf } from '../../chat/answerOf.ts';
 import { peerTextReceived } from '../../chat/chatSlice.ts';
 import { peerMessageId } from '../../../core/chat/peerMessageId.ts';
 import type { AppThunk } from '../../store.ts';
@@ -10,10 +11,12 @@ import { type ControlMessage, ControlType } from '../../../core/webrtc/types.ts'
 type TextSignal = Extract<ControlMessage, { t: ControlType.Text }>;
 
 // Their text joins the chat at the end, with the time it came (see pushMessage). `replyTo`: the message it answers, in
-// our terms (see parseReplyTo); if we don't have it, it comes as a normal one. Both it and the one it answers may be
-// saved but not loaded: they are read first.
-export const receivePeerText = (key: string, { id, text, replyTo, forwarded }: TextSignal): AppThunk<Promise<void>> =>
+// our terms (see parseReplyTo); if we don't have it, it comes as a normal one, and `part` (the words of it answered)
+// stays only if those words are there (see linked). Both it and the one it answers may be saved but not loaded: they
+// are read first.
+export const receivePeerText = (key: string, signal: TextSignal): AppThunk<Promise<void>> =>
   async (dispatch) => {
+    const { id, text, replyTo, forwarded } = signal;
     const ours = peerMessageId(id);
 
     if (!ours) {
@@ -30,6 +33,6 @@ export const receivePeerText = (key: string, { id, text, replyTo, forwarded }: T
       return;
     }
 
-    dispatch(peerTextReceived({ key, id: ours, text, replyTo, forwarded }));
+    dispatch(peerTextReceived({ key, id: ours, text, ...answerOf(signal), forwarded }));
     dispatch(noteUnread(key, ours));
   };

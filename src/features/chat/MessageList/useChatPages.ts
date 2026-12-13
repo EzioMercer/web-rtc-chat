@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { type Message, MessageKind } from '../../../core/chat/types.ts';
+import { type Message, MessageKind, type ReplyPart } from '../../../core/chat/types.ts';
 import { stretchOf } from '../../../core/chat/stretchOf.ts';
 import { loadAround } from '../../../store/thunks/pages/loadAround.ts';
 import { loadMessages } from '../../../store/thunks/pages/loadMessages.ts';
@@ -19,6 +19,9 @@ const NO_GAPS: string[] = [];
 // What the list knew after it was last drawn or scrolled.
 type Shape = { first?: string; last?: string; newest: boolean; height: number; top: number };
 
+// A message gone to, and the words of it to light up (a reply's part, see ReplyPart).
+type Goal = { id: string; part?: ReplyPart };
+
 // The part of chat `key` the list shows, and the reading of more of it as it is scrolled (see ChatState.gaps): one
 // loaded stretch at a time, the newest unless another was gone to. A page is read once the list is PRELOAD_SCREENS
 // from either end of the stretch, and one put before it leaves what is on screen where it was (by hand: Safari has no
@@ -37,9 +40,9 @@ export const useChatPages = (key: string, listRef: RefObject<HTMLDivElement | nu
   // Set to put the list's end in view once it is drawn.
   const toEnd = useRef(true);
   // A message gone to, to put in view once it is drawn (a new object each time, so going to it again works).
-  const [target, setTarget] = useState<{ id: string } | null>(null);
-  // The message gone to, standing out for a moment.
-  const [flash, setFlash] = useState<string | null>(null);
+  const [target, setTarget] = useState<Goal | null>(null);
+  // The message gone to, standing out for a moment (or the words of it).
+  const [flash, setFlash] = useState<Goal | null>(null);
   const flashTimer = useRef(0);
 
   const { messages, older, newer } = useMemo(() => {
@@ -107,7 +110,7 @@ export const useChatPages = (key: string, listRef: RefObject<HTMLDivElement | nu
       goal.scrollIntoView({ block: 'center' });
       toEnd.current = false;
       setTarget(null);
-      setFlash(goal.getAttribute('data-id'));
+      setFlash(target);
       window.clearTimeout(flashTimer.current);
       flashTimer.current = window.setTimeout(() => setFlash(null), FLASH_MS);
     } else if (toEnd.current || (newest && before.newest && (last !== before.last || atEnd))) {
@@ -153,13 +156,14 @@ export const useChatPages = (key: string, listRef: RefObject<HTMLDivElement | nu
     },
     flash,
     // Goes to message `id`: read with the messages around it if it isn't loaded, then shown in the middle of the list,
-    // standing out for a moment. Nothing happens if it isn't in the chat.
-    goTo: (id: string) => {
+    // standing out for a moment, or only `part` of its words if they are there (see MessageText). Nothing happens if it
+    // isn't in the chat.
+    goTo: (id: string, part?: ReplyPart) => {
       dispatch(loadAround(key, id))
         .then((found) => {
           if (found) {
             setAnchor(id);
-            setTarget({ id });
+            setTarget(part ? { id, part } : { id });
           }
         })
         .catch((err: unknown) => console.warn('The chat could not be read', err));

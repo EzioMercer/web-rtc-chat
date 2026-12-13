@@ -268,6 +268,7 @@
   "chat.delete.text": "Il est supprimé uniquement sur cet appareil.",
   "chat.delete.textLive": "Il est supprimé uniquement sur cet appareil. Le partage de votre position en direct s'arrête aussi.",
   "chat.cancelReply": "Annuler la réponse",
+  "chat.replyToSelection": "Répondre aux mots sélectionnés",
   "composer.offline": "Hors ligne : envoyé dès que votre correspondant est en ligne",
   "composer.notConnected": "Non connecté",
   "composer.placeholder": "Écrire un message…",

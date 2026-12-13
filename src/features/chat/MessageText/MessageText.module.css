@@ -10,3 +10,40 @@
   -webkit-line-clamp: var(--lines);
   overflow: hidden;
 }
+
+/* Words a reply's quote went to, standing out for a moment (as long as the bubble would, see useChatPages). */
+.lit {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  animation: lit 1.5s ease-out;
+}
+
+.litMine {
+  animation-name: litMine;
+}
+
+@keyframes lit {
+  0%,
+  40% {
+    background: rgb(109 140 255 / 0.55);
+  }
+
+  100% {
+    background: transparent;
+  }
+}
+
+/* The accent doesn't stand out on our own (blue) bubbles. */
+@keyframes litMine {
+  0%,
+  40% {
+    background: rgb(255 255 255 / 0.35);
+  }
+
+  100% {
+    background: transparent;
+  }
+}

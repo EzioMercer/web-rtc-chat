@@ -158,9 +158,13 @@
   opacity: 1;
 }
 
-/* A file's caption, under the file. */
+/* A file's caption, under the file. Its words can be selected, as a text's, though the file's bubble can't (see
+   .holdable). */
 .caption {
   margin-top: 6px;
+  -webkit-touch-callout: default;
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 .metaLine {

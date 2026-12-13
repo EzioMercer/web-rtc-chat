@@ -30,12 +30,12 @@ export const sendMessage = (key: string, text: string, forwarding?: Forwarding):
     return false;
   }
 
-  const replyTo = forwarding ? undefined : dispatch(takeReply(key));
+  const answer = forwarding ? {} : dispatch(takeReply(key));
   const mark = forwardedField(forwarding ?? {});
 
-  dispatch(messageQueued({ key, id, text: trimmed, replyTo, ...mark }));
+  dispatch(messageQueued({ key, id, text: trimmed, ...answer, ...mark }));
 
-  if (sendControl(key, { t: ControlType.Text, text: trimmed, id, ...replyField({ replyTo }), ...mark })) {
+  if (sendControl(key, { t: ControlType.Text, text: trimmed, id, ...replyField(answer), ...mark })) {
     dispatch(messagesSent({ key, ids: [id] }));
   } else if (key !== MANUAL_KEY) {
     void dispatch(connectContact(key));

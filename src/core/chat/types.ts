@@ -58,13 +58,22 @@ export enum FileError {
   NotSaved = 11,
 }
 
+// The words of the answered message a reply answers, when it answers only some of them: a copy of them and where they
+// start in its text or caption (in UTF-16 units, as the text box counts them). Only there, exactly, and never all of
+// it (see fitsPart). The copy stays as it was: the quote shows what was answered.
+export type ReplyPart = {
+  text: string;
+  at: number;
+};
+
 // How messages answer each other, kept on both ends: a reply has the id of the message it answers, and that message
 // has the ids of its replies. Both are ids in this chat (see toTheirId for the other side's). When either one is
-// deleted, the other forgets it: a reply whose message is gone is a normal message again. The quote is never a copy:
-// it is drawn from the answered message as it is now.
+// deleted, the other forgets it: a reply whose message is gone is a normal message again, and its part goes with it.
+// The quote of a reply to a whole message is drawn from that message as it is now; of a reply to a part, from `part`.
 export type ReplyLinks = {
   replyTo?: string;
   replies?: string[];
+  part?: ReplyPart;
 };
 
 // Passed on from another chat (see forwardMessage): the sender's app says so, nobody can check it, and it never says

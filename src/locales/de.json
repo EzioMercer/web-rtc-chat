@@ -263,6 +263,7 @@
   "chat.delete.text": "Sie wird nur auf diesem Gerät gelöscht.",
   "chat.delete.textLive": "Sie wird nur auf diesem Gerät gelöscht. Das Teilen deines Live-Standorts endet ebenfalls.",
   "chat.cancelReply": "Antwort abbrechen",
+  "chat.replyToSelection": "Auf markierte Wörter antworten",
   "composer.offline": "Offline: wird gesendet, sobald sie online sind",
   "composer.notConnected": "Nicht verbunden",
   "composer.placeholder": "Nachricht schreiben…",

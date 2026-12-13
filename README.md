@@ -31,7 +31,10 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   anything up
 - ↩️ **Replies**: answer any message, file, voice message or location; on a phone swipe left (right in Arabic)
   anywhere on its line (no need to reach the bubble), on a computer the arrow beside the bubble, or the menu. A tap
-  on the quote shows the message answered
+  on the quote shows the message answered. To answer only some of a message's words (or of a file's caption), select
+  them: **Reply to selected words** shows above the message field, and the quote shows just those words, on up to
+  three lines with a quote mark. A tap on it lights them up in the message, opening Show more if they are under it.
+  The phone's or browser's own menu for the selection (Copy, Share…) stays as it is
 - ↪️ **Forward** a message, file, voice or video message or location to one or more contacts, with a note if you
   like. It shows as "Forwarded" when someone else wrote it (untick Show as forwarded to send it as your own); it never
   says who wrote it. A live location goes as its last place. A file isn't copied on your device, and isn't sent
@@ -289,9 +292,11 @@ says the map is drawn, with a link to the real one.
   - Browsers may delete a site's data when the device runs low on space. The app asks the browser to keep it
     ("persistent storage"); installed apps usually get that. Safari on iPhone and iPad deletes the data of sites
     not visited for 7 days, unless the app is added to the Home Screen. Keep a backup.
-- **A reply carries no copy.** It sends only the id of the message it answers, and each side draws the quote from
-  its own chat. When that message is deleted (Delete for me deletes it here only), the replies to it become normal
-  messages, with no quote left behind.
+- **A reply leaves no quote behind.** It sends the id of the message it answers, and each side draws the quote from
+  its own chat. A reply to some of a message's words also sends a copy of those words and where they start: both
+  sides already have them, and each checks that they are exactly there in its own copy of the message, or the reply
+  answers the whole message. When the message answered is deleted (Delete for me deletes it here only), the replies
+  to it become normal messages, and the copied words go with the quote.
 - **Forwarding says nothing about who wrote it.** A forwarded message is a new message of yours: only the word
   "Forwarded" goes with it (your app says so, and nobody can check it), never the name of the person who wrote it,
   nor when. Nothing can stop a forward, here or anywhere: what you send can always be passed on or copied.

@@ -1,10 +1,18 @@
+import type { ReplyPart } from '../../core/chat/types.ts';
+
+// The message our next one answers, and the part of it if only some of its words were chosen (see SelectionReply).
+export type Replying = {
+  id: string;
+  part?: ReplyPart;
+};
+
 export type UiState = {
   // Open conversation: a contact id, the manual connection, or none (shows the list on phones).
   selected: string | null;
   // The sidebar shows the archived contacts instead of the others. Not saved.
   archiveOpen: boolean;
-  // Conversation key -> the message our next one answers (see takeReply). Not saved.
-  replying: Record<string, string>;
+  // Conversation key -> what our next message answers (see takeReply). Not saved.
+  replying: Record<string, Replying>;
   // Where the "Unread messages" line goes in the open conversation: before the message that was the first unread
   // one when it was opened (or came into view again). It stays while the conversation is open. Not saved.
   unreadLine: { key: string; id: string } | null;

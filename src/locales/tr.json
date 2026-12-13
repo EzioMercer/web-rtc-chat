@@ -263,6 +263,7 @@
   "chat.delete.text": "Yalnızca bu cihazda silinir.",
   "chat.delete.textLive": "Yalnızca bu cihazda silinir. Canlı konum paylaşımınız da durur.",
   "chat.cancelReply": "Yanıtı iptal et",
+  "chat.replyToSelection": "Seçili kelimeleri yanıtla",
   "composer.offline": "Çevrimdışı: karşı taraf çevrimiçi olunca gönderilir",
   "composer.notConnected": "Bağlı değil",
   "composer.placeholder": "Mesaj yazın…",

@@ -36,7 +36,7 @@ export const sendLocation = (
   }
 
   const { at: time, unsure } = stamp();
-  const replyTo = forwarding ? undefined : dispatch(takeReply(key));
+  const answer = forwarding ? {} : dispatch(takeReply(key));
   const message: LocationMessage = {
     kind: MessageKind.Location,
     id: nanoid(),
@@ -47,7 +47,7 @@ export const sendLocation = (
     ...(liveFor === undefined ? {} : { liveUntil: time + liveFor, updatedAt: time }),
     ...(open ? { open: true } : {}),
     pending: true,
-    ...(replyTo === undefined ? {} : { replyTo }),
+    ...answer,
     ...forwardedField(forwarding ?? {}),
   };
 

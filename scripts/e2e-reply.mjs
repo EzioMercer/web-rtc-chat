@@ -3,10 +3,14 @@
 // bubble (mouse) and a swipe to the left (touch); the reply bar, Escape and X; texts, files and locations as replies
 // and as the messages answered; what can't be answered (our files not sent yet, the app's notes);
 // the links on both sides; deleting either end (here only); a reply to a message the other side doesn't have, a
-// bad id, a copy sent again; sent again after the connection; kept after a reload and in backups. Chromium with
+// bad id, a copy sent again; sent again after the connection; kept after a reload and in backups. Replies to some of
+// a message's words: selected in a text or a caption, the button above the field, the bar and the quote with only
+// those words, a tap lighting them up, all of it or two messages selected, a file taking them, parts that aren't
+// exactly there, all of it, wrong or alone dropped, sent again, deleting the message answered. Chromium with
 // Chromium, then Chromium with WebKit (Firefox can't connect to another browser in the cloud container). Then the
-// bubbles and the bar drawn on an iPhone, an Android phone (with a real finger swipe) and two computers, with
-// screenshots if a folder is given. It reaches into the app's modules, which only the dev server serves:
+// bubbles, the bar and choosing words (on the newest message's last line too, which the button never hides) drawn on
+// an iPhone, an Android phone (with a real finger swipe) and three computers, with screenshots if a folder is given.
+// It reaches into the app's modules, which only the dev server serves:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-reply.mjs [folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, devices, firefox, webkit } from 'playwright';
@@ -149,6 +153,12 @@ const sendFiles = (page, names) => run(page, `${MODULES}
   void store.dispatch(sendFiles('manual', files));
 `, names);
 
+const sendCaptioned = (page, name, caption) => run(page, `${MODULES}
+  const { sendFiles } = await import('/web-rtc-chat/src/store/thunks/chat/sendFiles.ts');
+  const file = new File([new Uint8Array(3000).fill(67)], a.name, { type: 'text/plain' });
+  void store.dispatch(sendFiles('manual', [file], { caption: a.caption }));
+`, { name, caption });
+
 const sendPlace = page => run(page, `${MODULES}
   const { sendLocation } = await import('/web-rtc-chat/src/store/thunks/location/sendLocation.ts');
   store.dispatch(sendLocation('manual', { lat: 40.41, lng: 49.87, accuracy: 15 }));
@@ -173,6 +183,41 @@ const rawControl = (page, message) => run(page, `
 `, message);
 
 const bubble = (page, id) => page.locator(`[data-id="${id}"]`);
+
+// Selects `words` in a message's text or caption, as a finger or the mouse would.
+const selectWords = (page, id, words) => bubble(page, id).locator('[data-text]').evaluate((text, chosen) => {
+  const node = text.firstChild;
+  const start = node.data.indexOf(chosen);
+  const range = document.createRange();
+
+  range.setStart(node, start);
+  range.setEnd(node, start + chosen.length);
+  document.getSelection().removeAllRanges();
+  document.getSelection().addRange(range);
+}, words);
+
+// From the middle of one message's words to the middle of another's.
+const selectAcross = (page, first, second) => page.evaluate(({ a, b }) => {
+  const from = document.querySelector(`[data-id="${a}"] [data-text]`).firstChild;
+  const to = document.querySelector(`[data-id="${b}"] [data-text]`).firstChild;
+  const range = document.createRange();
+
+  range.setStart(from, Math.floor(from.data.length / 2));
+  range.setEnd(to, Math.floor(to.data.length / 2));
+  document.getSelection().removeAllRanges();
+  document.getSelection().addRange(range);
+}, { a: first, b: second });
+
+const selectionButton = page => page.getByRole('button', { name: 'Reply to selected words' });
+
+// The words lit up in a message, or null.
+const litWords = async (page, id) => {
+  const mark = bubble(page, id).locator('mark');
+
+  return await mark.count() ? mark.innerText() : null;
+};
+
+const RENT = 'The rent is 900 a month with bills included. He also wants a deposit of two months.';
 
 const field = page => page.locator('form textarea');
 
@@ -415,6 +460,156 @@ const pair = async (typeB, nameB) => {
       'a bad id, an unknown one or itself: normal messages',
     );
 
+    // Some of a message's words: selected in it, the button above the field.
+    await sendText(a.page, RENT);
+    check(await arrived(b.page, m => m.text === RENT, 'rent'), 'B gets a longer text');
+
+    const rentA = await byText(a.page, RENT);
+    const rentB = await byText(b.page, RENT);
+
+    check(!await selectionButton(b.page).isVisible(), 'no button while nothing is selected');
+    await selectWords(b.page, rentB.id, '900 a month');
+    check(
+      await waitFor('button', 3, () => selectionButton(b.page).isVisible()),
+      'words selected in a message show the button',
+    );
+    await selectionButton(b.page).click();
+    check(await replyBar(b.page).isVisible(), 'it starts a reply');
+    check(
+      await waitFor('bar', 3, async () => {
+        const bar = await b.page.locator('form').locator('..').innerText();
+
+        return bar.includes('Peer\n900 a month') && !bar.includes('The rent');
+      }),
+      'the bar shows only the words chosen',
+    );
+    check(
+      await waitFor('gone', 3, async () => !await selectionButton(b.page).isVisible()
+        && b.page.evaluate(() => document.getSelection().isCollapsed)),
+      'the selection and the button go',
+    );
+    check(await field(b.page).evaluate(el => el === document.activeElement), 'the cursor goes to the field');
+    await typeAndSend(b.page, 'Too much');
+
+    const tooB = await byText(b.page, 'Too much');
+
+    check(
+      tooB?.replyTo === rentB.id && tooB.part?.text === '900 a month' && tooB.part.at === 12,
+      'our reply has the words and where they start',
+    );
+    check(await arrived(a.page, m => m.text === 'Too much', 'too much'), 'A gets it');
+
+    const tooA = await byText(a.page, 'Too much');
+
+    check(
+      tooA.replyTo === rentA.id && tooA.part?.text === '900 a month' && tooA.part.at === 12,
+      'with the same words, answering A\'s own message',
+    );
+    check((await byText(a.page, RENT)).replies?.join() === tooA.id, 'A\'s message lists the reply');
+    check(await quoteOf(a.page, tooA.id) === 'You 900 a month', 'A\'s quote shows only those words');
+    check(await quoteOf(b.page, tooB.id) === 'Peer 900 a month', 'so does B\'s');
+    check(
+      await quote(a.page, tooA.id).locator('svg').count() === 1
+      && await quote(a.page, rrA.id).locator('svg').count() === 0,
+      'with a quote mark, which a reply to a whole message hasn\'t',
+    );
+
+    // A tap on the quote lights the words up, instead of the bubble.
+    await quote(a.page, tooA.id).click();
+    check(
+      await waitFor('lit', 3, async () => await litWords(a.page, rentA.id) === '900 a month'),
+      'tapping the quote lights up those words',
+    );
+    check(!/flash/.test(await bubble(a.page, rentA.id).getAttribute('class')), 'and not the whole bubble');
+    check(
+      await waitFor('unlit', 4, async () => await litWords(a.page, rentA.id) === null),
+      'only for a moment',
+    );
+
+    // All of it selected: a reply to the whole message. Two messages' words: no button.
+    await selectWords(b.page, rentB.id, RENT);
+    await waitFor('button', 3, () => selectionButton(b.page).isVisible());
+    await selectionButton(b.page).click();
+
+    const whole = await replyingTo(b.page);
+
+    check(whole?.id === rentB.id && whole.part === undefined, 'all of it selected: a reply to the whole message');
+    await replyBar(b.page).click();
+    await selectAcross(b.page, rentB.id, tooB.id);
+    await pause(300);
+    check(!await selectionButton(b.page).isVisible(), 'two messages\' words selected: no button');
+    await b.page.evaluate(() => document.getSelection().removeAllRanges());
+
+    // A file takes the words, as a text does; a caption's words can be answered too.
+    await selectWords(b.page, rentB.id, 'bills included');
+    await waitFor('button', 3, () => selectionButton(b.page).isVisible());
+    await selectionButton(b.page).click();
+    await sendFiles(b.page, ['bills.txt']);
+    check(await arrived(a.page, m => m.name === 'bills.txt', 'bills'), 'a file answering words arrives');
+    check((await byName(a.page, 'bills.txt')).part?.text === 'bills included', 'with the words');
+    await sendCaptioned(a.page, 'plan.txt', 'The plan for Friday evening');
+    check(
+      await arrived(b.page, m => m.name === 'plan.txt' && m.status === DONE, 'plan'),
+      'a file with a caption arrives',
+    );
+
+    const planB = await byName(b.page, 'plan.txt');
+
+    await selectWords(b.page, planB.id, 'Friday evening');
+    check(
+      await waitFor('button', 3, () => selectionButton(b.page).isVisible()),
+      'words of a caption show the button',
+    );
+    await selectionButton(b.page).click();
+    await typeAndSend(b.page, 'Friday works');
+    check(await arrived(a.page, m => m.text === 'Friday works', 'friday'), 'the reply arrives');
+    check((await byText(a.page, 'Friday works')).part?.text === 'Friday evening', 'answering the caption\'s words');
+
+    // Parts that aren't exactly there, all of it, wrong or alone: dropped, and the message stays.
+    const odd = [
+      ['odd-place', { text: '900 a month', at: 13 }],
+      ['odd-words', { text: 'nine hundred', at: 12 }],
+      ['odd-whole', { text: RENT, at: 0 }],
+      ['odd-shape', { text: '900', at: -1 }],
+      ['odd-spaces', { text: ' 900', at: 11 }],
+    ];
+
+    for (const [id, part] of odd) {
+      await rawControl(a.page, { t: 0, text: id, id, replyTo: rentB.id, part });
+    }
+
+    await rawControl(a.page, { t: 0, text: 'odd-alone', id: 'odd-alone', part: { text: '900 a month', at: 12 } });
+    check(await arrived(b.page, m => m.text === 'odd-alone', 'odd'), 'the odd ones arrive');
+
+    const odds = (await messages(b.page)).filter(m => m.text?.startsWith('odd-'));
+
+    check(odds.length === 6 && odds.every(m => m.part === undefined), 'their parts are dropped');
+    check(
+      odds.filter(m => m.replyTo === rentB.id).length === 5,
+      'the messages stay replies to the whole message (the one alone a normal message)',
+    );
+
+    // Sent again after the connection: still with its words.
+    await dispatchChat(a.page, 'messageQueued', {
+      key: KEY,
+      id: 'later2',
+      text: 'later part',
+      replyTo: tooA.id,
+      part: { text: 'Too', at: 0 },
+    });
+    await sendPendingIn(a.page);
+    check(await arrived(b.page, m => m.text === 'later part', 'later part'), 'a waiting reply to words is sent');
+    check((await byText(b.page, 'later part')).part?.text === 'Too', 'still with its words');
+
+    // Deleting the message answered takes the words with the link.
+    await deleteForMe(b.page, rentB.id);
+    check(
+      (await byText(b.page, 'Too much')).replyTo === undefined && (await byText(b.page, 'Too much')).part === undefined,
+      'Delete for me: the reply loses the words with the link',
+    );
+    check(await quoteOf(b.page, tooB.id) === null, 'and its quote');
+    check((await byText(a.page, 'Too much')).part?.text === '900 a month', 'the other side keeps theirs');
+
     // Deleting the message answered, here only: our replies become normal messages; theirs keep the quote.
     await bubble(a.page, helloA.id).scrollIntoViewIfNeeded();
     await shot(a.page, `${nameB}-delete-before`);
@@ -449,15 +644,18 @@ const pair = async (typeB, nameB) => {
     // Saved: links and quotes come back after a reload.
     await pause(2500);
 
-    const before = (await messages(a.page)).map(m => `${m.id}:${m.replyTo ?? ''}:${(m.replies ?? []).join('|')}`);
+    const links = m => [m.id, m.replyTo ?? '', (m.replies ?? []).join('|'), m.part ? JSON.stringify(m.part) : '']
+      .join(':');
+
+    const before = (await messages(a.page)).map(links);
 
     await a.page.reload();
     await a.page.getByRole('button', { name: 'Settings' }).waitFor();
     await waitFor('history', 10, async () => (await messages(a.page)).length === before.length);
 
-    const after = (await messages(a.page)).map(m => `${m.id}:${m.replyTo ?? ''}:${(m.replies ?? []).join('|')}`);
+    const after = (await messages(a.page)).map(links);
 
-    check(before.join() === after.join(), 'links are the same after a reload');
+    check(before.join() === after.join(), 'links and the words answered are the same after a reload');
     // The chat shows again (as if connected) to draw it.
     await run(a.page, `
       const { store } = await import('/web-rtc-chat/src/store/store.ts');
@@ -470,6 +668,10 @@ const pair = async (typeB, nameB) => {
       await waitFor('quote', 5, async () => await quoteOf(a.page, (await byText(a.page, 'got the doc')).id)
         === 'You doc.txt'),
       'quotes show after a reload',
+    );
+    check(
+      await quoteOf(a.page, (await byText(a.page, 'Friday works')).id) === 'You Friday evening',
+      'so do the words answered',
     );
 
     // Backups: links that aren't ids are dropped with their message.
@@ -514,8 +716,8 @@ const SAMPLES = `${MODULES}
   ${PICTURE}
   const now = Date.now();
   const k = 'manual';
-  const text = (id, from, t, at, replyTo) => from === 'me'
-    ? store.dispatch(chat.messageQueued({ key: k, id, text: t, replyTo }))
+  const text = (id, from, t, at, replyTo, part) => from === 'me'
+    ? store.dispatch(chat.messageQueued({ key: k, id, text: t, replyTo, part }))
     : store.dispatch(chat.peerTextReceived({ key: k, id, text: t, at, replyTo }));
   const done = id => store.dispatch(chat.messageDelivered({ key: k, id }));
   const file = (id, from, name, mime, b, extra) => store.dispatch(chat.fileAdded({ key: k, file: {
@@ -544,6 +746,14 @@ const SAMPLES = `${MODULES}
     { replyTo: 'a5', note: { type: 0, duration: 3000, wave: Array.from({ length: 40 }, (_, i) => (i * 5) % 20 + 3) } });
   file('vn1', 'me', 'video.webm', 'video/webm', new Blob([new Uint8Array(500)], { type: 'video/webm' }),
     { replyTo: 'p.vo2', note: { type: 1, duration: 4000 } });
+  const plan = 'Plan for Saturday: we meet at the station at nine, take the train to the lake, walk around it (about '
+    + 'two hours), have lunch at the small place by the pier, and come back before dark.';
+  const chosen = 'take the train to the lake, walk around it (about two hours), have lunch at the small place by the '
+    + 'pier';
+  text('p.q7', 'peer', plan, now);
+  text('a7', 'me', 'Love it, count me in', 0, 'p.q7', { text: chosen, at: plan.indexOf(chosen) });
+  done('a7');
+  text('p.q6', 'peer', a, now);
 `;
 
 // A finger on the screen (Chromium's own touch events, so the browser decides about scrolling as for a real one).
@@ -613,7 +823,7 @@ const pointerSwipe = async (page, element, dx, lift = true, beside = false) => {
   }, { d: dx, l: lift, b: beside, startAt: x });
 };
 
-// The id of the message the reply bar answers.
+// What the reply bar answers: the message's id, and the words of it chosen.
 const replyingTo = page => run(page, `
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
   return store.getState().ui.replying.manual ?? null;
@@ -630,7 +840,7 @@ const drawn = async (label, engine, device) => {
   try {
     await openManual(page);
     await pretendContact(page, 'Alex');
-    await run(page, SAMPLES);
+    await run(page, SAMPLES, RENT);
     await pause(500);
     check(await quoteOf(page, 'a1') === 'Alex Are we still on for dinner tomorrow?', `${label}: text quoted`);
     check(await quoteOf(page, 'p.a2') === 'You Photo', `${label}: photo quoted`);
@@ -646,6 +856,22 @@ const drawn = async (label, engine, device) => {
     });
 
     check(long, `${label}: a long quote is cut to one line`);
+    check(
+      await quoteOf(page, 'a7') === 'Alex take the train to the lake, walk around it (about two hours), have '
+      + 'lunch at the small place by the pier',
+      `${label}: a reply to some words quotes only them`,
+    );
+
+    const lines = await quote(page, 'a7').locator('[dir="auto"]').evaluate((el) => {
+      const height = parseFloat(getComputedStyle(el).lineHeight);
+
+      return { shown: Math.round(el.clientHeight / height), cut: el.scrollHeight > el.clientHeight + 1 };
+    });
+
+    check(
+      lines.shown <= 3 && (!lines.cut || lines.shown === 3),
+      `${label}: on up to three lines (${lines.shown}${lines.cut ? ', cut' : ''})`,
+    );
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth
       || [...document.querySelectorAll('[data-id]')].some(el => el.parentElement.scrollWidth
@@ -685,7 +911,7 @@ const drawn = async (label, engine, device) => {
 
         await waitFor('bar', 3, () => replyBar(page).isVisible());
 
-        const answered = await replyingTo(page);
+        const answered = (await replyingTo(page))?.id;
 
         if (await replyBar(page).isVisible()) {
           await replyBar(page).click();
@@ -793,6 +1019,107 @@ const drawn = async (label, engine, device) => {
       `${label}: a tap on a quote shows the message`,
     );
     await shot(page, `${label}-shown`);
+
+    // Some of a message's words chosen: the button above the field, in the middle, then the bar, the reply and its
+    // quote, and the words lit up by a tap on it.
+    await bubble(page, 'p.q6').scrollIntoViewIfNeeded();
+    await pause(1600);
+    await selectWords(page, 'p.q6', '900 a month with bills included');
+    check(
+      await waitFor('button', 3, () => selectionButton(page).isVisible()),
+      `${label}: words selected show the button`,
+    );
+
+    const place = await selectionButton(page).evaluate((button) => {
+      const box = button.getBoundingClientRect();
+      const composer = document.querySelector('form').parentElement.getBoundingClientRect();
+
+      return {
+        above: box.bottom <= composer.top,
+        middle: Math.abs(box.left + box.width / 2 - (composer.left + composer.width / 2)) < 2,
+        inside: box.left >= composer.left && box.right <= composer.right,
+      };
+    });
+
+    check(place.above && place.middle && place.inside, `${label}: above the field, in the middle`);
+    await shot(page, `${label}-part-1-selected`);
+
+    if (phone) {
+      await selectionButton(page).tap();
+    } else {
+      await selectionButton(page).click();
+    }
+
+    check((await replyingTo(page))?.part?.text === '900 a month with bills included', `${label}: a reply to them`);
+    await field(page).fill('That works for me');
+
+    const barLine = await page.locator('form').locator('..').locator('[dir="auto"]', {
+      hasText: '900 a month with bills included',
+    }).evaluate(el => getComputedStyle(el).whiteSpace === 'nowrap'
+      && el.clientHeight < parseFloat(getComputedStyle(el).lineHeight) * 1.5);
+
+    check(barLine, `${label}: the bar shows them on one line`);
+    await shot(page, `${label}-part-2-bar`);
+
+    if (phone) {
+      await page.getByRole('button', { name: 'Send' }).tap();
+    } else {
+      await field(page).press('Enter');
+    }
+
+    const answer = await byText(page, 'That works for me');
+
+    check(
+      await quoteOf(page, answer?.id) === 'Alex 900 a month with bills included',
+      `${label}: its quote shows only them`,
+    );
+    await shot(page, `${label}-part-3-sent`);
+    await quote(page, answer.id).click();
+    check(
+      await waitFor('lit', 3, async () => await litWords(page, 'p.q6') === '900 a month with bills included'),
+      `${label}: a tap on the quote lights them up`,
+    );
+    await shot(page, `${label}-part-4-lit`);
+
+    // Words on the newest message's last line, right above the field: the button doesn't hide them (on a phone it
+    // would: the list moves them up), and the list's room goes with the button.
+    await run(page, `${MODULES}
+      store.dispatch(chat.peerTextReceived({ key: 'manual', id: 'p.q8', text: 'See you at the lake at nine' }));
+    `);
+    await bubble(page, 'p.q8').waitFor();
+    await pause(800);
+    await selectWords(page, 'p.q8', 'at nine');
+    await waitFor('button', 3, () => selectionButton(page).isVisible());
+    await pause(300);
+
+    const button = await selectionButton(page).boundingBox();
+
+    const room = () => page.evaluate(() => {
+      let list = document.querySelector('[data-id="p.q8"]');
+
+      while (list && getComputedStyle(list).overflowY !== 'auto') {
+        list = list.parentElement;
+      }
+
+      return list?.style.paddingBottom ?? null;
+    });
+
+    const hidden = await page.evaluate(box => [...document.getSelection().getRangeAt(0).getClientRects()]
+      .some(line => line.bottom > box.y && line.top < box.y + box.height
+        && line.right > box.x && line.left < box.x + box.width), button);
+
+    check(!hidden, `${label}: words on the last line aren't hidden by the button`);
+
+    if (phone) {
+      check(await room() !== '', `${label}: the list moved them up`);
+    }
+
+    await shot(page, `${label}-part-5-last-line`);
+    await page.evaluate(() => document.getSelection().removeAllRanges());
+    check(
+      await waitFor('room', 3, async () => await room() === ''),
+      `${label}: the list's room goes with the button`,
+    );
   } finally {
     await a.browser.close();
   }

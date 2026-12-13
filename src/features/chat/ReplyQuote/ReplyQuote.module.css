@@ -40,6 +40,30 @@
   opacity: 0.85;
 }
 
+/* Some of the message's words answered: room for the quote mark in the corner. */
+.withPart {
+  position: relative;
+  padding-inline-end: 28px;
+}
+
+/* Those words, on up to three lines. */
+.part {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  opacity: 0.85;
+}
+
+.mark {
+  position: absolute;
+  top: 5px;
+  inset-inline-end: 7px;
+  display: inline-flex;
+  opacity: 0.55;
+}
+
 /* The accent doesn't stand out on our own (blue) bubbles. */
 .onMine {
   border-inline-start-color: rgb(255 255 255 / 0.85);

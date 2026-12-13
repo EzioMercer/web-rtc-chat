@@ -1,7 +1,9 @@
+import type { Answer } from './Answer.ts';
+import { answerOf } from './answerOf.ts';
 import { toTheirId } from './toTheirId.ts';
-import type { ReplyLinks } from '../../core/chat/types.ts';
 
-// What a message we send says about the one it answers, in the other side's terms (nothing for a normal one).
-export const replyField = (message: ReplyLinks): { replyTo?: string } => (
-  message.replyTo === undefined ? {} : { replyTo: toTheirId(message.replyTo) }
+// What a message we send says about the one it answers, in the other side's terms (nothing for a normal one), with the
+// part of it answered: its words and place are the same on both sides.
+export const replyField = (message: Answer): Answer => (
+  message.replyTo === undefined ? {} : { ...answerOf(message), replyTo: toTheirId(message.replyTo) }
 );

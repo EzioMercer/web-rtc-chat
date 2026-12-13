@@ -94,6 +94,11 @@ export const ICON_PATHS = {
   reply: 'M9 14L4 9l5-5M20 20v-7a4 4 0 0 0-4-4H4',
   // Reply's arrow turned the other way: passed on.
   forward: 'M15 14l5-5-5-5M4 20v-7a4 4 0 0 1 4-4h12',
+  // Two closing quotation marks: words quoted.
+  quote: [
+    'M10 9a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm0 0c0 4-1.5 7-4.5 8.5',
+    'M19 9a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm0 0c0 4-1.5 7-4.5 8.5',
+  ].join(' '),
 };
 
 export type IconName = keyof typeof ICON_PATHS;

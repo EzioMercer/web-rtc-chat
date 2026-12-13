@@ -7,6 +7,8 @@ import {
   type MouseEvent,
   type PointerEvent,
   type ReactNode,
+  type RefObject,
+  type SyntheticEvent,
 } from 'react';
 import { DateDialog } from '../DateDialog/DateDialog.tsx';
 import { Spinner } from '../../../ui/Spinner/Spinner.tsx';
@@ -14,7 +16,15 @@ import { useChatPages } from './useChatPages.ts';
 import { useToday } from '../../../hooks/useToday.ts';
 import { canReply } from '../../../store/chat/canReply.ts';
 import { isBlocked } from '../../../store/contacts/isBlocked.ts';
-import { type DeletedMessage, type Message, MessageAuthor, MessageKind, NoteType } from '../../../core/chat/types.ts';
+import {
+  type DeletedMessage,
+  type Message,
+  MessageAuthor,
+  MessageKind,
+  NoteType,
+  type ReplyPart,
+} from '../../../core/chat/types.ts';
+import { fitsPart } from '../../../core/chat/fitsPart.ts';
 import { deleteMessage } from '../../../store/thunks/chat/deleteMessage.ts';
 import { findMessage } from '../../../store/thunks/chat/findMessage.ts';
 import { sendAgain } from '../../../store/thunks/chat/sendAgain.ts';
@@ -49,6 +59,8 @@ import { useFormat } from '../../../hooks/useFormat.ts';
 
 type Props = {
   convKey: string;
+  // The scrolling list, which the conversation shares with what follows the selection in it (see SelectionReply).
+  listRef: RefObject<HTMLDivElement | null>;
 };
 
 // A message the list draws: a deleted one's marker draws nothing.
@@ -119,6 +131,9 @@ const fileCard = (message: Message) => message.kind === MessageKind.File && !mes
 // Round video messages stand on their own, without a bubble around them.
 const bare = (message: Message) => message.kind === MessageKind.File && message.note?.type === NoteType.Video;
 
+// Pressed on a file's caption: its words are chat text, so holding them selects them, as on a text (see MessageText).
+const onCaption = (e: SyntheticEvent) => e.target instanceof Element && e.target.closest('[data-text]') !== null;
+
 // Where the time and mark go: in the corner of a text, a file's caption or a voice message, next to the last line
 // of words when there's room (a hidden copy keeps the room free); on a line of its own under a file or round video;
 // a location draws its own. The app's own notes have none.
@@ -137,12 +152,19 @@ const metaPlace = (message: Message): 'corner' | 'line' | null => {
 };
 
 // A kind this version doesn't know was saved by a newer one: it stays saved as it is, shown as a note. `room` keeps
-// the end of the words clear of the time in the corner.
-const content = (t: Translate, convKey: string, message: Message, rtl: boolean, room: ReactNode) => {
+// the end of the words clear of the time in the corner; `lit`: words of it a reply's quote went to.
+const content = (
+  t: Translate,
+  convKey: string,
+  message: Message,
+  rtl: boolean,
+  room: ReactNode,
+  lit: ReplyPart | undefined,
+) => {
   // Their own direction: an English message in an Arabic app still reads left to right, its "!" at the end. Made anew
   // when the page's direction turns: Chrome would keep drawing it the old way.
   const words = (text: string) => (
-    <MessageText key={rtl ? 'rtl' : 'ltr'} text={text} mine={message.from === MessageAuthor.Me} />
+    <MessageText key={rtl ? 'rtl' : 'ltr'} text={text} mine={message.from === MessageAuthor.Me} lit={lit} />
   );
 
   switch (message.kind) {
@@ -172,14 +194,13 @@ const content = (t: Translate, convKey: string, message: Message, rtl: boolean, 
   }
 };
 
-export const MessageList = ({ convKey }: Props) => {
+export const MessageList = ({ convKey, listRef }: Props) => {
   const dispatch = useAppDispatch();
   // A blocked contact's chat can be read, but nothing in it answered or sent again.
   const canSend = useAppSelector(state => !isBlocked(state.contacts, convKey));
   const t = useT();
   const rtl = useRtl();
   const format = useFormat();
-  const listRef = useRef<HTMLDivElement>(null);
   const pages = useChatPages(convKey, listRef);
   const { messages, byId, flash } = pages;
   // The day whose label was tapped, to go to a date from.
@@ -272,7 +293,7 @@ export const MessageList = ({ convKey }: Props) => {
     endHold();
     held.current = false;
 
-    if (e.pointerType === 'mouse') {
+    if (e.pointerType === 'mouse' || onCaption(e)) {
       return;
     }
 
@@ -302,7 +323,8 @@ export const MessageList = ({ convKey }: Props) => {
     }
   };
 
-  // A file's bubble beside the file; a tap that opened the file (see FileBubble) only closes the menu.
+  // A file's bubble beside the file; a tap that opened the file (see FileBubble) only closes the menu. A long press on
+  // its caption is the phone's text selection, as on a text.
   const cardTap = (e: MouseEvent, id: string) => {
     if (e.defaultPrevented) {
       setMenu(null);
@@ -310,7 +332,7 @@ export const MessageList = ({ convKey }: Props) => {
       return;
     }
 
-    if (textSelected()) {
+    if (textSelected() || (onCaption(e) && press.current.touch && e.timeStamp - press.current.at > TAP_MS)) {
       return;
     }
 
@@ -335,7 +357,7 @@ export const MessageList = ({ convKey }: Props) => {
     if (line !== null) {
       listRef.current?.querySelector(`.${styles.unreadLine}`)?.scrollIntoView({ block: 'start' });
     }
-  }, [line]);
+  }, [line, listRef]);
 
   // One message's line, with the unread line before it if it goes there.
   const renderMessage = (message: ShownMessage) => {
@@ -343,6 +365,9 @@ export const MessageList = ({ convKey }: Props) => {
     const mine = message.from === MessageAuthor.Me;
     const answerable = canSend && canReply(message);
     const swiped = swipe.swipe?.id === message.id ? swipe.swipe : null;
+    const gone = flash?.id === message.id ? flash : null;
+    // Gone to from a reply to some of its words: those stand out instead of the bubble, if they are still there.
+    const lit = gone?.part && fitsPart(textOf(message), gone.part) ? gone.part : undefined;
 
     return (
       <Fragment key={message.id}>
@@ -369,7 +394,7 @@ export const MessageList = ({ convKey }: Props) => {
               fileCard(message) && styles.tappable,
               bare(message) && styles.bare,
               message.kind === MessageKind.Location && styles.card,
-              flash === message.id && styles.flash,
+              gone && !lit && styles.flash,
               swiped && styles.swiping,
             )}
             style={swiped ? { transform: `translateX(${swiped.offset}px)` } : undefined}
@@ -391,14 +416,17 @@ export const MessageList = ({ convKey }: Props) => {
                 cardTap(e, message.id);
               }
             }}
-            onContextMenu={e => (tappable(message) ? contextMenu(e, message.id) : holdMenu(e, message.id))}
+            onContextMenu={e => (tappable(message) || onCaption(e)
+              ? contextMenu(e, message.id)
+              : holdMenu(e, message.id))}
           >
             {original && (
               <ReplyQuote
                 message={original}
                 peerName={peerName}
+                part={message.part}
                 onMine={mine && !bare(message)}
-                onOpen={() => pages.goTo(original.id)}
+                onOpen={() => pages.goTo(original.id, message.part)}
               />
             )}
             {message.forwarded && (
@@ -411,7 +439,7 @@ export const MessageList = ({ convKey }: Props) => {
               <span className={styles.room} aria-hidden="true">
                 <MessageMeta {...metaFor(message)} />
               </span>
-            ))}
+            ), lit)}
             {metaPlace(message) === 'corner' && <MessageMeta {...metaFor(message)} className={styles.corner} />}
             {metaPlace(message) === 'line' && (
               <div className={styles.metaLine}>

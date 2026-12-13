@@ -14,7 +14,9 @@ import { sendFiles } from '../../../store/thunks/chat/sendFiles.ts';
 import { sendMessage } from '../../../store/thunks/chat/sendMessage.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
+import { fitsPart } from '../../../core/chat/fitsPart.ts';
 import { messageById } from '../../../core/chat/messageById.ts';
+import { textOf } from '../../../core/chat/textOf.ts';
 import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
 import { LocationDialog } from '../../location/LocationDialog/LocationDialog.tsx';
 import { AttachMenu } from '../AttachMenu/AttachMenu.tsx';
@@ -53,12 +55,14 @@ export const Composer = ({ convKey, connected, ref }: Props) => {
   const [picked, setPicked] = useState<File[] | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  // The message our next one answers, while it can still be answered (it may be deleted meanwhile).
-  const replyId = useAppSelector(state => state.ui.replying[convKey]);
-  const answering = useAppSelector(state => (replyId === undefined
+  // The message our next one answers, while it can still be answered (it may be deleted meanwhile), and the words of it
+  // chosen while they are still there (see takeReply).
+  const replying = useAppSelector(state => state.ui.replying[convKey]);
+  const answering = useAppSelector(state => (replying === undefined
     ? undefined
-    : messageById(state.chat.conversations[convKey], replyId)));
+    : messageById(state.chat.conversations[convKey], replying.id)));
   const replyTo = canReply(answering) ? answering : undefined;
+  const part = replyTo && replying?.part && fitsPart(textOf(replyTo), replying.part) ? replying.part : undefined;
   const peerName = usePeerName(convKey);
   // The microphone and camera are busy during a call.
   const inCall = useAppSelector(state => state.call.status !== CallStatus.Idle);
@@ -74,10 +78,10 @@ export const Composer = ({ convKey, connected, ref }: Props) => {
   // Choosing a message to answer puts the cursor here, ready to write (on a phone this opens its keyboard, as in
   // other messengers).
   useEffect(() => {
-    if (replyId !== undefined) {
+    if (replying !== undefined) {
       inputRef.current?.focus();
     }
-  }, [replyId]);
+  }, [replying]);
 
   const attach = (files: File[]) => {
     if (files.length) {
@@ -139,7 +143,7 @@ export const Composer = ({ convKey, connected, ref }: Props) => {
 
   return (
     <div className={styles.composer}>
-      {replyTo && <ReplyBar message={replyTo} peerName={peerName} onCancel={cancelReply} />}
+      {replyTo && <ReplyBar message={replyTo} part={part} peerName={peerName} onCancel={cancelReply} />}
       <form className={styles.row} onSubmit={submit}>
         <input ref={fileInputRef} type="file" multiple hidden onChange={pickFiles} />
         <div className={styles.field}>
