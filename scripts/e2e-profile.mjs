@@ -3,9 +3,9 @@
 // country is guessed from the time zone or the language. Two browsers connected by hand-copied codes swap profiles by
 // hash (the manual connection stands in for a contact here: each side adds a contact with its id), see changes and
 // removals, and keep them after a reload and a backup restore; a contact left unnamed shows the name they gave
-// themselves. Parts hidden one by one or with Hide all are removed on the other side (also when hidden while it was
-// away) and come back when shown again; what is hidden is kept after a reload and goes with a restore. It reaches
-// into the app's modules, which only the dev server serves, so run it against that:
+// themselves. Parts set to Nobody in Settings, Privacy are removed on the other side (also when hidden while it was
+// away) and come back when set to My contacts again; what is hidden is kept after a reload and goes with a restore.
+// It reaches into the app's modules, which only the dev server serves, so run it against that:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-profile.mjs
 import { chromium, firefox, webkit } from 'playwright';
 import { newContext } from './newContext.mjs';
@@ -52,7 +52,7 @@ const ourProfile = page => page.evaluate(async () => {
 
 const ourPicture = async page => (await ourProfile(page)).picture;
 
-// A text box of the Profile info window by its label (not the Hidden from contacts box of the same name).
+// A text box of the Profile info window by its label.
 const field = (page, name) => page.getByRole('textbox', { name });
 
 // Settings, then its Profile info window (loaded when first opened).
@@ -187,13 +187,28 @@ const isEmpty = ({ picture, firstName, lastName, mood, phone, about, birthday })
 
 const theirPicture = async page => (await theirProfile(page)).picture;
 
-// A box of the Profile info window's Hidden from contacts part.
-const hideBox = (page, name) => page.getByRole('group', { name: 'Hidden from contacts' })
-  .getByRole('checkbox', { name, exact: true });
+// Settings, then its Privacy window.
+const openPrivacy = async (page) => {
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Privacy' }).click();
+  await page.getByRole('dialog', { name: 'Privacy' }).waitFor();
+};
 
-// Each box there, Hide all first: whether it is ticked and whether it is off.
-const hideBoxes = page => page.getByRole('group', { name: 'Hidden from contacts' }).locator('input[type=checkbox]')
-  .evaluateAll(inputs => inputs.map(input => [input.checked, input.disabled]));
+// The Privacy window's row of a part of our profile.
+const privacyRow = (page, part) => page.getByRole('dialog', { name: 'Privacy' })
+  .getByRole('button', { name: new RegExp(`^${part}`) });
+
+// Who sees a part, as its row says: My contacts or Nobody.
+const whoSees = async (page, part) => (await privacyRow(page, part).innerText()).replace(part, '').trim();
+
+// Chooses who sees a part in its own small window, which closes with the choice.
+const choose = async (page, part, who) => {
+  await privacyRow(page, part).click();
+  await page.getByRole('dialog', { name: part }).getByRole('radio', { name: who }).click();
+  await page.getByRole('dialog', { name: part }).waitFor({ state: 'detached' });
+};
+
+const PARTS = ['Picture', 'First and last name', 'Mood', 'Phone number', 'Description', 'Birthday'];
 
 // The size of a data URL's picture, as the browser decodes it.
 const pictureSize = (page, picture) => page.evaluate(async (src) => {
@@ -225,7 +240,7 @@ const testMaking = async (type, name) => {
   check(await page.getByRole('button', { name: /Profile info/ }).isVisible(), `${name}: Back returns to Settings`);
   await page.getByRole('button', { name: /Profile info/ }).click();
   await field(page, 'Phone number').waitFor();
-  await page.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
   check(await page.getByRole('dialog').count() === 0, `${name}: the X closes Profile info and Settings`);
 
   await openProfile(page);
@@ -569,11 +584,11 @@ const testMaking = async (type, name) => {
       close: async () => undefined,
       abort: () => undefined,
     };
-    const { infoChosen, pictureChosen, visibilityChosen } = await import(
+    const { infoChosen, pictureChosen, hiddenChosen } = await import(
       '/web-rtc-chat/src/store/profile/profileSlice.ts',
     );
 
-    store.dispatch(visibilityChosen({ hidden: [3], hideAll: true }));
+    store.dispatch(hiddenChosen([3]));
 
     const { profile } = store.getState();
     const source = { contacts: [], conversations: {}, choices: [], profile };
@@ -593,13 +608,13 @@ const testMaking = async (type, name) => {
 
     store.dispatch(pictureChosen('data:image/png;base64,AAAA'));
     store.dispatch(infoChosen({ ...none, phone: '+12025550123' }));
-    store.dispatch(visibilityChosen({ hidden: [], hideAll: false }));
+    store.dispatch(hiddenChosen([]));
 
     const keptError = await restore();
     const now = store.getState().profile;
     const kept = now.picture === 'data:image/png;base64,AAAA' && now.mood === '' && now.phone === '+12025550123'
       && now.about === '' && now.birthday === '' && now.firstName === '' && now.lastName === ''
-      && now.hidden.length === 0 && !now.hideAll;
+      && now.hidden.length === 0;
 
     store.dispatch(pictureChosen(null));
     store.dispatch(infoChosen(none));
@@ -609,9 +624,9 @@ const testMaking = async (type, name) => {
     const back = after.picture === profile.picture && after.mood === profile.mood && after.phone === profile.phone
       && after.about === profile.about && after.birthday === profile.birthday && profile.birthday === '2000-02-29'
       && profile.mood === '👨‍👩‍👧' && after.firstName === 'Mary Ann' && after.lastName === 'Smith'
-      && after.hidden.join() === '3' && after.hideAll;
+      && after.hidden.join() === '3';
 
-    store.dispatch(visibilityChosen({ hidden: [], hideAll: false }));
+    store.dispatch(hiddenChosen([]));
 
     return { kept, back, errors: [keptError, backError] };
   });
@@ -650,6 +665,7 @@ const connect = async (a, b) => {
 
   for (const page of [a, b]) {
     await page.getByRole('button', { name: 'Settings' }).click();
+    await page.getByRole('button', { name: 'Connections', exact: true }).click();
     await page.getByRole('button', { name: 'Connect manually' }).click();
   }
 
@@ -885,10 +901,15 @@ const testSwap = async () => {
     'A still has its own',
   );
 
-  // Connected again: A hides parts from its contacts. B loses them, A keeps them.
+  // Connected again: A sets parts to Nobody in Privacy. B loses them, A keeps them.
   await connect(a.page, b.page);
-  await openProfile(a.page);
-  await hideBox(a.page, 'Phone number').check();
+  await openPrivacy(a.page);
+  check(
+    (await Promise.all(PARTS.map(part => whoSees(a.page, part)))).every(who => who === 'My contacts'),
+    'Privacy: every part seen by My contacts at first',
+  );
+  await choose(a.page, 'Phone number', 'Nobody');
+  check(await whoSees(a.page, 'Phone number') === 'Nobody', 'Privacy: the phone number\'s row says Nobody');
   check(
     await waitFor('B loses the phone', 10, async () => {
       const theirs = await theirProfile(b.page);
@@ -899,39 +920,47 @@ const testSwap = async () => {
     'A hides its phone number: B loses it alone',
   );
   check((await ourProfile(a.page)).phone === '+994501234567', 'A keeps its own phone number');
-  await hideBox(a.page, 'First and last name').check();
+  await choose(a.page, 'First and last name', 'Nobody');
   check(
     await waitFor('B loses the name', 10, async () => (
       await row(b.page).getAttribute('aria-label') === 'Options for New contact'
     )),
     'A hides its name: B shows "New contact"',
   );
-  await hideBox(a.page, 'Hide all').check();
+
+  // Escape closes only the small window, and changes nothing.
+  await privacyRow(a.page, 'Mood').click();
+  await a.page.getByRole('dialog', { name: 'Mood' }).waitFor();
+  await a.page.keyboard.press('Escape');
+  await a.page.waitForTimeout(200);
   check(
-    JSON.stringify(await hideBoxes(a.page)) === JSON.stringify([[true, false], ...Array(6).fill([true, true])]),
-    'Hide all ticks every part and turns their boxes off',
+    !(await a.page.getByRole('dialog', { name: 'Mood' }).count())
+    && await a.page.getByRole('dialog', { name: 'Privacy' }).count() === 1
+    && await whoSees(a.page, 'Mood') === 'My contacts',
+    'Escape closes only the choice, Privacy stays',
   );
+
+  for (const part of PARTS) {
+    await choose(a.page, part, 'Nobody');
+  }
+
   check(
     await waitFor('B loses everything', 10, async () => isEmpty(await theirProfile(b.page))),
-    'Hide all: B loses everything',
+    'Every part set to Nobody: B loses everything',
   );
+  await a.page.getByRole('button', { name: 'Close', exact: true }).click();
+  await openProfile(a.page);
   check(
     await field(a.page, 'Phone number').inputValue() !== '',
     'A still sees its own profile in the window',
   );
-  await hideBox(a.page, 'Hide all').uncheck();
-  check(
-    JSON.stringify(await hideBoxes(a.page)) === JSON.stringify([
-      [false, false],
-      [false, false],
-      [true, false],
-      [false, false],
-      [true, false],
-      [false, false],
-      [false, false],
-    ]),
-    'Hide all off brings back the choices under it',
-  );
+  await closeProfile(a.page);
+  await openPrivacy(a.page);
+
+  for (const part of ['Picture', 'Mood', 'Description', 'Birthday']) {
+    await choose(a.page, part, 'My contacts');
+  }
+
   check(
     await waitFor('B gets back what is shown', 10, async () => {
       const theirs = await theirProfile(b.page);
@@ -941,7 +970,7 @@ const testSwap = async () => {
     }),
     'B gets back all but the name and phone number',
   );
-  await closeProfile(a.page);
+  await a.page.getByRole('button', { name: 'Close', exact: true }).click();
 
   // Kept after a reload; a part hidden while B is away is removed once they connect.
   await a.page.reload();
@@ -949,16 +978,15 @@ const testSwap = async () => {
   check(
     JSON.stringify(await a.page.evaluate(async () => {
       const { store } = await import('/web-rtc-chat/src/store/store.ts');
-      const { hidden, hideAll } = store.getState().profile;
 
-      return { hidden, hideAll };
-    })) === JSON.stringify({ hidden: [1, 3], hideAll: false }),
+      return store.getState().profile.hidden;
+    })) === JSON.stringify([1, 3]),
     'A keeps what is hidden after a reload',
   );
-  await openProfile(a.page);
-  check(await hideBox(a.page, 'Phone number').isChecked(), 'the window shows it ticked after a reload');
-  await hideBox(a.page, 'Mood').check();
-  await closeProfile(a.page);
+  await openPrivacy(a.page);
+  check(await whoSees(a.page, 'Phone number') === 'Nobody', 'Privacy shows it after a reload');
+  await choose(a.page, 'Mood', 'Nobody');
+  await a.page.getByRole('button', { name: 'Close', exact: true }).click();
   await b.page.reload();
   await b.page.getByRole('button', { name: 'Settings' }).waitFor();
   check((await theirProfile(b.page)).mood === '😴', 'B, not connected, still has the mood');
@@ -976,10 +1004,10 @@ const testSwap = async () => {
   );
 
   // Shown again: B gets them back.
-  await openProfile(a.page);
-  await hideBox(a.page, 'Phone number').uncheck();
-  await hideBox(a.page, 'First and last name').uncheck();
-  await hideBox(a.page, 'Mood').uncheck();
+  await openPrivacy(a.page);
+  await choose(a.page, 'Phone number', 'My contacts');
+  await choose(a.page, 'First and last name', 'My contacts');
+  await choose(a.page, 'Mood', 'My contacts');
   check(
     await waitFor('B gets them back', 10, async () => {
       const theirs = await theirProfile(b.page);
@@ -988,7 +1016,7 @@ const testSwap = async () => {
     }),
     'Shown again, B gets the name, mood and phone number back',
   );
-  await closeProfile(a.page);
+  await a.page.getByRole('button', { name: 'Close', exact: true }).click();
 
   // Then A removes everything.
   await openProfile(a.page);

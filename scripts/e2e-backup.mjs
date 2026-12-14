@@ -208,7 +208,7 @@ const snapshot = page => page.evaluate(async () => {
 
 const openSettings = async (page) => {
   await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('heading', { name: 'Chats and backup' }).waitFor();
+  await page.getByRole('button', { name: 'Chats and backup' }).waitFor();
 };
 
 // Makes a backup through the dialog and returns the downloaded file's path. `perChat`: { name: { include, media } }.
@@ -216,6 +216,7 @@ const exportBackup = async (page, options) => {
   const { password, media = true, perChat, passphrase, file, cancelAfterMs, whileRunning, map } = options;
 
   await openSettings(page);
+  await page.getByRole('button', { name: 'Chats and backup' }).click();
   await page.getByRole('button', { name: 'Back up' }).click();
 
   if (passphrase) {
@@ -296,6 +297,7 @@ const importBackup = async (page, path, options = {}) => {
     await page.getByRole('button', { name: 'Restore from a backup file' }).click();
   } else {
     await openSettings(page);
+    await page.getByRole('button', { name: 'Chats and backup' }).click();
     await page.getByRole('button', { name: 'Restore' }).click();
   }
 
@@ -365,9 +367,11 @@ const importBackup = async (page, path, options = {}) => {
   return dialog.locator('p').filter({ hasText: /stopped|damaged|space|missing/i }).first().textContent();
 };
 
+// Escape until no window is left: each one steps back to the window it replaced, then Settings closes.
 const closeDialogs = async (page) => {
-  for (let i = 0; i < 3; i += 1) {
+  for (let i = 0; i < 6 && await page.locator('dialog[open]').count(); i += 1) {
     await page.keyboard.press('Escape');
+    await page.waitForTimeout(100);
   }
 };
 
@@ -591,6 +595,7 @@ const device2 = async (engine) => {
 
   const change = async (protection, passphrase) => {
     await openSettings(a.page);
+    await a.page.getByRole('button', { name: /^Protection/ }).click();
     await a.page.getByRole('button', { name: 'Change protection' }).click();
     await choose(a.page, protection, passphrase);
     await a.page.getByRole('button', { name: 'Switch' }).click();
@@ -602,7 +607,7 @@ const device2 = async (engine) => {
         .click();
     }
 
-    await a.page.getByRole('heading', { name: 'Chats and backup' }).waitFor();
+    await a.page.getByRole('dialog', { name: 'Protection' }).waitFor();
     await closeDialogs(a.page);
   };
 

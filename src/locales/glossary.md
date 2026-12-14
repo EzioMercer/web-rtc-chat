@@ -39,6 +39,7 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | forward | переслать | переслати | przekaż | weiterleiten | transférer | reenviar | encaminhar | inoltra |
 | forwarded (the mark) | пересланное | переслане | przekazana dalej | weitergeleitet | transféré | reenviado | encaminhada | inoltrato |
 | hide (a profile part) | скрыть | приховати | ukryj | verbergen | masquer | ocultar | ocultar | nascondere |
+| privacy | конфиденциальность | конфіденційність | prywatność | Datenschutz | confidentialité | privacidad | privacidade | privacy |
 | Skip files I already have | Не загружать файлы, которые у меня уже есть | Не завантажувати файли, які в мене вже є | Pomijaj pliki, które już mam | Dateien überspringen, die ich schon habe | Ne pas retélécharger les fichiers que j'ai déjà | Omitir archivos que ya tengo | Pular arquivos que já tenho | Salta i file che ho già |
 | Reply to selected words | Ответить на выделенные слова | Відповісти на виділені слова | Odpowiedz na zaznaczone słowa | Auf markierte Wörter antworten | Répondre aux mots sélectionnés | Responder a las palabras seleccionadas | Responder às palavras selecionadas | Rispondi alle parole selezionate |
 
@@ -75,5 +76,6 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | forward | ilet | yönləndir | 転送 | 전달 | 转发 | फ़ॉरवर्ड | ফরোয়ার্ড | إعادة توجيه |
 | forwarded (the mark) | iletildi | yönləndirilib | 転送済み | 전달됨 | 已转发 | फ़ॉरवर्ड किया गया | ফরোয়ার্ড করা | مُعاد توجيهها |
 | hide (a profile part) | gizle | gizlət | 非表示 | 숨기기 | 隐藏 | छिपाएँ | লুকান | إخفاء |
+| privacy | gizlilik | məxfilik | プライバシー | 개인정보 보호 | 隐私 | गोपनीयता | গোপনীয়তা | الخصوصية |
 | Skip files I already have | Zaten bende olan dosyaları atla | Artıq məndə olan fayllar yenidən yüklənməsin | 既に持っているファイルをスキップ | 이미 있는 파일 건너뛰기 | 跳过我已有的文件 | जो फ़ाइलें मेरे पास पहले से हैं, उन्हें छोड़ें | আমার কাছে আগে থেকে থাকা ফাইল বাদ দিন | تخطي الملفات الموجودة لدي |
 | Reply to selected words | Seçili kelimeleri yanıtla | Seçilmiş sözlərə cavab ver | 選択した部分に返信 | 선택한 부분에 답장 | 回复所选文字 | चुने गए शब्दों का जवाब दें | নির্বাচিত শব্দের উত্তর দিন | الرد على الكلمات المحددة |

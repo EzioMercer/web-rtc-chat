@@ -1,9 +1,10 @@
 .names {
   display: grid;
-  /* Side by side when both fit, one under the other on a phone. */
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  /* The two names side by side, the mood's small box after them. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
   gap: 8px 12px;
 }
+
 
 .field {
   display: flex;

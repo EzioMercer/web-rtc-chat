@@ -1,7 +1,7 @@
 import { isHidden } from './isHidden.ts';
 import { type ProfileState, type SharedProfile, ProfilePart } from './types.ts';
 
-// What our contacts get of our profile: a hidden part as none, so their devices remove it and can't tell it from
+// What our contacts get of our profile: a part nobody sees as none, so their devices remove it and can't tell it from
 // one we never set.
 export const shownProfile = (profile: ProfileState): SharedProfile => {
   const shown = (part: ProfilePart, value: string) => (isHidden(profile, part) ? '' : value);

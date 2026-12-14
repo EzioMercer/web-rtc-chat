@@ -67,6 +67,7 @@ const connect = async (a, b) => {
 
   for (const page of [a, b]) {
     await page.getByRole('button', { name: 'Settings' }).click();
+    await page.getByRole('button', { name: 'Connections', exact: true }).click();
     await page.getByRole('button', { name: 'Connect manually' }).click();
   }
 

@@ -1061,6 +1061,7 @@ const filesOnce = async (engine, { wasm = true } = {}) => {
     await mapStore.write('14/1/1', new Uint8Array(1000), 'build');
   });
   await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Chats and backup' }).click();
   await page.getByRole('button', { name: 'Delete identity, contacts and chats' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
   await page.getByRole('button', { name: 'Create my identity' }).waitFor({ timeout: 30000 });

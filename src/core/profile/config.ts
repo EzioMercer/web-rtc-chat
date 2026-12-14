@@ -41,5 +41,4 @@ export const EMPTY_PROFILE: ProfileState = {
   about: '',
   birthday: '',
   hidden: [],
-  hideAll: false,
 };

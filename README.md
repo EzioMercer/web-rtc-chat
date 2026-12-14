@@ -66,7 +66,7 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   back to the newest
 - 🖼️ **Profile**: first and last name, picture, mood (one emoji next to your name), phone number, description and
   birthday, seen only by your contacts. A contact you leave unnamed is shown by the name they gave themselves. Any part
-  can be hidden from them, or all at once, and their devices remove it
+  can be hidden from them (Settings → Privacy: Nobody), and their devices remove it
 - 🔒 **End-to-end encrypted**: no server ever sees your messages
 - 👤 **No account**: no phone number needed, no email, no sign-up
 - 💾 **Your chats stay with you**, encrypted on your device
@@ -135,9 +135,8 @@ the build follows.
    country is guessed on the device from its time zone, nothing is asked of a server. Each time a contact connects, your
    app sends two fingerprints (hashes): one of the picture, one of the name, mood, phone, description and birthday. Only
    for a part that differs do they ask, over the direct link. A change reaches connected contacts right away, the others
-   when they connect next. Under "Hidden from contacts" any part (the name is first and last together, the birthday
-   whole) can be hidden, or all of them with Hide all, which keeps the choices under it for when it is turned off. A
-   hidden part is sent as none, so it can't be told from one never set, and a contact's device that had it removes it,
+   when they connect next. In Settings → Privacy each part (the name is first and last together, the birthday whole)
+   is seen by My contacts or by Nobody. A hidden part is sent as none, so it can't be told from one never set, and a contact's device that had it removes it,
    the same way it follows a removal; it could still have kept a copy. The choice is the same for every contact.
 6. **Chats stay on your device.** Everything is saved encrypted and comes back after a reload: in an SQLite
    database in the browser's private file storage, or, where that can't run (no WebAssembly, as in Apple's Lockdown
@@ -158,7 +157,7 @@ the build follows.
      the device; deleting the last message that holds it deletes it. A file this contact and you already exchanged
      isn't sent again: it shows at once. One you have from someone else comes like any other, its bytes checked
      against what you have and thrown away (a file whose bytes don't match what it claims to be arrives damaged),
-     unless **Skip files I already have** is on (Settings → Files, off by default): then it isn't sent either.
+     unless **Skip files I already have** is on (Settings → Privacy, off by default): then it isn't sent either.
    - **A received file is saved as it comes,** piece by piece, so even a very big one never fills the memory. It must
      be exactly the size the sender announced (unzipped too, so a small zipped file can't swell into a huge one) and
      match its fingerprint; otherwise it arrives damaged and what was saved of it is deleted. If the device runs out
@@ -232,8 +231,8 @@ works, the call stays on the relay, which gets fresh credentials so a long call 
 the app searches for a new one right away, direct or through TURN. The request goes through the Nostr relays,
 because the broken connection can't carry it. If nothing is found within 15 seconds, it reconnects from scratch.
 
-A **manual mode** is still there (Settings → Connect manually). Two people copy connection codes to each other by
-hand, without contacts or relays.
+A **manual mode** is still there (Settings → Connections → Connect manually). Two people copy connection codes to
+each other by hand, without contacts or relays.
 
 **Maps.** A location's bubble always shows a drawn map: made-up streets around a pin, nothing downloaded. Settings →
 Maps chooses what the location windows show: that drawn map (the default; a tap on a bubble opens your maps app) or
@@ -306,7 +305,8 @@ says the map is drawn, with a link to the real one.
   - All of it is encrypted (AES-GCM, or the database's own cipher) with a random data key. The data key is encrypted
     with your passkey or passphrase key; changing the protection only encrypts the data key again. With "no
     protection" the key that opens it is saved right next to it, so anyone with a copy of the browser's files can read
-    everything. **Delete identity, contacts and chats** (Settings) deletes both databases and every saved file.
+    everything. **Delete identity, contacts and chats** (Settings → Chats and backup) deletes both databases and every
+    saved file.
   - Only the app's language, if you chose one, is saved unencrypted, because the first screen needs it before
     unlocking. It is the app's setting, nothing you wrote. So is the list of languages downloaded to the device.
     The language files come from the app's own site (GitHub Pages), like the rest of the app, so it can see which
@@ -325,7 +325,7 @@ says the map is drawn, with a link to the real one.
   "Forwarded" goes with it (your app says so, and nobody can check it), never the name of the person who wrote it,
   nor when. Nothing can stop a forward, here or anywhere: what you send can always be passed on or copied.
 - **Nobody learns which files you have.** A file you got from someone else still comes in full when another contact
-  sends it, so they can't tell you had it. **Skip files I already have** (Settings → Files, off by default) saves that
+  sends it, so they can't tell you had it. **Skip files I already have** (Settings → Privacy, off by default) saves that
   time and data, but then the sender learns you already had the file, so a contact could send a known file to check.
   A file you and that contact already exchanged is never sent twice: that tells them nothing new.
 - **Locations stay between the two of you.** A shared place goes over the direct connection like a message. The
@@ -351,9 +351,8 @@ says the map is drawn, with a link to the real one.
 
 ## Backups
 
-Settings → Back up writes a `.p2pchat` file with your contacts (and their profiles), your keys for them, your own
-profile and your chats. Settings →
-Restore (or "Restore from a backup file" on the first screen) brings them back, on this device or another one.
+Settings → Chats and backup → Back up writes a `.p2pchat` file with your contacts (and their profiles), your keys for
+them, your own profile and your chats. Restore there (or "Restore from a backup file" on the first screen) brings them back, on this device or another one.
 
 - **You choose what goes in:** text only or with media, for all chats or each chat on its own, and chats to leave
   out; and the saved map (off unless you tick it). The dialog shows the size and time for each choice. Settings are
@@ -374,7 +373,7 @@ Restore (or "Restore from a backup file" on the first screen) brings them back, 
   so nothing changes halfway. Then it reconnects by itself.
 - **Restoring adds and replaces.** A chat from the backup replaces the same chat on the device; others are added;
   chats only on the device stay. A saved map is joined to the device's, the newer of each piece kept. Your picture, and your name, mood, phone number, description and birthday, come back from the backup only
-  if the device has none, hidden as they were in it (and with its Hide all, if it was on). If a
+  if the device has none, hidden as they were in it. If a
   different contact here has the same name, you choose: keep this device's, the backup's, or both. A restore is all or nothing: the whole file is checked and written first, and only then
   switched in at once.
 - **One device at a time.** A restored device has the same keys as the one the backup came from. There is no

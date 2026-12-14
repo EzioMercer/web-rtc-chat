@@ -32,7 +32,7 @@ import {
   verifiedSet,
 } from './contacts/contactsSlice.ts';
 import type { Contact } from '../core/contacts/types.ts';
-import { infoChosen, pictureChosen, profileRestored, visibilityChosen } from './profile/profileSlice.ts';
+import { infoChosen, pictureChosen, profileRestored, hiddenChosen } from './profile/profileSlice.ts';
 import type { ProfileState } from '../core/profile/types.ts';
 import {
   echoGuardChosen,
@@ -103,7 +103,7 @@ persistence.startListening({
 
 // Saves what our contacts see of us (encrypted) whenever we change it.
 persistence.startListening({
-  matcher: isAnyOf(infoChosen, pictureChosen, profileRestored, visibilityChosen),
+  matcher: isAnyOf(infoChosen, pictureChosen, profileRestored, hiddenChosen),
   effect: async (_action, api) => {
     await saveProfile((api.getState() as { profile: ProfileState }).profile);
   },

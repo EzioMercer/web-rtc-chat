@@ -22,6 +22,5 @@ export const parseProfile = (saved: unknown): ProfileState => {
     about: isAbout(value.about) ? value.about : '',
     birthday: isBirthday(value.birthday) ? value.birthday : '',
     hidden: [...new Set(hidden.filter((part): part is ProfilePart => PARTS.has(part)))].sort((a, b) => a - b),
-    hideAll: value.hideAll === true,
   };
 };

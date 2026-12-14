@@ -30,14 +30,16 @@ src/
                 app/        Messenger (main layout), Sidebar, EmptyPane, UpdateNotice, ClockNotice (the device clock far
                             from the world's: clockOffText), OtherTabScreen
                 setup/      SetupScreen, UnlockScreen, ProtectionPicker
-                settings/   SettingsDialog, SettingsLink (a row opening its own window: Profile info, Language,
-                            Formats, Maps), MapsDialog (drawn or real map, the saved map's size and Clear), FormatsDialog (time, date, digits: choices named by what they write, Custom's
+                settings/   SettingsDialog (rows in groups, each opening its own window), SettingsLink (such a row:
+                            its title, what is set now), PrivacyDialog (ProfilePrivacy: each part of our profile seen by
+                            My contacts or Nobody, chosen in a small window; FilesSection), ProtectionDialog (Change
+                            protection, Lock now), ChatsDialog (StorageSection, Back up, Restore, Delete everything),
+                            CallsDialog (Echo guard), ConnectionsDialog (relays, Connect manually), MapsDialog (drawn or real map, the saved map's size and Clear), FormatsDialog (time, date, digits: choices named by what they write, Custom's
                             PatternField: only pattern letters and separators, typed or tapped; the week's first day:
                             a Select, Automatic or any day) -> ProfileDialog
                             (loaded when opened: PictureSection, InfoSection with first and last name, MoodField (a
-                            small box that only ever holds one emoji), PhoneField, CountryDialog and BirthdayField,
-                            HideSection: the parts hidden from contacts, at once, and Hide all over them),
-                            StorageSection, FilesSection (Skip files I already have; not in Temporary mode),
+                            small box that only ever holds one emoji, at the name row's end), PhoneField, CountryDialog
+                            and BirthdayField), FilesSection (Skip files I already have; not in Temporary mode),
                             LegalDialog
                             (LEGAL.ts: the keys of the disclaimer and privacy text, whose English in en.json is the one
                             that applies; other languages show a note and Show original)
@@ -268,9 +270,9 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   saved like the settings but put in backups (Info record). When a contact's connection opens, or we change ours, we
   send two hashes (`ControlType.Profile`): the picture's, and the rest's together (`profileInfo`). For each that
   differs they ask by that hash (`ProfileAsk`) and we send that part. Both go by `shownProfile`: a part hidden
-  (`ProfileState.hidden`, `ProfilePart`: the name is first and last together; or every part with `hideAll`, which
-  leaves `hidden` as chosen for when it is turned off) is sent as none, so their device removes it as it does a removal
-  and can't tell it from one never set; `setVisibility` tells everyone connected, the others hear it when they connect.
+  (`ProfileState.hidden`, `ProfilePart`: the name is first and last together; Settings → Privacy, Nobody) is sent as
+  none, so their device removes it as it does a removal and can't tell it from one never set; `setHidden` tells
+  everyone connected, the others hear it when they connect.
   The same for every contact (per contact waits for a contact's own page, see TODO). A restore brings back the
   backup's choices only with the parts it brings back (`restoredProfile`). Theirs is `Contact.firstName` / `lastName` /
   `picture` / `mood` / `phone` / `about` / `birthday`; the mood is shown after their name in the contact list and the
@@ -524,8 +526,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   phone numbers checked (mobile only, cut at their country's length), saved and spaced, birthdays checked (with or
   without the year), the country guessed and searched, backups; two browsers swap, change and remove profiles, and
   keep them after a reload; a contact added without a name shows theirs, ours for them wins, and clearing it brings
-  theirs back; parts hidden one by one and with Hide all removed on the other side (also when hidden while it was
-  away), back when shown again, kept after a reload and in backups.
+  theirs back; parts set to Nobody in Privacy removed on the other side (also when hidden while it was away), Escape
+  closing only the choice, back when set to My contacts, kept after a reload and in backups.
 - `scripts/e2e-real-relays.mjs` (built app, `npx vite preview --port 4173`, real relays): Chromium adds Firefox and
   WebKit with invites, checks safety codes, one saved key per contact and a reconnect after reload.
 - `scripts/e2e-location.mjs` (same dev server): a one-time and a live location between Chromium and Chromium and

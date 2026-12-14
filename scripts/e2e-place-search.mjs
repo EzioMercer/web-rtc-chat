@@ -96,6 +96,7 @@ const user = async (engine, name, device = { viewport: PHONE }) => {
   await page.getByText('No protection', { exact: true }).click();
   await page.getByRole('button', { name: 'Create my identity' }).click();
   await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Connections', exact: true }).click();
   await page.getByRole('button', { name: 'Connect manually' }).click();
 
   return { browser, context, page, searches };

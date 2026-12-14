@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type ChangeEvent } from 'react';
+import { type ChangeEvent, useId, useMemo, useState } from 'react';
 import { nextMood } from '../../../core/profile/nextMood.ts';
 import { emojiPanelKeys } from '../../../utils/emojiPanelKeys.ts';
 import { Rich } from '../../../ui/Rich/Rich.tsx';
@@ -44,10 +44,20 @@ export const MoodField = ({ value, onChange }: Props) => {
 
   const key = (text: string | undefined) => <kbd className={styles.keys} dir="ltr">{text}</kbd>;
 
+  const note = refused
+    ? <span className={styles.refused}>{t('info.moodNotEmoji')}</span>
+    : keys.length > 0 && (
+      <Rich
+        text={t(keys.length > 1 ? 'info.moodKeysTwo' : 'info.moodKeys')}
+        parts={{ keys: key(keys[0]), other: key(keys[1]) }}
+      />
+    );
+
+  // The box beside the names; its note on a line of its own under them, only when there is one.
   return (
-    <div className={styles.field}>
-      <label className={styles.label} htmlFor={id}>{t('info.mood')}</label>
-      <div className={styles.row}>
+    <>
+      <div className={styles.field}>
+        <label className={styles.label} htmlFor={id}>{t('info.mood')}</label>
         <input
           id={id}
           className={styles.input}
@@ -62,17 +72,8 @@ export const MoodField = ({ value, onChange }: Props) => {
           }}
           onCompositionEnd={e => take(e.currentTarget.value)}
         />
-        <span id={noteId} className={styles.note} aria-live="polite">
-          {refused
-            ? <span className={styles.refused}>{t('info.moodNotEmoji')}</span>
-            : keys.length > 0 && (
-              <Rich
-                text={t(keys.length > 1 ? 'info.moodKeysTwo' : 'info.moodKeys')}
-                parts={{ keys: key(keys[0]), other: key(keys[1]) }}
-              />
-            )}
-        </span>
       </div>
-    </div>
+      <span id={noteId} className={styles.note} aria-live="polite" hidden={!note}>{note}</span>
+    </>
   );
 };

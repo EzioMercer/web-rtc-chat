@@ -254,7 +254,7 @@ const run = async (type, name) => {
   await page.getByRole('button', { name: 'Создать учётную запись' }).click();
   await page.getByRole('button', { name: 'Настройки' }).click();
   await page.getByRole('heading', { name: 'Настройки' }).waitFor();
-  check(await page.getByRole('heading', { name: 'Защита от эха' }).isVisible(), `${name}: Settings is in Russian`);
+  check(await page.getByRole('button', { name: 'Звонки' }).isVisible(), `${name}: Settings is in Russian`);
   check(
     await page.getByRole('button', { name: 'Язык Русский' }).isVisible(),
     `${name}: Settings names the language shown`,
@@ -457,8 +457,8 @@ const run = async (type, name) => {
     .filter(transform => transform.startsWith('matrix(-1')).length);
 
   check(
-    flips === 4,
-    `${name}: Arabic: the Profile, Language, Formats and Maps rows' arrows point left (${flips} turned round)`,
+    flips === 10,
+    `${name}: Arabic: every row's arrow points left (${flips} of 10 turned round)`,
   );
   await shoot(arPage, `${name}-settings-desktop-ar`);
   await arContext.close();

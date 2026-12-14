@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Dialog } from '../../../ui/Dialog/Dialog.tsx';
-import { HideSection } from '../HideSection/HideSection.tsx';
 import { InfoSection } from '../InfoSection/InfoSection.tsx';
 import { PictureSection } from '../PictureSection/PictureSection.tsx';
 import settingsStyles from '../SettingsDialog/SettingsDialog.module.css';
@@ -24,7 +23,6 @@ export const ProfileDialog = ({ onBack, onClose }: Props) => {
     <Dialog title={t('profile.title')} onBack={onBack} onClose={onClose}>
       <PictureSection busy={busy} onBusy={setBusy} />
       <InfoSection busy={busy} />
-      <HideSection />
       <section className={settingsStyles.section}>
         <p>{t('profile.note')}</p>
       </section>

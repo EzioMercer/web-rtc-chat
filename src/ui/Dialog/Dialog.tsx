@@ -100,6 +100,9 @@ export const Dialog = ({ title, children, onClose, onBack, busy = false, closeBu
       aria-label={title}
       tabIndex={-1}
       onCancel={(e) => {
+        // Not to a window under it (React passes it on through the portal), which would close that too.
+        stop(e);
+
         // The browser won't let it be stopped (see onClose): it closes the window once it is done with this Escape,
         // and onClose follows then. Opening another window now would get it closed by the same Escape.
         if (!e.cancelable) {
@@ -114,6 +117,8 @@ export const Dialog = ({ title, children, onClose, onBack, busy = false, closeBu
         }
       }}
       onClose={(e) => {
+        stop(e);
+
         // The browser closed it anyway: it does so on a second Escape or back without a tap in between, so a page
         // can't trap people. The event comes a moment later, so it may be from a close that was followed by opening
         // it again (React does that in development), and then it is open by now.

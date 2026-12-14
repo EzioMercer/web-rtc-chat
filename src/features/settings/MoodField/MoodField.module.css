@@ -10,11 +10,6 @@
   color: var(--muted);
 }
 
-.row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
 
 /* Square, as tall as the other fields: one emoji, drawn a little bigger than text. */
 .input {
@@ -38,6 +33,8 @@
 }
 
 .note {
+  /* Under the names and the box, across the whole row. */
+  grid-column: 1 / -1;
   min-width: 0;
   font-size: 13px;
   color: var(--muted);

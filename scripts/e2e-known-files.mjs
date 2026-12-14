@@ -80,6 +80,7 @@ const user = async (type, name) => {
 
 const openManual = async (page) => {
   await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Connections', exact: true }).click();
   await page.getByRole('button', { name: 'Connect manually' }).click();
 };
 
@@ -321,9 +322,11 @@ const contents = page => run(page, `
   return { rows: (await data.blobs()).length, stored: (await fileStore.owners()).length };
 `);
 
-// Ticks or unticks Skip files I already have in Settings; resolves whether it is ticked once the window closes.
+// Ticks or unticks Skip files I already have in Settings, Privacy; resolves whether it is ticked once the window
+// closes.
 const skipKnown = async (page, tick) => {
   await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Privacy' }).click();
 
   const box = page.getByRole('checkbox', { name: 'Skip files I already have' });
 
@@ -333,7 +336,7 @@ const skipKnown = async (page, tick) => {
 
   const ticked = await box.isChecked();
 
-  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
 
   return ticked;
 };

@@ -20,13 +20,12 @@ const profileSlice = createSlice({
       state.about = payload.about;
       state.birthday = payload.birthday;
     },
-    visibilityChosen: (state, { payload }: PayloadAction<{ hidden: ProfilePart[]; hideAll: boolean }>) => {
-      state.hidden = [...new Set(payload.hidden)].sort((a, b) => a - b);
-      state.hideAll = payload.hideAll;
+    hiddenChosen: (state, { payload }: PayloadAction<ProfilePart[]>) => {
+      state.hidden = [...new Set(payload)].sort((a, b) => a - b);
     },
   },
 });
 
-export const { profileLoaded, profileRestored, pictureChosen, infoChosen, visibilityChosen } = profileSlice.actions;
+export const { profileLoaded, profileRestored, pictureChosen, infoChosen, hiddenChosen } = profileSlice.actions;
 
 export const profileReducer = profileSlice.reducer;

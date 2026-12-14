@@ -98,7 +98,7 @@ const opensAnimated = (page, selector) => page.evaluate(selector => new Promise(
 
 const openSettings = async (page) => {
   await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('heading', { name: 'Chats and backup' }).waitFor();
+  await page.getByRole('button', { name: 'Chats and backup' }).waitFor();
 };
 
 const run = async (type) => {
@@ -202,8 +202,11 @@ const run = async (type) => {
     await question.waitFor();
   };
 
+  const protectionPage = page.getByRole('dialog', { name: 'Protection' });
+
   await openSettings(page);
-  await settings.getByRole('button', { name: 'Change protection' }).click();
+  await settings.getByRole('button', { name: /^Protection/ }).click();
+  await protectionPage.getByRole('button', { name: 'Change protection' }).click();
   await ask();
   check('the question: on top', await onTop(question));
   check('the question: no X', !(await question.getByRole('button', { name: 'Close' }).count()));
@@ -220,12 +223,15 @@ const run = async (type) => {
   await page.keyboard.press('Escape');
   await page.waitForTimeout(200);
   check(
-    'Escape twice: the question, then back to Settings',
-    !(await protection.count()) && await settings.count() === 1,
+    'Escape twice: the question, then back to Protection',
+    !(await protection.count()) && await protectionPage.count() === 1,
   );
   await page.keyboard.press('Escape');
   await page.waitForTimeout(200);
-  check('a third Escape: Settings closed', !(await settings.count()));
+  check('a third Escape: back to Settings', !(await protectionPage.count()) && await settings.count() === 1);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  check('a fourth Escape: Settings closed', !(await settings.count()));
   check('no window left open by the browser alone', await page.evaluate(() => !document.querySelector('dialog')));
 
   // The backup's progress over a window: on top, nothing closes it but the backup's end.

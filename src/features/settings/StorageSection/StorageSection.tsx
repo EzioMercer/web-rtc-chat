@@ -41,7 +41,6 @@ export const StorageSection = ({ onExport, onImport }: Props) => {
 
   return (
     <section className={styles.section}>
-      <h3>{t('storage.title')}</h3>
       <p>{saved()}</p>
       {!temporary && isIosBrowser() && (
         <p className={styles.warn}>{t('storage.ios')}</p>

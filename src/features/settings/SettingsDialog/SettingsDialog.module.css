@@ -46,3 +46,14 @@
   font-size: 13px;
   color: var(--warn);
 }
+
+/* Rows that belong together; the space between groups is wider than between rows. */
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.group + .group {
+  margin-top: 12px;
+}

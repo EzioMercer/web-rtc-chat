@@ -137,9 +137,9 @@ export const InfoSection = ({ busy }: Props) => {
           maxLength={MAX_NAME_CHARS}
           onChange={value => edit(() => setLastName(value))}
         />
+        <MoodField value={mood} onChange={value => edit(() => setMood(value))} />
       </div>
       <p>{t('info.nameHint')}</p>
-      <MoodField value={mood} onChange={value => edit(() => setMood(value))} />
       <PhoneField
         country={option}
         digits={digits}
@@ -173,6 +173,7 @@ export const InfoSection = ({ busy }: Props) => {
       />
       {'missing' in birthday && <p>{t(birthday.missing)}</p>}
       {'error' in birthday && <p className={settingsStyles.warn}>{t(birthday.error)}</p>}
+
       {done && !changed && <p>{t('info.saved')}</p>}
       <div className={settingsStyles.buttons}>
         <Button disabled={!ready} onClick={() => void save()}>{t('info.save')}</Button>

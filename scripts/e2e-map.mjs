@@ -48,6 +48,7 @@ const user = async (engine) => {
 // Opens the manual chat (marked connected, so the paper clip works) with their one-time place and a live one.
 const chat = async (page) => {
   await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Connections', exact: true }).click();
   await page.getByRole('button', { name: 'Connect manually' }).click();
   await page.evaluate(async () => {
     const { store } = await import('/web-rtc-chat/src/store/store.ts');

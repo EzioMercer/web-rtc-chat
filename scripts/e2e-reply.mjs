@@ -70,6 +70,7 @@ const user = async (type, name, device = { width: 1000, height: 800 }) => {
 
 const openManual = async (page) => {
   await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Connections', exact: true }).click();
   await page.getByRole('button', { name: 'Connect manually' }).click();
 };
 

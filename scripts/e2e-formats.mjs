@@ -226,6 +226,7 @@ const run = async (type, name) => {
 
   // A chat with messages on several days, open beside Settings.
   await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Connections', exact: true }).click();
   await page.getByRole('button', { name: 'Connect manually' }).click();
   await page.evaluate(async () => {
     const { store } = await import('/web-rtc-chat/src/store/store.ts');
