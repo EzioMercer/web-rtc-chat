@@ -4,9 +4,9 @@ Only open items. Everything done is described in the README.
 
 - [ ] Hiding profile info one piece at a time, from everyone or per contact; hiding asks their device to remove it
   (they could still keep a copy).
-- [ ] Selecting several messages, then: Forward (in their order, one note after them), Delete (with Delete for
-  everyone for ours only, see `deletesForEveryone`), or Copy as plain text that shows who wrote each one, to whom and when, so it reads
-  clearly when pasted into Notepad or similar.
+- [ ] Selecting several messages, then: Forward (in their order, one note after them), Delete (Delete for everyone
+  offered only when every selected message is ours), or Copy as plain text that shows who wrote each one, to whom and
+  when, so it reads clearly when pasted into Notepad or similar.
 - [ ] Selecting several chats, then: Delete (not decided what it does), Block, Archive, Mark as read or Snooze.
 - [ ] Editing sent messages, with an "edited" mark on the edited bubble. An edit sends the whole new text. Quotes of
   replies to the whole message need nothing: they are drawn from the message as it is. Replies to some of its words
@@ -22,6 +22,9 @@ Only open items. Everything done is described in the README.
 - [ ] Notes: a chat with yourself.
 - [ ] Themes.
 - [ ] Settings per contact.
+- [ ] A setting "Let contacts delete my messages for everyone" (off: Delete for everyone stays on one's own messages
+  only). It needs our choice sent to them (so their question offers it only when it works) and checked on our device
+  when a Delete names one of our messages; globally or per contact (see "Settings per contact").
 - [ ] A contact's own page (like WhatsApp or Telegram), with links, files and media in tabs. The lists are ready:
   `chatShelves` / `store/chat/shelfMessages` (media, files, voice, links; see `shelfOf`), but only over the loaded
   messages: chats are read in pages, so the whole chat's lists need reading from the saved data (an index of them).
@@ -77,6 +80,3 @@ Not decided yet whether to do them.
 - [ ] Feedback: links that open a GitHub Issue (bugs) or Discussion (ideas), filled in; logs are attached by hand,
   the app sends nothing by itself.
 - [ ] GIFs: they already play when sent as files. Decide whether a GIF search is worth a third-party server.
-- [ ] A setting "Let contacts delete my messages for everyone" (off: Delete for everyone stays on one's own messages
-  only). It would need our choice sent to them (so their menu offers it only when it works) and checked on our device
-  when a Delete names one of our messages; globally or per contact (see "Settings per contact").
