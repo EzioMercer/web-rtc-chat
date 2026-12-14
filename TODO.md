@@ -2,8 +2,9 @@
 
 Only open items. Everything done is described in the README.
 
-- [ ] Hiding profile info one piece at a time, from everyone or per contact; hiding asks their device to remove it
-  (they could still keep a copy).
+- [ ] Hiding profile info from everyone, one piece at a time (picture, name (first and last together), mood, phone,
+  description, birthday (whole)) or all at once with one button; hiding asks their device to remove it (they could
+  still keep a copy).
 - [ ] Selecting several messages, then: Forward (in their order, one note after them), Delete (Delete for everyone
   offered only when every selected message is ours), or Copy as plain text that shows who wrote each one, to whom and
   when, so it reads clearly when pasted into Notepad or similar.
@@ -29,6 +30,8 @@ Only open items. Everything done is described in the README.
   `chatShelves` / `store/chat/shelfMessages` (media, files, voice, links; see `shelfOf`), but only over the loaded
   messages: chats are read in pages, so the whole chat's lists need reading from the saved data (an index of them).
   A file's caption with a link: decide whether the file is also on the links list (`shelfOf` gives one list).
+  On it, hiding our profile info from this contact, or showing it to them, one piece at a time, over the choice for
+  everyone (see "Hiding profile info").
 - [ ] Search in all chats.
 - [ ] Notifications inside the app while it is open (no push yet).
 - [ ] Sending photos and videos in a lower resolution (the original is not kept).
