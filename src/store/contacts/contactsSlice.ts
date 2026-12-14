@@ -52,6 +52,30 @@ const contactsSlice = createSlice({
         contact.blocked = payload.blocked;
       }
     },
+    // We deleted the chat for everyone: `request` goes to them until they confirm it (a newer one replaces it).
+    chatClearAsked: (state, { payload }: PayloadAction<{ id: string; request: string }>) => {
+      const contact = find(state, payload.id);
+
+      if (contact) {
+        contact.clearChat = payload.request;
+      }
+    },
+    // They confirmed `request` (an older one's late confirmation changes nothing).
+    chatClearConfirmed: (state, { payload }: PayloadAction<{ id: string; request: string }>) => {
+      const contact = find(state, payload.id);
+
+      if (contact?.clearChat === payload.request) {
+        delete contact.clearChat;
+      }
+    },
+    // They deleted the chat for everyone, and it was done here.
+    chatClearDone: (state, { payload }: PayloadAction<{ id: string; request: string }>) => {
+      const contact = find(state, payload.id);
+
+      if (contact) {
+        contact.clearedBy = payload.request;
+      }
+    },
     archivedSet: (state, { payload }: PayloadAction<{ id: string; archived: boolean }>) => {
       const contact = find(state, payload.id);
 
@@ -154,6 +178,9 @@ export const {
   contactDeleted,
   favouriteToggled,
   blockedSet,
+  chatClearAsked,
+  chatClearConfirmed,
+  chatClearDone,
   archivedSet,
   verifiedSet,
   pictureReceived,

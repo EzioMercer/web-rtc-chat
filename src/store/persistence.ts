@@ -1,4 +1,4 @@
-import { createListenerMiddleware, isAnyOf } from '@reduxjs/toolkit';
+import { createListenerMiddleware, isAnyOf, type PayloadAction } from '@reduxjs/toolkit';
 import { messageById } from '../core/chat/messageById.ts';
 import { chatSnapshot } from '../core/history/chatSnapshot.ts';
 import { deleteChat } from '../core/history/deleteChat.ts';
@@ -9,11 +9,14 @@ import { saveFileBytes } from '../core/history/saveFileBytes.ts';
 import { saveContacts } from '../core/identity/saveContacts.ts';
 import { saveProfile } from '../core/identity/saveProfile.ts';
 import { saveSettings } from '../core/identity/saveSettings.ts';
-import { conversationCleared, fileAdded, fileCompleted } from './chat/chatSlice.ts';
+import { conversationCleared, conversationEmptied, fileAdded, fileCompleted } from './chat/chatSlice.ts';
 import { type ChatState, MessageAuthor, MessageKind } from '../core/chat/types.ts';
 import {
   archivedSet,
   blockedSet,
+  chatClearAsked,
+  chatClearConfirmed,
+  chatClearDone,
   contactAdded,
   contactDeleted,
   contactMoved,
@@ -52,6 +55,9 @@ persistence.startListening({
   matcher: isAnyOf(
     archivedSet,
     blockedSet,
+    chatClearAsked,
+    chatClearConfirmed,
+    chatClearDone,
     contactAdded,
     contactDeleted,
     contactMoved,
@@ -124,7 +130,7 @@ const changedChats = (before: ChatState, now: ChatState): string[] => {
 // cleared chat is deleted instead (below).
 persistence.startListening({
   predicate: (action, now, before) => (now as State).chat !== (before as State).chat
-    && !conversationCleared.match(action),
+    && !conversationCleared.match(action) && !conversationEmptied.match(action),
   effect: (_action, api) => {
     const before = (api.getOriginalState() as State).chat;
     const { chat, contacts } = api.getState() as State;
@@ -166,9 +172,18 @@ persistence.startListening({
   },
 });
 
+// What it kept (see conversationEmptied) is written again after it, as new.
 persistence.startListening({
-  actionCreator: conversationCleared,
-  effect: async ({ payload }) => {
+  matcher: isAnyOf(conversationCleared, conversationEmptied),
+  effect: async (action, api) => {
+    const { payload } = action as PayloadAction<string>;
+
     await deleteChat(payload).catch((err: unknown) => console.error('Chat not deleted', err));
+
+    const { chat, contacts } = api.getState() as State;
+
+    if (chat.conversations[payload]?.length && contacts.list.some(contact => contact.id === payload)) {
+      historySaver.schedule(payload, () => chatSnapshot((api.getState() as State).chat, payload));
+    }
   },
 });

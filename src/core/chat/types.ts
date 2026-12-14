@@ -177,7 +177,8 @@ export type LocationMessage = GeoPoint & ReplyLinks & ForwardMark & {
 // our confirmation was lost) is known and dropped: they send copies when a connection opens, so it goes once a
 // connection that opened after it came has been open a while (see MARKER_KEEP_MS). Ours leaves one only for a live
 // location whose stop they haven't confirmed yet (`stop`: its last place, sent when the connection opens, until
-// `until`, when their side ends it anyway); other messages of ours are simply removed.
+// `until`, when their side ends it anyway), and for one deleted for everyone until they confirm it (`tell`: its
+// Delete is sent whenever a connection opens, however long it takes); other messages of ours are simply removed.
 export type DeletedMessage = {
   kind: MessageKind.Deleted;
   id: string;
@@ -187,6 +188,7 @@ export type DeletedMessage = {
   unsure?: Unsure;
   until?: number;
   stop?: GeoPoint;
+  tell?: true;
 };
 
 export type Message = TextMessage | FileMessage | LocationMessage | DeletedMessage;

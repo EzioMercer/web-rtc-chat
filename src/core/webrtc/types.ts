@@ -31,6 +31,22 @@ export enum ControlType {
   FileOffer = 15,
   // A file we offered won't come after all (see FileStopSignal).
   FileStop = 16,
+  // One of our messages deleted for everyone (see DeleteSignal).
+  Delete = 17,
+  // The whole chat deleted for everyone (see ChatDeleteSignal).
+  ChatDelete = 18,
+}
+
+// What an Ack confirms. Saved or sent as numbers: never change a value; add new ones at the end.
+export enum AckOf {
+  // The message itself arrived (the default, when missing).
+  Message = 0,
+  // A live location's stop (see LocationStopSignal), not the message.
+  Stop = 1,
+  // A message deleted for everyone (see DeleteSignal).
+  Delete = 2,
+  // The whole chat deleted for everyone (see ChatDeleteSignal): `id` is the request's.
+  ChatDelete = 3,
 }
 
 // Saved or sent as numbers: never change a value; add new ones at the end.
@@ -153,14 +169,26 @@ export type FileOfferSignal = {
 // whole); sent again later (Send again), it comes as new.
 export type FileStopSignal = { t: ControlType.FileStop; id: string };
 
+// One of our messages deleted for everyone: their device deletes it too, as Delete for me does there (its replies
+// become normal messages; a file stops coming and its content goes), and keeps the usual marker so a late copy stays
+// out. `id` is ours, so it only ever names a message we wrote (see peerMessageId). Answered with an Ack (AckOf.Delete),
+// sent again whenever a connection opens until it is (see DeletedMessage.tell).
+export type DeleteSignal = { t: ControlType.Delete; id: string };
+
+// The whole chat deleted for everyone: their device deletes it too, theirs and ours, as Delete chat does there.
+// `id` names this request, so a copy sent again after its Ack was lost deletes nothing new (see Contact.clearedBy).
+// Answered with an Ack (AckOf.ChatDelete), sent again whenever a connection opens until it is, before anything else
+// (see Contact.clearChat).
+export type ChatDeleteSignal = { t: ControlType.ChatDelete; id: string };
+
 // Everything sent over the control channel, as JSON.
 export type ControlMessage =
   // `id` is answered with "ack", so the sender knows it arrived.
   // `replyTo`: the message it answers, as the receiver knows it (see ReplyLinks, toTheirId); `part`: the words of it
   // answered, if only some (see ReplyPart). `forwarded`: passed on from another chat (see ForwardMark); only ever true.
   | { t: ControlType.Text; text: string; id: string; replyTo?: string; part?: ReplyPart; forwarded?: true }
-  // `stop`: it confirms a live location's stop (see LocationStopSignal), not the message.
-  | { t: ControlType.Ack; id: string; stop?: boolean }
+  // `of`: what it confirms, the message itself when missing.
+  | { t: ControlType.Ack; id: string; of?: AckOf }
   | { t: ControlType.Sdp; description: RTCSessionDescriptionInit }
   | { t: ControlType.Ice; candidate: RTCIceCandidateInit }
   | CallSignal
@@ -172,6 +200,8 @@ export type ControlMessage =
   | LocationStopSignal
   | FileOfferSignal
   | FileStopSignal
+  | DeleteSignal
+  | ChatDeleteSignal
   | { t: ControlType.Route; relay: boolean };
 
 // First message of every file channel: which offered file its bytes are (see FileOfferSignal). Binary chunks follow.

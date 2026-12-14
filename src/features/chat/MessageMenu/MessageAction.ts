@@ -13,4 +13,6 @@ export enum MessageAction {
   Download,
   // Send it to other contacts as a new message of ours (see forwardMessage).
   Forward,
+  // Ours, from their device too (see deleteMessage).
+  DeleteForEveryone,
 }

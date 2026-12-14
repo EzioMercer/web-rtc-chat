@@ -2,6 +2,8 @@ import { keySafetyCode } from '../../../core/signaling/keySafetyCode.ts';
 import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
 import { closeSession } from '../../../core/webrtc/closeSession.ts';
 import { isBlocked } from '../../contacts/isBlocked.ts';
+import { isCutOff } from '../../contacts/isCutOff.ts';
+import { sendChatDelete } from '../chat/sendChatDelete.ts';
 import { getFingerprints } from '../../../core/webrtc/getFingerprints.ts';
 import type { Session } from '../../../core/webrtc/types.ts';
 import { addNotice } from '../../chat/chatSlice.ts';
@@ -21,7 +23,7 @@ import { SessionStatus } from '../../sessions/types.ts';
 // The direct connection is open.
 export const sessionOpened = (session: Session): AppThunk<Promise<void>> => async (dispatch, getState) => {
   // Blocked while it was being set up: it closes before anything is said.
-  if (isBlocked(getState().contacts, session.key)) {
+  if (isCutOff(getState().contacts, session.key)) {
     closeSession(session);
     dispatch(sessionStatusChanged({ key: session.key, status: SessionStatus.Idle }));
     dispatch(sessionDetail({ key: session.key, detail: null }));
@@ -30,6 +32,15 @@ export const sessionOpened = (session: Session): AppThunk<Promise<void>> => asyn
   }
 
   session.opened = true;
+
+  // Our Delete chat for everyone goes first: whatever is sent after it stays.
+  dispatch(sendChatDelete(session.key));
+
+  // Blocked, opened only to deliver it: nothing else is said, and it closes once they confirm it (see
+  // chatDeleteConfirmed).
+  if (isBlocked(getState().contacts, session.key)) {
+    return;
+  }
 
   await dispatch(checkRoute(session));
 

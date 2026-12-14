@@ -1,5 +1,5 @@
 import { sendControl } from '../../../core/webrtc/sendControl.ts';
-import { ControlType, type LocationStopSignal } from '../../../core/webrtc/types.ts';
+import { AckOf, ControlType, type LocationStopSignal } from '../../../core/webrtc/types.ts';
 import { locationChanged } from '../../chat/chatSlice.ts';
 import { peerMessageId } from '../../../core/chat/peerMessageId.ts';
 import type { AppThunk } from '../../store.ts';
@@ -15,7 +15,7 @@ export const receiveLocationStop = (key: string, signal: LocationStopSignal): Ap
     return;
   }
 
-  sendControl(key, { t: ControlType.Ack, id: signal.id, stop: true });
+  sendControl(key, { t: ControlType.Ack, id: signal.id, of: AckOf.Stop });
 
   if (!dispatch(runningPeerLocation(key, ours))) {
     return;

@@ -12,6 +12,7 @@ import {
   chatsRead,
   connectionLost,
   conversationCleared,
+  conversationEmptied,
   fileAdded,
   fileCompleted,
   fileProgress,
@@ -33,6 +34,7 @@ import {
   unreadSeen,
   messagesLoaded,
 } from '../../src/store/chat/chatSlice.ts';
+import { AckOf } from '../../src/core/webrtc/types.ts';
 
 const NOW = 1_800_000_000_000;
 const K = 'c1';
@@ -204,6 +206,66 @@ describe('deleting', () => {
     expect(byId(state, 's')).not.toHaveProperty('replyTo');
   });
 
+  it('ours deleted for everyone leaves a marker until they confirm it, however long that takes', () => {
+    const year = 365 * 24 * 3600_000;
+    let state = run(
+      empty(),
+      messageQueued({ key: K, id: 'a', text: 'hi' }),
+      messageDelivered({ key: K, id: 'a' }),
+      messageDeleted({ key: K, id: 'a', everyone: true }),
+    );
+
+    expect(byId(state, 'a'))
+      .toEqual({ kind: MessageKind.Deleted, id: 'a', from: MessageAuthor.Me, at: NOW, tell: true });
+    expect(state.waiting[K]).toEqual(['a']);
+
+    state = run(state, messagesExpired(NOW + year), markersPassed({ key: K, ids: ['a'] }));
+    expect(byId(state, 'a')).toMatchObject({ tell: true });
+
+    // A late confirmation of the message itself, or of a stop, isn't the one.
+    state = run(state, messageDelivered({ key: K, id: 'a' }), messageDelivered({ key: K, id: 'a', of: AckOf.Stop }));
+    expect(byId(state, 'a')).toMatchObject({ tell: true });
+
+    state = run(state, messageDelivered({ key: K, id: 'a', of: AckOf.Delete }));
+    expect(messages(state)).toEqual([]);
+    expect(state.waiting[K]).toBeUndefined();
+  });
+
+  it('ours deleted for everyone: its replies become normal messages, and a live one keeps no stop', () => {
+    let state = run(
+      empty(),
+      messageQueued({ key: K, id: 'q', text: 'question' }),
+      peerText('p.r', NOW, 'q'),
+      messageDeleted({ key: K, id: 'q', everyone: true }),
+    );
+
+    expect(byId(state, 'p.r')).not.toHaveProperty('replyTo');
+
+    state = run(state, locationAdded({
+      key: K,
+      message: {
+        kind: MessageKind.Location,
+        id: 'l',
+        from: MessageAuthor.Me,
+        lat: 1,
+        lng: 2,
+        at: NOW,
+        liveUntil: NOW + 60_000,
+        updatedAt: NOW,
+        stopUntil: NOW + 60_000,
+      },
+    }), messageDeleted({ key: K, id: 'l', everyone: true }));
+    expect(byId(state, 'l'))
+      .toEqual({ kind: MessageKind.Deleted, id: 'l', from: MessageAuthor.Me, at: NOW, tell: true });
+  });
+
+  it('a confirmation of a delete for everyone takes only our marker', () => {
+    const before = run(empty(), peerText('p.x'), messageDeleted({ key: K, id: 'p.x', everyone: true }));
+
+    expect(byId(before, 'p.x')).toEqual({ kind: MessageKind.Deleted, id: 'p.x', from: MessageAuthor.Peer, at: NOW });
+    expect(run(before, messageDelivered({ key: K, id: 'p.x', of: AckOf.Delete }))).toBe(before);
+  });
+
   it('a reply to a message that isn\'t there comes as a normal one', () => {
     const state = run(empty(), peerText('p.r', NOW, 'gone'));
 
@@ -304,7 +366,7 @@ describe('live locations', () => {
     }));
     expect(state.waiting[K]).toEqual(['l']);
 
-    state = run(state, messageDelivered({ key: K, id: 'l', stop: true }));
+    state = run(state, messageDelivered({ key: K, id: 'l', of: AckOf.Stop }));
     expect(byId(state, 'l')).not.toHaveProperty('stopUntil');
     expect(state.waiting[K]).toBeUndefined();
   });
@@ -325,7 +387,7 @@ describe('live locations', () => {
       stop: { lat: 5, lng: 6 },
     });
 
-    state = run(state, messageDelivered({ key: K, id: 'l', stop: true }));
+    state = run(state, messageDelivered({ key: K, id: 'l', of: AckOf.Stop }));
     expect(messages(state)).toEqual([]);
     expect(state.waiting[K]).toBeUndefined();
   });
@@ -374,6 +436,25 @@ describe('live locations', () => {
 });
 
 describe('whole chats', () => {
+  it('Delete chat keeps only our deletes for everyone not confirmed yet', () => {
+    let state = run(
+      empty(),
+      messageQueued({ key: K, id: 'a', text: 'hi' }),
+      messageQueued({ key: K, id: 'b', text: 'there' }),
+      peerText('p.x', NOW + 1),
+      messageDeleted({ key: K, id: 'a', everyone: true }),
+      messageDeleted({ key: K, id: 'p.x' }),
+      conversationEmptied(K),
+    );
+
+    expect(messages(state).map(message => message.id)).toEqual(['a']);
+    expect(state.waiting[K]).toEqual(['a']);
+
+    state = run(state, messageDelivered({ key: K, id: 'a', of: AckOf.Delete }), conversationEmptied(K));
+    expect(state.conversations[K]).toBeUndefined();
+    expect(state.waiting[K]).toBeUndefined();
+  });
+
   it('are loaded and cleared', () => {
     const loaded: Message[] = [{ kind: MessageKind.Text, id: 'a', from: MessageAuthor.Me, text: 'x', at: NOW }];
     let state = run(empty(), historyLoaded({

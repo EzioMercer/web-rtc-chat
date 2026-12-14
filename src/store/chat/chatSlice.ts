@@ -1,5 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import type { ChatState, Message } from '../../core/chat/types.ts';
+import { messageById } from '../../core/chat/messageById.ts';
+import { type ChatState, type DeletedMessage, type Message, MessageKind } from '../../core/chat/types.ts';
 import type { Keyed } from './Keyed.ts';
 import { fileReducers } from './fileReducers.ts';
 import { locationReducers } from './locationReducers.ts';
@@ -48,6 +49,24 @@ const chatSlice = createSlice({
       delete state.waiting[payload];
       delete state.gaps[payload];
     },
+    // Delete chat: like conversationCleared, but our deletes for everyone they haven't confirmed stay (hidden markers,
+    // see DeletedMessage.tell), so they still go.
+    conversationEmptied: (state, { payload }: PayloadAction<string>) => {
+      const kept = (state.waiting[payload] ?? [])
+        .map(id => messageById(state.conversations[payload], id))
+        .filter((message): message is DeletedMessage => message?.kind === MessageKind.Deleted && Boolean(message.tell));
+
+      delete state.unread[payload];
+      delete state.gaps[payload];
+
+      if (kept.length) {
+        state.conversations[payload] = kept;
+        state.waiting[payload] = kept.map(message => message.id);
+      } else {
+        delete state.conversations[payload];
+        delete state.waiting[payload];
+      }
+    },
   },
 });
 
@@ -80,6 +99,7 @@ export const {
   historyLoaded,
   messagesLoaded,
   conversationCleared,
+  conversationEmptied,
   timesSettled,
 } = chatSlice.actions;
 

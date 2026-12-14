@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MAX_TEXT_CHARS } from '../../src/core/chat/config.ts';
 import { MAX_CONTROL_CHARS } from '../../src/core/webrtc/config.ts';
 import { parseControl } from '../../src/core/webrtc/parseControl.ts';
-import { CallAction, ControlType, MoveStep } from '../../src/core/webrtc/types.ts';
+import { AckOf, CallAction, ControlType, MoveStep } from '../../src/core/webrtc/types.ts';
 
 const parse = (value: unknown) => parseControl(JSON.stringify(value));
 
@@ -48,9 +48,28 @@ describe('parseControl', () => {
 
   it('keeps an ack and whether it is a stop', () => {
     expect(parse({ t: ControlType.Ack, id: 'abc' })).toEqual({ t: ControlType.Ack, id: 'abc' });
-    expect(parse({ t: ControlType.Ack, id: 'abc', stop: true })).toEqual({ t: ControlType.Ack, id: 'abc', stop: true });
-    expect(parse({ t: ControlType.Ack, id: 'abc', stop: 'yes' })).toEqual({ t: ControlType.Ack, id: 'abc' });
+    expect(parse({ t: ControlType.Ack, id: 'abc', of: AckOf.Stop }))
+      .toEqual({ t: ControlType.Ack, id: 'abc', of: AckOf.Stop });
+    expect(parse({ t: ControlType.Ack, id: 'abc', of: AckOf.Delete }))
+      .toEqual({ t: ControlType.Ack, id: 'abc', of: AckOf.Delete });
+    expect(parse({ t: ControlType.Ack, id: 'abc', of: AckOf.ChatDelete }))
+      .toEqual({ t: ControlType.Ack, id: 'abc', of: AckOf.ChatDelete });
+    expect(parse({ t: ControlType.Ack, id: 'abc', of: AckOf.Message })).toEqual({ t: ControlType.Ack, id: 'abc' });
+    expect(parse({ t: ControlType.Ack, id: 'abc', stop: true })).toEqual({ t: ControlType.Ack, id: 'abc' });
+    expect(parse({ t: ControlType.Ack, id: 'abc', of: 99 })).toBeNull();
+    expect(parse({ t: ControlType.Ack, id: 'abc', of: '1' })).toBeNull();
     expect(parse({ t: ControlType.Ack, id: 7 })).toBeNull();
+  });
+
+  it('takes a delete for everyone only with a message id, and a chat delete with a request id', () => {
+    expect(parse({ t: ControlType.Delete, id: 'abc' })).toEqual({ t: ControlType.Delete, id: 'abc' });
+    expect(parse({ t: ControlType.Delete, id: 'abc', text: 'x' })).toEqual({ t: ControlType.Delete, id: 'abc' });
+    expect(parse({ t: ControlType.Delete, id: 'p.abc' })).toBeNull();
+    expect(parse({ t: ControlType.Delete, id: 'x'.repeat(65) })).toBeNull();
+    expect(parse({ t: ControlType.Delete })).toBeNull();
+    expect(parse({ t: ControlType.ChatDelete, id: 'req-1' })).toEqual({ t: ControlType.ChatDelete, id: 'req-1' });
+    expect(parse({ t: ControlType.ChatDelete, id: '../x' })).toBeNull();
+    expect(parse({ t: ControlType.ChatDelete, id: 5 })).toBeNull();
   });
 
   it('checks offers, answers and addresses', () => {

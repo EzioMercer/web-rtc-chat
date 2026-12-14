@@ -22,6 +22,7 @@ import { track } from './track.ts';
 import { unlink } from './unlink.ts';
 import { untrack } from './untrack.ts';
 import { now } from '../../core/time/now.ts';
+import { AckOf } from '../../core/webrtc/types.ts';
 import { stamp } from '../../core/time/stamp.ts';
 import type { Stamp } from '../../core/time/types.ts';
 
@@ -112,9 +113,11 @@ export const messageReducers = {
       }
     });
   },
-  // `stop`: they confirm a live location's stop (a marker kept only to send it goes), not the message itself.
-  messageDelivered: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; stop?: boolean }>>) => {
-    const { key, id, stop } = payload;
+  // `of`: what they confirm (see AckOf): the message (when missing), a live location's stop (a marker kept only to send
+  // it goes), or that they deleted one deleted for everyone (its marker goes). A whole chat's is handled with the
+  // contact.
+  messageDelivered: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; of?: AckOf }>>) => {
+    const { key, id, of = AckOf.Message } = payload;
     const list = state.conversations[key];
     const index = messageIndex(list, id);
     const message = list?.[index];
@@ -123,16 +126,18 @@ export const messageReducers = {
       return;
     }
 
-    if (stop && message.kind === MessageKind.Deleted && message.stop) {
-      removeMessage(state, key, index);
-      untrack(state, key, id);
+    if (message.kind === MessageKind.Deleted) {
+      if ((of === AckOf.Stop && message.stop) || (of === AckOf.Delete && message.tell)) {
+        removeMessage(state, key, index);
+        untrack(state, key, id);
+      }
 
       return;
     }
 
-    if (stop && message.kind === MessageKind.Location) {
+    if (of === AckOf.Stop && message.kind === MessageKind.Location) {
       delete message.stopUntil;
-    } else if (!stop && (message.kind === MessageKind.Text || message.kind === MessageKind.Location)) {
+    } else if (of === AckOf.Message && (message.kind === MessageKind.Text || message.kind === MessageKind.Location)) {
       delete message.pending;
       delete message.sent;
       delete message.tried;
@@ -215,10 +220,11 @@ export const messageReducers = {
       }
     });
   },
-  // Deleted on this device only. Theirs leaves a marker for a while (see DeletedMessage); ours goes completely,
-  // except a live location whose stop isn't confirmed yet: it waits to be sent until `stopUntil` (when the other
-  // side ends it anyway). Its replies become normal messages, here only (see unlink).
-  messageDeleted: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string }>>) => {
+  // Deleted on this device. Theirs leaves a marker for a while (see DeletedMessage); ours goes completely, except a
+  // live location whose stop isn't confirmed yet: it waits to be sent until `stopUntil` (when the other side ends it
+  // anyway). `everyone`: ours deleted on their device too, so it leaves a marker until they confirm it (its live
+  // location ends there with it, so no stop is needed). Its replies become normal messages here (see unlink).
+  messageDeleted: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; everyone?: boolean }>>) => {
     const list = state.conversations[payload.key];
     const index = messageIndex(list, payload.id);
     const message = list?.[index];
@@ -236,6 +242,8 @@ export const messageReducers = {
 
     if (from === MessageAuthor.Peer) {
       list[index] = { kind: MessageKind.Deleted, id, from, ...timed };
+    } else if (from === MessageAuthor.Me && payload.everyone) {
+      list[index] = { kind: MessageKind.Deleted, id, from, ...timed, tell: true };
     } else if (message.kind === MessageKind.Location && (message.stopUntil ?? 0) > time) {
       const until = message.stopUntil ?? time;
 

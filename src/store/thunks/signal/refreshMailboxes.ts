@@ -6,6 +6,7 @@ import { pendingJoins } from '../../../core/signaling/pendingJoins.ts';
 import { RouteKind, routes, type Route } from '../../../core/signaling/routes.ts';
 import type { AppThunk } from '../../store.ts';
 import { handleSignal } from './handleSignal.ts';
+import { isCutOff } from '../../contacts/isCutOff.ts';
 import { mailboxDay } from './mailboxDay.ts';
 import { AppPhase } from '../../app/types.ts';
 import { now } from '../../../core/time/now.ts';
@@ -13,7 +14,8 @@ import { now } from '../../../core/time/now.ts';
 let version = 0;
 
 // Listens on every mailbox where someone may reach us: each contact's (yesterday, today and tomorrow, to cover
-// clock differences around midnight, for every secret still in use) but those we blocked, our open invite's, and
+// clock differences around midnight, for every secret still in use) but those we blocked (unless our Delete chat for
+// everyone still waits for them: their answers come there), our open invite's, and
 // those of invites we used and wait on.
 export const refreshMailboxes = (): AppThunk<Promise<void>> => async (dispatch, getState) => {
   if (getState().app.phase !== AppPhase.Ready) {
@@ -35,7 +37,7 @@ export const refreshMailboxes = (): AppThunk<Promise<void>> => async (dispatch, 
 
   mailboxDay.day = days[1];
 
-  for (const contact of getState().contacts.list.filter(c => !c.blocked)) {
+  for (const contact of getState().contacts.list.filter(c => !isCutOff(getState().contacts, c.id))) {
     for (const secret of contact.secrets) {
       for (const day of days) {
         const mailbox = await deriveMailbox(secret, contact.myKey, day);

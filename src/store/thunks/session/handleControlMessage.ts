@@ -1,5 +1,9 @@
 import { messageDelivered } from '../../chat/chatSlice.ts';
-import type { AppDispatch } from '../../store.ts';
+import type { AppDispatch, AppThunk } from '../../store.ts';
+import { isBlocked } from '../../contacts/isBlocked.ts';
+import { chatDeleteConfirmed } from '../chat/chatDeleteConfirmed.ts';
+import { receiveChatDelete } from '../chat/receiveChatDelete.ts';
+import { receiveDelete } from '../chat/receiveDelete.ts';
 import { receiveCallSignal } from '../call/receiveCallSignal.ts';
 import { receiveFileOffer } from '../chat/receiveFileOffer.ts';
 import { receiveFileStop } from '../chat/receiveFileStop.ts';
@@ -16,14 +20,23 @@ import { handleCandidate } from '../../../core/webrtc/handleCandidate.ts';
 import { handleDescription } from '../../../core/webrtc/handleDescription.ts';
 import { parseControl } from '../../../core/webrtc/parseControl.ts';
 import { sessions } from '../../../core/webrtc/state.ts';
-import { ControlType, CallAction } from '../../../core/webrtc/types.ts';
+import { AckOf, ControlType, CallAction } from '../../../core/webrtc/types.ts';
+
+const blocked = (key: string): AppThunk<boolean> => (_dispatch, getState) => isBlocked(getState().contacts, key);
 
 // Routes a message received on `key`'s control channel, once checked (see parseControl). Those that add to the chat
-// or change what is in it are handled one at a time, in the order they came (see peerQueue).
+// or change what is in it are handled one at a time, in the order they came (see peerQueue). A blocked contact's
+// connection is open only to deliver our Delete chat for everyone (see sessionOpened): only its confirmation, and
+// what keeps the connection itself up, is heard.
 export const handleControlMessage = (key: string, data: unknown, dispatch: AppDispatch) => {
   const message = parseControl(data);
 
   if (!message) {
+    return;
+  }
+
+  if (dispatch(blocked(key)) && !(message.t === ControlType.Ack && message.of === AckOf.ChatDelete)
+    && message.t !== ControlType.Sdp && message.t !== ControlType.Ice) {
     return;
   }
 
@@ -32,7 +45,12 @@ export const handleControlMessage = (key: string, data: unknown, dispatch: AppDi
       void peerQueue.add(key, () => dispatch(receivePeerText(key, message)));
       break;
     case ControlType.Ack:
-      dispatch(messageDelivered({ key, id: message.id, stop: message.stop === true }));
+      if (message.of === AckOf.ChatDelete) {
+        dispatch(chatDeleteConfirmed(key, message.id));
+      } else {
+        dispatch(messageDelivered({ key, id: message.id, of: message.of }));
+      }
+
       break;
     case ControlType.Sdp:
       handleDescription(key, message.description).catch(() => undefined);
@@ -76,6 +94,12 @@ export const handleControlMessage = (key: string, data: unknown, dispatch: AppDi
       break;
     case ControlType.FileStop:
       void peerQueue.add(key, () => dispatch(receiveFileStop(key, message)));
+      break;
+    case ControlType.Delete:
+      void peerQueue.add(key, () => dispatch(receiveDelete(key, message)));
+      break;
+    case ControlType.ChatDelete:
+      void peerQueue.add(key, () => dispatch(receiveChatDelete(key, message)));
       break;
   }
 };

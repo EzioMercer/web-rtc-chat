@@ -396,7 +396,10 @@ const pair = async (typeB, nameB) => {
 
     const docItems = (await menuItems(a.page, docA.id)).join();
 
-    check(docItems === 'Open,Download,Reply,Forward,Delete for me', 'our sent file can be answered');
+    check(
+      docItems === 'Open,Download,Reply,Forward,Delete for me,Delete for everyone',
+      'our sent file can be answered',
+    );
     await fromMenu(b.page, docB.id, 'Reply');
     await typeAndSend(b.page, 'got the doc');
     check(await arrived(a.page, m => m.text === 'got the doc', 'got'), 'a reply to a file arrives');

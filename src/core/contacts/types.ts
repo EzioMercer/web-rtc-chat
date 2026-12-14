@@ -33,6 +33,12 @@ export type Contact = {
   // When we were last connected to them (ms since 1970), as this device saw it: set when the connection opens,
   // every few minutes while it stays open, and when it closes. Null until the first connection.
   lastConnected: number | null;
+  // Delete chat for everyone asked (the request's id), until they confirm it: sent whenever a connection opens, before
+  // anything else, however long it takes. While it waits, a blocked contact is still reached for it alone (see
+  // isCutOff).
+  clearChat?: string;
+  // Their last Delete chat for everyone done here (the request's id): a copy of it sent again deletes nothing new.
+  clearedBy?: string;
 };
 
 export type ContactsState = {

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { chatsRead, markedUnread } from '../../../store/chat/chatSlice.ts';
 import { archivedSet, favouriteToggled } from '../../../store/contacts/contactsSlice.ts';
 import type { Contact } from '../../../core/contacts/types.ts';
+import { deleteChatForEveryone } from '../../../store/thunks/chat/deleteChatForEveryone.ts';
 import { removeChat } from '../../../store/thunks/chat/removeChat.ts';
 import { blockContact } from '../../../store/thunks/contact/blockContact.ts';
 import { deleteContact } from '../../../store/thunks/contact/deleteContact.ts';
@@ -22,12 +23,15 @@ type Props = {
   onClose: () => void;
 };
 
-// Mark as read or unread, rename, favourite, archive, delete the chat, block and delete, for one contact.
+// Mark as read or unread, rename, favourite, archive, delete the chat (here or for everyone), block (and delete the
+// chat for everyone) and delete, for one contact. What tells them isn't offered while they are blocked.
 enum MenuDialog {
   Rename,
   Delete,
   Block,
   RemoveChat,
+  RemoveChatForEveryone,
+  BlockAndRemoveChat,
 }
 
 export const ContactMenu = ({ contact, onClose }: Props) => {
@@ -89,6 +93,25 @@ export const ContactMenu = ({ contact, onClose }: Props) => {
         onCancel={onClose}
       >
         {t('contact.removeChat.text')}
+      </ConfirmDialog>
+    );
+  }
+
+  if (dialog === MenuDialog.RemoveChatForEveryone || dialog === MenuDialog.BlockAndRemoveChat) {
+    const block = dialog === MenuDialog.BlockAndRemoveChat;
+
+    return (
+      <ConfirmDialog
+        title={t(block ? 'contact.blockAndRemoveChat.title' : 'contact.removeChatForEveryone.title')}
+        confirmLabel={t(block ? 'contact.blockAndRemoveChat.confirm' : 'contact.removeChat.confirm')}
+        danger
+        onConfirm={() => {
+          dispatch(deleteChatForEveryone(contact.id, block));
+          onClose();
+        }}
+        onCancel={onClose}
+      >
+        {t(block ? 'contact.blockAndRemoveChat.text' : 'contact.removeChatForEveryone.text')}
       </ConfirmDialog>
     );
   }
@@ -159,6 +182,16 @@ export const ContactMenu = ({ contact, onClose }: Props) => {
       <button className={styles.item} type="button" role="menuitem" onClick={() => setDialog(MenuDialog.RemoveChat)}>
         <span className={styles.danger}>{t('contact.removeChat')}</span>
       </button>
+      {!contact.blocked && (
+        <button
+          className={styles.item}
+          type="button"
+          role="menuitem"
+          onClick={() => setDialog(MenuDialog.RemoveChatForEveryone)}
+        >
+          <span className={styles.danger}>{t('contact.removeChatForEveryone')}</span>
+        </button>
+      )}
       {/* Blocking asks first; unblocking doesn't. */}
       <button
         className={styles.item}
@@ -179,6 +212,16 @@ export const ContactMenu = ({ contact, onClose }: Props) => {
           ? t('contact.unblock')
           : <span className={styles.danger}>{t('contact.block')}</span>}
       </button>
+      {!contact.blocked && (
+        <button
+          className={styles.item}
+          type="button"
+          role="menuitem"
+          onClick={() => setDialog(MenuDialog.BlockAndRemoveChat)}
+        >
+          <span className={styles.danger}>{t('contact.blockAndRemoveChat')}</span>
+        </button>
+      )}
       <button className={styles.item} type="button" role="menuitem" onClick={() => setDialog(MenuDialog.Delete)}>
         <span className={styles.danger}>{t('contact.delete')}</span>
       </button>

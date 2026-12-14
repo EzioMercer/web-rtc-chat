@@ -6,7 +6,7 @@ import { connectContact } from '../contact/connectContact.ts';
 // Ours that goes when the connection opens (see sendPending).
 const toSend = (message: Message) => {
   if (message.kind === MessageKind.Deleted) {
-    return message.stop !== undefined;
+    return message.stop !== undefined || Boolean(message.tell);
   }
 
   if (message.from !== MessageAuthor.Me) {
@@ -24,14 +24,14 @@ const toSend = (message: Message) => {
   return Boolean(message.pending);
 };
 
-// Connects to every contact we have something waiting for (messages, files, a live location's stop), so it goes
-// even if their chat isn't open: after unlocking, and when the device is back online. Only the waiting lists are
-// looked at.
+// Connects to every contact we have something waiting for (messages, files, a live location's stop, a delete for
+// everyone, a chat deleted for everyone), so it goes even if their chat isn't open: after unlocking, and when the
+// device is back online. Only the waiting lists are looked at.
 export const connectWaiting = (): AppThunk => (dispatch, getState) => {
   const { contacts, chat } = getState();
 
-  contacts.list.forEach(({ id }) => {
-    if (waitingMessages(chat, id).some(toSend)) {
+  contacts.list.forEach(({ id, clearChat }) => {
+    if (clearChat !== undefined || waitingMessages(chat, id).some(toSend)) {
       void dispatch(connectContact(id));
     }
   });

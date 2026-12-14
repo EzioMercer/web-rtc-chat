@@ -9,7 +9,7 @@ import { isSecret } from '../signaling/isSecret.ts';
 import { MAX_CONTROL_CHARS, MAX_FILE_NAME_CHARS, MAX_MIME_CHARS } from './config.ts';
 import { parseNote } from './parseNote.ts';
 import { TrackKind } from './TrackKind.ts';
-import { type ControlMessage, CallAction, ControlType, MoveStep } from './types.ts';
+import { type ControlMessage, AckOf, CallAction, ControlType, MoveStep } from './types.ts';
 
 type Fields = Record<string, unknown>;
 
@@ -21,6 +21,7 @@ const DESCRIPTIONS = new Set(['offer', 'answer', 'pranswer', 'rollback']);
 const CALL_ACTIONS = new Set(Object.values(CallAction).filter(value => typeof value === 'number'));
 const MOVE_STEPS = new Set(Object.values(MoveStep).filter(value => typeof value === 'number'));
 const TRACK_KINDS = new Set<unknown>(Object.values(TrackKind));
+const ACKS_OF = new Set<unknown>(Object.values(AckOf).filter(value => typeof value === 'number'));
 
 const isId = (value: unknown): value is string => typeof value === 'string' && ID.test(value);
 
@@ -248,9 +249,14 @@ export const parseControl = (data: unknown): ControlMessage | null => {
           }
         : null;
     case ControlType.Ack:
-      return isId(fields.id)
-        ? { t: ControlType.Ack, id: fields.id, ...(fields.stop === true ? { stop: true } : {}) }
-        : null;
+      // What it confirms: one of ours, or nothing (a message); an unknown one is a message this app doesn't send.
+      if (!isId(fields.id) || !(fields.of === undefined || ACKS_OF.has(fields.of))) {
+        return null;
+      }
+
+      return fields.of === undefined || fields.of === AckOf.Message
+        ? { t: ControlType.Ack, id: fields.id }
+        : { t: ControlType.Ack, id: fields.id, of: fields.of as AckOf };
     case ControlType.Sdp: {
       const value = description(fields.description);
 
@@ -282,6 +288,10 @@ export const parseControl = (data: unknown): ControlMessage | null => {
       return fileOffer(fields);
     case ControlType.FileStop:
       return isPeerId(fields.id) ? { t: ControlType.FileStop, id: fields.id } : null;
+    case ControlType.Delete:
+      return isPeerId(fields.id) ? { t: ControlType.Delete, id: fields.id } : null;
+    case ControlType.ChatDelete:
+      return isId(fields.id) ? { t: ControlType.ChatDelete, id: fields.id } : null;
     default:
       return null;
   }

@@ -2,13 +2,10 @@
 
 Only open items. Everything done is described in the README.
 
-- [ ] Deleting a message on both sides (the other side could still keep a copy). Its replies become normal
-  messages on both sides, as Delete for me does on one (see `store/chat/unlink.ts`); a hidden marker keeps a late copy
-  out.
 - [ ] Hiding profile info one piece at a time, from everyone or per contact; hiding asks their device to remove it
   (they could still keep a copy).
 - [ ] Selecting several messages, then: Forward (in their order, one note after them), Delete for me, Delete for
-  everyone (needs the item above), or Copy as plain text that shows who wrote each one, to whom and when, so it reads
+  everyone (only ours, see `deleteMessage`), or Copy as plain text that shows who wrote each one, to whom and when, so it reads
   clearly when pasted into Notepad or similar.
 - [ ] Selecting several chats, then: Delete (not decided what it does), Block, Archive, Mark as read or Snooze.
 - [ ] Editing sent messages, with an "edited" mark on the edited bubble. An edit sends the whole new text. Quotes of
@@ -80,3 +77,6 @@ Not decided yet whether to do them.
 - [ ] Feedback: links that open a GitHub Issue (bugs) or Discussion (ideas), filled in; logs are attached by hand,
   the app sends nothing by itself.
 - [ ] GIFs: they already play when sent as files. Decide whether a GIF search is worth a third-party server.
+- [ ] A setting "Let contacts delete my messages for everyone" (off: Delete for everyone stays on one's own messages
+  only). It would need our choice sent to them (so their menu offers it only when it works) and checked on our device
+  when a Delete names one of our messages; globally or per contact (see "Settings per contact").

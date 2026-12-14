@@ -8,12 +8,14 @@ import type { Contact } from '../contacts/types.ts';
 
 const isText = (value: unknown) => typeof value === 'string';
 
+const isId = (value: unknown): value is string => typeof value === 'string' && /^[\w-]{1,64}$/.test(value);
+
 // A contact from a backup has every field a contact needs, and an id that is safe to use in storage keys.
 export const validContact = (contact: unknown): contact is Contact => {
   const c = contact as Partial<Contact> | null;
 
   return Boolean(c)
-    && typeof c?.id === 'string' && /^[\w-]{1,64}$/.test(c.id)
+    && isId(c?.id)
     && isText(c.name) && isText(c.safety) && isText(c.identity) && isText(c.myKey) && isText(c.sendSecret)
     && typeof c.favourite === 'boolean' && typeof c.blocked === 'boolean'
     && typeof c.archived === 'boolean' && typeof c.verified === 'boolean'
@@ -24,5 +26,6 @@ export const validContact = (contact: unknown): contact is Contact => {
     && (c.phone === undefined || isPhone(c.phone))
     && (c.about === undefined || isAbout(c.about))
     && (c.birthday === undefined || isBirthday(c.birthday))
+    && (c.clearChat === undefined || isId(c.clearChat)) && (c.clearedBy === undefined || isId(c.clearedBy))
     && (c.lastConnected === null || (Number.isSafeInteger(c.lastConnected) && Number(c.lastConnected) >= 0));
 };

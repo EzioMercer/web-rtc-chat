@@ -345,8 +345,9 @@ const run = async (typeB, nameB) => {
   await dispatchIn(b.page, slice, 'messagesSent', { key: KEY, ids: ['onway1'] });
   check(await markOf(b.page, 'on its way') === 'Sent', 'a text the connection took shows ✓');
   check(
-    (await menuItems(b.page, b.page.getByText('on its way'))).join() === 'Reply,Forward,Copy text,Delete for me',
-    'its menu: Reply, Forward, Copy text, Delete for me',
+    (await menuItems(b.page, b.page.getByText('on its way'))).join()
+    === 'Reply,Forward,Copy text,Delete for me,Delete for everyone',
+    'its menu: Reply, Forward, Copy text, Delete for me, Delete for everyone',
   );
   await dispatchIn(b.page, slice, 'connectionLost', KEY);
   check(
@@ -354,8 +355,9 @@ const run = async (typeB, nameB) => {
     'when the connection breaks it shows ↻ (it went out once)',
   );
   check(
-    (await menuItems(b.page, b.page.getByText('on its way'))).join() === 'Reply,Forward,Copy text,Delete for me',
-    'so it can\'t be held back: Delete for me',
+    (await menuItems(b.page, b.page.getByText('on its way'))).join()
+    === 'Reply,Forward,Copy text,Delete for me,Delete for everyone',
+    'so it can\'t be held back: Delete for me or for everyone',
   );
 
   // Don't send picked from a menu opened while it hadn't left, after it went out: it asks instead.

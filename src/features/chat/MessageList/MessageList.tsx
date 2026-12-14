@@ -207,7 +207,8 @@ export const MessageList = ({ convKey, listRef }: Props) => {
   const [dating, setDating] = useState<number | null>(null);
   // The open menu: its message and what it offered when it opened (it doesn't change under the finger).
   const [menu, setMenu] = useState<{ id: string; actions: MessageAction[] } | null>(null);
-  const [asking, setAsking] = useState<string | null>(null);
+  // The message whose delete is being asked about, and whether for everyone.
+  const [asking, setAsking] = useState<{ id: string; everyone: boolean } | null>(null);
   // The message whose Forward window is open.
   const [forwarding, setForwarding] = useState<string | null>(null);
   const press = useRef({ at: 0, touch: false });
@@ -215,7 +216,8 @@ export const MessageList = ({ convKey, listRef }: Props) => {
   // follows the finger lifting must not also play or open the item.
   const hold = useRef<{ timer: number; x: number; y: number } | null>(null);
   const held = useRef(false);
-  const asked = messages.find(message => message.id === asking);
+  const asked = messages.find(message => message.id === asking?.id);
+  const everyone = asking?.everyone ?? false;
   const passing = messages.find(message => message.id === forwarding);
   const peerName = usePeerName(convKey);
   const today = useToday();
@@ -238,7 +240,8 @@ export const MessageList = ({ convKey, listRef }: Props) => {
     return message ? { id, actions: messageActions(message, canSend) } : null;
   };
 
-  // "Delete for me" asks first; "Don't send" doesn't (nothing went anywhere yet), unless it went out meanwhile.
+  // "Delete for me" and "Delete for everyone" ask first; "Don't send" doesn't (nothing went anywhere yet), unless it
+  // went out meanwhile.
   const act = (id: string, action: MessageAction) => {
     const now = dispatch(findMessage(convKey, id));
 
@@ -248,7 +251,9 @@ export const MessageList = ({ convKey, listRef }: Props) => {
       && messageActions(now, canSend).includes(MessageAction.DontSend)) {
       dispatch(deleteMessage(convKey, id));
     } else if (action === MessageAction.DeleteForMe || action === MessageAction.DontSend) {
-      setAsking(id);
+      setAsking({ id, everyone: false });
+    } else if (action === MessageAction.DeleteForEveryone) {
+      setAsking({ id, everyone: true });
     } else if (action === MessageAction.SendAgain) {
       dispatch(sendAgain(convKey, id));
     } else if (action === MessageAction.Forward) {
@@ -523,16 +528,16 @@ export const MessageList = ({ convKey, listRef }: Props) => {
       {passing && <ForwardDialog convKey={convKey} message={passing} onClose={() => setForwarding(null)} />}
       {asked && (
         <ConfirmDialog
-          title={t('chat.delete.title')}
+          title={t(everyone ? 'chat.deleteEveryone.title' : 'chat.delete.title')}
           confirmLabel={t('chat.delete.confirm')}
           danger
           onConfirm={() => {
             setAsking(null);
-            dispatch(deleteMessage(convKey, asked.id));
+            void dispatch(deleteMessage(convKey, asked.id, everyone));
           }}
           onCancel={() => setAsking(null)}
         >
-          {t(deleteQuestion(asked))}
+          {t(everyone ? 'chat.deleteEveryone.text' : deleteQuestion(asked))}
         </ConfirmDialog>
       )}
     </div>

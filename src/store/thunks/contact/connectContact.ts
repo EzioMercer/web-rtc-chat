@@ -11,7 +11,7 @@ import { ensureTurnServers } from '../../../core/webrtc/turnServers.ts';
 import { waitForIceGathering } from '../../../core/webrtc/waitForIceGathering.ts';
 import { sessionDetail, sessionStatusChanged } from '../../sessions/sessionsSlice.ts';
 import type { AppThunk } from '../../store.ts';
-import { isBlocked } from '../../contacts/isBlocked.ts';
+import { isCutOff } from '../../contacts/isCutOff.ts';
 import { armTimeout } from './armTimeout.ts';
 import { SessionStatus } from '../../sessions/types.ts';
 import { SignalType } from '../../../core/signaling/types.ts';
@@ -42,8 +42,8 @@ export const connectContact = (id: string): AppThunk<Promise<void>> => async (di
     return;
   }
 
-  // Blocked: we never reach out to them (see blockContact).
-  if (!contact || contact.blocked || status === SessionStatus.Connected
+  // Blocked: we never reach out to them (see blockContact), but to deliver our Delete chat for everyone.
+  if (!contact || isCutOff(getState().contacts, id) || status === SessionStatus.Connected
     || (status === SessionStatus.Connecting && attemptAlive(id))) {
     return;
   }
@@ -69,7 +69,7 @@ export const connectContact = (id: string): AppThunk<Promise<void>> => async (di
   }
 
   // Blocked while we waited.
-  if (isBlocked(getState().contacts, id)) {
+  if (isCutOff(getState().contacts, id)) {
     dispatch(sessionStatusChanged({ key: id, status: SessionStatus.Idle }));
     dispatch(sessionDetail({ key: id, detail: null }));
 

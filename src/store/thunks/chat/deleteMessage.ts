@@ -8,16 +8,24 @@ import { sendControl } from '../../../core/webrtc/sendControl.ts';
 import { ControlType } from '../../../core/webrtc/types.ts';
 import type { AppThunk } from '../../store.ts';
 import { stopLiveLocation } from '../location/stopLiveLocation.ts';
+import { stopLiveWatch } from '../location/stopLiveWatch.ts';
+import { connectContact } from '../contact/connectContact.ts';
+import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
 import { findMessage } from './findMessage.ts';
 import { loadMessages } from '../pages/loadMessages.ts';
 
-// Deletes one message on this device only ("Delete for me", or "Don't send" for ours still going out): the other side
+// Deletes one message on this device ("Delete for me", or "Don't send" for ours still going out): the other side
 // keeps theirs. A file still travelling stops, and its content is freed and deleted from storage; one of ours that
 // hasn't arrived is withdrawn on their side too, if the connection is open (they show it from its offer). Our live
 // location stops being shared first; if they haven't confirmed the stop, it is sent when the connection opens, until
 // their side would end it anyway (see messageDeleted).
+// `everyone`: one of ours goes from their device too (Delete for everyone): they are told, again whenever a connection
+// opens, until they confirm it (see DeletedMessage.tell); a live location of ours then just stops following us, as
+// theirs ends with the message.
 // Its replies and the message it answers are read first if they aren't loaded, so they forget it (see unlink).
-export const deleteMessage = (key: string, id: string): AppThunk<Promise<void>> => async (dispatch) => {
+export const deleteMessage = (key: string, id: string, everyone = false): AppThunk<Promise<void>> => async (
+  dispatch,
+) => {
   const found = dispatch(findMessage(key, id));
 
   if (!found) {
@@ -53,9 +61,19 @@ export const deleteMessage = (key: string, id: string): AppThunk<Promise<void>> 
     }
   }
 
+  const tell = everyone && message.from === MessageAuthor.Me;
+
   if (message.kind === MessageKind.Location && message.from === MessageAuthor.Me) {
-    dispatch(stopLiveLocation(key, id));
+    if (tell) {
+      stopLiveWatch(id);
+    } else {
+      dispatch(stopLiveLocation(key, id));
+    }
   }
 
-  dispatch(messageDeleted({ key, id }));
+  dispatch(messageDeleted({ key, id, everyone: tell }));
+
+  if (tell && !sendControl(key, { t: ControlType.Delete, id }) && key !== MANUAL_KEY) {
+    void dispatch(connectContact(key));
+  }
 };

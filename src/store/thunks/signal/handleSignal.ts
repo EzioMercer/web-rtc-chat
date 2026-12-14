@@ -1,7 +1,7 @@
 import { openEnvelope } from '../../../core/signaling/openEnvelope.ts';
 import { RouteKind, routes } from '../../../core/signaling/routes.ts';
 import type { AppThunk } from '../../store.ts';
-import { isBlocked } from '../../contacts/isBlocked.ts';
+import { isCutOff } from '../../contacts/isCutOff.ts';
 import { receiveCandidates } from '../contact/receiveCandidates.ts';
 import { receiveAnswer } from '../contact/receiveAnswer.ts';
 import { receiveOffer } from '../contact/receiveOffer.ts';
@@ -11,7 +11,8 @@ import { receiveInviteReveal } from '../invite/receiveInviteReveal.ts';
 import { SignalType } from '../../../core/signaling/types.ts';
 
 // A decrypted event arrived in one of our mailboxes. Anything not signed by the right key is dropped, and anything
-// from a contact we blocked (it may still come while the relays stop sending it).
+// from a contact we blocked (it may still come while the relays stop sending it), unless our Delete chat for everyone
+// still waits for them: then the connection is set up for it alone (see sessionOpened).
 export const handleSignal = (mailbox: string, plaintext: string): AppThunk<Promise<void>> => async (
   dispatch,
   getState,
@@ -37,7 +38,7 @@ export const handleSignal = (mailbox: string, plaintext: string): AppThunk<Promi
   const contact = getState().contacts.list.find(c => c.id === route.id);
   const body = contact ? await openEnvelope(plaintext, contact.identity, contact.myKey) : null;
 
-  if (!contact || !body || isBlocked(getState().contacts, contact.id)) {
+  if (!contact || !body || isCutOff(getState().contacts, contact.id)) {
     return;
   }
 

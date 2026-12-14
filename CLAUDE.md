@@ -309,7 +309,11 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   / "Don't send": theirs leaves a `MessageKind.Deleted` marker, so copies are dropped (a file copy is just
   confirmed), until a connection that opened after it has been open `MARKER_KEEP_MS` (`markersAfterOpen`,
   `markersPassed`: their copies come as it opens; a copy of a file waits for its channel, `awaitedFiles`); our live
-  location keeps its unconfirmed stop in one, until `stopUntil` (its `until`).
+  location keeps its unconfirmed stop in one, until `stopUntil` (its `until`). `deleteMessage(…, everyone)` is
+  "Delete for everyone" (only ours, at any time, not while blocked): ours leaves a marker with `tell`, whose
+  `ControlType.Delete` is sent now and by `sendPending` until `Ack` with `AckOf.Delete` (`messageDelivered` takes it
+  off); `receiveDelete` (through `peerQueue`) runs `deleteMessage` on their side, so they keep the usual marker. Its id
+  is ours, `p.` on their side, so it can never name one of their messages. Nothing shows where it was.
 - **Order and time** (`core/time`, `pushMessage`): every message joins its chat at the end, ours when written,
   theirs when it arrives, with `stamp()`'s time, never before the one above it (a time stamped earlier stays in
   `unsure.at`); nobody's clock decides the order and nothing carries a time across. `now()` is the world's time:
@@ -334,8 +338,10 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   only when a backup is restored (`waitingOf`).
 - **Blocking** (`blockContact` / `unblockContact`, `Contact.blocked`, `isBlocked`): ends a call and closes the
   connection (`disconnectContact`, shared with `deleteContact`), then `refreshMailboxes` skips their mailboxes and
-  `connectContact` returns at once; `handleSignal` and `sessionOpened` drop what slips through. Nothing is sent to
-  them. The chat shows a bar with Unblock instead of the composer (`Conversation`'s `closed`), and its messages offer
+  `connectContact` returns at once; `handleSignal` and `sessionOpened` drop what slips through (`isCutOff`). Nothing
+  is sent to them, but for Block and delete chat for everyone's request: while `Contact.clearChat` waits, `isCutOff`
+  is false, so they are still listened to and connected to, `sessionOpened` sends only the request,
+  `handleControlMessage` hears only its `Ack` (and Sdp, Ice), and `chatDeleteConfirmed` then closes the connection. The chat shows a bar with Unblock instead of the composer (`Conversation`'s `closed`), and its messages offer
   neither Reply nor Send again. Kept by a new invite from them (`saveContact`) and in backups.
 - **Archiving** (`Contact.archived`, `archivedSet`, from the contact's menu): only the list changes. `ContactList`
   leaves archived contacts out and shows `ArchivedRow` (their unread counts together, `useArchivedUnread`); it opens
@@ -346,8 +352,13 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   their chat has messages (`hasMessages`: a deleted message's marker doesn't count) or is open. Everyone is in
   Contacts (`ContactsDialog`), which opens their chat; a new contact's chat opens by itself after the invite
   (`acceptRequest`, `acceptReceivedInvite`). **Delete chat** (`removeChat`, the contact's menu, asked first) closes
-  the chat if open and deletes its messages (`clearConversation`), so it leaves the list; the next message either way
-  brings it back. No flag is saved for it, and nothing is sent.
+  the chat if open and deletes its messages (`clearConversation`: files coming or going stop too), and the reply being
+  written, so it leaves the list; the next message either way brings it back. No flag is saved for it, and nothing is
+  sent. **Delete chat for everyone** (`deleteChatForEveryone`, `block` for Block and delete chat for everyone) does
+  that, then `ControlType.ChatDelete` with a request id kept in `Contact.clearChat` until `Ack` with
+  `AckOf.ChatDelete` (`chatDeleteConfirmed`); `sessionOpened` sends it first (`sendChatDelete`), before anything
+  written after it. `receiveChatDelete` runs `removeChat` on their side, theirs and ours, without asking, and keeps
+  the request's id (`Contact.clearedBy`) so a copy sent again deletes nothing new.
 - **Unread** (`Unread` in `core/chat/types.ts`): per chat, `from` (their first message not seen) and `dot` (marked
   as unread by hand). The count is worked out from the chat (`unreadCount`), never saved; `from` and `dot` are saved in the chat's
   record with the waiting list. `noteUnread` sets `from`
@@ -535,6 +546,12 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   end, the first unread), Mark as
   read / unread, a reload, Chromium with Chromium and with WebKit; then the day labels with a set clock and time zone,
   and midnight passing; pass a folder to get screenshots.
+- `scripts/e2e-delete-everyone.mjs` (same dev server): Delete for everyone between Chromium and Chromium and WebKit
+  (the menu only on ours, the question, both sides, replies, a copy kept out, their own messages out of reach, a
+  file's content, one that waited a month, after a reload); Delete chat for everyone (the contact's menu, both chats
+  closed and empty, a copy of the request, one that waited going first, a file coming stopped); Block and delete chat
+  for everyone (the connection closes after, nothing of theirs heard while it waits); pass a folder to get
+  screenshots (a phone too).
 - `scripts/e2e-block.mjs` (same dev server): the backup check, a new invite keeping the block, then blocking from the
   menu (asked first) ends a call and the connection, stops listening and connecting, the list's mark, the chat's bar,
   no Reply, their texts kept out, kept after a reload, unblocking, and what they sent meanwhile arriving once
