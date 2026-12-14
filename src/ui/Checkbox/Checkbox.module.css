@@ -19,3 +19,13 @@
 .label {
   min-width: 0;
 }
+
+/* Off: the label fades with the box. */
+.checkbox:has(input:disabled) {
+  color: var(--muted);
+  cursor: default;
+}
+
+.checkbox input:disabled {
+  cursor: default;
+}

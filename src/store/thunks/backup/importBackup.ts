@@ -10,7 +10,7 @@ import { keepScreenOn } from '../../../utils/keepScreenOn.ts';
 import { backupEnded, backupStarted } from '../../backup/backupSlice.ts';
 import { historyLoaded } from '../../chat/chatSlice.ts';
 import { contactsLoaded } from '../../contacts/contactsSlice.ts';
-import { infoChosen, pictureChosen } from '../../profile/profileSlice.ts';
+import { profileRestored } from '../../profile/profileSlice.ts';
 import type { AppThunk } from '../../store.ts';
 import { errorMessage } from '../app/errorMessage.ts';
 import { loadSavedChats } from '../app/loadSavedChats.ts';
@@ -20,7 +20,7 @@ import { goOnline } from './goOnline.ts';
 import { settleTimes } from '../time/settleTimes.ts';
 import { progressReporter } from './progressReporter.ts';
 import type { TextRef } from '../../../core/i18n/types.ts';
-import { profileInfo } from '../../profile/profileInfo.ts';
+import { restoredProfile } from '../../profile/restoredProfile.ts';
 
 // Room to spare beyond the backup's size: storage needs a little more than the file.
 const SPACE_MARGIN = 1.1;
@@ -90,18 +90,11 @@ export const importBackup = (
 
     dispatch(contactsLoaded(result.contacts));
 
-    // The backup's picture, and its name, mood, phone, description and birthday, come back only if we have none: what
-    // was chosen on this device stays.
     const { profile } = getState();
+    const restored = restoredProfile(profile, result.profile);
 
-    if (result.profile.picture && !profile.picture) {
-      dispatch(pictureChosen(result.profile.picture));
-    }
-
-    const backupInfo = profileInfo(result.profile);
-
-    if (Object.values(backupInfo).some(Boolean) && !Object.values(profileInfo(profile)).some(Boolean)) {
-      dispatch(infoChosen(backupInfo));
+    if (restored !== profile) {
+      dispatch(profileRestored(restored));
     }
 
     if (isSaving()) {

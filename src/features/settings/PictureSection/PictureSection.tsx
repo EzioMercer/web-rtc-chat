@@ -17,7 +17,7 @@ type Props = {
   onBusy: (busy: boolean) => void;
 };
 
-// Our picture, which every contact sees: choose, change or remove it.
+// Our picture, which our contacts see unless it is hidden (see HideSection): choose, change or remove it.
 export const PictureSection = ({ busy, onBusy }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();

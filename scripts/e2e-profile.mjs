@@ -3,7 +3,9 @@
 // country is guessed from the time zone or the language. Two browsers connected by hand-copied codes swap profiles by
 // hash (the manual connection stands in for a contact here: each side adds a contact with its id), see changes and
 // removals, and keep them after a reload and a backup restore; a contact left unnamed shows the name they gave
-// themselves. It reaches into the app's modules, which only the dev server serves, so run it against that:
+// themselves. Parts hidden one by one or with Hide all are removed on the other side (also when hidden while it was
+// away) and come back when shown again; what is hidden is kept after a reload and goes with a restore. It reaches
+// into the app's modules, which only the dev server serves, so run it against that:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-profile.mjs
 import { chromium, firefox, webkit } from 'playwright';
 import { newContext } from './newContext.mjs';
@@ -50,11 +52,14 @@ const ourProfile = page => page.evaluate(async () => {
 
 const ourPicture = async page => (await ourProfile(page)).picture;
 
+// A text box of the Profile info window by its label (not the Hidden from contacts box of the same name).
+const field = (page, name) => page.getByRole('textbox', { name });
+
 // Settings, then its Profile info window (loaded when first opened).
 const openProfile = async (page) => {
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: /Profile info/ }).click();
-  await page.getByLabel('Phone number').waitFor();
+  await field(page, 'Phone number').waitFor();
 };
 
 // Back out of the Profile info window and Settings.
@@ -67,9 +72,9 @@ const closeProfile = async (page) => {
 // Types a phone number (digits after the country code) and a description, and saves them. The number is checked as
 // it is typed: when it can't be saved, Save is off and this resolves with the note shown.
 const saveInfo = async (page, digits, about) => {
-  await page.getByLabel('Phone number').fill('');
-  await page.getByLabel('Phone number').pressSequentially(digits);
-  await page.getByLabel('Description').fill(about);
+  await field(page, 'Phone number').fill('');
+  await field(page, 'Phone number').pressSequentially(digits);
+  await field(page, 'Description').fill(about);
 
   const note = page.locator('p', { hasText: /mobile number|country of your phone/ });
 
@@ -89,7 +94,7 @@ const moodNote = page => page.getByText('Put in only one emoji, with no text.');
 // Puts a mood in its box at once (as pasting does) and saves it. Anything but one emoji is refused as it comes: then
 // the box keeps what it had, and this resolves with the note shown.
 const saveMood = async (page, mood) => {
-  await page.getByLabel('Mood').fill(mood);
+  await field(page, 'Mood').fill(mood);
 
   if (await moodNote(page).isVisible()) {
     return await moodNote(page).textContent();
@@ -182,6 +187,14 @@ const isEmpty = ({ picture, firstName, lastName, mood, phone, about, birthday })
 
 const theirPicture = async page => (await theirProfile(page)).picture;
 
+// A box of the Profile info window's Hidden from contacts part.
+const hideBox = (page, name) => page.getByRole('group', { name: 'Hidden from contacts' })
+  .getByRole('checkbox', { name, exact: true });
+
+// Each box there, Hide all first: whether it is ticked and whether it is off.
+const hideBoxes = page => page.getByRole('group', { name: 'Hidden from contacts' }).locator('input[type=checkbox]')
+  .evaluateAll(inputs => inputs.map(input => [input.checked, input.disabled]));
+
 // The size of a data URL's picture, as the browser decodes it.
 const pictureSize = (page, picture) => page.evaluate(async (src) => {
   const image = new Image();
@@ -211,7 +224,7 @@ const testMaking = async (type, name) => {
   await page.getByRole('button', { name: 'Back' }).click();
   check(await page.getByRole('button', { name: /Profile info/ }).isVisible(), `${name}: Back returns to Settings`);
   await page.getByRole('button', { name: /Profile info/ }).click();
-  await page.getByLabel('Phone number').waitFor();
+  await field(page, 'Phone number').waitFor();
   await page.getByRole('button', { name: 'Close' }).click();
   check(await page.getByRole('dialog').count() === 0, `${name}: the X closes Profile info and Settings`);
 
@@ -242,31 +255,31 @@ const testMaking = async (type, name) => {
   );
 
   // A number stops at the most digits a mobile number of its country has (with or without the leading 0).
-  await page.getByLabel('Phone number').fill('');
-  await page.getByLabel('Phone number').pressSequentially('5555555555555');
+  await field(page, 'Phone number').fill('');
+  await field(page, 'Phone number').pressSequentially('5555555555555');
   check(
-    await page.getByLabel('Phone number').inputValue() === '55 555 55 55',
+    await field(page, 'Phone number').inputValue() === '55 555 55 55',
     `${name}: an Azerbaijani number stops at 9 digits`,
   );
-  await page.getByLabel('Phone number').fill('');
-  await page.getByLabel('Phone number').pressSequentially('050123456789');
+  await field(page, 'Phone number').fill('');
+  await field(page, 'Phone number').pressSequentially('050123456789');
   check(
-    (await page.getByLabel('Phone number').inputValue()).replace(/\D/g, '') === '0501234567',
+    (await field(page, 'Phone number').inputValue()).replace(/\D/g, '') === '0501234567',
     `${name}: and at 10 with its leading 0`,
   );
   check(await saveInfo(page, '501234567', 'Line one\nLine two') === null, `${name}: a mobile number is accepted`);
   check((await ourProfile(page)).phone === '+994501234567', `${name}: it is saved as +994501234567`);
-  check(await page.getByLabel('Phone number').inputValue() === '50 123 45 67', `${name}: it is shown spaced`);
+  check(await field(page, 'Phone number').inputValue() === '50 123 45 67', `${name}: it is shown spaced`);
   check((await ourProfile(page)).about === 'Line one\nLine two', `${name}: the description keeps its new lines`);
-  await page.getByLabel('Description').fill('y'.repeat(200));
-  check((await page.getByLabel('Description').inputValue()).length === 150, `${name}: the description stops at 150`);
-  await page.getByLabel('Description').fill('Line one\nLine two');
+  await field(page, 'Description').fill('y'.repeat(200));
+  check((await field(page, 'Description').inputValue()).length === 150, `${name}: the description stops at 150`);
+  await field(page, 'Description').fill('Line one\nLine two');
 
   // Pasted with its code, a number picks its own country.
-  await page.getByLabel('Phone number').fill('+44 7400 123456');
+  await field(page, 'Phone number').fill('+44 7400 123456');
   check(
     await page.getByRole('button', { name: 'Country: United Kingdom' }).isVisible()
-    && await page.getByLabel('Phone number').inputValue() === '7400 123456',
+    && await field(page, 'Phone number').inputValue() === '7400 123456',
     `${name}: a pasted +44 number picks the United Kingdom`,
   );
 
@@ -286,10 +299,10 @@ const testMaking = async (type, name) => {
   );
   await page.getByLabel('Search').fill('+994');
   await page.getByRole('button', { name: /Azerbaijan/ }).click();
-  await page.getByLabel('Phone number').fill('501234567');
+  await field(page, 'Phone number').fill('501234567');
 
   // Save waits while a picture is being made.
-  await page.getByLabel('Description').fill('Waiting for the picture');
+  await field(page, 'Description').fill('Waiting for the picture');
   await page.locator('input[type=file][accept="image/*"]').setInputFiles({
     name: 'big.png',
     mimeType: 'image/png',
@@ -313,7 +326,7 @@ const testMaking = async (type, name) => {
     await waitFor('picture made', 20, () => page.getByRole('button', { name: 'Save' }).isEnabled()),
     `${name}: and on again once it is made`,
   );
-  await page.getByLabel('Description').fill('Line one\nLine two');
+  await field(page, 'Description').fill('Line one\nLine two');
 
   // The birthday: a day and month are needed, the year is optional; 29 February only in a leap year.
   check(
@@ -403,11 +416,11 @@ const testMaking = async (type, name) => {
   );
   await openProfile(page);
   check(
-    await page.getByLabel('First name').getAttribute('maxlength') === '64',
+    await field(page, 'First name').getAttribute('maxlength') === '64',
     `${name}: the first name box takes up to 64 characters`,
   );
-  await page.getByLabel('First name').fill('  Mary   Ann ');
-  await page.getByLabel('Last name').fill('Smith');
+  await field(page, 'First name').fill('  Mary   Ann ');
+  await field(page, 'Last name').fill('Smith');
   await page.getByRole('button', { name: 'Save' }).click();
   await waitFor('saved', 5, () => page.getByText('Saved.').isVisible());
 
@@ -417,14 +430,14 @@ const testMaking = async (type, name) => {
     named.firstName === 'Mary Ann' && named.lastName === 'Smith',
     `${name}: the name is saved tidied (${named.firstName})`,
   );
-  check(await page.getByLabel('First name').inputValue() === 'Mary Ann', `${name}: and shown as saved`);
+  check(await field(page, 'First name').inputValue() === 'Mary Ann', `${name}: and shown as saved`);
   await closeProfile(page);
   await page.reload();
   await page.getByRole('button', { name: 'Settings' }).waitFor();
   await openProfile(page);
   check(
-    await page.getByLabel('First name').inputValue() === 'Mary Ann'
-    && await page.getByLabel('Last name').inputValue() === 'Smith',
+    await field(page, 'First name').inputValue() === 'Mary Ann'
+    && await field(page, 'Last name').inputValue() === 'Smith',
     `${name}: the name is kept after a reload`,
   );
   await closeProfile(page);
@@ -492,11 +505,11 @@ const testMaking = async (type, name) => {
     (await saveMood(page, '😀 hi'))?.includes('one emoji') ?? false,
     `${name}: an emoji with text is refused`,
   );
-  check(await page.getByLabel('Mood').inputValue() === '', `${name}: and the box keeps what it had`);
+  check(await field(page, 'Mood').inputValue() === '', `${name}: and the box keeps what it had`);
   check((await saveMood(page, '😀😀'))?.includes('one emoji') ?? false, `${name}: two emojis are refused`);
 
   // Typed key by key: letters never get in; a new emoji replaces the old one; Backspace clears it.
-  const mood = page.getByLabel('Mood');
+  const mood = field(page, 'Mood');
 
   await mood.click();
   await page.keyboard.type('hi 1');
@@ -533,13 +546,13 @@ const testMaking = async (type, name) => {
 
   check(await saveMood(page, '❤') === null, `${name}: ❤ is accepted`);
   check((await ourProfile(page)).mood === '❤️', `${name}: and saved in its emoji form`);
-  check(await page.getByLabel('Mood').inputValue() === '❤️', `${name}: and shown so`);
+  check(await field(page, 'Mood').inputValue() === '❤️', `${name}: and shown so`);
   check(await saveMood(page, '👨‍👩‍👧') === null, `${name}: a joined emoji is accepted`);
   check((await ourProfile(page)).phone === '+994501234567', `${name}: the phone stays saved with the mood`);
   await closeProfile(page);
   await openProfile(page);
   check(
-    await page.getByLabel('Mood').inputValue() === '👨‍👩‍👧',
+    await field(page, 'Mood').inputValue() === '👨‍👩‍👧',
     `${name}: the saved mood is shown when the window opens again`,
   );
   await closeProfile(page);
@@ -550,13 +563,18 @@ const testMaking = async (type, name) => {
     const { writeBackup } = await import('/web-rtc-chat/src/core/backup/writeBackup.ts');
     const { readBackupPreview } = await import('/web-rtc-chat/src/core/backup/readBackupPreview.ts');
     const { importBackup } = await import('/web-rtc-chat/src/store/thunks/backup/importBackup.ts');
-    const { infoChosen, pictureChosen } = await import('/web-rtc-chat/src/store/profile/profileSlice.ts');
     const parts = [];
     const sink = {
       write: async bytes => void parts.push(bytes.slice()),
       close: async () => undefined,
       abort: () => undefined,
     };
+    const { infoChosen, pictureChosen, visibilityChosen } = await import(
+      '/web-rtc-chat/src/store/profile/profileSlice.ts',
+    );
+
+    store.dispatch(visibilityChosen({ hidden: [3], hideAll: true }));
+
     const { profile } = store.getState();
     const source = { contacts: [], conversations: {}, choices: [], profile };
 
@@ -575,11 +593,13 @@ const testMaking = async (type, name) => {
 
     store.dispatch(pictureChosen('data:image/png;base64,AAAA'));
     store.dispatch(infoChosen({ ...none, phone: '+12025550123' }));
+    store.dispatch(visibilityChosen({ hidden: [], hideAll: false }));
 
     const keptError = await restore();
     const now = store.getState().profile;
     const kept = now.picture === 'data:image/png;base64,AAAA' && now.mood === '' && now.phone === '+12025550123'
-      && now.about === '' && now.birthday === '' && now.firstName === '' && now.lastName === '';
+      && now.about === '' && now.birthday === '' && now.firstName === '' && now.lastName === ''
+      && now.hidden.length === 0 && !now.hideAll;
 
     store.dispatch(pictureChosen(null));
     store.dispatch(infoChosen(none));
@@ -588,13 +608,19 @@ const testMaking = async (type, name) => {
     const after = store.getState().profile;
     const back = after.picture === profile.picture && after.mood === profile.mood && after.phone === profile.phone
       && after.about === profile.about && after.birthday === profile.birthday && profile.birthday === '2000-02-29'
-      && profile.mood === '👨‍👩‍👧' && after.firstName === 'Mary Ann' && after.lastName === 'Smith';
+      && profile.mood === '👨‍👩‍👧' && after.firstName === 'Mary Ann' && after.lastName === 'Smith'
+      && after.hidden.join() === '3' && after.hideAll;
+
+    store.dispatch(visibilityChosen({ hidden: [], hideAll: false }));
 
     return { kept, back, errors: [keptError, backError] };
   });
 
-  check(restored.kept, `${name}: a restore keeps the device's own picture, name, mood, phone and description`);
-  check(restored.back, `${name}: a restore brings them back when the device has none`);
+  check(
+    restored.kept,
+    `${name}: a restore keeps the device's own picture, name, mood, phone and description, and what it hides`,
+  );
+  check(restored.back, `${name}: a restore brings them back when the device has none, hidden as they were`);
   check(restored.errors.every(error => error === null), `${name}: the restores worked (${restored.errors})`);
   await browser.close();
 };
@@ -679,8 +705,8 @@ const testSwap = async () => {
   await saveInfo(a.page, '501234567', 'Hello from A');
   await saveBirthday(a.page, '7', '11', '');
   await saveMood(a.page, '🏖️');
-  await a.page.getByLabel('First name').fill('Aysel');
-  await a.page.getByLabel('Last name').fill('Mammadova');
+  await field(a.page, 'First name').fill('Aysel');
+  await field(a.page, 'Last name').fill('Mammadova');
   await a.page.getByRole('button', { name: 'Save' }).click();
   await closeProfile(a.page);
   await connect(a.page, b.page);
@@ -791,7 +817,7 @@ const testSwap = async () => {
     window.countSent = () => bytes;
   });
   await openProfile(a.page);
-  await a.page.getByLabel('Description').fill('Changed');
+  await field(a.page, 'Description').fill('Changed');
   await a.page.getByRole('button', { name: 'Save' }).click();
   await closeProfile(a.page);
   check(
@@ -800,7 +826,7 @@ const testSwap = async () => {
   );
   await openProfile(a.page);
   await saveMood(a.page, '😴');
-  await a.page.getByLabel('First name').fill('Ayselka');
+  await field(a.page, 'First name').fill('Ayselka');
   await a.page.getByRole('button', { name: 'Save' }).click();
   await closeProfile(a.page);
   check(
@@ -859,15 +885,119 @@ const testSwap = async () => {
     'A still has its own',
   );
 
-  // Connected again: then A removes everything.
+  // Connected again: A hides parts from its contacts. B loses them, A keeps them.
   await connect(a.page, b.page);
   await openProfile(a.page);
+  await hideBox(a.page, 'Phone number').check();
+  check(
+    await waitFor('B loses the phone', 10, async () => {
+      const theirs = await theirProfile(b.page);
+
+      return theirs.phone === '' && theirs.about === 'Changed' && theirs.firstName === 'Ayselka'
+        && theirs.mood === '😴' && theirs.birthday === '1990-11-07' && theirs.picture === changed;
+    }),
+    'A hides its phone number: B loses it alone',
+  );
+  check((await ourProfile(a.page)).phone === '+994501234567', 'A keeps its own phone number');
+  await hideBox(a.page, 'First and last name').check();
+  check(
+    await waitFor('B loses the name', 10, async () => (
+      await row(b.page).getAttribute('aria-label') === 'Options for New contact'
+    )),
+    'A hides its name: B shows "New contact"',
+  );
+  await hideBox(a.page, 'Hide all').check();
+  check(
+    JSON.stringify(await hideBoxes(a.page)) === JSON.stringify([[true, false], ...Array(6).fill([true, true])]),
+    'Hide all ticks every part and turns their boxes off',
+  );
+  check(
+    await waitFor('B loses everything', 10, async () => isEmpty(await theirProfile(b.page))),
+    'Hide all: B loses everything',
+  );
+  check(
+    await field(a.page, 'Phone number').inputValue() !== '',
+    'A still sees its own profile in the window',
+  );
+  await hideBox(a.page, 'Hide all').uncheck();
+  check(
+    JSON.stringify(await hideBoxes(a.page)) === JSON.stringify([
+      [false, false],
+      [false, false],
+      [true, false],
+      [false, false],
+      [true, false],
+      [false, false],
+      [false, false],
+    ]),
+    'Hide all off brings back the choices under it',
+  );
+  check(
+    await waitFor('B gets back what is shown', 10, async () => {
+      const theirs = await theirProfile(b.page);
+
+      return theirs.picture === changed && theirs.mood === '😴' && theirs.about === 'Changed'
+        && theirs.birthday === '1990-11-07' && theirs.phone === '' && theirs.firstName === '' && theirs.lastName === '';
+    }),
+    'B gets back all but the name and phone number',
+  );
+  await closeProfile(a.page);
+
+  // Kept after a reload; a part hidden while B is away is removed once they connect.
+  await a.page.reload();
+  await a.page.getByRole('button', { name: 'Settings' }).waitFor();
+  check(
+    JSON.stringify(await a.page.evaluate(async () => {
+      const { store } = await import('/web-rtc-chat/src/store/store.ts');
+      const { hidden, hideAll } = store.getState().profile;
+
+      return { hidden, hideAll };
+    })) === JSON.stringify({ hidden: [1, 3], hideAll: false }),
+    'A keeps what is hidden after a reload',
+  );
+  await openProfile(a.page);
+  check(await hideBox(a.page, 'Phone number').isChecked(), 'the window shows it ticked after a reload');
+  await hideBox(a.page, 'Mood').check();
+  await closeProfile(a.page);
+  await b.page.reload();
+  await b.page.getByRole('button', { name: 'Settings' }).waitFor();
+  check((await theirProfile(b.page)).mood === '😴', 'B, not connected, still has the mood');
+  await connect(a.page, b.page);
+  await offer(a.page);
+  check(
+    await waitFor('B loses the mood', 10, async () => (await theirProfile(b.page)).mood === ''),
+    'B loses the mood hidden while away once connected',
+  );
+  check(
+    await waitFor('the mood leaves the row', 5, async () => (
+      await b.page.getByRole('navigation').getByText('😴').count() === 0
+    )),
+    'B\'s contact list no longer shows it',
+  );
+
+  // Shown again: B gets them back.
+  await openProfile(a.page);
+  await hideBox(a.page, 'Phone number').uncheck();
+  await hideBox(a.page, 'First and last name').uncheck();
+  await hideBox(a.page, 'Mood').uncheck();
+  check(
+    await waitFor('B gets them back', 10, async () => {
+      const theirs = await theirProfile(b.page);
+
+      return theirs.phone === '+994501234567' && theirs.firstName === 'Ayselka' && theirs.mood === '😴';
+    }),
+    'Shown again, B gets the name, mood and phone number back',
+  );
+  await closeProfile(a.page);
+
+  // Then A removes everything.
+  await openProfile(a.page);
   await a.page.getByRole('button', { name: 'Remove' }).click();
-  await a.page.getByLabel('Mood').fill('');
-  await a.page.getByLabel('First name').fill('');
-  await a.page.getByLabel('Last name').fill('');
-  await a.page.getByLabel('Phone number').fill('');
-  await a.page.getByLabel('Description').fill('');
+  await field(a.page, 'Mood').fill('');
+  await field(a.page, 'First name').fill('');
+  await field(a.page, 'Last name').fill('');
+  await field(a.page, 'Phone number').fill('');
+  await field(a.page, 'Description').fill('');
   await saveBirthday(a.page, '', '', '');
   check(isEmpty(await ourProfile(a.page)), 'A removes the picture, name, mood, phone, description and birthday');
   check(

@@ -40,4 +40,6 @@ export const EMPTY_PROFILE: ProfileState = {
   phone: '',
   about: '',
   birthday: '',
+  hidden: [],
+  hideAll: false,
 };

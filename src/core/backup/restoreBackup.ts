@@ -18,12 +18,6 @@ import { importSigningKey } from '../identity/importSigningKey.ts';
 import { STORAGE_KEYS } from '../identity/storageKeys.ts';
 import type { ContactKey } from '../identity/types.ts';
 import { vault } from '../identity/vault.ts';
-import { isAbout } from '../profile/isAbout.ts';
-import { isBirthday } from '../profile/isBirthday.ts';
-import { isMood } from '../profile/isMood.ts';
-import { isName } from '../profile/isName.ts';
-import { isPhone } from '../profile/isPhone.ts';
-import { isPicture } from '../profile/isPicture.ts';
 import { data } from '../storage/data.ts';
 import { type BlobRow, type Change, ChangeType, ValueName } from '../storage/engineTypes.ts';
 import { fileStore } from '../storage/fileStore.ts';
@@ -32,6 +26,7 @@ import { kv } from '../storage/kv.ts';
 import { setValue } from '../storage/setValue.ts';
 import type { Contact } from '../contacts/types.ts';
 import { EMPTY_PROFILE } from '../profile/config.ts';
+import { parseProfile } from '../profile/parseProfile.ts';
 import type { ProfileState } from '../profile/types.ts';
 import { FileError, type Message, FileStatus, MessageKind } from '../chat/types.ts';
 import { waitingOf } from '../chat/waitingOf.ts';
@@ -425,17 +420,7 @@ export const restoreBackup = async (
 
       switch (type) {
         case RecordType.Info: {
-          const info = await records.json<BackupInfo>(plain);
-
-          profile = {
-            picture: isPicture(info.picture) ? info.picture : null,
-            firstName: isName(info.firstName) ? info.firstName : '',
-            lastName: isName(info.lastName) ? info.lastName : '',
-            mood: isMood(info.mood) ? info.mood : '',
-            phone: isPhone(info.phone) ? info.phone : '',
-            about: isAbout(info.about) ? info.about : '',
-            birthday: isBirthday(info.birthday) ? info.birthday : '',
-          };
+          profile = parseProfile((await records.json<Partial<BackupInfo>>(plain)).profile);
           break;
         }
         case RecordType.Contact:

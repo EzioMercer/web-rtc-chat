@@ -37,7 +37,8 @@ type Props = {
   busy: boolean;
 };
 
-// Our name, mood, phone number, description and birthday, which every contact sees: typed here and sent with Save.
+// Our name, mood, phone number, description and birthday, which our contacts see unless hidden (see HideSection):
+// typed here and sent with Save.
 // Each is checked as it is typed, and Save is off until all of them can be saved.
 export const InfoSection = ({ busy }: Props) => {
   const dispatch = useAppDispatch();

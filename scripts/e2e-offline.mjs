@@ -235,7 +235,7 @@ const run = async (type, name) => {
   await page.waitForTimeout(1000);
   await page.getByRole('button', { name: /Profile info/ }).click();
   check(
-    await waitFor(10, () => page.getByLabel('Phone number').isVisible()),
+    await waitFor(10, () => page.getByRole('textbox', { name: 'Phone number' }).isVisible()),
     `${name}: offline, Profile info opens (phone library and flags kept)`,
   );
   await setOffline(context, type, false);

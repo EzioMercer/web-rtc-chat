@@ -1,5 +1,6 @@
 import { infoHash } from '../../../core/profile/infoHash.ts';
 import { profileHash } from '../../../core/profile/profileHash.ts';
+import { shownProfile } from '../../../core/profile/shownProfile.ts';
 import type { ProfileInfo } from '../../../core/profile/types.ts';
 import { sendControl } from '../../../core/webrtc/sendControl.ts';
 import { sessions } from '../../../core/webrtc/state.ts';
@@ -26,9 +27,10 @@ export const receiveProfile = (id: string, signal: ProfileSignal): AppThunk<Prom
   }
 
   if (signal.t === ControlType.ProfileAsk) {
-    const { profile } = getState();
+    const profile = shownProfile(getState().profile);
     const ours = await profileHashes(profile);
-    // A part that changed since they asked isn't sent: they have its new hash already and will ask again.
+    // A part that changed since they asked isn't sent: they have its new hash already and will ask again. A hidden
+    // part is none, so it is never sent.
     const picture = profile.picture && signal.pictureHash === ours.pictureHash ? profile.picture : undefined;
     const info = ours.infoHash && signal.infoHash === ours.infoHash ? profileInfo(profile) : undefined;
 

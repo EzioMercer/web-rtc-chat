@@ -142,13 +142,7 @@ export const writeBackup = async (
         mediaBytes: media ? (scan?.files ?? []).reduce((total, file) => total + file.size, 0) : 0,
       };
     }),
-    ...(source.profile.picture ? { picture: source.profile.picture } : {}),
-    ...(source.profile.firstName ? { firstName: source.profile.firstName } : {}),
-    ...(source.profile.lastName ? { lastName: source.profile.lastName } : {}),
-    ...(source.profile.mood ? { mood: source.profile.mood } : {}),
-    ...(source.profile.phone ? { phone: source.profile.phone } : {}),
-    ...(source.profile.about ? { about: source.profile.about } : {}),
-    ...(source.profile.birthday ? { birthday: source.profile.birthday } : {}),
+    profile: source.profile,
     ...(map ? { map: Object.values(map.pieces).reduce((sum, piece) => sum + piece.size, 0) } : {}),
   };
 

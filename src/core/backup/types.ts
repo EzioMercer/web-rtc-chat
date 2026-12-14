@@ -1,5 +1,6 @@
 import type { Contact } from '../contacts/types.ts';
 import type { StoredMessage } from '../history/types.ts';
+import type { ProfileState } from '../profile/types.ts';
 
 // Readable without the password: only what is needed to open the rest.
 export type BackupHeader = {
@@ -22,14 +23,8 @@ export type BackupChat = {
 export type BackupInfo = {
   createdAt: number;
   chats: BackupChat[];
-  // Our picture, name, mood, phone number, description and birthday (see ProfileState), those we had.
-  picture?: string;
-  firstName?: string;
-  lastName?: string;
-  mood?: string;
-  phone?: string;
-  about?: string;
-  birthday?: string;
+  // Our profile, with the parts hidden from our contacts (checked by parseProfile when read).
+  profile: ProfileState;
   // The saved map's size, when it is in the backup.
   map?: number;
 };

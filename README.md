@@ -65,7 +65,8 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   scroll, a screen before you reach them. A reply's quote or a date takes you to a message far back, with a button
   back to the newest
 - 🖼️ **Profile**: first and last name, picture, mood (one emoji next to your name), phone number, description and
-  birthday, seen only by your contacts. A contact you leave unnamed is shown by the name they gave themselves
+  birthday, seen only by your contacts. A contact you leave unnamed is shown by the name they gave themselves. Any part
+  can be hidden from them, or all at once, and their devices remove it
 - 🔒 **End-to-end encrypted**: no server ever sees your messages
 - 👤 **No account**: no phone number needed, no email, no sign-up
 - 💾 **Your chats stay with you**, encrypted on your device
@@ -134,7 +135,10 @@ the build follows.
    country is guessed on the device from its time zone, nothing is asked of a server. Each time a contact connects, your
    app sends two fingerprints (hashes): one of the picture, one of the name, mood, phone, description and birthday. Only
    for a part that differs do they ask, over the direct link. A change reaches connected contacts right away, the others
-   when they connect next.
+   when they connect next. Under "Hidden from contacts" any part (the name is first and last together, the birthday
+   whole) can be hidden, or all of them with Hide all, which keeps the choices under it for when it is turned off. A
+   hidden part is sent as none, so it can't be told from one never set, and a contact's device that had it removes it,
+   the same way it follows a removal; it could still have kept a copy. The choice is the same for every contact.
 6. **Chats stay on your device.** Everything is saved encrypted and comes back after a reload: in an SQLite
    database in the browser's private file storage, or, where that can't run (no WebAssembly, as in Apple's Lockdown
    Mode, or in a private window), in the browser's IndexedDB. When SQLite becomes possible later, the app moves the
@@ -286,10 +290,10 @@ says the map is drawn, with a link to the real one.
 - **Messages never touch a server.** No server or relay ever stores (or sees) them. Only your own device keeps
   them, and only encrypted.
   - What is saved: your contact list (names, their profiles, both public keys, mailbox secrets), your private key for
-    each contact, your settings, your profile (name, picture, mood, phone number, description, birthday), your
-    messages, the files of your chats (files, voice and video messages), what is unread, which messages still wait to
-    be sent or confirmed and, with the real map on, the map pieces you looked at (each under a random name, so storage
-    doesn't show which places).
+    each contact, your settings, your profile (name, picture, mood, phone number, description, birthday, and which
+    of them are hidden), your messages, the files of your chats (files, voice and video messages), what is unread,
+    which messages still wait to be sent or confirmed and, with the real map on, the map pieces you looked at (each
+    under a random name, so storage doesn't show which places).
   - Where: in one SQLite database in the browser's private file storage (OPFS), its whole file encrypted, 4 KB at a
     time, with ChaCha20-Poly1305 by [SQLite3 Multiple Ciphers](https://utelle.github.io/SQLite3MultipleCiphers/) (MIT
     and public domain, built into the app), under a random key saved encrypted with the data key below. A changed
@@ -370,7 +374,7 @@ Restore (or "Restore from a backup file" on the first screen) brings them back, 
   so nothing changes halfway. Then it reconnects by itself.
 - **Restoring adds and replaces.** A chat from the backup replaces the same chat on the device; others are added;
   chats only on the device stay. A saved map is joined to the device's, the newer of each piece kept. Your picture, and your name, mood, phone number, description and birthday, come back from the backup only
-  if the device has none. If a
+  if the device has none, hidden as they were in it (and with its Hide all, if it was on). If a
   different contact here has the same name, you choose: keep this device's, the backup's, or both. A restore is all or nothing: the whole file is checked and written first, and only then
   switched in at once.
 - **One device at a time.** A restored device has the same keys as the one the backup came from. There is no

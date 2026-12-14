@@ -35,7 +35,8 @@ src/
                             PatternField: only pattern letters and separators, typed or tapped; the week's first day:
                             a Select, Automatic or any day) -> ProfileDialog
                             (loaded when opened: PictureSection, InfoSection with first and last name, MoodField (a
-                            small box that only ever holds one emoji), PhoneField, CountryDialog and BirthdayField),
+                            small box that only ever holds one emoji), PhoneField, CountryDialog and BirthdayField,
+                            HideSection: the parts hidden from contacts, at once, and Hide all over them),
                             StorageSection, FilesSection (Skip files I already have; not in Temporary mode),
                             LegalDialog
                             (LEGAL.ts: the keys of the disclaimer and privacy text, whose English in en.json is the one
@@ -181,7 +182,9 @@ src/
                             (unzips a received file as it comes)
                 profile/    our profile: makePicture (photo -> 256 px JPEG data URL), isPicture, isName, isMood (one
                             emoji: the browser's \p{RGI_Emoji}), fitMood (as typed) and nextMood (after an edit of the
-                            box), isPhone, isAbout, profileHash / infoHash; phone/ (only in ProfileDialog's chunk):
+                            box), isPhone, isAbout, profileHash / infoHash, ProfilePart, isHidden and shownProfile (what
+                            contacts get: a hidden part as none), parseProfile (saved or in a backup); phone/ (only in
+                            ProfileDialog's chunk):
                             libphonenumber-js/mobile checks and spacing, country-flag-icons flags, guessCountry (time
                             zone, then language; TIMEZONE_COUNTRIES is made by scripts/make-timezones.mjs)
                 location/   watching the place (watchPlace), distanceMeters, the links (googleMapsUrl, appleMapsUrl,
@@ -264,7 +267,12 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   "+994501234567", description, birthday as "2001-02-28" or "--02-28" without the year) is in the `profile` slice,
   saved like the settings but put in backups (Info record). When a contact's connection opens, or we change ours, we
   send two hashes (`ControlType.Profile`): the picture's, and the rest's together (`profileInfo`). For each that
-  differs they ask by that hash (`ProfileAsk`) and we send that part. Theirs is `Contact.firstName` / `lastName` /
+  differs they ask by that hash (`ProfileAsk`) and we send that part. Both go by `shownProfile`: a part hidden
+  (`ProfileState.hidden`, `ProfilePart`: the name is first and last together; or every part with `hideAll`, which
+  leaves `hidden` as chosen for when it is turned off) is sent as none, so their device removes it as it does a removal
+  and can't tell it from one never set; `setVisibility` tells everyone connected, the others hear it when they connect.
+  The same for every contact (per contact waits for a contact's own page, see TODO). A restore brings back the
+  backup's choices only with the parts it brings back (`restoredProfile`). Theirs is `Contact.firstName` / `lastName` /
   `picture` / `mood` / `phone` / `about` / `birthday`; the mood is shown after their name in the contact list and the
   chat header. `Contact.name` is ours for them, '' when we left it empty: then their own name is shown (`shownName`;
   `contactName` says "New contact" until it comes).
@@ -496,7 +504,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   `sameStored`, `chatInfoData`, `needsCare`), pages (`mergeRows`, gap marks in the reducers), `firstWeekday`,
   `periodStart` / `periodAfter` (clock changes), `fileIndex`, the address search (`parsePlaces`, `roughArea`,
   `searchPlaces`' requests, gap and memory, `Format.distance`), the lists (`findLinks`, `shelfOf`, `chatShelves`) and
-  `shortFileName`, forwarding (`canForward`, `marksForwarded`, the mark kept and saved). Run it before and after a
+  `shortFileName`, forwarding (`canForward`, `marksForwarded`, the mark kept and saved), the profile's hidden parts
+  (`shownProfile`, `parseProfile`, `restoredProfile`). Run it before and after a
   change; when a change of behaviour is meant, change the test with it. Commits and the deploy run it too.
 - `scripts/e2e-media.mjs`: two browsers connect by hand-copied codes and test voice/video messages, the TURN
   limit, zipped files and echo detection with the guard. It imports the app's modules in the page, so it needs the dev server:
@@ -515,7 +524,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   phone numbers checked (mobile only, cut at their country's length), saved and spaced, birthdays checked (with or
   without the year), the country guessed and searched, backups; two browsers swap, change and remove profiles, and
   keep them after a reload; a contact added without a name shows theirs, ours for them wins, and clearing it brings
-  theirs back.
+  theirs back; parts hidden one by one and with Hide all removed on the other side (also when hidden while it was
+  away), back when shown again, kept after a reload and in backups.
 - `scripts/e2e-real-relays.mjs` (built app, `npx vite preview --port 4173`, real relays): Chromium adds Firefox and
   WebKit with invites, checks safety codes, one saved key per contact and a reconnect after reload.
 - `scripts/e2e-location.mjs` (same dev server): a one-time and a live location between Chromium and Chromium and
