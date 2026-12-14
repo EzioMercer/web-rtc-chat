@@ -1,7 +1,7 @@
 // A file's bubble: tapping the file (its icon, name or picture) opens it in a new tab when the browser shows that type
 // itself (pictures but SVG, video, audio, PDF), and downloads anything else, so a received HTML or SVG never runs in
 // the app's origin; tapping the rest of the bubble (or the right button, or a long press) opens its menu: Open,
-// Download, Reply, Forward, Delete for me. Playing a video doesn't open the menu. In Chromium, Firefox and WebKit, and
+// Download, Reply, Forward, Delete. Playing a video doesn't open the menu. In Chromium, Firefox and WebKit, and
 // as a phone. It reaches into the app's modules, which only the dev server serves, so run it against that:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-file-open.mjs [screenshot folder]
 import { createHash } from 'node:crypto';
@@ -114,7 +114,7 @@ const beside = async (bubble, how = 'click', top = false) => {
 
 const menuItems = page => page.getByRole('menu').getByRole('menuitem').allTextContents();
 
-const FILE_MENU = 'Open,Download,Reply,Forward,Delete for me';
+const FILE_MENU = 'Open,Download,Reply,Forward,Delete';
 
 // What tapping the file does: a new tab (its address and type) or a download (its name and bytes), or nothing.
 const outcome = async (page, act) => {
@@ -253,10 +253,10 @@ const computer = async (type) => {
   check('playing a video doesn\'t open the menu', await page.getByRole('menu').count() === 0);
 
   await beside(bubbleOf(page, 'data.bin'));
-  await page.getByRole('menuitem', { name: 'Delete for me' }).click();
+  await page.getByRole('menuitem', { name: 'Delete', exact: true }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
   await bubbleOf(page, 'data.bin').waitFor({ state: 'detached', timeout: 3000 }).catch(() => undefined);
-  check('Delete for me deletes it', await bubbleOf(page, 'data.bin').count() === 0);
+  check('Delete deletes it', await bubbleOf(page, 'data.bin').count() === 0);
 
   await browser.close();
 };

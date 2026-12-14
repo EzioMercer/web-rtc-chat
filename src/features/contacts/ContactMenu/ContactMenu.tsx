@@ -9,6 +9,7 @@ import { deleteContact } from '../../../store/thunks/contact/deleteContact.ts';
 import { unblockContact } from '../../../store/thunks/contact/unblockContact.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { Button } from '../../../ui/Button/Button.tsx';
+import { Checkbox } from '../../../ui/Checkbox/Checkbox.tsx';
 import { ConfirmDialog } from '../../../ui/ConfirmDialog/ConfirmDialog.tsx';
 import { Dialog } from '../../../ui/Dialog/Dialog.tsx';
 import { RenameDialog } from '../RenameDialog/RenameDialog.tsx';
@@ -23,21 +24,21 @@ type Props = {
   onClose: () => void;
 };
 
-// Mark as read or unread, rename, favourite, archive, delete the chat (here or for everyone), block (and delete the
-// chat for everyone) and delete, for one contact. What tells them isn't offered while they are blocked.
+// Mark as read or unread, rename, favourite, archive, delete the chat, block and delete the contact. Delete chat and
+// Block can also delete the chat for everyone (a box in their question), not while they are blocked: it tells them.
 enum MenuDialog {
   Rename,
   Delete,
   Block,
   RemoveChat,
-  RemoveChatForEveryone,
-  BlockAndRemoveChat,
 }
 
 export const ContactMenu = ({ contact, onClose }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();
   const [dialog, setDialog] = useState<MenuDialog | null>(null);
+  // "Delete for everyone" ticked in Delete chat's or Block's question.
+  const [everyone, setEveryone] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const { count, dot } = useUnread(contact.id);
   const unread = count > 0 || dot;
@@ -67,15 +68,18 @@ export const ContactMenu = ({ contact, onClose }: Props) => {
     return (
       <ConfirmDialog
         title={t('contact.block.title', { name: contactName(contact, t) })}
-        confirmLabel={t('contact.block.confirm')}
+        confirmLabel={t(everyone ? 'contact.block.confirmEveryone' : 'contact.block.confirm')}
         danger
+        option={(
+          <Checkbox checked={everyone} onChange={setEveryone}>{t('contact.block.everyone')}</Checkbox>
+        )}
         onConfirm={() => {
-          dispatch(blockContact(contact.id));
+          dispatch(everyone ? deleteChatForEveryone(contact.id, true) : blockContact(contact.id));
           onClose();
         }}
         onCancel={onClose}
       >
-        {t('contact.block.text')}
+        {t(everyone ? 'contact.block.textEveryone' : 'contact.block.text')}
       </ConfirmDialog>
     );
   }
@@ -86,32 +90,16 @@ export const ContactMenu = ({ contact, onClose }: Props) => {
         title={t('contact.removeChat.title', { name: contactName(contact, t) })}
         confirmLabel={t('contact.removeChat.confirm')}
         danger
+        option={!contact.blocked && (
+          <Checkbox checked={everyone} onChange={setEveryone}>{t('contact.removeChat.everyone')}</Checkbox>
+        )}
         onConfirm={() => {
-          dispatch(removeChat(contact.id));
+          dispatch(everyone && !contact.blocked ? deleteChatForEveryone(contact.id) : removeChat(contact.id));
           onClose();
         }}
         onCancel={onClose}
       >
-        {t('contact.removeChat.text')}
-      </ConfirmDialog>
-    );
-  }
-
-  if (dialog === MenuDialog.RemoveChatForEveryone || dialog === MenuDialog.BlockAndRemoveChat) {
-    const block = dialog === MenuDialog.BlockAndRemoveChat;
-
-    return (
-      <ConfirmDialog
-        title={t(block ? 'contact.blockAndRemoveChat.title' : 'contact.removeChatForEveryone.title')}
-        confirmLabel={t(block ? 'contact.blockAndRemoveChat.confirm' : 'contact.removeChat.confirm')}
-        danger
-        onConfirm={() => {
-          dispatch(deleteChatForEveryone(contact.id, block));
-          onClose();
-        }}
-        onCancel={onClose}
-      >
-        {t(block ? 'contact.blockAndRemoveChat.text' : 'contact.removeChatForEveryone.text')}
+        {t(everyone && !contact.blocked ? 'contact.removeChat.textEveryone' : 'contact.removeChat.text')}
       </ConfirmDialog>
     );
   }
@@ -182,16 +170,6 @@ export const ContactMenu = ({ contact, onClose }: Props) => {
       <button className={styles.item} type="button" role="menuitem" onClick={() => setDialog(MenuDialog.RemoveChat)}>
         <span className={styles.danger}>{t('contact.removeChat')}</span>
       </button>
-      {!contact.blocked && (
-        <button
-          className={styles.item}
-          type="button"
-          role="menuitem"
-          onClick={() => setDialog(MenuDialog.RemoveChatForEveryone)}
-        >
-          <span className={styles.danger}>{t('contact.removeChatForEveryone')}</span>
-        </button>
-      )}
       {/* Blocking asks first; unblocking doesn't. */}
       <button
         className={styles.item}
@@ -212,16 +190,6 @@ export const ContactMenu = ({ contact, onClose }: Props) => {
           ? t('contact.unblock')
           : <span className={styles.danger}>{t('contact.block')}</span>}
       </button>
-      {!contact.blocked && (
-        <button
-          className={styles.item}
-          type="button"
-          role="menuitem"
-          onClick={() => setDialog(MenuDialog.BlockAndRemoveChat)}
-        >
-          <span className={styles.danger}>{t('contact.blockAndRemoveChat')}</span>
-        </button>
-      )}
       <button className={styles.item} type="button" role="menuitem" onClick={() => setDialog(MenuDialog.Delete)}>
         <span className={styles.danger}>{t('contact.delete')}</span>
       </button>

@@ -4,8 +4,8 @@ Only open items. Everything done is described in the README.
 
 - [ ] Hiding profile info one piece at a time, from everyone or per contact; hiding asks their device to remove it
   (they could still keep a copy).
-- [ ] Selecting several messages, then: Forward (in their order, one note after them), Delete for me, Delete for
-  everyone (only ours, see `deleteMessage`), or Copy as plain text that shows who wrote each one, to whom and when, so it reads
+- [ ] Selecting several messages, then: Forward (in their order, one note after them), Delete (with Delete for
+  everyone for ours only, see `deletesForEveryone`), or Copy as plain text that shows who wrote each one, to whom and when, so it reads
   clearly when pasted into Notepad or similar.
 - [ ] Selecting several chats, then: Delete (not decided what it does), Block, Archive, Mark as read or Snooze.
 - [ ] Editing sent messages, with an "edited" mark on the edited bubble. An edit sends the whole new text. Quotes of

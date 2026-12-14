@@ -261,7 +261,7 @@ const quoteOf = async (page, id) => {
 };
 
 const deleteForMe = async (page, id) => {
-  await fromMenu(page, id, 'Delete for me');
+  await fromMenu(page, id, 'Delete');
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
 };
 
@@ -286,7 +286,7 @@ const pair = async (typeB, nameB) => {
     check(helloB.id === `p.${helloA.id}`, 'their ids carry p.');
     await waitFor('confirmed', 5, async () => !(await byText(a.page, 'hello'))?.pending);
     check(
-      (await menuItems(b.page, helloB.id)).join() === 'Reply,Forward,Copy text,Delete for me',
+      (await menuItems(b.page, helloB.id)).join() === 'Reply,Forward,Copy text,Delete',
       'their text\'s menu starts with Reply',
     );
     await fromMenu(b.page, helloB.id, 'Reply');
@@ -397,7 +397,7 @@ const pair = async (typeB, nameB) => {
     const docItems = (await menuItems(a.page, docA.id)).join();
 
     check(
-      docItems === 'Open,Download,Reply,Forward,Delete for me,Delete for everyone',
+      docItems === 'Open,Download,Reply,Forward,Delete',
       'our sent file can be answered',
     );
     await fromMenu(b.page, docB.id, 'Reply');
@@ -608,7 +608,7 @@ const pair = async (typeB, nameB) => {
     await deleteForMe(b.page, rentB.id);
     check(
       (await byText(b.page, 'Too much')).replyTo === undefined && (await byText(b.page, 'Too much')).part === undefined,
-      'Delete for me: the reply loses the words with the link',
+      'Delete: the reply loses the words with the link',
     );
     check(await quoteOf(b.page, tooB.id) === null, 'and its quote');
     check((await byText(a.page, 'Too much')).part?.text === '900 a month', 'the other side keeps theirs');
@@ -621,7 +621,7 @@ const pair = async (typeB, nameB) => {
     await shot(a.page, `${nameB}-delete-after`);
     await bubble(b.page, hiB.id).scrollIntoViewIfNeeded();
     await shot(b.page, `${nameB}-delete-other-side`);
-    check((await byText(a.page, 'hi back')).replyTo === undefined, 'Delete for me: its reply loses the link');
+    check((await byText(a.page, 'hi back')).replyTo === undefined, 'Delete: its reply loses the link');
     check(await quoteOf(a.page, hiA.id) === null, 'and the quote');
     check(await quoteOf(b.page, hiB.id) === 'Peer hello', 'the other side keeps theirs');
 
@@ -896,7 +896,7 @@ const drawn = async (label, engine, device) => {
 
       await bubble(page, 'p.a4').tap({ position: { x: 12, y: box.height - 10 } });
       check(
-        (await page.getByRole('menuitem').allInnerTexts()).join() === 'Reply,Forward,Copy text,Delete for me',
+        (await page.getByRole('menuitem').allInnerTexts()).join() === 'Reply,Forward,Copy text,Delete',
         `${label}: a tap opens the menu, Reply first`,
       );
       await page.getByRole('menuitem', { name: 'Reply' }).click();

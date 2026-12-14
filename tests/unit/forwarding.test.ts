@@ -60,7 +60,7 @@ describe('what can be forwarded', () => {
       MessageAction.Reply,
       MessageAction.Forward,
       MessageAction.Copy,
-      MessageAction.DeleteForMe,
+      MessageAction.Delete,
     ]);
     expect(messageActions(text(MessageAuthor.Peer), false)).toContain(MessageAction.Forward);
     expect(messageActions(file({ status: FileStatus.Transferring }), true)).not.toContain(MessageAction.Forward);

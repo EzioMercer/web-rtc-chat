@@ -1,13 +1,13 @@
-// Deleting a message on our side only, and how our messages are sent: two browsers connected by hand-copied codes
-// (the manual connection stands in for a contact, as in e2e-profile, so the chat is saved). The menu (right button
-// or long press): Delete for me (asks), Don't send (doesn't), Send again; the marks ◷ / ↻ / ✓ / ✓✓, ◷ again
-// when the connection breaks, waiting for days, a late text joining the other side's chat where it comes; files still
-// travelling (deleted by either side, or broken and sent again into the same message), a file sent again to one
-// who has or deleted it, live locations (theirs keeps moving, ours stops, its stop sent later); copies sent again
-// don't come back, a reload keeps it deleted, a file's saved pieces go, left-over pieces are removed at unlock,
-// markers stay for days, and deleting an older message doesn't scroll the chat. Chromium with
-// Chromium, then Chromium with WebKit (Firefox can't connect to another browser in the cloud container). It reaches
-// into the app's modules, which only the dev server serves, so run it against that:
+// Deleting a message on our side only, and how our messages are sent: two browsers connected by hand-copied codes (the
+// manual connection stands in for a contact, as in e2e-profile, so the chat is saved). The menu (right button or long
+// press): Delete (asks; here only, as Delete for everyone isn't ticked), Don't send (doesn't), Send again; the marks ◷
+// / ↻ / ✓ / ✓✓, ◷ again when the connection breaks, waiting for days, a late text joining the other side's chat where
+// it comes; files still travelling (deleted by either side, or broken and sent again into the same message), a file
+// sent again to one who has or deleted it, live locations (theirs keeps moving, ours stops, its stop sent later);
+// copies sent again don't come back, a reload keeps it deleted, a file's saved pieces go, left-over pieces are removed
+// at unlock, markers stay for days, and deleting an older message doesn't scroll the chat. Chromium with Chromium, then
+// Chromium with WebKit (Firefox can't connect to another browser in the cloud container). It reaches into the app's
+// modules, which only the dev server serves, so run it against that:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-delete.mjs
 import { chromium, webkit } from 'playwright';
 import { newContext } from './newContext.mjs';
@@ -191,9 +191,9 @@ const inMemory = (page, id) => page.evaluate(async (fileId) => {
   return memoryFiles.has(memoryFileKey('manual', fileId));
 }, id);
 
-// Opens a message's menu (right button, or a finger held on it) and picks `item`; "Delete for me" then answers its
-// question. Returns the question's text, or null when none came.
-const pick = async (page, bubble, how, item = 'Delete for me') => {
+// Opens a message's menu (right button, or a finger held on it) and picks `item`; "Delete" then answers its
+// question as it comes (Delete for everyone not ticked). Returns the question's text, or null when none came.
+const pick = async (page, bubble, how, item = 'Delete') => {
   if (how === 'hold') {
     // A finger held still on it (pointer events as a touch screen sends them).
     await bubble.evaluate(async (element) => {
@@ -284,14 +284,17 @@ const run = async (typeB, nameB) => {
 
   check(
     (await menuItems(b.page, textBubble(b.page, 'first text'))).join()
-    === 'Reply,Forward,Copy text,Delete for me',
-    'their text\'s menu: Reply, Forward, Copy text, Delete for me',
+    === 'Reply,Forward,Copy text,Delete',
+    'their text\'s menu: Reply, Forward, Copy text, Delete',
   );
 
   const question = await pick(b.page, textBubble(b.page, 'first text'), 'right');
 
-  check(question?.includes('Delete for me?') && question.includes('It is deleted only on this device.')
-    && !question.includes('still has'), 'Delete for me asks, in short');
+  check(
+    question?.includes('Delete message?') && question.includes('It is deleted only on this device.')
+    && !question.includes('still has') && !question.includes('Delete for everyone'),
+    'Delete asks, in short, with no Delete for everyone on theirs',
+  );
   check(await textBubble(b.page, 'first text').count() === 0, 'the text is gone from the screen');
 
   const stub = await find(b.page, m => m.id === first.id);
@@ -320,7 +323,10 @@ const run = async (typeB, nameB) => {
     'A gets B\'s text',
   );
   await waitFor('confirmed', 5, async () => !(await find(b.page, m => m.text === 'from B'))?.pending);
-  await pick(b.page, b.page.getByText('from B'), 'right');
+  check(
+    (await pick(b.page, b.page.getByText('from B'), 'right'))?.includes('Delete for everyone'),
+    'our own offers Delete for everyone, not ticked',
+  );
   check(!(await find(b.page, m => m.text === 'from B')), 'our own text goes completely');
   check(Boolean(await find(a.page, m => m.text === 'from B')), 'and they keep it');
 
@@ -340,14 +346,14 @@ const run = async (typeB, nameB) => {
   check(!(await find(b.page, m => m.text === 'never sent')), 'it is gone');
   check(!(await find(a.page, m => m.text === 'never sent')), 'and never sent');
 
-  // Sent but not confirmed: ✓ and Delete for me; the connection breaks: ◷ again.
+  // Sent but not confirmed: ✓ and Delete; the connection breaks: ◷ again.
   await dispatchIn(b.page, slice, 'messageQueued', { key: KEY, id: 'onway1', text: 'on its way' });
   await dispatchIn(b.page, slice, 'messagesSent', { key: KEY, ids: ['onway1'] });
   check(await markOf(b.page, 'on its way') === 'Sent', 'a text the connection took shows ✓');
   check(
     (await menuItems(b.page, b.page.getByText('on its way'))).join()
-    === 'Reply,Forward,Copy text,Delete for me,Delete for everyone',
-    'its menu: Reply, Forward, Copy text, Delete for me, Delete for everyone',
+    === 'Reply,Forward,Copy text,Delete',
+    'its menu: Reply, Forward, Copy text, Delete',
   );
   await dispatchIn(b.page, slice, 'connectionLost', KEY);
   check(
@@ -356,8 +362,8 @@ const run = async (typeB, nameB) => {
   );
   check(
     (await menuItems(b.page, b.page.getByText('on its way'))).join()
-    === 'Reply,Forward,Copy text,Delete for me,Delete for everyone',
-    'so it can\'t be held back: Delete for me or for everyone',
+    === 'Reply,Forward,Copy text,Delete',
+    'so it can\'t be held back: Delete',
   );
 
   // Don't send picked from a menu opened while it hadn't left, after it went out: it asks instead.
@@ -369,7 +375,7 @@ const run = async (typeB, nameB) => {
     'an open menu keeps what it offered',
   );
   await b.page.getByRole('menuitem', { name: 'Don\'t send' }).click();
-  check(await b.page.getByRole('alertdialog').count() === 1, 'Don\'t send after it went out asks Delete for me?');
+  check(await b.page.getByRole('alertdialog').count() === 1, 'Don\'t send after it went out asks Delete message?');
   await b.page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
   check(Boolean(await find(b.page, m => m.id === 'race1')), 'and Cancel keeps it');
 

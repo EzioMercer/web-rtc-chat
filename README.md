@@ -15,8 +15,7 @@ Live: https://eziomercer.github.io/web-rtc-chat/
 - 🎙️ **Voice and round video messages**: hold to record, let go to send
 - 📎 **Files of any size**: photos, videos, documents. A tap on the file opens it: photos, videos, sound and PDFs
   in a new tab, anything else is downloaded (a received web page or SVG picture never runs inside the app). A tap
-  beside it, on the bubble, opens its menu: Open, Download, Reply, Forward, Delete for me (and Delete for everyone on
-  yours). A very long file name is
+  beside it, on the bubble, opens its menu: Open, Download, Reply, Forward, Delete. A very long file name is
   cut in the middle, so its end and type still show
 - 💬 **Captions**: files chosen, pasted or dropped show in a window first, where any can be left out and a caption
   written (what you had typed already is in it). The caption goes with the first file, shown under it, and can be
@@ -40,9 +39,9 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   like. It shows as "Forwarded" when someone else wrote it (untick Show as forwarded to send it as your own); it never
   says who wrote it. A live location goes as its last place. A file isn't copied on your device, and isn't sent
   again to the contact who sent it to you
-- 🗑️ **Delete for me**: a message, file or location goes from your device only
-- 🗑️ **Delete for everyone**: one of yours (never theirs) goes from their device too, at any time; nothing shows where
-  it was. If they are offline, it goes as soon as you connect again
+- 🗑️ **Delete** a message, file or location: from your device only, or, with **Delete for everyone** ticked in its
+  question, one of yours (never theirs) from their device too, at any time; nothing shows where it was. If they are
+  offline, it goes as soon as you connect again
 - 🚫 **Block a contact** without deleting them: their messages and calls stop reaching you, you never look online to
   them, and they aren't told; unblock any time
 - 👥 **Contacts**: everyone you added, archived and blocked ones too, from A to Z, with a search by name (yours
@@ -50,9 +49,10 @@ Live: https://eziomercer.github.io/web-rtc-chat/
 - 💬 **Chats**: the list shows chats with messages; a new contact's chat opens by itself, and anyone else is a tap away
   in Contacts
 - 🧹 **Delete chat** (a contact's menu): its messages and files go from your device and it leaves the list, but the
-  contact stays in Contacts. The next message, yours or theirs, brings it back; they aren't told.
-  **Delete chat for everyone** deletes all of it, yours and theirs, on their device too (their open chat closes), and
-  **Block and delete chat for everyone** also blocks them once their device has deleted it
+  contact stays in Contacts. The next message, yours or theirs, brings it back; they aren't told. With **Delete for
+  everyone** ticked it deletes all of it, yours and theirs, on their device too (their open chat closes); ticked in
+  Block's question, it deletes the chat for everyone and blocks them once their device has deleted it. **Delete
+  contact** removes the contact from your device
 - 🗃️ **Archive a contact** to tidy your list: their chat moves under one "Archived" row that still counts what is
   unread there; messages and calls still come, and they aren't told; unarchive any time
 - 🔵 **Unread chats**: a count on each chat and an "Unread messages" line where you stopped; mark a chat as read,
@@ -178,21 +178,21 @@ the build follows.
      takes its real time (from the stopwatch, or between the messages around it), so a message written with the clock
      a year ahead goes back to its day. Times are saved as one moment for the whole world (UTC) and shown in your own
      time zone; a day's label shows wherever the day changes.
-   - **Delete for me** removes a message from your device only: the other person keeps theirs. One that never left
+   - **Delete** removes a message from your device only: the other person keeps theirs. One that never left
      your device (◷) can be held back with **Don't send** (a file already on its way disappears on their side too).
      Deleting your live location stops sharing it. Their deleted message leaves only its id, hidden, until a later
      connection has been open a minute, so a copy they send again (when your ✓✓ was lost) doesn't bring it back.
-   - **Delete for everyone** (only on your own messages, at any time) deletes it here and asks their device to
-     delete it too, as Delete for me does there: its replies become normal messages, a file stops coming and its
+   - **Delete for everyone** (a box in Delete's question, only on your own messages, at any time) deletes it here
+     and asks their device to delete it too, as Delete does there: its replies become normal messages, a file stops coming and its
      content is deleted, a live location ends, and nothing shows where it was. The request only ever names a message
      you wrote: their own messages can't be touched. It is sent again each time you connect until their device
      confirms it, however long that takes. Their app does it by itself, but a changed app, a screenshot or a copy
      saved elsewhere could still keep it.
-   - **Delete chat for everyone** (a contact's menu) deletes the chat here, then asks their device to delete all of
+   - **Delete chat** with **Delete for everyone** ticked (a contact's menu) deletes the chat here, then asks their device to delete all of
      it too, their messages and yours, without asking them (their open chat closes, with what they were writing). The
      request goes first whenever you connect, before anything written after it, and is sent again until confirmed; a
      copy of it sent again deletes nothing new. A message that crosses it on the way can stay on one side.
-     **Block and delete chat for everyone** blocks them at once: until their device confirms the deletion, the app
+     **Block** with **Delete chat for everyone** ticked blocks them at once: until their device confirms the deletion, the app
      still connects to them for that alone (nothing else is sent, and nothing of theirs is heard), then the block is
      complete.
    - **Unread:** the app keeps, on your device only, which of their messages was the first you haven't seen. The
@@ -316,7 +316,7 @@ says the map is drawn, with a link to the real one.
 - **A reply leaves no quote behind.** It sends the id of the message it answers, and each side draws the quote from
   its own chat. A reply to some of a message's words also sends a copy of those words and where they start: both
   sides already have them, and each checks that they are exactly there in its own copy of the message, or the reply
-  answers the whole message. When the message answered is deleted (Delete for me deletes it here only, Delete for
+  answers the whole message. When the message answered is deleted (Delete deletes it here only, Delete for
   everyone on both sides), the replies to it become normal messages, and the copied words go with the quote.
 - **Forwarding says nothing about who wrote it.** A forwarded message is a new message of yours: only the word
   "Forwarded" goes with it (your app says so, and nobody can check it), never the name of the person who wrote it,

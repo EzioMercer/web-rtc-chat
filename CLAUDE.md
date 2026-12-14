@@ -15,7 +15,7 @@ src/
                 a tap beside, Escape, Android's back or X closes it; busy while working: nothing closes it;
                 closeButton={false} when its own buttons have Cancel; onBack for a window that replaces another:
                 ← returns, X closes both; a popup over another window gets only X), ConfirmDialog (a yes/no
-                question: never the browser's confirm/alert/prompt),
+                question, with an `option` under it such as a checkbox: never the browser's confirm/alert/prompt),
                 TextField, Select (the browser's own list, drawn like our fields), CodeField, CopyButton,
                 SegmentedControl (radio or tabs), Checkbox,
                 MediaVideo (plays a MediaStream), QrCode, QrScanner, Logo, Avatar (a picture, letter or icon),
@@ -50,7 +50,7 @@ src/
                             sends with a keyboard), SendFilesDialog (files chosen, pasted or dropped before they go:
                             each can be left out; the composer's text is their caption), FileBubble (a tap on the file:
                             openFile, a new tab only for the types viewableType allows, else downloadFile; beside it,
-                            on the bubble: the menu with Open, Download, Reply, Forward, Delete for me; shortFileName:
+                            on the bubble: the menu with Open, Download, Reply, Forward, Delete; shortFileName:
                             a name over 100 characters cut in the middle, its end and extension kept, with Show more
                             under it), MessageText (a text over LONG_TEXT_LINES lines shows them and Show more; its
                             words marked data-text; `lit`: a reply's part gone to, Show more opened for it), ShowMore
@@ -305,12 +305,13 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   unlock, `connectWaiting` connects every contact with something waiting. `sendPending` resends texts, locations
   (a live one's start) and `FileStatus.Waiting` files (`uploadFile`, from the start, bytes saved when chosen), until
   they are confirmed, however long: there is no time after which ours stop going. A file that failed (missing on
-  the device, too big for the relay) offers Send again (`sendAgain`, to the end). `deleteMessage` is "Delete for me"
+  the device, too big for the relay) offers Send again (`sendAgain`, to the end). `deleteMessage` is Delete
   / "Don't send": theirs leaves a `MessageKind.Deleted` marker, so copies are dropped (a file copy is just
   confirmed), until a connection that opened after it has been open `MARKER_KEEP_MS` (`markersAfterOpen`,
   `markersPassed`: their copies come as it opens; a copy of a file waits for its channel, `awaitedFiles`); our live
   location keeps its unconfirmed stop in one, until `stopUntil` (its `until`). `deleteMessage(…, everyone)` is
-  "Delete for everyone" (only ours, at any time, not while blocked): ours leaves a marker with `tell`, whose
+  Delete with "Delete for everyone" ticked (`ConfirmDialog`'s `option`; offered by `deletesForEveryone`: only ours,
+  at any time, not while blocked): ours leaves a marker with `tell`, whose
   `ControlType.Delete` is sent now and by `sendPending` until `Ack` with `AckOf.Delete` (`messageDelivered` takes it
   off); `receiveDelete` (through `peerQueue`) runs `deleteMessage` on their side, so they keep the usual marker. Its id
   is ours, `p.` on their side, so it can never name one of their messages. Nothing shows where it was.
@@ -339,7 +340,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - **Blocking** (`blockContact` / `unblockContact`, `Contact.blocked`, `isBlocked`): ends a call and closes the
   connection (`disconnectContact`, shared with `deleteContact`), then `refreshMailboxes` skips their mailboxes and
   `connectContact` returns at once; `handleSignal` and `sessionOpened` drop what slips through (`isCutOff`). Nothing
-  is sent to them, but for Block and delete chat for everyone's request: while `Contact.clearChat` waits, `isCutOff`
+  is sent to them, but for the request of Block with Delete chat for everyone ticked: while `Contact.clearChat` waits, `isCutOff`
   is false, so they are still listened to and connected to, `sessionOpened` sends only the request,
   `handleControlMessage` hears only its `Ack` (and Sdp, Ice), and `chatDeleteConfirmed` then closes the connection. The chat shows a bar with Unblock instead of the composer (`Conversation`'s `closed`), and its messages offer
   neither Reply nor Send again. Kept by a new invite from them (`saveContact`) and in backups.
@@ -354,8 +355,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   (`acceptRequest`, `acceptReceivedInvite`). **Delete chat** (`removeChat`, the contact's menu, asked first) closes
   the chat if open and deletes its messages (`clearConversation`: files coming or going stop too), and the reply being
   written, so it leaves the list; the next message either way brings it back. No flag is saved for it, and nothing is
-  sent. **Delete chat for everyone** (`deleteChatForEveryone`, `block` for Block and delete chat for everyone) does
-  that, then `ControlType.ChatDelete` with a request id kept in `Contact.clearChat` until `Ack` with
+  sent. With **Delete for everyone** ticked in its question (`deleteChatForEveryone`; `block` when ticked in Block's) it
+  does that, then `ControlType.ChatDelete` with a request id kept in `Contact.clearChat` until `Ack` with
   `AckOf.ChatDelete` (`chatDeleteConfirmed`); `sessionOpened` sends it first (`sendChatDelete`), before anything
   written after it. `receiveChatDelete` runs `removeChat` on their side, theirs and ours, without asking, and keeps
   the request's id (`Contact.clearedBy`) so a copy sent again deletes nothing new.
@@ -532,7 +533,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   the worker's copy in Chromium, Firefox and WebKit: first visit, reload, a downloaded language kept, offline, a new
   version in one reload with only changed files downloaded (the language comes along), a language removed, the map
   engine's files kept only while the real map is on, and in Chromium a full reload and DevTools' "Disable cache".
-- `scripts/e2e-delete.mjs` (same dev server): Delete for me / Don't send / Send again, the delivery marks, a text
+- `scripts/e2e-delete.mjs` (same dev server): Delete (here only) / Don't send / Send again, the delivery marks, a text
   still waiting days later and going once connected, a late text joining the other side's chat where it comes, file
   retries (Don't send taking a file away on their side), markers (kept for days), the waiting list saved and read
   back after a reload (a text more than 50 messages back), in Chromium with Chromium and with WebKit.
@@ -547,10 +548,10 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   read / unread, a reload, Chromium with Chromium and with WebKit; then the day labels with a set clock and time zone,
   and midnight passing; pass a folder to get screenshots.
 - `scripts/e2e-delete-everyone.mjs` (same dev server): Delete for everyone between Chromium and Chromium and WebKit
-  (the menu only on ours, the question, both sides, replies, a copy kept out, their own messages out of reach, a
-  file's content, one that waited a month, after a reload); Delete chat for everyone (the contact's menu, both chats
-  closed and empty, a copy of the request, one that waited going first, a file coming stopped); Block and delete chat
-  for everyone (the connection closes after, nothing of theirs heard while it waits); pass a folder to get
+  (the box in Delete's question only on ours, both sides, replies, a copy kept out, their own messages out of reach, a
+  file's content, one that waited a month, after a reload); Delete chat for everyone (the box in Delete chat's question, both chats
+  closed and empty, a copy of the request, one that waited going first, a file coming stopped); Block with Delete chat
+  for everyone ticked (the connection closes after, nothing of theirs heard while it waits); pass a folder to get
   screenshots (a phone too).
 - `scripts/e2e-block.mjs` (same dev server): the backup check, a new invite keeping the block, then blocking from the
   menu (asked first) ends a call and the connection, stops listening and connecting, the list's mark, the chat's bar,
@@ -600,7 +601,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - `scripts/e2e-file-open.mjs` (same dev server): a file's bubble in Chromium, Firefox and WebKit and as an iPhone and
   an Android phone: a tap on the file opens a picture, video or PDF in a new tab and downloads anything else (HTML and
   SVG never run), a tap beside it, the right button or a long press opens the menu (Open, Download, Reply, Forward,
-  Delete for me), playing a video doesn't; pass a folder to get screenshots.
+  Delete), playing a video doesn't; pass a folder to get screenshots.
 - `scripts/e2e-known-files.mjs` (same dev server): a file we have sent again: by the same contact not sent (`have`),
   from another one checked and thrown away, or not sent with Skip files I already have ticked in Settings (kept after
   a reload), a sender whose bytes don't match their fingerprint (damaged); a big file

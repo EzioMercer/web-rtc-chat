@@ -21,14 +21,11 @@ const LABELS: Record<MessageAction, PlainKey> = {
   [MessageAction.Copy]: 'menu.copy',
   [MessageAction.DontSend]: 'menu.dontSend',
   [MessageAction.SendAgain]: 'menu.sendAgain',
-  [MessageAction.DeleteForMe]: 'menu.deleteForMe',
+  [MessageAction.Delete]: 'menu.delete',
   [MessageAction.Open]: 'menu.open',
   [MessageAction.Download]: 'menu.download',
   [MessageAction.Forward]: 'menu.forward',
-  [MessageAction.DeleteForEveryone]: 'menu.deleteForEveryone',
 };
-
-const DANGER = new Set([MessageAction.DeleteForMe, MessageAction.DeleteForEveryone]);
 
 // Actions for one message, opened by tapping it (beside the file, for files; holding it, for voice and video
 // messages and locations).
@@ -84,7 +81,7 @@ export const MessageMenu = ({ actions, text, mine, onClose, onAction }: Props) =
       {actions.map((action, index) => (
         <button
           key={action}
-          className={cx(styles.item, DANGER.has(action) && styles.danger)}
+          className={cx(styles.item, action === MessageAction.Delete && styles.danger)}
           type="button"
           role="menuitem"
           autoFocus={index === 0}

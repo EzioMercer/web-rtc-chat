@@ -47,6 +47,8 @@ import { MessageMenu } from '../MessageMenu/MessageMenu.tsx';
 import { ReplyQuote } from '../ReplyQuote/ReplyQuote.tsx';
 import { usePeerName } from '../usePeerName.ts';
 import { deleteQuestion } from './deleteQuestion.ts';
+import { deletesForEveryone } from './deletesForEveryone.ts';
+import { Checkbox } from '../../../ui/Checkbox/Checkbox.tsx';
 import { messageActions } from './messageActions.ts';
 import { textOf } from '../../../core/chat/textOf.ts';
 import { metaFor } from './metaFor.ts';
@@ -207,7 +209,7 @@ export const MessageList = ({ convKey, listRef }: Props) => {
   const [dating, setDating] = useState<number | null>(null);
   // The open menu: its message and what it offered when it opened (it doesn't change under the finger).
   const [menu, setMenu] = useState<{ id: string; actions: MessageAction[] } | null>(null);
-  // The message whose delete is being asked about, and whether for everyone.
+  // The message whose delete is being asked about, and whether "Delete for everyone" is ticked.
   const [asking, setAsking] = useState<{ id: string; everyone: boolean } | null>(null);
   // The message whose Forward window is open.
   const [forwarding, setForwarding] = useState<string | null>(null);
@@ -217,7 +219,9 @@ export const MessageList = ({ convKey, listRef }: Props) => {
   const hold = useRef<{ timer: number; x: number; y: number } | null>(null);
   const held = useRef(false);
   const asked = messages.find(message => message.id === asking?.id);
-  const everyone = asking?.everyone ?? false;
+  // Ticked only counts where it is offered: the message may have changed under the question.
+  const offersEveryone = asked !== undefined && deletesForEveryone(asked, canSend);
+  const everyone = offersEveryone && (asking?.everyone ?? false);
   const passing = messages.find(message => message.id === forwarding);
   const peerName = usePeerName(convKey);
   const today = useToday();
@@ -250,10 +254,8 @@ export const MessageList = ({ convKey, listRef }: Props) => {
     } else if (action === MessageAction.DontSend && now
       && messageActions(now, canSend).includes(MessageAction.DontSend)) {
       dispatch(deleteMessage(convKey, id));
-    } else if (action === MessageAction.DeleteForMe || action === MessageAction.DontSend) {
+    } else if (action === MessageAction.Delete || action === MessageAction.DontSend) {
       setAsking({ id, everyone: false });
-    } else if (action === MessageAction.DeleteForEveryone) {
-      setAsking({ id, everyone: true });
     } else if (action === MessageAction.SendAgain) {
       dispatch(sendAgain(convKey, id));
     } else if (action === MessageAction.Forward) {
@@ -528,16 +530,21 @@ export const MessageList = ({ convKey, listRef }: Props) => {
       {passing && <ForwardDialog convKey={convKey} message={passing} onClose={() => setForwarding(null)} />}
       {asked && (
         <ConfirmDialog
-          title={t(everyone ? 'chat.deleteEveryone.title' : 'chat.delete.title')}
+          title={t('chat.delete.title')}
           confirmLabel={t('chat.delete.confirm')}
           danger
+          option={offersEveryone && (
+            <Checkbox checked={everyone} onChange={value => setAsking({ id: asked.id, everyone: value })}>
+              {t('chat.delete.everyone')}
+            </Checkbox>
+          )}
           onConfirm={() => {
             setAsking(null);
             void dispatch(deleteMessage(convKey, asked.id, everyone));
           }}
           onCancel={() => setAsking(null)}
         >
-          {t(everyone ? 'chat.deleteEveryone.text' : deleteQuestion(asked))}
+          {t(everyone ? 'chat.delete.textEveryone' : deleteQuestion(asked))}
         </ConfirmDialog>
       )}
     </div>

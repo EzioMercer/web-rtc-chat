@@ -7,12 +7,11 @@ export enum MessageAction {
   DontSend,
   // A file of ours that failed: it goes to the end and is sent again.
   SendAgain,
-  DeleteForMe,
+  // Asks first; ours can go from their device too (see deletesForEveryone).
+  Delete,
   // A file: opened in a new tab where the browser shows its type, else downloaded (see openFile).
   Open,
   Download,
   // Send it to other contacts as a new message of ours (see forwardMessage).
   Forward,
-  // Ours, from their device too (see deleteMessage).
-  DeleteForEveryone,
 }

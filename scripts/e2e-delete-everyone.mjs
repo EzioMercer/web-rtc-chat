@@ -1,14 +1,14 @@
-// Deleting for everyone: two browsers connected by hand-copied codes (the manual connection stands in for a contact,
-// as in e2e-delete, so the chat is saved). A message of ours: Delete for everyone in its menu (not on theirs, not on
-// one never sent), the question, gone on both sides, its replies normal messages on both, a copy sent again kept out,
-// their own messages out of reach, a file's saved content gone on their side, one deleted while the connection was
-// down going once it is back (a month later), and the marker kept by Delete chat and across a reload. The whole chat:
-// Delete chat for everyone in the contact's menu, both chats closed and empty (theirs too, with the reply they were
-// writing), a copy of the request deleting nothing new, a request that waited going before what was written after it,
-// a file still coming stopped. Block and delete chat for everyone: their chat gone, then the connection closes; while
-// the request waits, what they send isn't heard. Chromium with Chromium, then Chromium with WebKit (Firefox can't
-// connect to another browser in the cloud container). Pass a folder to get screenshots (with a phone). Run against
-// the dev server:
+// Deleting for everyone: two browsers connected by hand-copied codes (the manual connection stands in for a contact, as
+// in e2e-delete, so the chat is saved). A message of ours: Delete for everyone ticked in Delete's question (not on
+// theirs, not on one never sent), gone on both sides, its replies normal messages on both, a copy sent again kept out,
+// their own messages out of reach, a file's saved content gone on their side, one deleted while the connection was down
+// going once it is back (a month later), and the marker kept by Delete chat and across a reload. The whole chat: Delete
+// for everyone ticked in Delete chat's question (the contact's menu: Delete chat, Block, Delete contact), both chats
+// closed and empty (theirs too, with the reply they were writing), a copy of the request deleting nothing new, a
+// request that waited going before what was written after it, a file still coming stopped. Block with Delete chat for
+// everyone ticked: their chat gone, then the connection closes; while the request waits, what they send isn't heard.
+// Chromium with Chromium, then Chromium with WebKit (Firefox can't connect to another browser in the cloud container).
+// Pass a folder to get screenshots (with a phone). Run against the dev server:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-delete-everyone.mjs [folder]
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -309,13 +309,18 @@ const run = async (typeB, nameB) => {
 
   check(
     (await menuItems(a.page, textBubble(a.page, 'hello there'))).join()
-    === 'Reply,Forward,Copy text,Delete for me,Delete for everyone',
-    'our text\'s menu: Delete for everyone after Delete for me',
+    === 'Reply,Forward,Copy text,Delete',
+    'our text\'s menu: one Delete',
   );
+
+  // Theirs: the question has no Delete for everyone.
+  await textBubble(b.page, 'hello there').click({ button: 'right' });
+  await b.page.getByRole('menuitem', { name: 'Delete', exact: true }).click();
   check(
-    !(await menuItems(b.page, textBubble(b.page, 'hello there'))).includes('Delete for everyone'),
-    'their text\'s menu has no Delete for everyone',
+    await b.page.getByRole('alertdialog').getByRole('checkbox').count() === 0,
+    'their text\'s question has no Delete for everyone',
   );
+  await b.page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
 
   await queueQuietly(a.page, 'never1', 'not gone anywhere');
   check(
@@ -329,23 +334,31 @@ const run = async (typeB, nameB) => {
     await store.dispatch(deleteMessage('manual', 'never1'));
   });
 
-  // Delete for everyone, from the menu: it asks first.
+  // Delete for everyone, ticked in Delete's question.
   await textBubble(a.page, 'hello there').click({ button: 'right' });
 
   if (shots) {
     await shot(a.page, '1-message-menu');
   }
 
-  await a.page.getByRole('menuitem', { name: 'Delete for everyone', exact: true }).click();
+  await a.page.getByRole('menuitem', { name: 'Delete', exact: true }).click();
 
   const dialog = a.page.getByRole('alertdialog');
+  const box = dialog.getByRole('checkbox', { name: 'Delete for everyone' });
+
+  check(
+    (await dialog.innerText()).includes('It is deleted only on this device.') && !await box.isChecked(),
+    'the question offers Delete for everyone, not ticked',
+  );
+  await box.check();
+
   const question = await dialog.innerText();
 
   check(
-    question.includes('Delete for everyone?')
+    question.includes('Delete message?')
     && question.includes('It is deleted on the other device too, but a copy may have been kept there.')
     && !question.includes('Peer'),
-    'it asks, without a name',
+    'ticked, it says so, without a name',
   );
 
   if (shots) {
@@ -451,22 +464,30 @@ const run = async (typeB, nameB) => {
   const items = await a.page.getByRole('menuitem').allInnerTexts();
 
   check(
-    items.join().includes('Delete chat,Delete chat for everyone,Block,Block and delete chat for everyone,Delete'),
-    `the contact's menu: Delete chat for everyone after Delete chat, Block and delete after Block (${items})`,
+    items.join().includes('Delete chat,Block,Delete contact') && !items.join().includes('for everyone'),
+    `the contact's menu: Delete chat, Block, Delete contact, nothing for everyone (${items})`,
   );
 
   if (shots) {
     await shot(a.page, '3-contact-menu');
   }
 
-  await a.page.getByRole('menuitem', { name: 'Delete chat for everyone', exact: true }).click();
+  await a.page.getByRole('menuitem', { name: 'Delete chat', exact: true }).click();
+
+  const chatBox = a.page.getByRole('alertdialog').getByRole('checkbox', { name: 'Delete for everyone' });
+
+  check(
+    (await a.page.getByRole('alertdialog').innerText()).includes('on this device only') && !await chatBox.isChecked(),
+    'Delete chat\'s question offers Delete for everyone, not ticked',
+  );
+  await chatBox.check();
 
   const chatQuestion = await a.page.getByRole('alertdialog').innerText();
 
   check(
-    chatQuestion.includes('Delete chat for everyone?') && chatQuestion.includes('yours and theirs')
+    chatQuestion.includes('Delete the chat with Peer?') && chatQuestion.includes('yours and theirs')
     && chatQuestion.includes('a copy may have been kept there'),
-    'it asks first',
+    'ticked, it says so',
   );
 
   if (shots) {
@@ -546,14 +567,21 @@ const run = async (typeB, nameB) => {
   await waitFor('A gets it', 10, async () => Boolean(await find(a.page, m => m.text === 'last words')));
   await openChat(a.page);
   await a.page.getByRole('button', { name: 'Options for Peer' }).click();
-  await a.page.getByRole('menuitem', { name: 'Block and delete chat for everyone', exact: true }).click();
+  await a.page.getByRole('menuitem', { name: 'Block', exact: true }).click();
+
+  const blockBox = a.page.getByRole('alertdialog').getByRole('checkbox', { name: 'Delete chat for everyone' });
+
+  check(
+    (await a.page.getByRole('alertdialog').innerText()).includes('The chat stays') && !await blockBox.isChecked(),
+    'Block\'s question offers Delete chat for everyone, not ticked',
+  );
+  await blockBox.check();
 
   const blockQuestion = await a.page.getByRole('alertdialog').innerText();
 
   check(
-    blockQuestion.includes('Block and delete chat for everyone?')
-    && blockQuestion.includes('aren\'t told about the block'),
-    'Block and delete asks first',
+    blockQuestion.includes('Block Peer?') && blockQuestion.includes('aren\'t told about the block'),
+    'ticked, it says so',
   );
 
   if (shots) {
@@ -671,9 +699,10 @@ const phone = async () => {
   await waitFor('B gets it', 10, async () => Boolean(await find(b.page, m => m.text === 'see you')));
   await openChat(a.page);
   await textBubble(a.page, 'see you').tap();
-  await a.page.getByRole('menuitem', { name: 'Delete for everyone', exact: true }).waitFor();
+  await a.page.getByRole('menuitem', { name: 'Delete', exact: true }).waitFor();
   await shot(a.page, '6-phone-message-menu');
-  await a.page.getByRole('menuitem', { name: 'Delete for everyone', exact: true }).tap();
+  await a.page.getByRole('menuitem', { name: 'Delete', exact: true }).tap();
+  await a.page.getByRole('alertdialog').getByRole('checkbox').tap();
   await shot(a.page, '7-phone-delete-for-everyone');
 
   await a.browser.close();

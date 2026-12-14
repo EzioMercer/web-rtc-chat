@@ -28,7 +28,7 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | video message | видеосообщение | відеоповідомлення | wiadomość wideo | Videonachricht | message vidéo | videomensaje | mensagem de vídeo | videomessaggio |
 | temporary | временный | тимчасовий | tymczasowy | temporär | temporaire | temporal | temporário | temporaneo |
 | manual connection | ручное подключение | ручне підключення | połączenie ręczne | manuelle Verbindung | connexion manuelle | conexión manual | conexão manual | connessione manuale |
-| Delete for me | Удалить у меня | Видалити в мене | Usuń u mnie | Für mich löschen | Supprimer pour moi | Eliminar para mí | Apagar para mim | Elimina per me |
+| Delete for everyone | Удалить у всех | Видалити в усіх | Usuń u wszystkich | Für alle löschen | Supprimer pour tous | Eliminar para todos | Apagar para todos | Elimina per tutti |
 | Profile info | Профиль | Профіль | Profil | Profil | Profil | Perfil | Perfil | Profilo |
 | mood | настроение | настрій | nastrój | Stimmung | humeur | estado de ánimo | humor | umore |
 | first name | имя | ім'я | imię | Vorname | prénom | nombre | nome | nome |
@@ -63,7 +63,7 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | video message | görüntülü mesaj | video mesaj | ビデオメッセージ | 동영상 메시지 | 视频消息 | वीडियो मैसेज | ভিডিও মেসেজ | رسالة فيديو |
 | temporary | geçici | müvəqqəti | 一時的 | 임시 | 临时 | अस्थायी | অস্থায়ী | مؤقت |
 | manual connection | elle bağlantı | əl ilə bağlantı | 手動接続 | 수동 연결 | 手动连接 | मैन्युअल कनेक्शन | ম্যানুয়াল সংযোগ | اتصال يدوي |
-| Delete for me | Benden sil | Məndə sil | 自分のみ削除 | 나에게서 삭제 | 仅为我删除 | मेरे लिए मिटाएं | আমার জন্য মুছুন | حذف لدي |
+| Delete for everyone | Herkesten sil | Hamıda sil | 全員から削除 | 모두에게서 삭제 | 为所有人删除 | सबके लिए मिटाएं | সবার জন্য মুছুন | حذف لدى الجميع |
 | Profile info | Profil | Profil | プロフィール | 프로필 | 个人资料 | प्रोफ़ाइल | প্রোফাইল | الملف الشخصي |
 | mood | ruh hali | əhval | 気分 | 기분 | 心情 | मूड | মুড | المزاج |
 | first name | ad | ad | 名 | 이름 | 名 | पहला नाम | নামের প্রথম অংশ | الاسم الأول |
