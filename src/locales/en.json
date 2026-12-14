@@ -406,9 +406,11 @@
   "contact.block.title": "Block {name}?",
   "contact.block.text": "Their messages and calls won't reach you, and they won't see you online. They aren't told. The chat stays, and you can unblock them at any time.",
   "contact.block.confirm": "Block",
-  "contact.block.everyone": "Delete chat for everyone",
+  "contact.block.deleteChat": "Delete chat",
+  "contact.block.everyone": "Delete for everyone",
+  "contact.block.textDelete": "The chat is deleted on this device only. Their messages and calls won't reach you, and they won't see you online. They aren't told, and you can unblock them at any time.",
   "contact.block.textEveryone": "The chat is deleted on this device and on the other one, but a copy may have been kept there. Then their messages and calls won't reach you, and they won't see you online. They aren't told about the block.",
-  "contact.block.confirmEveryone": "Block and delete",
+  "contact.block.confirmDelete": "Block and delete",
   "contact.unreadCount": {
     "one": "{name}, {count} unread",
     "other": "{name}, {count} unread"

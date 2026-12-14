@@ -24,8 +24,9 @@ type Props = {
   onClose: () => void;
 };
 
-// Mark as read or unread, rename, favourite, archive, delete the chat, block and delete the contact. Delete chat and
-// Block can also delete the chat for everyone (a box in their question), not while they are blocked: it tells them.
+// Mark as read or unread, rename, favourite, archive, delete the chat, block and delete the contact. Delete chat can
+// also delete it for everyone (a box in its question), not while they are blocked: it tells them. Block can delete the
+// chat too, here or for everyone.
 enum MenuDialog {
   Rename,
   Delete,
@@ -37,7 +38,9 @@ export const ContactMenu = ({ contact, onClose }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();
   const [dialog, setDialog] = useState<MenuDialog | null>(null);
-  // "Delete for everyone" ticked in Delete chat's or Block's question.
+  // "Delete chat" ticked in Block's question.
+  const [deleting, setDeleting] = useState(false);
+  // "Delete for everyone" ticked in Delete chat's question, or under Block's "Delete chat".
   const [everyone, setEveryone] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const { count, dot } = useUnread(contact.id);
@@ -65,21 +68,39 @@ export const ContactMenu = ({ contact, onClose }: Props) => {
   }
 
   if (dialog === MenuDialog.Block) {
+    const forEveryone = deleting && everyone;
+
     return (
       <ConfirmDialog
         title={t('contact.block.title', { name: contactName(contact, t) })}
-        confirmLabel={t(everyone ? 'contact.block.confirmEveryone' : 'contact.block.confirm')}
+        confirmLabel={t(deleting ? 'contact.block.confirmDelete' : 'contact.block.confirm')}
         danger
         option={(
-          <Checkbox checked={everyone} onChange={setEveryone}>{t('contact.block.everyone')}</Checkbox>
+          <div className={styles.options}>
+            <Checkbox checked={deleting} onChange={setDeleting}>{t('contact.block.deleteChat')}</Checkbox>
+            {deleting && (
+              <div className={styles.nested}>
+                <Checkbox checked={everyone} onChange={setEveryone}>{t('contact.block.everyone')}</Checkbox>
+              </div>
+            )}
+          </div>
         )}
         onConfirm={() => {
-          dispatch(everyone ? deleteChatForEveryone(contact.id, true) : blockContact(contact.id));
+          if (forEveryone) {
+            void dispatch(deleteChatForEveryone(contact.id, true));
+          } else {
+            dispatch(blockContact(contact.id));
+
+            if (deleting) {
+              dispatch(removeChat(contact.id));
+            }
+          }
+
           onClose();
         }}
         onCancel={onClose}
       >
-        {t(everyone ? 'contact.block.textEveryone' : 'contact.block.text')}
+        {t(forEveryone ? 'contact.block.textEveryone' : deleting ? 'contact.block.textDelete' : 'contact.block.text')}
       </ConfirmDialog>
     );
   }

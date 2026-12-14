@@ -416,9 +416,11 @@
   "contact.block.title": "Bloquer {name} ?",
   "contact.block.text": "Ses messages et appels ne vous parviendront plus, et ce contact ne vous verra pas en ligne. Il n'en est pas informé. La discussion reste, et vous pouvez le débloquer à tout moment.",
   "contact.block.confirm": "Bloquer",
-  "contact.block.everyone": "Supprimer la discussion pour tous",
+  "contact.block.deleteChat": "Supprimer la discussion",
+  "contact.block.everyone": "Supprimer pour tous",
+  "contact.block.textDelete": "La discussion est supprimée sur cet appareil seulement. Ses messages et appels ne vous parviendront plus, et ce contact ne vous verra pas en ligne. Il n'en est pas informé, et vous pouvez le débloquer à tout moment.",
   "contact.block.textEveryone": "La discussion est supprimée sur cet appareil et sur l'autre, mais une copie a pu y être conservée. Ensuite, ses messages et appels ne vous parviendront plus, et ce contact ne vous verra pas en ligne. Il n'est pas informé du blocage.",
-  "contact.block.confirmEveryone": "Bloquer et supprimer",
+  "contact.block.confirmDelete": "Bloquer et supprimer",
   "contact.unreadCount": {
     "one": "{name}, {count} non lu",
     "many": "{name}, {count} non lus",

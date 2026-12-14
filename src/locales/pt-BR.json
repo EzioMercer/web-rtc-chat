@@ -416,9 +416,11 @@
   "contact.block.title": "Bloquear {name}?",
   "contact.block.text": "As mensagens e chamadas deste contato não chegarão até você, e ele não verá você online. Ele não será avisado. A conversa continua aqui, e você pode desbloquear quando quiser.",
   "contact.block.confirm": "Bloquear",
-  "contact.block.everyone": "Apagar conversa para todos",
+  "contact.block.deleteChat": "Apagar conversa",
+  "contact.block.everyone": "Apagar para todos",
+  "contact.block.textDelete": "A conversa é apagada só neste dispositivo. As mensagens e chamadas deste contato não chegarão até você, e ele não verá você online. Ele não será avisado, e você pode desbloquear quando quiser.",
   "contact.block.textEveryone": "A conversa é apagada neste dispositivo e no outro, mas uma cópia pode ter sido guardada lá. Depois, as mensagens e chamadas deste contato não chegarão até você, e ele não verá você online. Ele não será avisado do bloqueio.",
-  "contact.block.confirmEveryone": "Bloquear e apagar",
+  "contact.block.confirmDelete": "Bloquear e apagar",
   "contact.unreadCount": {
     "one": "{name}, {count} não lida",
     "many": "{name}, {count} não lidas",

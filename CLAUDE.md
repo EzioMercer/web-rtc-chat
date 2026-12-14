@@ -340,7 +340,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - **Blocking** (`blockContact` / `unblockContact`, `Contact.blocked`, `isBlocked`): ends a call and closes the
   connection (`disconnectContact`, shared with `deleteContact`), then `refreshMailboxes` skips their mailboxes and
   `connectContact` returns at once; `handleSignal` and `sessionOpened` drop what slips through (`isCutOff`). Nothing
-  is sent to them, but for the request of Block with Delete chat for everyone ticked: while `Contact.clearChat` waits, `isCutOff`
+  is sent to them, but for the request of Block with Delete chat and Delete for everyone ticked (Delete chat alone: `blockContact`, then
+  `removeChat`): while `Contact.clearChat` waits, `isCutOff`
   is false, so they are still listened to and connected to, `sessionOpened` sends only the request,
   `handleControlMessage` hears only its `Ack` (and Sdp, Ice), and `chatDeleteConfirmed` then closes the connection. The chat shows a bar with Unblock instead of the composer (`Conversation`'s `closed`), and its messages offer
   neither Reply nor Send again. Kept by a new invite from them (`saveContact`) and in backups.
@@ -355,7 +356,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   (`acceptRequest`, `acceptReceivedInvite`). **Delete chat** (`removeChat`, the contact's menu, asked first) closes
   the chat if open and deletes its messages (`clearConversation`: files coming or going stop too), and the reply being
   written, so it leaves the list; the next message either way brings it back. No flag is saved for it, and nothing is
-  sent. With **Delete for everyone** ticked in its question (`deleteChatForEveryone`; `block` when ticked in Block's) it
+  sent. With **Delete for everyone** ticked in its question (`deleteChatForEveryone`; `block` when both boxes are ticked in Block's) it
   does that, then `ControlType.ChatDelete` with a request id kept in `Contact.clearChat` until `Ack` with
   `AckOf.ChatDelete` (`chatDeleteConfirmed`); `sessionOpened` sends it first (`sendChatDelete`), before anything
   written after it. `receiveChatDelete` runs `removeChat` on their side, theirs and ours, without asking, and keeps
@@ -551,12 +552,12 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   (the box in Delete's question only on ours, both sides, replies, a copy kept out, their own messages out of reach, a
   file's content, one that waited a month, after a reload); Delete chat for everyone (the box in Delete chat's question, both chats
   closed and empty, a copy of the request, one that waited going first, a file coming stopped); Block with Delete chat
-  for everyone ticked (the connection closes after, nothing of theirs heard while it waits); pass a folder to get
+  and Delete for everyone ticked (the connection closes after, nothing of theirs heard while it waits); pass a folder to get
   screenshots (a phone too).
 - `scripts/e2e-block.mjs` (same dev server): the backup check, a new invite keeping the block, then blocking from the
-  menu (asked first) ends a call and the connection, stops listening and connecting, the list's mark, the chat's bar,
+  menu (asked first; its boxes: Delete chat, Delete for everyone under it) ends a call and the connection, stops listening and connecting, the list's mark, the chat's bar,
   no Reply, their texts kept out, kept after a reload, unblocking, and what they sent meanwhile arriving once
-  connected; Chromium with Chromium and with WebKit; pass a folder to get screenshots.
+  connected, Block with Delete chat ticked emptying our chat only; Chromium with Chromium and with WebKit; pass a folder to get screenshots.
 - `scripts/e2e-archive.mjs` (same dev server): the backup check, a new invite keeping it, then archiving from the
   menu (the open chat stays), the Archived row's count and dot, the archived contacts' view, back by button, browser
   and on a phone (a chat's first), Mark all as read, a call still ringing, kept after a reload, a favourite kept,

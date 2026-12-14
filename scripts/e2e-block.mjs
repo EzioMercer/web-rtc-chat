@@ -1,11 +1,12 @@
 // Blocking a contact without deleting them. First, in one page: the backup check of the field, and a contact added
 // again with a new invite staying blocked. Then two browsers connected by hand-copied codes (the manual connection
-// stands in for a contact, as in e2e-last-connected): blocking from the contact's menu (asked first) ends a call
-// (Chromium with Chromium) and the connection, stops listening on their mailboxes and connecting to them, shows the
-// mark in the list and the bar in place of the composer, offers neither Reply nor calls, keeps their messages out,
-// and stays after a reload; unblocking listens and tries to connect again, and what they sent meanwhile comes once
-// connected. Chromium with Chromium, then Chromium with WebKit. It reaches into the app's modules, which only the dev
-// server serves, so run it against that:
+// stands in for a contact, as in e2e-last-connected): blocking from the contact's menu (asked first, with Delete chat
+// and Delete for everyone under it to tick) ends a call (Chromium with Chromium) and the connection, stops listening on
+// their mailboxes and connecting to them, shows the mark in the list and the bar in place of the composer, offers
+// neither Reply nor calls, keeps their messages out, and stays after a reload; unblocking listens and tries to connect
+// again, and what they sent meanwhile comes once connected; then Block with Delete chat ticked empties our chat only.
+// Chromium with Chromium, then Chromium with WebKit. It reaches into the app's modules, which only the dev server
+// serves, so run it against that:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-block.mjs [screenshot folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, webkit } from 'playwright';
@@ -296,13 +297,41 @@ const flow = async (type, name) => {
 
   check(await dialog.getByText('Block Peer?').count() === 1, 'blocking asks first');
   check(await dialog.getByText('They aren\'t told.').count() === 1, 'the question says they aren\'t told');
+
+  const deleteChat = dialog.getByRole('checkbox', { name: 'Delete chat' });
+  const forEveryone = dialog.getByRole('checkbox', { name: 'Delete for everyone' });
+
+  check(
+    !await deleteChat.isChecked() && await forEveryone.count() === 0,
+    'it offers Delete chat, not ticked, and nothing for everyone yet',
+  );
+  await deleteChat.check();
+  check(
+    await forEveryone.count() === 1 && !await forEveryone.isChecked()
+    && (await dialog.innerText()).includes('deleted on this device only')
+    && await dialog.getByRole('button', { name: 'Block and delete' }).count() === 1,
+    'Delete chat ticked: Delete for everyone under it, the chat deleted here only, Block and delete',
+  );
+  await shot(a.page, `${name}-2-question-delete-here`);
+  await forEveryone.check();
+  check(
+    (await dialog.innerText()).includes('on the other one') && (await dialog.innerText()).includes('about the block'),
+    'both ticked: deleted on both devices',
+  );
+  await shot(a.page, `${name}-2-question-delete-everyone`);
+  await deleteChat.uncheck();
+  check(
+    await forEveryone.count() === 0 && (await dialog.innerText()).includes('The chat stays')
+    && await dialog.getByRole('button', { name: 'Block', exact: true }).count() === 1,
+    'Delete chat unticked: back to Block only',
+  );
   await shot(a.page, `${name}-2-question`);
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   check((await state(a.page)).blocked === false, 'Cancel blocks nothing');
 
   await a.page.getByRole('button', { name: 'Options for Peer' }).click();
   await a.page.getByRole('menuitem', { name: 'Block', exact: true }).click();
-  await a.page.getByRole('alertdialog').getByRole('button', { name: 'Block' }).click();
+  await a.page.getByRole('alertdialog').getByRole('button', { name: 'Block', exact: true }).click();
 
   const blocked = await state(a.page);
 
@@ -401,6 +430,26 @@ const flow = async (type, name) => {
     await waitFor('resent text', 15, async () => (await state(a.page)).texts.includes('While blocked')),
     'connected again: their waiting text arrives',
   );
+
+  // Block with Delete chat ticked (here only): the chat goes here, theirs stays, and nothing is sent.
+  await a.page.getByRole('button', { name: 'Options for Peer' }).click();
+  await a.page.getByRole('menuitem', { name: 'Block', exact: true }).click();
+  await a.page.getByRole('alertdialog').getByRole('checkbox', { name: 'Delete chat' }).check();
+  await a.page.getByRole('alertdialog').getByRole('button', { name: 'Block and delete' }).click();
+  await pause(1000);
+
+  const deletedHere = await state(a.page);
+
+  check(deletedHere.blocked === true && deletedHere.texts.length === 0, 'Block and delete: blocked, our chat empty');
+  check(
+    await a.page.evaluate(async () => {
+      const { store } = await import('/web-rtc-chat/src/store/store.ts');
+
+      return store.getState().contacts.list.find(c => c.id === 'peer')?.clearChat === undefined;
+    }),
+    'and nothing waits to be sent to them',
+  );
+  check((await state(b.page)).texts.length > 0, 'their chat stays');
 
   await a.browser.close();
   await b.browser.close();

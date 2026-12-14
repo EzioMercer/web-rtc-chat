@@ -446,9 +446,11 @@
   "contact.block.title": "حظر {name}؟",
   "contact.block.text": "لن تصلك رسائل جهة الاتصال هذه ومكالماتها، ولن تراك متصلًا. لن يتم إعلامها بذلك. تبقى المحادثة، ويمكنك إلغاء الحظر في أي وقت.",
   "contact.block.confirm": "حظر",
-  "contact.block.everyone": "حذف المحادثة لدى الجميع",
+  "contact.block.deleteChat": "حذف المحادثة",
+  "contact.block.everyone": "حذف لدى الجميع",
+  "contact.block.textDelete": "تُحذف المحادثة على هذا الجهاز فقط. لن تصلك رسائل جهة الاتصال هذه ومكالماتها، ولن تراك متصلًا. لن يتم إعلامها بذلك، ويمكنك إلغاء الحظر في أي وقت.",
   "contact.block.textEveryone": "تُحذف المحادثة من هذا الجهاز ومن الجهاز الآخر، لكن ربما احتُفظ بنسخة منها هناك. بعد ذلك لن تصلك رسائل جهة الاتصال هذه ومكالماتها، ولن تراك متصلًا. لن يتم إعلامها بالحظر.",
-  "contact.block.confirmEveryone": "حظر وحذف",
+  "contact.block.confirmDelete": "حظر وحذف",
   "contact.unreadCount": {
     "zero": "{name}، {count} رسالة غير مقروءة",
     "one": "{name}، رسالة واحدة غير مقروءة",

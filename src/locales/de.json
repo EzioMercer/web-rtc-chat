@@ -406,9 +406,11 @@
   "contact.block.title": "{name} blockieren?",
   "contact.block.text": "Nachrichten und Anrufe dieses Kontakts erreichen dich nicht, und er sieht dich nicht online. Er wird nicht benachrichtigt. Die Unterhaltung bleibt, und du kannst die Blockierung jederzeit aufheben.",
   "contact.block.confirm": "Blockieren",
-  "contact.block.everyone": "Chat für alle löschen",
+  "contact.block.deleteChat": "Chat löschen",
+  "contact.block.everyone": "Für alle löschen",
+  "contact.block.textDelete": "Der Chat wird nur auf diesem Gerät gelöscht. Nachrichten und Anrufe dieses Kontakts erreichen dich nicht, und er sieht dich nicht online. Er wird nicht benachrichtigt, und du kannst die Blockierung jederzeit aufheben.",
   "contact.block.textEveryone": "Der Chat wird auf diesem und auf dem anderen Gerät gelöscht, aber dort könnte eine Kopie aufbewahrt worden sein. Danach erreichen dich Nachrichten und Anrufe dieses Kontakts nicht, und er sieht dich nicht online. Über die Blockierung wird er nicht benachrichtigt.",
-  "contact.block.confirmEveryone": "Blockieren und löschen",
+  "contact.block.confirmDelete": "Blockieren und löschen",
   "contact.unreadCount": {
     "one": "{name}, {count} ungelesen",
     "other": "{name}, {count} ungelesen"

@@ -396,9 +396,11 @@
   "contact.block.title": "屏蔽 {name}？",
   "contact.block.text": "你将收不到此联系人的消息和通话，对方也看不到你在线。对方不会收到通知。聊天记录会保留，你可以随时取消屏蔽。",
   "contact.block.confirm": "屏蔽",
-  "contact.block.everyone": "为所有人删除聊天",
+  "contact.block.deleteChat": "删除聊天",
+  "contact.block.everyone": "为所有人删除",
+  "contact.block.textDelete": "聊天仅在此设备上删除。你将收不到此联系人的消息和通话，对方也看不到你在线。对方不会收到通知，你可以随时取消屏蔽。",
   "contact.block.textEveryone": "聊天会从此设备和对方设备上删除，但对方那里可能已保留了副本。之后你将收不到此联系人的消息和通话，对方也看不到你在线。对方不会收到屏蔽通知。",
-  "contact.block.confirmEveryone": "屏蔽并删除",
+  "contact.block.confirmDelete": "屏蔽并删除",
   "contact.unreadCount": {
     "other": "{name}，{count} 条未读"
   },

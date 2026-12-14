@@ -5,10 +5,10 @@
 // going once it is back (a month later), and the marker kept by Delete chat and across a reload. The whole chat: Delete
 // for everyone ticked in Delete chat's question (the contact's menu: Delete chat, Block, Delete contact), both chats
 // closed and empty (theirs too, with the reply they were writing), a copy of the request deleting nothing new, a
-// request that waited going before what was written after it, a file still coming stopped. Block with Delete chat for
-// everyone ticked: their chat gone, then the connection closes; while the request waits, what they send isn't heard.
-// Chromium with Chromium, then Chromium with WebKit (Firefox can't connect to another browser in the cloud container).
-// Pass a folder to get screenshots (with a phone). Run against the dev server:
+// request that waited going before what was written after it, a file still coming stopped. Block with Delete chat and
+// Delete for everyone ticked: their chat gone, then the connection closes; while the request waits, what they send
+// isn't heard. Chromium with Chromium, then Chromium with WebKit (Firefox can't connect to another browser in the cloud
+// container). Pass a folder to get screenshots (with a phone). Run against the dev server:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-delete-everyone.mjs [folder]
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -569,12 +569,13 @@ const run = async (typeB, nameB) => {
   await a.page.getByRole('button', { name: 'Options for Peer' }).click();
   await a.page.getByRole('menuitem', { name: 'Block', exact: true }).click();
 
-  const blockBox = a.page.getByRole('alertdialog').getByRole('checkbox', { name: 'Delete chat for everyone' });
+  const blockBox = a.page.getByRole('alertdialog').getByRole('checkbox', { name: 'Delete for everyone' });
 
   check(
-    (await a.page.getByRole('alertdialog').innerText()).includes('The chat stays') && !await blockBox.isChecked(),
-    'Block\'s question offers Delete chat for everyone, not ticked',
+    (await a.page.getByRole('alertdialog').innerText()).includes('The chat stays') && await blockBox.count() === 0,
+    'Block\'s question offers Delete chat, not ticked',
   );
+  await a.page.getByRole('alertdialog').getByRole('checkbox', { name: 'Delete chat' }).check();
   await blockBox.check();
 
   const blockQuestion = await a.page.getByRole('alertdialog').innerText();

@@ -426,9 +426,11 @@
   "contact.block.title": "Zablokować {name}?",
   "contact.block.text": "Wiadomości i połączenia od tego kontaktu nie będą do Ciebie docierać, a on nie zobaczy, że jesteś online. Nie dostanie o tym informacji. Rozmowa zostanie, a odblokować możesz w każdej chwili.",
   "contact.block.confirm": "Zablokuj",
-  "contact.block.everyone": "Usuń czat u wszystkich",
+  "contact.block.deleteChat": "Usuń czat",
+  "contact.block.everyone": "Usuń u wszystkich",
+  "contact.block.textDelete": "Czat zostanie usunięty tylko na tym urządzeniu. Wiadomości i połączenia od tego kontaktu nie będą do Ciebie docierać, a on nie zobaczy, że jesteś online. Nie dostanie o tym informacji, a odblokować możesz w każdej chwili.",
   "contact.block.textEveryone": "Czat zostanie usunięty na tym i na drugim urządzeniu, ale mogła tam zostać zachowana kopia. Potem wiadomości i połączenia od tego kontaktu nie będą do Ciebie docierać, a on nie zobaczy, że jesteś online. O blokadzie nie dostanie informacji.",
-  "contact.block.confirmEveryone": "Zablokuj i usuń",
+  "contact.block.confirmDelete": "Zablokuj i usuń",
   "contact.unreadCount": {
     "one": "{name}, {count} nieprzeczytana",
     "few": "{name}, {count} nieprzeczytane",

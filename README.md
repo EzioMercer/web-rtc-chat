@@ -43,16 +43,15 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   question, one of yours (never theirs) from their device too, at any time; nothing shows where it was. If they are
   offline, it goes as soon as you connect again
 - 🚫 **Block a contact** without deleting them: their messages and calls stop reaching you, you never look online to
-  them, and they aren't told; unblock any time
+  them, and they aren't told; unblock any time. Its question can also delete the chat, here or for everyone
 - 👥 **Contacts**: everyone you added, archived and blocked ones too, from A to Z, with a search by name (yours
   for them or their own, accents and capitals don't matter) or phone number; a tap opens the chat
 - 💬 **Chats**: the list shows chats with messages; a new contact's chat opens by itself, and anyone else is a tap away
   in Contacts
 - 🧹 **Delete chat** (a contact's menu): its messages and files go from your device and it leaves the list, but the
   contact stays in Contacts. The next message, yours or theirs, brings it back; they aren't told. With **Delete for
-  everyone** ticked it deletes all of it, yours and theirs, on their device too (their open chat closes); ticked in
-  Block's question, it deletes the chat for everyone and blocks them once their device has deleted it. **Delete
-  contact** removes the contact from your device
+  everyone** ticked it deletes all of it, yours and theirs, on their device too (their open chat closes). Block's
+  question has the same two boxes: Delete chat, and Delete for everyone under it. **Delete contact** removes the contact from your device
 - 🗃️ **Archive a contact** to tidy your list: their chat moves under one "Archived" row that still counts what is
   unread there; messages and calls still come, and they aren't told; unarchive any time
 - 🔵 **Unread chats**: a count on each chat and an "Unread messages" line where you stopped; mark a chat as read,
@@ -192,7 +191,7 @@ the build follows.
      it too, their messages and yours, without asking them (their open chat closes, with what they were writing). The
      request goes first whenever you connect, before anything written after it, and is sent again until confirmed; a
      copy of it sent again deletes nothing new. A message that crosses it on the way can stay on one side.
-     **Block** with **Delete chat for everyone** ticked blocks them at once: until their device confirms the deletion, the app
+     **Block** with **Delete chat** and **Delete for everyone** ticked blocks them at once: until their device confirms the deletion, the app
      still connects to them for that alone (nothing else is sent, and nothing of theirs is heard), then the block is
      complete.
    - **Unread:** the app keeps, on your device only, which of their messages was the first you haven't seen. The

@@ -406,9 +406,11 @@
   "contact.block.title": "{name} engellensin mi?",
   "contact.block.text": "Bu kişinin mesajları ve aramaları size ulaşmaz, o da sizi çevrimiçi göremez. Kendisine bildirilmez. Sohbet kalır ve engeli istediğiniz zaman kaldırabilirsiniz.",
   "contact.block.confirm": "Engelle",
-  "contact.block.everyone": "Sohbeti herkesten sil",
+  "contact.block.deleteChat": "Sohbeti sil",
+  "contact.block.everyone": "Herkesten sil",
+  "contact.block.textDelete": "Sohbet yalnızca bu cihazda silinir. Bu kişinin mesajları ve aramaları size ulaşmaz, o da sizi çevrimiçi göremez. Kendisine bildirilmez ve engeli istediğiniz zaman kaldırabilirsiniz.",
   "contact.block.textEveryone": "Sohbet hem bu cihazda hem de diğerinde silinir, ancak orada bir kopyası saklanmış olabilir. Ardından bu kişinin mesajları ve aramaları size ulaşmaz, o da sizi çevrimiçi göremez. Engellendiği kendisine bildirilmez.",
-  "contact.block.confirmEveryone": "Engelle ve sil",
+  "contact.block.confirmDelete": "Engelle ve sil",
   "contact.unreadCount": {
     "one": "{name}, {count} okunmamış",
     "other": "{name}, {count} okunmamış"

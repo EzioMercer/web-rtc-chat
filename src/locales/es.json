@@ -416,9 +416,11 @@
   "contact.block.title": "¿Bloquear a {name}?",
   "contact.block.text": "Sus mensajes y llamadas no te llegarán, y no te verá en línea. No se le avisa. La conversación se queda, y puedes desbloquearlo cuando quieras.",
   "contact.block.confirm": "Bloquear",
-  "contact.block.everyone": "Eliminar chat para todos",
+  "contact.block.deleteChat": "Eliminar chat",
+  "contact.block.everyone": "Eliminar para todos",
+  "contact.block.textDelete": "El chat se elimina solo en este dispositivo. Sus mensajes y llamadas no te llegarán, y no te verá en línea. No se le avisa, y puedes desbloquearlo cuando quieras.",
   "contact.block.textEveryone": "El chat se elimina en este dispositivo y en el otro, pero allí podría haberse guardado una copia. Después, sus mensajes y llamadas no te llegarán, y no te verá en línea. No se le avisa del bloqueo.",
-  "contact.block.confirmEveryone": "Bloquear y eliminar",
+  "contact.block.confirmDelete": "Bloquear y eliminar",
   "contact.unreadCount": {
     "one": "{name}, {count} no leído",
     "many": "{name}, {count} no leídos",

@@ -406,9 +406,11 @@
   "contact.block.title": "{name} bloklansın?",
   "contact.block.text": "Bu kontaktın mesajları və zəngləri sizə çatmayacaq, o da sizi onlayn görməyəcək. Ona xəbər verilmir. Söhbət qalır və istədiyiniz vaxt blokdan çıxara bilərsiniz.",
   "contact.block.confirm": "Blokla",
-  "contact.block.everyone": "Söhbəti hamıda sil",
+  "contact.block.deleteChat": "Söhbəti sil",
+  "contact.block.everyone": "Hamıda sil",
+  "contact.block.textDelete": "Söhbət yalnız bu cihazda silinir. Bu kontaktın mesajları və zəngləri sizə çatmayacaq, o da sizi onlayn görməyəcək. Ona xəbər verilmir və istədiyiniz vaxt blokdan çıxara bilərsiniz.",
   "contact.block.textEveryone": "Söhbət həm bu cihazda, həm də digərində silinir, amma orada surəti saxlanmış ola bilər. Sonra bu kontaktın mesajları və zəngləri sizə çatmayacaq, o da sizi onlayn görməyəcək. Bloklanma barədə ona xəbər verilmir.",
-  "contact.block.confirmEveryone": "Blokla və sil",
+  "contact.block.confirmDelete": "Blokla və sil",
   "contact.unreadCount": {
     "one": "{name}, {count} oxunmamış",
     "other": "{name}, {count} oxunmamış"

@@ -396,9 +396,11 @@
   "contact.block.title": "{name} さんをブロックしますか？",
   "contact.block.text": "この連絡先からのメッセージや通話は届かなくなり、相手にはあなたがオンラインに見えません。相手には通知されません。会話は残り、いつでもブロックを解除できます。",
   "contact.block.confirm": "ブロック",
-  "contact.block.everyone": "全員のチャットを削除",
+  "contact.block.deleteChat": "チャットを削除",
+  "contact.block.everyone": "全員から削除",
+  "contact.block.textDelete": "チャットはこのデバイスでのみ削除されます。この連絡先からのメッセージや通話は届かなくなり、相手にはあなたがオンラインに見えません。相手には通知されず、いつでもブロックを解除できます。",
   "contact.block.textEveryone": "チャットはこの端末と相手の端末から削除されますが、相手側でコピーが保存されている可能性があります。その後、この連絡先からのメッセージや通話は届かなくなり、相手にはあなたがオンラインに見えません。ブロックしたことは相手に通知されません。",
-  "contact.block.confirmEveryone": "ブロックして削除",
+  "contact.block.confirmDelete": "ブロックして削除",
   "contact.unreadCount": {
     "other": "{name}、未読 {count} 件"
   },
