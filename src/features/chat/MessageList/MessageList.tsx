@@ -30,7 +30,7 @@ import { findMessage } from '../../../store/thunks/chat/findMessage.ts';
 import { sendAgain } from '../../../store/thunks/chat/sendAgain.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
-import { replyStarted } from '../../../store/ui/uiSlice.ts';
+import { pickStarted, pickToggled, replyStarted } from '../../../store/ui/uiSlice.ts';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { ConfirmDialog } from '../../../ui/ConfirmDialog/ConfirmDialog.tsx';
 import { MessageMeta } from '../../../ui/MessageMeta/MessageMeta.tsx';
@@ -117,7 +117,8 @@ const listMarks = (messages: Message[], line: string | null) => {
 // A touch held longer than this is the phone's text selection, not a tap.
 const TAP_MS = 400;
 
-// Holding a file, voice or video message or location this long opens its menu...
+// Holding a file, voice or video message or location this long opens its menu, and holding the line beside a bubble
+// starts selecting messages...
 const HOLD_MS = 500;
 // ...unless the finger moved this far (px): then it is scrolling.
 const HOLD_SLOP = 10;
@@ -226,6 +227,10 @@ export const MessageList = ({ convKey, listRef }: Props) => {
   const peerName = usePeerName(convKey);
   const today = useToday();
   const line = useAppSelector(state => (state.ui.unreadLine?.key === convKey ? state.ui.unreadLine.id : null));
+  // The messages selected, to forward, delete or copy together (see PickBar); null while none are. Then a tap on a
+  // message (anywhere on its line) ticks or unticks it, and nothing else: no menu, reply, swipe, playing or opening.
+  const picked = useAppSelector(state => (state.ui.picking?.key === convKey ? state.ui.picking.ids : null));
+  const picking = picked !== null;
   const marks = useMemo(() => listMarks(messages, line), [messages, line]);
 
   const startReply = (id: string) => {
@@ -260,6 +265,8 @@ export const MessageList = ({ convKey, listRef }: Props) => {
       dispatch(sendAgain(convKey, id));
     } else if (action === MessageAction.Forward) {
       setForwarding(id);
+    } else if (action === MessageAction.Select) {
+      dispatch(pickStarted({ key: convKey, ids: [id] }));
     } else if (now?.kind === MessageKind.File && action === MessageAction.Open) {
       openFile(convKey, now);
     } else if (now?.kind === MessageKind.File && action === MessageAction.Download) {
@@ -296,7 +303,8 @@ export const MessageList = ({ convKey, listRef }: Props) => {
     }
   };
 
-  const startHold = (e: PointerEvent, id: string) => {
+  // A long press with a finger: `onHeld` once it has been held long enough without moving.
+  const startHold = (e: PointerEvent, onHeld: () => void) => {
     endHold();
     held.current = false;
 
@@ -307,7 +315,7 @@ export const MessageList = ({ convKey, listRef }: Props) => {
     const timer = window.setTimeout(() => {
       hold.current = null;
       held.current = true;
-      setMenu(menuFor(id));
+      onHeld();
     }, HOLD_MS);
 
     hold.current = { timer, x: e.clientX, y: e.clientY };
@@ -318,6 +326,35 @@ export const MessageList = ({ convKey, listRef }: Props) => {
 
     if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > HOLD_SLOP) {
       endHold();
+    }
+  };
+
+  // A press on a message's line beside its bubble (not on the bubble): held with a finger, or clicked with a mouse, it
+  // starts selecting messages with this one.
+  const rowDown = (e: PointerEvent, id: string, answerable: boolean) => {
+    press.current = { at: e.timeStamp, touch: e.pointerType !== 'mouse' };
+    swipe.down(e, id, answerable && !picking);
+
+    if (!picking && e.target === e.currentTarget) {
+      startHold(e, () => dispatch(pickStarted({ key: convKey, ids: [id] })));
+    }
+  };
+
+  // Seen before the bubble's own handlers: the click after a swipe or long press only ends it; while selecting, any
+  // click on the line ticks or unticks its message and goes no further (a file doesn't open, a voice message doesn't
+  // play); a mouse's click beside the bubble starts selecting, unless it ends dragging over words to select them.
+  const rowClick = (e: MouseEvent, id: string) => {
+    if (swipe.justSwiped() || held.current) {
+      held.current = false;
+      e.preventDefault();
+      e.stopPropagation();
+    } else if (picking) {
+      e.preventDefault();
+      e.stopPropagation();
+      dispatch(pickToggled({ key: convKey, id }));
+    } else if (e.target === e.currentTarget && !press.current.touch && !textSelected()) {
+      e.stopPropagation();
+      dispatch(pickStarted({ key: convKey, ids: [id] }));
     }
   };
 
@@ -370,7 +407,8 @@ export const MessageList = ({ convKey, listRef }: Props) => {
   const renderMessage = (message: ShownMessage) => {
     const original = message.replyTo === undefined ? undefined : byId.get(message.replyTo);
     const mine = message.from === MessageAuthor.Me;
-    const answerable = canSend && canReply(message);
+    const answerable = canSend && canReply(message) && !picking;
+    const ticked = picked?.includes(message.id) ?? false;
     const swiped = swipe.swipe?.id === message.id ? swipe.swipe : null;
     const gone = flash?.id === message.id ? flash : null;
     // Gone to from a reply to some of its words: those stand out instead of the bubble, if they are still there.
@@ -382,16 +420,37 @@ export const MessageList = ({ convKey, listRef }: Props) => {
         {/* The whole width of the chat: a swipe can start anywhere on the message's line, also beside it, so the
             thumb needn't reach the bubble. */}
         <div
-          className={styles.row}
-          onPointerDown={e => swipe.down(e, message.id, answerable)}
+          className={cx(styles.row, picking && styles.picking, ticked && styles.ticked)}
+          role={picking ? 'checkbox' : undefined}
+          aria-checked={picking ? ticked : undefined}
+          onPointerDown={e => rowDown(e, message.id, answerable)}
           onPointerMove={(e) => {
             if (swipe.move(e)) {
               endHold();
+            } else {
+              moveHold(e);
             }
           }}
-          onPointerUp={swipe.up}
-          onPointerCancel={swipe.cancel}
+          onPointerUp={() => {
+            endHold();
+            swipe.up();
+          }}
+          onPointerCancel={() => {
+            endHold();
+            swipe.cancel();
+          }}
+          onClickCapture={e => rowClick(e, message.id)}
+          onContextMenu={(e) => {
+            if (picking) {
+              e.preventDefault();
+            }
+          }}
         >
+          {picking && (
+            <span className={styles.tick} aria-hidden="true">
+              {ticked && <Icon name="check" size={14} />}
+            </span>
+          )}
           <div
             data-id={message.id}
             className={cx(
@@ -408,8 +467,8 @@ export const MessageList = ({ convKey, listRef }: Props) => {
             onPointerDown={(e) => {
               press.current = { at: e.timeStamp, touch: e.pointerType !== 'mouse' };
 
-              if (!tappable(message)) {
-                startHold(e, message.id);
+              if (!tappable(message) && !picking) {
+                startHold(e, () => setMenu(menuFor(message.id)));
               }
             }}
             onPointerMove={tappable(message) ? undefined : moveHold}
@@ -423,9 +482,11 @@ export const MessageList = ({ convKey, listRef }: Props) => {
                 cardTap(e, message.id);
               }
             }}
-            onContextMenu={e => (tappable(message) || onCaption(e)
-              ? contextMenu(e, message.id)
-              : holdMenu(e, message.id))}
+            onContextMenu={e => (picking
+              ? undefined
+              : tappable(message) || onCaption(e)
+                ? contextMenu(e, message.id)
+                : holdMenu(e, message.id))}
           >
             {original && (
               <ReplyQuote
@@ -479,7 +540,7 @@ export const MessageList = ({ convKey, listRef }: Props) => {
                 <Icon name="reply" size={18} />
               </span>
             )}
-            {menu?.id === message.id && (
+            {menu?.id === message.id && !picking && (
               <MessageMenu
                 actions={menu.actions}
                 text={textOf(message) ?? null}
@@ -527,7 +588,7 @@ export const MessageList = ({ convKey, listRef }: Props) => {
           }}
         />
       )}
-      {passing && <ForwardDialog convKey={convKey} message={passing} onClose={() => setForwarding(null)} />}
+      {passing && <ForwardDialog convKey={convKey} messages={[passing]} onClose={() => setForwarding(null)} />}
       {asked && (
         <ConfirmDialog
           title={t('chat.delete.title')}

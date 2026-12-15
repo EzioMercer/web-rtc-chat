@@ -1060,5 +1060,35 @@
   "legal.showOriginal": "عرض الأصل",
   "legal.showTranslation": "عرض الترجمة",
   "contacts.defaultName": "جهة اتصال جديدة",
-  "quote.them": "الطرف الآخر"
+  "quote.them": "الطرف الآخر",
+  "menu.select": "تحديد",
+  "pick.count": {
+    "zero": "المحدد: {count}",
+    "one": "المحدد: {count}",
+    "two": "المحدد: {count}",
+    "few": "المحدد: {count}",
+    "many": "المحدد: {count}",
+    "other": "المحدد: {count}"
+  },
+  "pick.close": "إلغاء التحديد",
+  "pick.copy": "نسخ",
+  "copy.me": "أنا",
+  "copy.file": "ملف: {name}، {size}",
+  "copy.photo": "صورة: {name}، {size}",
+  "copy.video": "فيديو: {name}، {size}",
+  "copy.voice": "رسالة صوتية، {duration}",
+  "copy.roundVideo": "رسالة فيديو، {duration}",
+  "copy.location": "الموقع: {url}",
+  "copy.liveLocation": "الموقع المباشر: {url}",
+  "chat.delete.titleMany": {
+    "zero": "حذف الرسائل؟",
+    "one": "حذف رسالة واحدة؟",
+    "two": "حذف رسالتين؟",
+    "few": "حذف {count} رسائل؟",
+    "many": "حذف {count} رسالة؟",
+    "other": "حذف {count} رسالة؟"
+  },
+  "chat.delete.textMany": "تُحذف من هذا الجهاز فقط.",
+  "chat.delete.textManyLive": "تُحذف من هذا الجهاز فقط. وتتوقف أيضًا مشاركة موقعك المباشر.",
+  "chat.delete.textManyEveryone": "تُحذف من الجهاز الآخر أيضًا، لكن ربما احتُفظ بنسخ منها هناك."
 }

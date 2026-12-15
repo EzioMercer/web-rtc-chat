@@ -985,5 +985,25 @@
   "legal.showOriginal": "原文を表示",
   "legal.showTranslation": "翻訳を表示",
   "contacts.defaultName": "新しい連絡先",
-  "quote.them": "相手"
+  "quote.them": "相手",
+  "menu.select": "選択",
+  "pick.count": {
+    "other": "{count} 件を選択中"
+  },
+  "pick.close": "選択を解除",
+  "pick.copy": "コピー",
+  "copy.me": "自分",
+  "copy.file": "ファイル: {name}、{size}",
+  "copy.photo": "写真: {name}、{size}",
+  "copy.video": "動画: {name}、{size}",
+  "copy.voice": "ボイスメッセージ、{duration}",
+  "copy.roundVideo": "ビデオメッセージ、{duration}",
+  "copy.location": "位置情報: {url}",
+  "copy.liveLocation": "ライブ位置情報: {url}",
+  "chat.delete.titleMany": {
+    "other": "{count} 件のメッセージを削除しますか？"
+  },
+  "chat.delete.textMany": "このデバイスからのみ削除されます。",
+  "chat.delete.textManyLive": "このデバイスからのみ削除されます。ライブ位置情報の共有も止まります。",
+  "chat.delete.textManyEveryone": "相手の端末からも削除されますが、相手側でコピーが保存されている可能性があります。"
 }

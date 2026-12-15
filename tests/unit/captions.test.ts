@@ -57,6 +57,7 @@ describe('a file\'s caption', () => {
       MessageAction.Download,
       MessageAction.Forward,
       MessageAction.Copy,
+      MessageAction.Select,
       MessageAction.DontSend,
     ]);
     expect(messageActions({ ...waiting, status: FileStatus.Failed }, true)).toContain(MessageAction.Copy);

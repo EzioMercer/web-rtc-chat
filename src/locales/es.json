@@ -1015,5 +1015,29 @@
   "legal.showOriginal": "Ver original",
   "legal.showTranslation": "Ver traducción",
   "contacts.defaultName": "Contacto nuevo",
-  "quote.them": "La otra persona"
+  "quote.them": "La otra persona",
+  "menu.select": "Seleccionar",
+  "pick.count": {
+    "one": "{count} seleccionado",
+    "many": "{count} seleccionados",
+    "other": "{count} seleccionados"
+  },
+  "pick.close": "Quitar la selección",
+  "pick.copy": "Copiar",
+  "copy.me": "Yo",
+  "copy.file": "Archivo: {name}, {size}",
+  "copy.photo": "Foto: {name}, {size}",
+  "copy.video": "Vídeo: {name}, {size}",
+  "copy.voice": "Mensaje de voz, {duration}",
+  "copy.roundVideo": "Videomensaje, {duration}",
+  "copy.location": "Ubicación: {url}",
+  "copy.liveLocation": "Ubicación en tiempo real: {url}",
+  "chat.delete.titleMany": {
+    "one": "¿Eliminar {count} mensaje?",
+    "many": "¿Eliminar {count} mensajes?",
+    "other": "¿Eliminar {count} mensajes?"
+  },
+  "chat.delete.textMany": "Solo se eliminan en este dispositivo.",
+  "chat.delete.textManyLive": "Solo se eliminan en este dispositivo. También deja de compartirse tu ubicación en tiempo real.",
+  "chat.delete.textManyEveryone": "También se eliminan en el otro dispositivo, pero allí podrían haberse guardado copias."
 }

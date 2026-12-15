@@ -985,5 +985,25 @@
   "legal.showOriginal": "查看原文",
   "legal.showTranslation": "查看译文",
   "contacts.defaultName": "新联系人",
-  "quote.them": "对方"
+  "quote.them": "对方",
+  "menu.select": "选择",
+  "pick.count": {
+    "other": "已选择 {count} 条"
+  },
+  "pick.close": "取消选择",
+  "pick.copy": "复制",
+  "copy.me": "我",
+  "copy.file": "文件：{name}，{size}",
+  "copy.photo": "照片：{name}，{size}",
+  "copy.video": "视频：{name}，{size}",
+  "copy.voice": "语音消息，{duration}",
+  "copy.roundVideo": "视频消息，{duration}",
+  "copy.location": "位置：{url}",
+  "copy.liveLocation": "实时位置：{url}",
+  "chat.delete.titleMany": {
+    "other": "删除 {count} 条消息？"
+  },
+  "chat.delete.textMany": "只会在此设备上删除。",
+  "chat.delete.textManyLive": "只会在此设备上删除。你的实时位置共享也会停止。",
+  "chat.delete.textManyEveryone": "它们也会从对方设备上删除，但对方那里可能已保留了副本。"
 }

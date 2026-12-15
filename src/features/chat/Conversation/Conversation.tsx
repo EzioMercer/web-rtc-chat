@@ -5,6 +5,7 @@ import { CallPanel } from '../../calls/CallPanel/CallPanel.tsx';
 import { Composer, type ComposerHandle } from '../Composer/Composer.tsx';
 import { MessageList } from '../MessageList/MessageList.tsx';
 import { SelectionReply } from '../SelectionReply/SelectionReply.tsx';
+import { PickBar } from '../PickBar/PickBar.tsx';
 import styles from './Conversation.module.css';
 import { CallStatus } from '../../../store/call/types.ts';
 import { useT } from '../../../hooks/useT.ts';
@@ -22,12 +23,14 @@ type Props = {
 const hasFiles = (e: DragEvent) => e.dataTransfer.types.includes('Files');
 
 // One conversation: header, call, messages and the composer. Files can be dropped anywhere on it: the composer shows
-// them before they go (see SendFilesDialog). Words selected in a message can be answered (see SelectionReply).
+// them before they go (see SendFilesDialog). Words selected in a message can be answered (see SelectionReply). While
+// messages are selected (see MessageList), what can be done with them takes the header's place (see PickBar).
 export const Conversation = ({ convKey, connected, header, children, closed }: Props) => {
   const t = useT();
   const composer = useRef<ComposerHandle>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inCall = useAppSelector(state => state.call.key === convKey && state.call.status !== CallStatus.Idle);
+  const picking = useAppSelector(state => state.ui.picking?.key === convKey);
   const [dragging, setDragging] = useState(false);
 
   const dragOver = (e: DragEvent) => {
@@ -52,11 +55,11 @@ export const Conversation = ({ convKey, connected, header, children, closed }: P
 
   return (
     <section className={styles.conversation} onDragOver={dragOver} onDragLeave={dragLeave} onDrop={drop}>
-      {header}
+      {picking ? <PickBar convKey={convKey} /> : header}
       {children}
       {inCall && <CallPanel />}
       <MessageList convKey={convKey} listRef={listRef} />
-      {!closed && <SelectionReply convKey={convKey} listRef={listRef} />}
+      {!closed && !picking && <SelectionReply convKey={convKey} listRef={listRef} />}
       {closed ?? <Composer ref={composer} convKey={convKey} connected={connected} />}
       {dragging && <div className={styles.dropZone}>{t('chat.drop')}</div>}
     </section>

@@ -1,0 +1,24 @@
+/* As tall as the chat's header it replaces, so nothing under it moves. */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-block: 8px;
+  padding-inline: 8px;
+  border-bottom: 1px solid var(--border);
+  min-height: 59px;
+}
+
+.count {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  gap: 4px;
+}

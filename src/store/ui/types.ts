@@ -16,4 +16,13 @@ export type UiState = {
   // Where the "Unread messages" line goes in the open conversation: before the message that was the first unread
   // one when it was opened (or came into view again). It stays while the conversation is open. Not saved.
   unreadLine: { key: string; id: string } | null;
+  // Messages selected in the open conversation, to forward, delete or copy together (see PickBar); null while none
+  // are. Not saved.
+  picking: Picking | null;
+};
+
+// The conversation messages are selected in, and their ids, in the order they were ticked.
+export type Picking = {
+  key: string;
+  ids: string[];
 };

@@ -215,7 +215,7 @@ const pair = async (typeB, nameB) => {
     // The menu and the window.
     await bubble(a.page, text.id).click({ button: 'right' });
     check(
-      (await a.page.getByRole('menuitem').allInnerTexts()).join() === 'Reply,Forward,Copy text,Delete',
+      (await a.page.getByRole('menuitem').allInnerTexts()).join() === 'Reply,Forward,Copy text,Select,Delete',
       'their text offers Forward after Reply',
     );
     await a.page.keyboard.press('Escape');

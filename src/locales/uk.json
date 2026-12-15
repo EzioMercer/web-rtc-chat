@@ -1030,5 +1030,31 @@
   "legal.showOriginal": "Показати оригінал",
   "legal.showTranslation": "Показати переклад",
   "contacts.defaultName": "Новий контакт",
-  "quote.them": "Співрозмовник"
+  "quote.them": "Співрозмовник",
+  "menu.select": "Вибрати",
+  "pick.count": {
+    "one": "Вибрано: {count}",
+    "few": "Вибрано: {count}",
+    "many": "Вибрано: {count}",
+    "other": "Вибрано: {count}"
+  },
+  "pick.close": "Зняти виділення",
+  "pick.copy": "Копіювати",
+  "copy.me": "Я",
+  "copy.file": "Файл: {name}, {size}",
+  "copy.photo": "Фото: {name}, {size}",
+  "copy.video": "Відео: {name}, {size}",
+  "copy.voice": "Голосове повідомлення, {duration}",
+  "copy.roundVideo": "Відеоповідомлення, {duration}",
+  "copy.location": "Геопозиція: {url}",
+  "copy.liveLocation": "Трансляція геопозиції: {url}",
+  "chat.delete.titleMany": {
+    "one": "Видалити {count} повідомлення?",
+    "few": "Видалити {count} повідомлення?",
+    "many": "Видалити {count} повідомлень?",
+    "other": "Видалити {count} повідомлення?"
+  },
+  "chat.delete.textMany": "Їх буде видалено лише на цьому пристрої.",
+  "chat.delete.textManyLive": "Їх буде видалено лише на цьому пристрої. Трансляція вашої геопозиції теж зупиниться.",
+  "chat.delete.textManyEveryone": "Їх буде видалено й на іншому пристрої, але там могли зберегти копії."
 }

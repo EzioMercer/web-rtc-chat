@@ -61,6 +61,9 @@ src/
                             stretch, pages read PRELOAD_SCREENS early, the scroll kept, goTo with a part to light up,
                             toNewest), DateDialog (a day label's calendar: chatSpan, chatPeriods, findDay),
                             ReplyQuote (one line; a part: a quote mark, in a bubble up to three lines), ReplyBar,
+                            PickBar (in the header's place while messages are selected, `ui.picking`: Copy (copyText),
+                            Forward, Delete; useBackFromPick: the back gesture ends it, its pop kept from the other
+                            back hooks),
                             SelectionReply (Reply to selected words above the field while words of one message are
                             selected: selectedWords reads the selection, trimPart; kept from pointerdown, as a phone's
                             tap can clear the selection before the click; words under it, as on the newest message's
@@ -88,7 +91,8 @@ src/
               (lint enforces it; store/ never imports features/, ui/ or hooks/ either). Types shared by the store and
               the engine live here.
                 chat/       messages' types (Message, ChatState, Unread, ForwardMark), config.ts (MAX_TEXT_CHARS),
-                            canForward, marksForwarded, forwardedField, isMessageText
+                            canForward, marksForwarded, forwardedField, copyText (selected messages as plain text),
+                            isMessageText
                             (what may be a text or a caption), textOf (a text's words or a file's caption), needsCare,
                             waitingOf, messageIndex and messageById (the one way to find a message by id), peerMessageId,
                             parseReplyTo, parsePart and fitsPart (a reply's part: its words exactly there, not all of
@@ -141,7 +145,8 @@ src/
                             language: dates, numbers, language and country names; those come from the language file's
                             "@intl" words then)
                 format/     how times, dates, numbers, sizes, distances and durations are written (makeFormat -> Format, through
-                            useFormat or t's values): the Formats setting, patterns (readPattern, checkPattern,
+                            useFormat or t's values): the Formats setting, stampWithZone (one fixed form with the
+                            difference to UTC, for copied messages), patterns (readPattern, checkPattern,
                             formatPattern, withoutYear), formatLocale (the device's region when it speaks the app's
                             language), firstWeekday (Intl's week info, Monday where an older Firefox lacks it; Formats can choose another), Intl's words
                             through intlFallback where the browser lacks them
@@ -300,7 +305,15 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   reply being written is `ui.replying` (`Replying`: the id and the part); whatever is sent next takes it
   (`takeReply`, the part only while it fits). `canReply`: not our files before they are sent, not ours given up on. A
   tap on a part's quote lights its words up (`goTo` with the part, MessageText's `lit`), else the bubble flashes.
-- **Forwarding** (`forwardMessage`, from the message menu's Forward and `ForwardDialog`): what `canForward` allows
+- **Selecting messages** (`ui.picking`, not saved; `selectConversation` ends it): the menu's Select, a long press
+  beside a bubble (a finger) or a click beside it (a mouse) starts it (`MessageList`'s `rowDown` / `rowClick`); then
+  any click on a message's line ticks or unticks it and goes no further (no menu, reply, swipe, opening or playing),
+  and unticking the last ends it. `PickBar` takes the header's place: Copy (`copyText`: in the chat's order, each
+  one's `stampWithZone` and who wrote it (our profile name, else "Me"), then its words or what it holds in brackets;
+  the app's notes left out), Forward (only while each `canForward`; `forwardMessages` in the chat's order, one note
+  after them), Delete (one question; Delete for everyone only when each is ours, then only for those
+  `deletesForEveryone` allows: `deleteMessages`). X, Escape and back end it (`useBackFromPick`).
+- **Forwarding** (`forwardMessages`, from the message menu's Forward, `PickBar` and `ForwardDialog`): what `canForward` allows
   (not the app's notes, not a file whose content isn't here) goes to each contact ticked (not blocked) as a new message
   of ours at the end of their chat, sent like any other (`sendMessage` / `sendLocation` with `Forwarding`, which leaves
   `ui.replying` alone; `forwardFile`), with no reply link; a live location goes as its last place, once. A forwarded
@@ -506,7 +519,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   `sameStored`, `chatInfoData`, `needsCare`), pages (`mergeRows`, gap marks in the reducers), `firstWeekday`,
   `periodStart` / `periodAfter` (clock changes), `fileIndex`, the address search (`parsePlaces`, `roughArea`,
   `searchPlaces`' requests, gap and memory, `Format.distance`), the lists (`findLinks`, `shelfOf`, `chatShelves`) and
-  `shortFileName`, forwarding (`canForward`, `marksForwarded`, the mark kept and saved), the profile's hidden parts
+  `shortFileName`, forwarding (`canForward`, `marksForwarded`, the mark kept and saved), copied messages (`copyText`,
+  `stampWithZone`, `pickToggled`), the profile's hidden parts
   (`shownProfile`, `parseProfile`, `restoredProfile`). Run it before and after a
   change; when a change of behaviour is meant, change the test with it. Commits and the deploy run it too.
 - `scripts/e2e-media.mjs`: two browsers connect by hand-copied codes and test voice/video messages, the TURN
@@ -631,6 +645,12 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   reload, backups; then the window and bubbles on an
   iPhone, an Android phone and two computers (the time clear of the caption, nothing wider than the screen); pass a
   folder to get screenshots.
+- `scripts/e2e-pick.mjs` (same dev server): selecting several messages between Chromium and Chromium and WebKit: the
+  menu's Select, a click beside a bubble, ticking and unticking (a file not opening), X, Escape and back (the chat
+  staying open), Copy's plain text in the chat's order, Delete (Delete for everyone only when all are ours, both
+  sides), Forward in order with one note; then a long press beside a bubble (one on it still opening its menu) and
+  the bar, ticks and question on an iPhone, an Android phone, a computer and in Arabic; pass a folder to get
+  screenshots and the copied text.
 - `scripts/e2e-forward.mjs` (same dev server): forwarding between Chromium and Chromium and WebKit: the Forward
   window (contacts A to Z, the blocked one left out, the search, Show as forwarded only for theirs), a text to two
   contacts with a note after it, the mark on both sides and in the bubble, unticked, our own text never marked, a file

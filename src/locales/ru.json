@@ -1030,5 +1030,31 @@
   "legal.showOriginal": "Показать оригинал",
   "legal.showTranslation": "Показать перевод",
   "contacts.defaultName": "Новый контакт",
-  "quote.them": "Собеседник"
+  "quote.them": "Собеседник",
+  "menu.select": "Выбрать",
+  "pick.count": {
+    "one": "Выбрано: {count}",
+    "few": "Выбрано: {count}",
+    "many": "Выбрано: {count}",
+    "other": "Выбрано: {count}"
+  },
+  "pick.close": "Снять выделение",
+  "pick.copy": "Копировать",
+  "copy.me": "Я",
+  "copy.file": "Файл: {name}, {size}",
+  "copy.photo": "Фото: {name}, {size}",
+  "copy.video": "Видео: {name}, {size}",
+  "copy.voice": "Голосовое сообщение, {duration}",
+  "copy.roundVideo": "Видеосообщение, {duration}",
+  "copy.location": "Геопозиция: {url}",
+  "copy.liveLocation": "Трансляция геопозиции: {url}",
+  "chat.delete.titleMany": {
+    "one": "Удалить {count} сообщение?",
+    "few": "Удалить {count} сообщения?",
+    "many": "Удалить {count} сообщений?",
+    "other": "Удалить {count} сообщения?"
+  },
+  "chat.delete.textMany": "Они удалятся только на этом устройстве.",
+  "chat.delete.textManyLive": "Они удалятся только на этом устройстве. Трансляция вашей геопозиции тоже остановится.",
+  "chat.delete.textManyEveryone": "Они удалятся и на другом устройстве, но там могли сохранить копии."
 }

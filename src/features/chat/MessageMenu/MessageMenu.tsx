@@ -25,6 +25,7 @@ const LABELS: Record<MessageAction, PlainKey> = {
   [MessageAction.Open]: 'menu.open',
   [MessageAction.Download]: 'menu.download',
   [MessageAction.Forward]: 'menu.forward',
+  [MessageAction.Select]: 'menu.select',
 };
 
 // Actions for one message, opened by tapping it (beside the file, for files; holding it, for voice and video

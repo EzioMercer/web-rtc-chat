@@ -76,7 +76,7 @@ export type ReplyLinks = {
   part?: ReplyPart;
 };
 
-// Passed on from another chat (see forwardMessage): the sender's app says so, nobody can check it, and it never says
+// Passed on from another chat (see forwardMessages): the sender's app says so, nobody can check it, and it never says
 // who wrote it. A message forwarded without the mark is simply the sender's own.
 export type ForwardMark = {
   forwarded?: true;

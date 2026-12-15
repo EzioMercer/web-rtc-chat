@@ -1015,5 +1015,29 @@
   "legal.showOriginal": "Afficher l'original",
   "legal.showTranslation": "Afficher la traduction",
   "contacts.defaultName": "Nouveau contact",
-  "quote.them": "Correspondant"
+  "quote.them": "Correspondant",
+  "menu.select": "Sélectionner",
+  "pick.count": {
+    "one": "{count} sélectionné",
+    "many": "{count} sélectionnés",
+    "other": "{count} sélectionnés"
+  },
+  "pick.close": "Annuler la sélection",
+  "pick.copy": "Copier",
+  "copy.me": "Moi",
+  "copy.file": "Fichier : {name}, {size}",
+  "copy.photo": "Photo : {name}, {size}",
+  "copy.video": "Vidéo : {name}, {size}",
+  "copy.voice": "Message vocal, {duration}",
+  "copy.roundVideo": "Message vidéo, {duration}",
+  "copy.location": "Position : {url}",
+  "copy.liveLocation": "Position en direct : {url}",
+  "chat.delete.titleMany": {
+    "one": "Supprimer {count} message ?",
+    "many": "Supprimer {count} messages ?",
+    "other": "Supprimer {count} messages ?"
+  },
+  "chat.delete.textMany": "Ils sont supprimés uniquement sur cet appareil.",
+  "chat.delete.textManyLive": "Ils sont supprimés uniquement sur cet appareil. Le partage de votre position en direct s'arrête aussi.",
+  "chat.delete.textManyEveryone": "Ils sont aussi supprimés sur l'autre appareil, mais des copies ont pu y être conservées."
 }

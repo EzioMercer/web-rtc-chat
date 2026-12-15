@@ -1030,5 +1030,31 @@
   "legal.showOriginal": "Pokaż oryginał",
   "legal.showTranslation": "Pokaż tłumaczenie",
   "contacts.defaultName": "Nowy kontakt",
-  "quote.them": "Rozmówca"
+  "quote.them": "Rozmówca",
+  "menu.select": "Zaznacz",
+  "pick.count": {
+    "one": "Zaznaczono: {count}",
+    "few": "Zaznaczono: {count}",
+    "many": "Zaznaczono: {count}",
+    "other": "Zaznaczono: {count}"
+  },
+  "pick.close": "Wyczyść zaznaczenie",
+  "pick.copy": "Kopiuj",
+  "copy.me": "Ja",
+  "copy.file": "Plik: {name}, {size}",
+  "copy.photo": "Zdjęcie: {name}, {size}",
+  "copy.video": "Wideo: {name}, {size}",
+  "copy.voice": "Wiadomość głosowa, {duration}",
+  "copy.roundVideo": "Wiadomość wideo, {duration}",
+  "copy.location": "Lokalizacja: {url}",
+  "copy.liveLocation": "Lokalizacja na żywo: {url}",
+  "chat.delete.titleMany": {
+    "one": "Usunąć {count} wiadomość?",
+    "few": "Usunąć {count} wiadomości?",
+    "many": "Usunąć {count} wiadomości?",
+    "other": "Usunąć {count} wiadomości?"
+  },
+  "chat.delete.textMany": "Zostaną usunięte tylko na tym urządzeniu.",
+  "chat.delete.textManyLive": "Zostaną usunięte tylko na tym urządzeniu. Udostępnianie Twojej lokalizacji na żywo też się zakończy.",
+  "chat.delete.textManyEveryone": "Zostaną usunięte także na drugim urządzeniu, ale mogły tam zostać zachowane kopie."
 }

@@ -1000,5 +1000,27 @@
   "legal.showOriginal": "Orijinali göster",
   "legal.showTranslation": "Çeviriyi göster",
   "contacts.defaultName": "Yeni kişi",
-  "quote.them": "Karşı taraf"
+  "quote.them": "Karşı taraf",
+  "menu.select": "Seç",
+  "pick.count": {
+    "one": "{count} seçildi",
+    "other": "{count} seçildi"
+  },
+  "pick.close": "Seçimi temizle",
+  "pick.copy": "Kopyala",
+  "copy.me": "Ben",
+  "copy.file": "Dosya: {name}, {size}",
+  "copy.photo": "Fotoğraf: {name}, {size}",
+  "copy.video": "Video: {name}, {size}",
+  "copy.voice": "Sesli mesaj, {duration}",
+  "copy.roundVideo": "Görüntülü mesaj, {duration}",
+  "copy.location": "Konum: {url}",
+  "copy.liveLocation": "Canlı konum: {url}",
+  "chat.delete.titleMany": {
+    "one": "{count} mesaj silinsin mi?",
+    "other": "{count} mesaj silinsin mi?"
+  },
+  "chat.delete.textMany": "Yalnızca bu cihazda silinirler.",
+  "chat.delete.textManyLive": "Yalnızca bu cihazda silinirler. Canlı konum paylaşımınız da durur.",
+  "chat.delete.textManyEveryone": "Diğer cihazda da silinirler, ancak orada kopyaları saklanmış olabilir."
 }

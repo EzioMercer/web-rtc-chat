@@ -60,6 +60,7 @@ describe('what can be forwarded', () => {
       MessageAction.Reply,
       MessageAction.Forward,
       MessageAction.Copy,
+      MessageAction.Select,
       MessageAction.Delete,
     ]);
     expect(messageActions(text(MessageAuthor.Peer), false)).toContain(MessageAction.Forward);

@@ -1000,5 +1000,27 @@
   "legal.showOriginal": "Show original",
   "legal.showTranslation": "Show translation",
   "contacts.defaultName": "New contact",
-  "quote.them": "Them"
+  "quote.them": "Them",
+  "menu.select": "Select",
+  "pick.count": {
+    "one": "{count} selected",
+    "other": "{count} selected"
+  },
+  "pick.close": "Clear selection",
+  "pick.copy": "Copy",
+  "copy.me": "Me",
+  "copy.file": "File: {name}, {size}",
+  "copy.photo": "Photo: {name}, {size}",
+  "copy.video": "Video: {name}, {size}",
+  "copy.voice": "Voice message, {duration}",
+  "copy.roundVideo": "Video message, {duration}",
+  "copy.location": "Location: {url}",
+  "copy.liveLocation": "Live location: {url}",
+  "chat.delete.titleMany": {
+    "one": "Delete {count} message?",
+    "other": "Delete {count} messages?"
+  },
+  "chat.delete.textMany": "They are deleted only on this device.",
+  "chat.delete.textManyLive": "They are deleted only on this device. Sharing your live location stops too.",
+  "chat.delete.textManyEveryone": "They are deleted on the other device too, but copies may have been kept there."
 }

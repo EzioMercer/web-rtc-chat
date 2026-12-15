@@ -985,5 +985,25 @@
   "legal.showOriginal": "원문 보기",
   "legal.showTranslation": "번역 보기",
   "contacts.defaultName": "새 연락처",
-  "quote.them": "상대방"
+  "quote.them": "상대방",
+  "menu.select": "선택",
+  "pick.count": {
+    "other": "{count}개 선택됨"
+  },
+  "pick.close": "선택 해제",
+  "pick.copy": "복사",
+  "copy.me": "나",
+  "copy.file": "파일: {name}, {size}",
+  "copy.photo": "사진: {name}, {size}",
+  "copy.video": "동영상: {name}, {size}",
+  "copy.voice": "음성 메시지, {duration}",
+  "copy.roundVideo": "동영상 메시지, {duration}",
+  "copy.location": "위치: {url}",
+  "copy.liveLocation": "실시간 위치: {url}",
+  "chat.delete.titleMany": {
+    "other": "메시지 {count}개를 삭제할까요?"
+  },
+  "chat.delete.textMany": "이 기기에서만 삭제됩니다.",
+  "chat.delete.textManyLive": "이 기기에서만 삭제됩니다. 내 실시간 위치 공유도 멈춥니다.",
+  "chat.delete.textManyEveryone": "상대 기기에서도 삭제되지만, 그곳에 사본이 보관되었을 수 있습니다."
 }

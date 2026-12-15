@@ -2,9 +2,6 @@
 
 Only open items. Everything done is described in the README.
 
-- [ ] Selecting several messages, then: Forward (in their order, one note after them), Delete (Delete for everyone
-  offered only when every selected message is ours), or Copy as plain text that shows who wrote each one, to whom and
-  when, so it reads clearly when pasted into Notepad or similar.
 - [ ] Selecting several chats, then: Delete (not decided what it does), Block, Archive, Mark as read or Snooze.
 - [ ] Editing sent messages, with an "edited" mark on the edited bubble. An edit sends the whole new text. Quotes of
   replies to the whole message need nothing: they are drawn from the message as it is. Replies to some of its words

@@ -1000,5 +1000,27 @@
   "legal.showOriginal": "मूल पाठ दिखाएं",
   "legal.showTranslation": "अनुवाद दिखाएं",
   "contacts.defaultName": "नया संपर्क",
-  "quote.them": "सामने वाला"
+  "quote.them": "सामने वाला",
+  "menu.select": "चुनें",
+  "pick.count": {
+    "one": "{count} चुना गया",
+    "other": "{count} चुने गए"
+  },
+  "pick.close": "चुनना हटाएं",
+  "pick.copy": "कॉपी करें",
+  "copy.me": "मैं",
+  "copy.file": "फ़ाइल: {name}, {size}",
+  "copy.photo": "फ़ोटो: {name}, {size}",
+  "copy.video": "वीडियो: {name}, {size}",
+  "copy.voice": "वॉइस मैसेज, {duration}",
+  "copy.roundVideo": "वीडियो मैसेज, {duration}",
+  "copy.location": "लोकेशन: {url}",
+  "copy.liveLocation": "लाइव लोकेशन: {url}",
+  "chat.delete.titleMany": {
+    "one": "{count} मैसेज मिटाएं?",
+    "other": "{count} मैसेज मिटाएं?"
+  },
+  "chat.delete.textMany": "ये सिर्फ़ इस डिवाइस पर मिटेंगे।",
+  "chat.delete.textManyLive": "ये सिर्फ़ इस डिवाइस पर मिटेंगे। आपकी लाइव लोकेशन शेयर होना भी बंद हो जाएगा।",
+  "chat.delete.textManyEveryone": "ये दूसरे डिवाइस से भी मिटेंगे, लेकिन वहां इनकी कॉपी रखी गई हो सकती है।"
 }

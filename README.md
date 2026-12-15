@@ -42,6 +42,11 @@ Live: https://eziomercer.github.io/web-rtc-chat/
 - 🗑️ **Delete** a message, file or location: from your device only, or, with **Delete for everyone** ticked in its
   question, one of yours (never theirs) from their device too, at any time; nothing shows where it was. If they are
   offline, it goes as soon as you connect again
+- ☑️ **Select several messages** (Select in a message's menu, a long press beside a bubble on a phone, a click beside
+  it on a computer; then a tap ticks or unticks), then **Copy** them as plain text (each one's time with its
+  difference to UTC and who wrote it, then the words, or a file, voice message or location in brackets), **Forward**
+  them in their order with one note after them, or **Delete** them (Delete for everyone when they are all yours).
+  Back, Escape or X ends it
 - 🚫 **Block a contact** without deleting them: their messages and calls stop reaching you, you never look online to
   them, and they aren't told; unblock any time. Its question can also delete the chat, here or for everyone
 - 👥 **Contacts**: everyone you added, archived and blocked ones too, from A to Z, with a search by name (yours

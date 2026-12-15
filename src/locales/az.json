@@ -1001,6 +1001,28 @@
   "legal.showTranslation": "Tərcüməni göstər",
   "contacts.defaultName": "Yeni kontakt",
   "quote.them": "Qarşı tərəf",
+  "menu.select": "Seç",
+  "pick.count": {
+    "one": "{count} seçildi",
+    "other": "{count} seçildi"
+  },
+  "pick.close": "Seçimi təmizlə",
+  "pick.copy": "Kopyala",
+  "copy.me": "Mən",
+  "copy.file": "Fayl: {name}, {size}",
+  "copy.photo": "Foto: {name}, {size}",
+  "copy.video": "Video: {name}, {size}",
+  "copy.voice": "Səsli mesaj, {duration}",
+  "copy.roundVideo": "Video mesaj, {duration}",
+  "copy.location": "Məkan: {url}",
+  "copy.liveLocation": "Canlı məkan: {url}",
+  "chat.delete.titleMany": {
+    "one": "{count} mesaj silinsin?",
+    "other": "{count} mesaj silinsin?"
+  },
+  "chat.delete.textMany": "Yalnız bu cihazda silinirlər.",
+  "chat.delete.textManyLive": "Yalnız bu cihazda silinirlər. Canlı məkanınızın paylaşılması da dayanır.",
+  "chat.delete.textManyEveryone": "Digər cihazda da silinirlər, amma orada surətləri saxlanmış ola bilər.",
   "@intl": {
     "numbers": "tr",
     "months": [

@@ -10,7 +10,8 @@ import { canForward } from '../../../core/chat/canForward.ts';
 // Anything the other side has, or gets first, can be answered (see canReply); what is on this device can be forwarded
 // (see canForward), from a blocked contact's chat too. A file whose content is on this device (theirs once it came,
 // ours from when it was chosen) opens and downloads first; voice and video messages play. A text, or a file's caption,
-// can be copied.
+// can be copied. Any message can start a selection of several (Select), before what holds it back, sends it again or
+// deletes it.
 const allActions = (message: Message): MessageAction[] => {
   const mine = message.from === MessageAuthor.Me;
   const file = message.kind === MessageKind.File ? message : null;
@@ -18,8 +19,8 @@ const allActions = (message: Message): MessageAction[] => {
     ? [MessageAction.Open, MessageAction.Download]
     : [];
   const forwards = canForward(message) ? [MessageAction.Forward] : [];
-  const copies = [...forwards, ...(textOf(message) === undefined ? [] : [MessageAction.Copy])];
-  // Then Reply, Forward and Copy text, where offered.
+  const copies = [...forwards, ...(textOf(message) === undefined ? [] : [MessageAction.Copy]), MessageAction.Select];
+  // Then Reply, Forward and Copy text, where offered, and Select.
   const first = [
     ...opens,
     ...(canReply(message) ? [MessageAction.Reply] : []),

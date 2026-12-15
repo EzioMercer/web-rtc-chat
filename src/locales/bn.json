@@ -1000,5 +1000,27 @@
   "legal.showOriginal": "মূল লেখা দেখান",
   "legal.showTranslation": "অনুবাদ দেখান",
   "contacts.defaultName": "নতুন পরিচিতি",
-  "quote.them": "অন্য পক্ষ"
+  "quote.them": "অন্য পক্ষ",
+  "menu.select": "বেছে নিন",
+  "pick.count": {
+    "one": "{count}টি বেছে নেওয়া হয়েছে",
+    "other": "{count}টি বেছে নেওয়া হয়েছে"
+  },
+  "pick.close": "বেছে নেওয়া বাতিল করুন",
+  "pick.copy": "কপি",
+  "copy.me": "আমি",
+  "copy.file": "ফাইল: {name}, {size}",
+  "copy.photo": "ছবি: {name}, {size}",
+  "copy.video": "ভিডিও: {name}, {size}",
+  "copy.voice": "ভয়েস মেসেজ, {duration}",
+  "copy.roundVideo": "ভিডিও মেসেজ, {duration}",
+  "copy.location": "লোকেশন: {url}",
+  "copy.liveLocation": "লাইভ লোকেশন: {url}",
+  "chat.delete.titleMany": {
+    "one": "{count}টি মেসেজ মুছবেন?",
+    "other": "{count}টি মেসেজ মুছবেন?"
+  },
+  "chat.delete.textMany": "এগুলো শুধু এই ডিভাইস থেকে মুছবে।",
+  "chat.delete.textManyLive": "এগুলো শুধু এই ডিভাইস থেকে মুছবে। আপনার লাইভ লোকেশন শেয়ার করাও বন্ধ হবে।",
+  "chat.delete.textManyEveryone": "এগুলো অন্য ডিভাইস থেকেও মুছবে, তবে সেখানে কপি রেখে দেওয়া হয়ে থাকতে পারে।"
 }

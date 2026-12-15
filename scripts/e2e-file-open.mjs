@@ -114,7 +114,7 @@ const beside = async (bubble, how = 'click', top = false) => {
 
 const menuItems = page => page.getByRole('menu').getByRole('menuitem').allTextContents();
 
-const FILE_MENU = 'Open,Download,Reply,Forward,Delete';
+const FILE_MENU = 'Open,Download,Reply,Forward,Select,Delete';
 
 // What tapping the file does: a new tab (its address and type) or a download (its name and bytes), or nothing.
 const outcome = async (page, act) => {

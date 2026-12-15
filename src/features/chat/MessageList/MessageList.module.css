@@ -286,3 +286,37 @@
   text-align: center;
   scroll-margin-top: 44px;
 }
+
+/* While messages are selected: each line makes room at its start for a round box, ticked on those selected, and the
+   whole line is what a tap ticks (see rowClick). */
+.picking {
+  position: relative;
+  padding-inline-start: 52px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ticked {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.tick {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+  color: var(--accent-text);
+  transform: translateY(-50%);
+}
+
+.ticked .tick {
+  border-color: var(--accent-fill);
+  background: var(--accent-fill);
+}

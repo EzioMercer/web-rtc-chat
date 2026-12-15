@@ -4,7 +4,7 @@ import type { Message } from '../../../core/chat/types.ts';
 import { shownName } from '../../../core/contacts/shownName.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { contactName } from '../../../store/contacts/contactName.ts';
-import { forwardMessage } from '../../../store/thunks/chat/forwardMessage.ts';
+import { forwardMessages } from '../../../store/thunks/chat/forwardMessages.ts';
 import { selectConversation } from '../../../store/thunks/chat/selectConversation.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
@@ -18,16 +18,19 @@ import { MessageBox } from '../MessageBox/MessageBox.tsx';
 import styles from './ForwardDialog.module.css';
 
 type Props = {
-  // The chat the message is in.
+  // The chat the messages are in.
   convKey: string;
-  message: Message;
+  // One message, or several selected (see PickBar).
+  messages: Message[];
   onClose: () => void;
+  // After they went, as well as onClose.
+  onSent?: () => void;
 };
 
-// Where to forward a message: contacts ticked from A to Z (blocked ones left out), with a search, a note sent after it,
-// and whether it shows as forwarded (only when it would: theirs, or forwarded already). Sent to one contact, their chat
-// opens; to several, this one stays.
-export const ForwardDialog = ({ convKey, message, onClose }: Props) => {
+// Where to forward messages: contacts ticked from A to Z (blocked ones left out), with a search, a note sent after
+// them, and whether they show as forwarded (offered when one would: theirs, or forwarded already). Sent to one contact,
+// their chat opens; to several, this one stays.
+export const ForwardDialog = ({ convKey, messages, onClose, onSent }: Props) => {
   const t = useT();
   const dispatch = useAppDispatch();
   const list = useAppSelector(state => state.contacts.list);
@@ -52,8 +55,9 @@ export const ForwardDialog = ({ convKey, message, onClose }: Props) => {
       return;
     }
 
-    void dispatch(forwardMessage(convKey, message.id, chosen, { mark, note }));
+    void dispatch(forwardMessages(convKey, messages.map(message => message.id), chosen, { mark, note }));
     onClose();
+    onSent?.();
 
     if (chosen.length === 1 && chosen[0] !== convKey) {
       dispatch(selectConversation(chosen[0]));
@@ -97,7 +101,7 @@ export const ForwardDialog = ({ convKey, message, onClose }: Props) => {
               onSend={send}
             />
           </div>
-          {marksForwarded(message) && (
+          {messages.some(marksForwarded) && (
             <Checkbox checked={mark} onChange={setMark}>{t('forward.mark')}</Checkbox>
           )}
           <Button wide disabled={!chosen.length} onClick={send}>{t('composer.send')}</Button>
