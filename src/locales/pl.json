@@ -450,6 +450,12 @@
     "many": "Usunąć {count} czatów?",
     "other": "Usunąć {count} czatu?"
   },
+  "contacts.removeChats.label": {
+    "few": "Usuń czaty",
+    "many": "Usuń czaty",
+    "one": "Usuń czaty",
+    "other": "Usuń czaty"
+  },
   "contacts.removeChats.text": "Wiadomości i pliki zostaną usunięte tylko na tym urządzeniu, a czaty znikną z listy. Kontakty zostają: czat wróci, gdy otworzysz kontakt w Kontaktach albo gdy ta osoba do Ciebie napisze.",
   "contacts.removeChats.textEveryone": "Wszystkie ich wiadomości i pliki, Twoje i tych osób, zostaną usunięte na tym i na pozostałych urządzeniach, ale mogła tam zostać zachowana kopia.",
   "contacts.removeChats.textEveryoneSome": "Wszystkie ich wiadomości i pliki, Twoje i tych osób, zostaną usunięte na tym i na pozostałych urządzeniach, ale mogła tam zostać zachowana kopia. Czaty z zablokowanymi kontaktami zostaną usunięte tylko na tym urządzeniu.",
@@ -467,6 +473,12 @@
     "few": "Usunąć {count} kontakty?",
     "many": "Usunąć {count} kontaktów?",
     "other": "Usunąć {count} kontaktu?"
+  },
+  "contacts.deleteMany.label": {
+    "few": "Usuń kontakty",
+    "many": "Usuń kontakty",
+    "one": "Usuń kontakty",
+    "other": "Usuń kontakty"
   },
   "contacts.deleteMany.text": "Kontakty zostaną usunięte z tego urządzenia. Aby znów rozmawiać z którymś z nich, jedno z Was musi wysłać nowe zaproszenie.",
   "nameForm.name": "Nazwa",

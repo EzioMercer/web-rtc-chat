@@ -438,6 +438,11 @@
     "many": "Eliminare {count} chat?",
     "other": "Eliminare {count} chat?"
   },
+  "contacts.removeChats.label": {
+    "many": "Elimina chat",
+    "one": "Elimina chat",
+    "other": "Elimina chat"
+  },
   "contacts.removeChats.text": "Messaggi e file vengono eliminati solo su questo dispositivo, e le chat escono dall'elenco. I contatti restano: una chat torna quando lo apri da Contatti o quando ti scrive.",
   "contacts.removeChats.textEveryone": "Tutti i loro messaggi e file, tuoi e dei contatti, vengono eliminati su questo dispositivo e sugli altri, ma lì potrebbe esserne stata conservata una copia.",
   "contacts.removeChats.textEveryoneSome": "Tutti i loro messaggi e file, tuoi e dei contatti, vengono eliminati su questo dispositivo e sugli altri, ma lì potrebbe esserne stata conservata una copia. Le chat con contatti bloccati vengono eliminate solo su questo dispositivo.",
@@ -453,6 +458,11 @@
     "one": "Eliminare {count} contatto?",
     "many": "Eliminare {count} contatti?",
     "other": "Eliminare {count} contatti?"
+  },
+  "contacts.deleteMany.label": {
+    "many": "Elimina contatti",
+    "one": "Elimina contatti",
+    "other": "Elimina contatti"
   },
   "contacts.deleteMany.text": "Verranno rimossi dai tuoi contatti su questo dispositivo. Per parlare di nuovo con uno di loro, uno di voi dovrà inviare un nuovo invito.",
   "nameForm.name": "Nome",

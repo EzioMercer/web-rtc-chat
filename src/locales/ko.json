@@ -414,6 +414,9 @@
   "contacts.removeChats.title": {
     "other": "채팅 {count}개를 삭제할까요?"
   },
+  "contacts.removeChats.label": {
+    "other": "채팅 삭제"
+  },
   "contacts.removeChats.text": "메시지와 파일은 이 기기에서만 삭제되고, 채팅은 목록에서 사라집니다. 연락처는 남습니다. 연락처에서 열거나 상대가 메시지를 보내면 채팅이 다시 나타납니다.",
   "contacts.removeChats.textEveryone": "나와 상대의 모든 메시지와 파일이 이 기기와 상대 기기에서 삭제되지만, 그곳에 사본이 보관되었을 수 있습니다.",
   "contacts.removeChats.textEveryoneSome": "나와 상대의 모든 메시지와 파일이 이 기기와 상대 기기에서 삭제되지만, 그곳에 사본이 보관되었을 수 있습니다. 차단한 연락처와의 채팅은 이 기기에서만 삭제됩니다.",
@@ -425,6 +428,9 @@
   "contacts.blockMany.textEveryone": "채팅이 이 기기와 상대 기기에서 삭제되지만, 그곳에 사본이 보관되었을 수 있습니다. 그다음부터 이 연락처들의 메시지와 통화를 받지 않으며, 상대에게는 내가 온라인으로 보이지 않습니다. 차단 사실은 상대에게 알리지 않습니다.",
   "contacts.deleteMany.title": {
     "other": "연락처 {count}개를 삭제할까요?"
+  },
+  "contacts.deleteMany.label": {
+    "other": "연락처 삭제"
   },
   "contacts.deleteMany.text": "이 기기의 연락처에서 삭제됩니다. 이 중 누구와든 다시 대화하려면 둘 중 한 명이 새 초대를 보내야 합니다.",
   "nameForm.name": "이름",

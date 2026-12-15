@@ -426,6 +426,10 @@
     "one": "{count} sohbet silinsin mi?",
     "other": "{count} sohbet silinsin mi?"
   },
+  "contacts.removeChats.label": {
+    "one": "Sohbetleri sil",
+    "other": "Sohbetleri sil"
+  },
   "contacts.removeChats.text": "Mesajlar ve dosyalar yalnızca bu cihazda silinir ve sohbetler listeden çıkar. Kişiler kalır: kişiyi Kişiler'den açtığınızda ya da size yazdığında sohbet geri gelir.",
   "contacts.removeChats.textEveryone": "Tüm mesajları ve dosyaları, sizinkiler ve onlarınkiler, hem bu cihazda hem de diğerlerinde silinir, ancak orada bir kopyası saklanmış olabilir.",
   "contacts.removeChats.textEveryoneSome": "Tüm mesajları ve dosyaları, sizinkiler ve onlarınkiler, hem bu cihazda hem de diğerlerinde silinir, ancak orada bir kopyası saklanmış olabilir. Engellenen kişilerle olan sohbetler yalnızca bu cihazda silinir.",
@@ -439,6 +443,10 @@
   "contacts.deleteMany.title": {
     "one": "{count} kişi silinsin mi?",
     "other": "{count} kişi silinsin mi?"
+  },
+  "contacts.deleteMany.label": {
+    "one": "Kişileri sil",
+    "other": "Kişileri sil"
   },
   "contacts.deleteMany.text": "Bu cihazdaki kişilerinizden kaldırılacaklar. Herhangi biriyle yeniden konuşmak için birinizin yeni bir davet göndermesi gerekir.",
   "nameForm.name": "Ad",

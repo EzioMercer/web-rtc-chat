@@ -438,6 +438,11 @@
     "many": "Apagar {count} conversas?",
     "other": "Apagar {count} conversas?"
   },
+  "contacts.removeChats.label": {
+    "many": "Apagar conversas",
+    "one": "Apagar conversas",
+    "other": "Apagar conversas"
+  },
   "contacts.removeChats.text": "As mensagens e os arquivos são apagados só neste dispositivo, e as conversas saem da lista. Os contatos continuam: uma conversa volta quando você abre o contato em Contatos ou quando ele te escreve.",
   "contacts.removeChats.textEveryone": "Todas as mensagens e arquivos delas, seus e dos contatos, são apagados neste dispositivo e nos outros, mas uma cópia pode ter sido guardada lá.",
   "contacts.removeChats.textEveryoneSome": "Todas as mensagens e arquivos delas, seus e dos contatos, são apagados neste dispositivo e nos outros, mas uma cópia pode ter sido guardada lá. As conversas com contatos bloqueados são apagadas só neste dispositivo.",
@@ -453,6 +458,11 @@
     "one": "Apagar {count} contato?",
     "many": "Apagar {count} contatos?",
     "other": "Apagar {count} contatos?"
+  },
+  "contacts.deleteMany.label": {
+    "many": "Apagar contatos",
+    "one": "Apagar contatos",
+    "other": "Apagar contatos"
   },
   "contacts.deleteMany.text": "Os contatos serão removidos deste dispositivo. Para conversar de novo com qualquer um deles, um de vocês terá de enviar um novo convite.",
   "nameForm.name": "Nome",

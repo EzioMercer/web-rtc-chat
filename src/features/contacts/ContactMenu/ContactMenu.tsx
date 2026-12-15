@@ -60,7 +60,7 @@ export const ContactMenu = ({ contacts, onClose, onDone = onClose, onSelect, omi
       )}
       {actions.filter(action => !omit.includes(action)).map(action => (
         <button key={action} className={styles.item} type="button" role="menuitem" onClick={() => run(action)}>
-          {danger(action) ? <span className={styles.danger}>{t(label(action))}</span> : t(label(action))}
+          {danger(action) ? <span className={styles.danger}>{label(action)}</span> : label(action)}
         </button>
       ))}
     </div>

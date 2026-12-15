@@ -426,6 +426,10 @@
     "one": "{count} Chat löschen?",
     "other": "{count} Chats löschen?"
   },
+  "contacts.removeChats.label": {
+    "one": "Chats löschen",
+    "other": "Chats löschen"
+  },
   "contacts.removeChats.text": "Die Nachrichten und Dateien werden nur auf diesem Gerät gelöscht, und die Chats verschwinden aus der Liste. Die Kontakte bleiben: Ein Chat kommt zurück, wenn du den Kontakt unter „Kontakte“ öffnest oder wenn er dir schreibt.",
   "contacts.removeChats.textEveryone": "Alle Nachrichten und Dateien darin, deine und die der Kontakte, werden auf diesem und auf den anderen Geräten gelöscht, aber dort könnte eine Kopie aufbewahrt worden sein.",
   "contacts.removeChats.textEveryoneSome": "Alle Nachrichten und Dateien darin, deine und die der Kontakte, werden auf diesem und auf den anderen Geräten gelöscht, aber dort könnte eine Kopie aufbewahrt worden sein. Chats mit blockierten Kontakten werden nur auf diesem Gerät gelöscht.",
@@ -439,6 +443,10 @@
   "contacts.deleteMany.title": {
     "one": "{count} Kontakt löschen?",
     "other": "{count} Kontakte löschen?"
+  },
+  "contacts.deleteMany.label": {
+    "one": "Kontakte löschen",
+    "other": "Kontakte löschen"
   },
   "contacts.deleteMany.text": "Die Kontakte werden auf diesem Gerät entfernt. Um mit einem von ihnen wieder zu schreiben, muss einer von euch eine neue Einladung senden.",
   "nameForm.name": "Name",

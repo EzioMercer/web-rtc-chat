@@ -426,6 +426,10 @@
     "one": "Delete {count} chat?",
     "other": "Delete {count} chats?"
   },
+  "contacts.removeChats.label": {
+    "one": "Delete chats",
+    "other": "Delete chats"
+  },
   "contacts.removeChats.text": "Their messages and files are deleted on this device only, and they leave the list. The contacts stay: a chat comes back when you open them from Contacts, or when they write to you.",
   "contacts.removeChats.textEveryone": "All their messages and files, yours and theirs, are deleted on this device and on the other ones, but a copy may have been kept there.",
   "contacts.removeChats.textEveryoneSome": "All their messages and files, yours and theirs, are deleted on this device and on the other ones, but a copy may have been kept there. The chats with blocked contacts are deleted on this device only.",
@@ -439,6 +443,10 @@
   "contacts.deleteMany.title": {
     "one": "Delete {count} contact?",
     "other": "Delete {count} contacts?"
+  },
+  "contacts.deleteMany.label": {
+    "one": "Delete contacts",
+    "other": "Delete contacts"
   },
   "contacts.deleteMany.text": "They will be removed from your contacts on this device. To talk again with any of them, one of you has to send a new invite.",
   "nameForm.name": "Name",

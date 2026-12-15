@@ -7,6 +7,7 @@ import { archivedSet, favouriteSet } from '../../../store/contacts/contactsSlice
 import { unblockContact } from '../../../store/thunks/contact/unblockContact.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
+import { useT } from '../../../hooks/useT.ts';
 import { BlockDialog } from '../BlockDialog/BlockDialog.tsx';
 import { DeleteContactDialog } from '../DeleteContactDialog/DeleteContactDialog.tsx';
 import { RemoveChatDialog } from '../RemoveChatDialog/RemoveChatDialog.tsx';
@@ -14,7 +15,7 @@ import { RenameDialog } from '../RenameDialog/RenameDialog.tsx';
 import { ContactAction } from './ContactAction.ts';
 import { contactActions } from './contactActions.ts';
 
-// Each action's words in a menu.
+// Each action's words in a menu, for one chat (see `label` for several).
 const LABELS: Record<ContactAction, PlainKey> = {
   [ContactAction.Read]: 'contact.markRead',
   [ContactAction.Unread]: 'contact.markUnread',
@@ -37,6 +38,7 @@ const DANGER = new Set([ContactAction.RemoveChat, ContactAction.Block, ContactAc
 // once something was done; `onCancel` when its question was closed without doing anything.
 export const useContactActions = (contacts: Contact[], onDone: () => void, onCancel: () => void) => {
   const dispatch = useAppDispatch();
+  const t = useT();
   const [asking, setAsking] = useState<ContactAction | null>(null);
   const unread = useAppSelector(({ chat }) => contacts.some(({ id }) => chat.unread[id]?.dot === true
     || unreadCount(chat.conversations[id], chat.unread[id]?.from) > 0));
@@ -96,7 +98,18 @@ export const useContactActions = (contacts: Contact[], onDone: () => void, onCan
 
   return {
     actions: contactActions(contacts, unread),
-    label: (action: ContactAction) => LABELS[action],
+    // The words that name what is deleted count it: "Delete chats", "Delete contacts" for several.
+    label: (action: ContactAction) => {
+      if (contacts.length > 1 && action === ContactAction.RemoveChat) {
+        return t('contacts.removeChats.label', { count: contacts.length });
+      }
+
+      if (contacts.length > 1 && action === ContactAction.Delete) {
+        return t('contacts.deleteMany.label', { count: contacts.length });
+      }
+
+      return t(LABELS[action]);
+    },
     danger: (action: ContactAction) => DANGER.has(action),
     run,
     dialog: dialog(),

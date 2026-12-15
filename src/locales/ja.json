@@ -414,6 +414,9 @@
   "contacts.removeChats.title": {
     "other": "{count} 件のチャットを削除しますか？"
   },
+  "contacts.removeChats.label": {
+    "other": "チャットを削除"
+  },
   "contacts.removeChats.text": "メッセージとファイルはこの端末からのみ削除され、チャットは一覧から消えます。連絡先は残ります。「連絡先」から開くか、相手からメッセージが届くと、チャットは一覧に戻ります。",
   "contacts.removeChats.textEveryone": "あなたと相手のすべてのメッセージとファイルが、この端末と相手の端末から削除されますが、相手側でコピーが保存されている可能性があります。",
   "contacts.removeChats.textEveryoneSome": "あなたと相手のすべてのメッセージとファイルが、この端末と相手の端末から削除されますが、相手側でコピーが保存されている可能性があります。ブロック中の連絡先とのチャットは、この端末からのみ削除されます。",
@@ -425,6 +428,9 @@
   "contacts.blockMany.textEveryone": "チャットはこの端末と相手の端末から削除されますが、相手側でコピーが保存されている可能性があります。その後、これらの連絡先からのメッセージや通話は届かなくなり、相手にはあなたがオンラインに見えません。ブロックしたことは相手に通知されません。",
   "contacts.deleteMany.title": {
     "other": "{count} 件の連絡先を削除しますか？"
+  },
+  "contacts.deleteMany.label": {
+    "other": "連絡先を削除"
   },
   "contacts.deleteMany.text": "この端末の連絡先から削除されます。いずれかの相手とまた話すには、どちらかが新しい招待を送る必要があります。",
   "nameForm.name": "名前",

@@ -438,6 +438,11 @@
     "many": "Supprimer {count} discussions ?",
     "other": "Supprimer {count} discussions ?"
   },
+  "contacts.removeChats.label": {
+    "many": "Supprimer les discussions",
+    "one": "Supprimer les discussions",
+    "other": "Supprimer les discussions"
+  },
   "contacts.removeChats.text": "Les messages et fichiers sont supprimés sur cet appareil uniquement, et les discussions quittent la liste. Les contacts restent : une discussion revient quand vous l'ouvrez depuis Contacts ou quand le contact vous écrit.",
   "contacts.removeChats.textEveryone": "Tous leurs messages et fichiers, les vôtres comme ceux des contacts, sont supprimés sur cet appareil et sur les autres, mais une copie a pu y être conservée.",
   "contacts.removeChats.textEveryoneSome": "Tous leurs messages et fichiers, les vôtres comme ceux des contacts, sont supprimés sur cet appareil et sur les autres, mais une copie a pu y être conservée. Les discussions avec des contacts bloqués sont supprimées sur cet appareil seulement.",
@@ -453,6 +458,11 @@
     "one": "Supprimer {count} contact ?",
     "many": "Supprimer {count} contacts ?",
     "other": "Supprimer {count} contacts ?"
+  },
+  "contacts.deleteMany.label": {
+    "many": "Supprimer les contacts",
+    "one": "Supprimer les contacts",
+    "other": "Supprimer les contacts"
   },
   "contacts.deleteMany.text": "Ces contacts seront retirés de cet appareil. Pour discuter à nouveau avec l'un d'eux, l'un de vous devra envoyer une nouvelle invitation.",
   "nameForm.name": "Nom",

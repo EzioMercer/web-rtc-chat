@@ -297,18 +297,19 @@ const flow = async (type, name) => {
   let offered = await more(page);
 
   check(offered.includes('Rename'), 'with one chat, Rename is offered');
+  check(offered.includes('Delete contact'), 'and Delete contact, in the singular');
   await closeMore(page);
   await row(page, 'Bea').click();
   offered = await more(page);
   check(!offered.includes('Rename'), 'with several, not');
   check(
-    ['Mark as unread', 'Add to favourites', 'Block', 'Delete contact'].every(item => offered.includes(item)),
-    'the menu has the rest of a chat\'s menu',
+    ['Mark as unread', 'Add to favourites', 'Block', 'Delete contacts'].every(item => offered.includes(item)),
+    'the menu has the rest of a chat\'s menu, Delete contacts counting them',
   );
   check(
     await page.getByRole('button', { name: 'Archive', exact: true }).count() === 1
-    && await page.getByRole('button', { name: 'Delete chat', exact: true }).count() === 1,
-    'Archive and Delete chat are buttons on the bar',
+    && await page.getByRole('button', { name: 'Delete chats', exact: true }).count() === 1,
+    'Archive and Delete chats are buttons on the bar, the words counting them',
   );
   await shot(page, `${name}-2-menu`);
 
@@ -359,7 +360,10 @@ const flow = async (type, name) => {
   await page.keyboard.press('Escape');
   await row(page, 'Archived').click();
   await tick(page, 'Ali');
-  check(await page.getByRole('button', { name: 'Back to contacts' }).count() === 0, 'the archived view stays meanwhile');
+  check(
+    await page.getByRole('button', { name: 'Back to contacts' }).count() === 0,
+    'the archived view stays meanwhile',
+  );
   await row(page, 'Bea').click();
   check(await page.getByRole('button', { name: 'Archive', exact: true }).count() === 0, 'there it is Unarchive');
   await shot(page, `${name}-3-archived`);
@@ -400,7 +404,7 @@ const flow = async (type, name) => {
   check(JSON.stringify((await state(page)).picking) === '["ali","bea"]', 'Cancel keeps the selection');
 
   // Delete chat.
-  await page.getByRole('button', { name: 'Delete chat', exact: true }).click();
+  await page.getByRole('button', { name: 'Delete chats', exact: true }).click();
   check(await question(page).getByText('Delete 2 chats?').count() === 1, 'two: "Delete 2 chats?"');
   await question(page).getByText('Delete for everyone').click();
   check(
@@ -412,7 +416,7 @@ const flow = async (type, name) => {
   await question(page).getByRole('button', { name: 'Delete', exact: true }).click();
   now = await state(page);
   check(now.contacts.ali && now.contacts.bea && !now.contacts.ali.messages && !now.contacts.bea.messages, 'both '
-    + 'chats deleted, the contacts kept');
+  + 'chats deleted, the contacts kept');
   check((await shown(page)).join() === 'Cem', `they leave the list: ${await shown(page)}`);
 
   await addNote(page, 'ali');
@@ -420,7 +424,7 @@ const flow = async (type, name) => {
   await menuItem(page, 'Bea', 'Block');
   await question(page).getByRole('button', { name: 'Block', exact: true }).click();
   await tick(page, 'Ali', 'Bea, blocked');
-  await page.getByRole('button', { name: 'Delete chat', exact: true }).click();
+  await page.getByRole('button', { name: 'Delete chats', exact: true }).click();
   await question(page).getByText('Delete for everyone').click();
   check(
     await question(page).getByText(/blocked contacts are deleted on this device only/).count() === 1,
@@ -439,7 +443,7 @@ const flow = async (type, name) => {
   // Delete contact.
   await tick(page, 'Ali', 'Bea');
   await more(page);
-  await page.getByRole('menuitem', { name: 'Delete contact' }).click();
+  await page.getByRole('menuitem', { name: 'Delete contacts' }).click();
   check(await question(page).getByText('Delete 2 contacts?').count() === 1, 'two: "Delete 2 contacts?"');
   await shot(page, `${name}-6-delete-contacts`);
   await question(page).getByRole('button', { name: 'Delete', exact: true }).click();
@@ -472,7 +476,8 @@ const press = (page, label, ms, move = 0) => page.evaluate(async ({ selector, wa
   const box = target.getBoundingClientRect();
   const x = box.x + 60;
   const y = box.y + box.height / 2;
-  const init = (dy) => ({
+
+  const init = dy => ({
     bubbles: true,
     cancelable: true,
     composed: true,
@@ -537,6 +542,7 @@ const phone = async (label, type, device, language = null) => {
   await press(page, names[3], 150);
   check(JSON.stringify((await state(page)).picking) === '["c1","c3"]', 'then a tap ticks another');
   await shot(page, `phone-${label}-1-selected`);
+
   const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
   check(fits, 'nothing wider than the screen');
@@ -544,7 +550,7 @@ const phone = async (label, type, device, language = null) => {
   if (!language) {
     await page.getByRole('button', { name: 'More actions' }).click();
     await shot(page, `phone-${label}-2-menu`);
-    await page.getByRole('menuitem', { name: 'Delete contact' }).click();
+    await page.getByRole('menuitem', { name: 'Delete contacts' }).click();
     await shot(page, `phone-${label}-3-question`);
     await question(page).getByRole('button', { name: 'Cancel' }).click();
     await page.goBack();
@@ -587,7 +593,7 @@ const together = async (type, name) => {
   await select(a.page, null);
 
   await tick(a.page, 'Peer', 'Gone, blocked');
-  await a.page.getByRole('button', { name: 'Delete chat', exact: true }).click();
+  await a.page.getByRole('button', { name: 'Delete chats', exact: true }).click();
   await question(a.page).getByText('Delete for everyone').click();
   await question(a.page).getByRole('button', { name: 'Delete', exact: true }).click();
 

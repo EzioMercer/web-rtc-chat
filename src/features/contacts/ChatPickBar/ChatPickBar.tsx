@@ -70,7 +70,7 @@ export const ChatPickBar = () => {
           <IconButton
             key={action}
             icon={BUTTONS[action] as IconName}
-            label={t(label(action))}
+            label={label(action)}
             onClick={() => run(action)}
           />
         ))}
