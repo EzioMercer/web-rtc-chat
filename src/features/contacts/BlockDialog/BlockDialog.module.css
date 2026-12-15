@@ -1,0 +1,9 @@
+/* Block's boxes: Delete for everyone sits under Delete chat, as it only goes with it. */
+.options {
+  display: flex;
+  flex-direction: column;
+}
+
+.nested {
+  padding-inline-start: 28px;
+}

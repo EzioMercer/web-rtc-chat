@@ -51,8 +51,13 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   them, and they aren't told; unblock any time. Its question can also delete the chat, here or for everyone
 - 👥 **Contacts**: everyone you added, archived and blocked ones too, from A to Z, with a search by name (yours
   for them or their own, accents and capitals don't matter) or phone number; a tap opens the chat
-- 💬 **Chats**: the list shows chats with messages; a new contact's chat opens by itself, and anyone else is a tap away
-  in Contacts
+- 💬 **Chats**: the list shows chats with messages, the newest message's chat on top (favourites as their own group
+  above the others); a new contact's chat opens by itself, and anyone else is a tap away in Contacts
+- ☑️ **Select several chats** (Select in a chat's menu, a long press on a phone, Ctrl-click or Cmd-click on a
+  computer; then a tap ticks or unticks), then do to all of them whatever a chat's menu does: mark as read or unread,
+  add to or remove from favourites, archive or unarchive, block or unblock, **Delete chats** (Delete for everyone
+  reaches the contacts who aren't blocked) or **Delete contacts**; each asked first where it deletes or blocks.
+  Back, Escape or X ends it
 - 🧹 **Delete chat** (a contact's menu): its messages and files go from your device and it leaves the list, but the
   contact stays in Contacts. The next message, yours or theirs, brings it back; they aren't told. With **Delete for
   everyone** ticked it deletes all of it, yours and theirs, on their device too (their open chat closes). Block's

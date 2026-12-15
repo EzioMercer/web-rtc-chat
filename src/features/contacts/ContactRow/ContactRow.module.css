@@ -38,11 +38,9 @@
   background: var(--theirs);
 }
 
-.dragging {
-  background: var(--theirs);
-  box-shadow: 0 6px 20px rgb(0 0 0 / 0.45);
-  opacity: 0.9;
-  z-index: 1;
+.ticked,
+.ticked:hover {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
 .avatar {
@@ -134,4 +132,24 @@
 
 .more:hover {
   color: var(--text);
+}
+
+/* While chats are selected, in place of the menu's button: empty, or filled with a check when ticked. */
+.tick {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  margin-inline: 7px;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+  color: var(--accent-text);
+}
+
+.ticked .tick {
+  border-color: var(--accent-fill);
+  background: var(--accent-fill);
 }

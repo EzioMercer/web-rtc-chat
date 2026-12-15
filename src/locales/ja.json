@@ -410,6 +410,23 @@
   "contact.blocked": "ブロック中",
   "contact.blockedName": "{name}、ブロック中",
   "contact.options": "{name} のオプション",
+  "pick.more": "その他の操作",
+  "contacts.removeChats.title": {
+    "other": "{count} 件のチャットを削除しますか？"
+  },
+  "contacts.removeChats.text": "メッセージとファイルはこの端末からのみ削除され、チャットは一覧から消えます。連絡先は残ります。「連絡先」から開くか、相手からメッセージが届くと、チャットは一覧に戻ります。",
+  "contacts.removeChats.textEveryone": "あなたと相手のすべてのメッセージとファイルが、この端末と相手の端末から削除されますが、相手側でコピーが保存されている可能性があります。",
+  "contacts.removeChats.textEveryoneSome": "あなたと相手のすべてのメッセージとファイルが、この端末と相手の端末から削除されますが、相手側でコピーが保存されている可能性があります。ブロック中の連絡先とのチャットは、この端末からのみ削除されます。",
+  "contacts.blockMany.title": {
+    "other": "{count} 件の連絡先をブロックしますか？"
+  },
+  "contacts.blockMany.text": "これらの連絡先からのメッセージや通話は届かなくなり、相手にはあなたがオンラインに見えません。相手には通知されません。会話は残り、いつでもブロックを解除できます。",
+  "contacts.blockMany.textDelete": "チャットはこの端末でのみ削除されます。これらの連絡先からのメッセージや通話は届かなくなり、相手にはあなたがオンラインに見えません。相手には通知されず、いつでもブロックを解除できます。",
+  "contacts.blockMany.textEveryone": "チャットはこの端末と相手の端末から削除されますが、相手側でコピーが保存されている可能性があります。その後、これらの連絡先からのメッセージや通話は届かなくなり、相手にはあなたがオンラインに見えません。ブロックしたことは相手に通知されません。",
+  "contacts.deleteMany.title": {
+    "other": "{count} 件の連絡先を削除しますか？"
+  },
+  "contacts.deleteMany.text": "この端末の連絡先から削除されます。いずれかの相手とまた話すには、どちらかが新しい招待を送る必要があります。",
   "nameForm.name": "名前",
   "nameForm.placeholder": "例：さくら",
   "nameForm.hint": "この名前はあなたにしか見えません。空欄にすると、相手が自分で付けた名前が表示されます。",

@@ -443,6 +443,32 @@
   "contact.blocked": "Zablokowany",
   "contact.blockedName": "{name}, zablokowany",
   "contact.options": "Opcje kontaktu {name}",
+  "pick.more": "Więcej działań",
+  "contacts.removeChats.title": {
+    "one": "Usunąć {count} czat?",
+    "few": "Usunąć {count} czaty?",
+    "many": "Usunąć {count} czatów?",
+    "other": "Usunąć {count} czatu?"
+  },
+  "contacts.removeChats.text": "Wiadomości i pliki zostaną usunięte tylko na tym urządzeniu, a czaty znikną z listy. Kontakty zostają: czat wróci, gdy otworzysz kontakt w Kontaktach albo gdy ta osoba do Ciebie napisze.",
+  "contacts.removeChats.textEveryone": "Wszystkie ich wiadomości i pliki, Twoje i tych osób, zostaną usunięte na tym i na pozostałych urządzeniach, ale mogła tam zostać zachowana kopia.",
+  "contacts.removeChats.textEveryoneSome": "Wszystkie ich wiadomości i pliki, Twoje i tych osób, zostaną usunięte na tym i na pozostałych urządzeniach, ale mogła tam zostać zachowana kopia. Czaty z zablokowanymi kontaktami zostaną usunięte tylko na tym urządzeniu.",
+  "contacts.blockMany.title": {
+    "one": "Zablokować {count} kontakt?",
+    "few": "Zablokować {count} kontakty?",
+    "many": "Zablokować {count} kontaktów?",
+    "other": "Zablokować {count} kontaktu?"
+  },
+  "contacts.blockMany.text": "Wiadomości i połączenia od tych kontaktów nie będą do Ciebie docierać, a one nie zobaczą, że jesteś online. Nie dostaną o tym informacji. Rozmowy zostaną, a odblokować możesz w każdej chwili.",
+  "contacts.blockMany.textDelete": "Czaty zostaną usunięte tylko na tym urządzeniu. Wiadomości i połączenia od tych kontaktów nie będą do Ciebie docierać, a one nie zobaczą, że jesteś online. Nie dostaną o tym informacji, a odblokować możesz w każdej chwili.",
+  "contacts.blockMany.textEveryone": "Czaty zostaną usunięte na tym i na pozostałych urządzeniach, ale mogła tam zostać zachowana kopia. Potem wiadomości i połączenia od tych kontaktów nie będą do Ciebie docierać, a one nie zobaczą, że jesteś online. O blokadzie nie dostaną informacji.",
+  "contacts.deleteMany.title": {
+    "one": "Usunąć {count} kontakt?",
+    "few": "Usunąć {count} kontakty?",
+    "many": "Usunąć {count} kontaktów?",
+    "other": "Usunąć {count} kontaktu?"
+  },
+  "contacts.deleteMany.text": "Kontakty zostaną usunięte z tego urządzenia. Aby znów rozmawiać z którymś z nich, jedno z Was musi wysłać nowe zaproszenie.",
   "nameForm.name": "Nazwa",
   "nameForm.placeholder": "np. Ola",
   "nameForm.hint": "Tę nazwę widzisz tylko Ty. Jeśli zostawisz ją pustą, pokazane będzie imię, które kontakt podał sam.",

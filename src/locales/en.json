@@ -421,6 +421,26 @@
   "contact.blocked": "Blocked",
   "contact.blockedName": "{name}, blocked",
   "contact.options": "Options for {name}",
+  "pick.more": "More actions",
+  "contacts.removeChats.title": {
+    "one": "Delete {count} chat?",
+    "other": "Delete {count} chats?"
+  },
+  "contacts.removeChats.text": "Their messages and files are deleted on this device only, and they leave the list. The contacts stay: a chat comes back when you open them from Contacts, or when they write to you.",
+  "contacts.removeChats.textEveryone": "All their messages and files, yours and theirs, are deleted on this device and on the other ones, but a copy may have been kept there.",
+  "contacts.removeChats.textEveryoneSome": "All their messages and files, yours and theirs, are deleted on this device and on the other ones, but a copy may have been kept there. The chats with blocked contacts are deleted on this device only.",
+  "contacts.blockMany.title": {
+    "one": "Block {count} contact?",
+    "other": "Block {count} contacts?"
+  },
+  "contacts.blockMany.text": "Their messages and calls won't reach you, and they won't see you online. They aren't told. The chats stay, and you can unblock them at any time.",
+  "contacts.blockMany.textDelete": "The chats are deleted on this device only. Their messages and calls won't reach you, and they won't see you online. They aren't told, and you can unblock them at any time.",
+  "contacts.blockMany.textEveryone": "The chats are deleted on this device and on the other ones, but a copy may have been kept there. Then their messages and calls won't reach you, and they won't see you online. They aren't told about the block.",
+  "contacts.deleteMany.title": {
+    "one": "Delete {count} contact?",
+    "other": "Delete {count} contacts?"
+  },
+  "contacts.deleteMany.text": "They will be removed from your contacts on this device. To talk again with any of them, one of you has to send a new invite.",
   "nameForm.name": "Name",
   "nameForm.placeholder": "e.g. Alex",
   "nameForm.hint": "Only you see this name. Left empty, the name they gave themselves is shown.",

@@ -432,6 +432,29 @@
   "contact.blocked": "Bloqué",
   "contact.blockedName": "{name}, bloqué",
   "contact.options": "Options pour {name}",
+  "pick.more": "Plus d'actions",
+  "contacts.removeChats.title": {
+    "one": "Supprimer {count} discussion ?",
+    "many": "Supprimer {count} discussions ?",
+    "other": "Supprimer {count} discussions ?"
+  },
+  "contacts.removeChats.text": "Les messages et fichiers sont supprimés sur cet appareil uniquement, et les discussions quittent la liste. Les contacts restent : une discussion revient quand vous l'ouvrez depuis Contacts ou quand le contact vous écrit.",
+  "contacts.removeChats.textEveryone": "Tous leurs messages et fichiers, les vôtres comme ceux des contacts, sont supprimés sur cet appareil et sur les autres, mais une copie a pu y être conservée.",
+  "contacts.removeChats.textEveryoneSome": "Tous leurs messages et fichiers, les vôtres comme ceux des contacts, sont supprimés sur cet appareil et sur les autres, mais une copie a pu y être conservée. Les discussions avec des contacts bloqués sont supprimées sur cet appareil seulement.",
+  "contacts.blockMany.title": {
+    "one": "Bloquer {count} contact ?",
+    "many": "Bloquer {count} contacts ?",
+    "other": "Bloquer {count} contacts ?"
+  },
+  "contacts.blockMany.text": "Leurs messages et appels ne vous parviendront plus, et ces contacts ne vous verront pas en ligne. Ils n'en sont pas informés. Les discussions restent, et vous pouvez les débloquer à tout moment.",
+  "contacts.blockMany.textDelete": "Les discussions sont supprimées sur cet appareil seulement. Leurs messages et appels ne vous parviendront plus, et ces contacts ne vous verront pas en ligne. Ils n'en sont pas informés, et vous pouvez les débloquer à tout moment.",
+  "contacts.blockMany.textEveryone": "Les discussions sont supprimées sur cet appareil et sur les autres, mais une copie a pu y être conservée. Ensuite, leurs messages et appels ne vous parviendront plus, et ces contacts ne vous verront pas en ligne. Ils ne sont pas informés du blocage.",
+  "contacts.deleteMany.title": {
+    "one": "Supprimer {count} contact ?",
+    "many": "Supprimer {count} contacts ?",
+    "other": "Supprimer {count} contacts ?"
+  },
+  "contacts.deleteMany.text": "Ces contacts seront retirés de cet appareil. Pour discuter à nouveau avec l'un d'eux, l'un de vous devra envoyer une nouvelle invitation.",
   "nameForm.name": "Nom",
   "nameForm.placeholder": "ex. : Alex",
   "nameForm.hint": "Vous seul voyez ce nom. Laissé vide, c'est le nom que le contact s'est donné qui s'affiche.",

@@ -14,7 +14,7 @@ import { useT } from '../../../hooks/useT.ts';
 import { Rich } from '../../../ui/Rich/Rich.tsx';
 import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
 import { ArchivedRow } from '../ArchivedRow/ArchivedRow.tsx';
-import { hasMessages } from '../../../store/chat/hasMessages.ts';
+import { chatList } from '../../../store/contacts/chatList.ts';
 
 export const ContactList = () => {
   const dispatch = useAppDispatch();
@@ -24,14 +24,15 @@ export const ContactList = () => {
   const manualActive = useAppSelector(state => state.manual.status !== ManualStatus.Idle);
   const { count: manualUnread } = useUnread(MANUAL_KEY);
   const chat = useAppSelector(state => state.chat);
-  // Chats, not contacts: only those with messages, and the open one (a new contact's, or one opened from Contacts,
-  // stays while it is open). The others are in Contacts.
-  const listed = list.filter(contact => contact.id === selected || hasMessages(chat, contact.id));
+  // Chats, not contacts (see chatList).
+  const listed = chatList(list, chat, selected);
   const archived = listed.filter(contact => contact.archived);
   const shown = listed.filter(contact => !contact.archived);
   const favourites = shown.filter(contact => contact.favourite);
   const others = shown.filter(contact => !contact.favourite);
   const archiveOpen = useAppSelector(state => state.ui.archiveOpen);
+  // While chats are selected the list shown stays: the selection is in it (X ends it first).
+  const picking = useAppSelector(state => state.ui.chatPicking !== null);
 
   // The last archived contact was unarchived (or deleted) while the archive was open: back to the others.
   useEffect(() => {
@@ -44,7 +45,9 @@ export const ContactList = () => {
     return (
       <nav className={styles.list} aria-label={t('contacts.archived')}>
         <div className={styles.archiveHeader}>
-          <IconButton icon="back" label={t('contacts.closeArchive')} onClick={() => dispatch(archiveShown(false))} />
+          {!picking && (
+            <IconButton icon="back" label={t('contacts.closeArchive')} onClick={() => dispatch(archiveShown(false))} />
+          )}
           <h2 className={styles.archiveTitle}>{t('contacts.archived')}</h2>
         </div>
         <ContactGroup title={null} contacts={archived} />

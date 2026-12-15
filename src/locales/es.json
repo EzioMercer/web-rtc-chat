@@ -432,6 +432,29 @@
   "contact.blocked": "Bloqueado",
   "contact.blockedName": "{name}, bloqueado",
   "contact.options": "Opciones de {name}",
+  "pick.more": "Más acciones",
+  "contacts.removeChats.title": {
+    "one": "¿Eliminar {count} chat?",
+    "many": "¿Eliminar {count} chats?",
+    "other": "¿Eliminar {count} chats?"
+  },
+  "contacts.removeChats.text": "Los mensajes y archivos se eliminan solo en este dispositivo, y los chats salen de la lista. Los contactos se quedan: un chat vuelve cuando lo abres desde Contactos o cuando te escriben.",
+  "contacts.removeChats.textEveryone": "Todos sus mensajes y archivos, tuyos y de los contactos, se eliminan en este dispositivo y en los otros, pero allí podría haberse guardado una copia.",
+  "contacts.removeChats.textEveryoneSome": "Todos sus mensajes y archivos, tuyos y de los contactos, se eliminan en este dispositivo y en los otros, pero allí podría haberse guardado una copia. Los chats con contactos bloqueados se eliminan solo en este dispositivo.",
+  "contacts.blockMany.title": {
+    "one": "¿Bloquear {count} contacto?",
+    "many": "¿Bloquear {count} contactos?",
+    "other": "¿Bloquear {count} contactos?"
+  },
+  "contacts.blockMany.text": "Sus mensajes y llamadas no te llegarán, y no te verán en línea. No se les avisa. Las conversaciones se quedan, y puedes desbloquearlos cuando quieras.",
+  "contacts.blockMany.textDelete": "Los chats se eliminan solo en este dispositivo. Sus mensajes y llamadas no te llegarán, y no te verán en línea. No se les avisa, y puedes desbloquearlos cuando quieras.",
+  "contacts.blockMany.textEveryone": "Los chats se eliminan en este dispositivo y en los otros, pero allí podría haberse guardado una copia. Después, sus mensajes y llamadas no te llegarán, y no te verán en línea. No se les avisa del bloqueo.",
+  "contacts.deleteMany.title": {
+    "one": "¿Eliminar {count} contacto?",
+    "many": "¿Eliminar {count} contactos?",
+    "other": "¿Eliminar {count} contactos?"
+  },
+  "contacts.deleteMany.text": "Se quitarán de tus contactos en este dispositivo. Para volver a hablar con cualquiera de ellos, uno de los dos tendrá que enviar una invitación nueva.",
   "nameForm.name": "Nombre",
   "nameForm.placeholder": "p. ej., Alex",
   "nameForm.hint": "Solo tú ves este nombre. Si lo dejas vacío, se muestra el nombre que el contacto se puso a sí mismo.",

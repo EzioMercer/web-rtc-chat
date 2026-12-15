@@ -11,10 +11,12 @@ import { shownName } from '../../../core/contacts/shownName.ts';
 
 type Props = {
   contact: Contact;
+  // Closed without saving.
   onClose: () => void;
+  onSaved: () => void;
 };
 
-export const RenameDialog = ({ contact, onClose }: Props) => {
+export const RenameDialog = ({ contact, onClose, onSaved }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();
   const [name, setName] = useState(contact.name);
@@ -22,7 +24,7 @@ export const RenameDialog = ({ contact, onClose }: Props) => {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     dispatch(contactRenamed({ id: contact.id, name: name.trim() }));
-    onClose();
+    onSaved();
   };
 
   return (

@@ -421,6 +421,26 @@
   "contact.blocked": "Bloklanıb",
   "contact.blockedName": "{name}, bloklanıb",
   "contact.options": "{name} üçün seçimlər",
+  "pick.more": "Digər əməliyyatlar",
+  "contacts.removeChats.title": {
+    "one": "{count} söhbət silinsin?",
+    "other": "{count} söhbət silinsin?"
+  },
+  "contacts.removeChats.text": "Mesajlar və fayllar yalnız bu cihazda silinir, söhbətlər isə siyahıdan çıxır. Kontaktlar qalır: onu Kontaktlardan açanda və ya o sizə yazanda söhbət geri qayıdır.",
+  "contacts.removeChats.textEveryone": "Onların bütün mesajları və faylları, sizinkilər də, onlarınkı da, həm bu cihazda, həm də digərlərində silinir, amma orada surəti saxlanmış ola bilər.",
+  "contacts.removeChats.textEveryoneSome": "Onların bütün mesajları və faylları, sizinkilər də, onlarınkı da, həm bu cihazda, həm də digərlərində silinir, amma orada surəti saxlanmış ola bilər. Bloklanmış kontaktlarla söhbətlər yalnız bu cihazda silinir.",
+  "contacts.blockMany.title": {
+    "one": "{count} kontakt bloklansın?",
+    "other": "{count} kontakt bloklansın?"
+  },
+  "contacts.blockMany.text": "Bu kontaktların mesajları və zəngləri sizə çatmayacaq, onlar da sizi onlayn görməyəcək. Onlara xəbər verilmir. Söhbətlər qalır və istədiyiniz vaxt blokdan çıxara bilərsiniz.",
+  "contacts.blockMany.textDelete": "Söhbətlər yalnız bu cihazda silinir. Bu kontaktların mesajları və zəngləri sizə çatmayacaq, onlar da sizi onlayn görməyəcək. Onlara xəbər verilmir və istədiyiniz vaxt blokdan çıxara bilərsiniz.",
+  "contacts.blockMany.textEveryone": "Söhbətlər həm bu cihazda, həm də digərlərində silinir, amma orada surəti saxlanmış ola bilər. Sonra bu kontaktların mesajları və zəngləri sizə çatmayacaq, onlar da sizi onlayn görməyəcək. Bloklanma barədə onlara xəbər verilmir.",
+  "contacts.deleteMany.title": {
+    "one": "{count} kontakt silinsin?",
+    "other": "{count} kontakt silinsin?"
+  },
+  "contacts.deleteMany.text": "Kontaktlar bu cihazdan silinəcək. Onlardan hər hansı biri ilə yenidən danışmaq üçün birinizin yeni dəvət göndərməsi lazım olacaq.",
   "nameForm.name": "Ad",
   "nameForm.placeholder": "məs. Aysel",
   "nameForm.hint": "Bu adı yalnız siz görürsünüz. Boş qalsa, kontaktın özünə verdiyi ad göstərilir.",

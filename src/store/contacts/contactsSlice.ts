@@ -38,11 +38,11 @@ const contactsSlice = createSlice({
     contactDeleted: (state, { payload }: PayloadAction<string>) => {
       state.list = state.list.filter(contact => contact.id !== payload);
     },
-    favouriteToggled: (state, { payload }: PayloadAction<string>) => {
-      const contact = find(state, payload);
+    favouriteSet: (state, { payload }: PayloadAction<{ id: string; favourite: boolean }>) => {
+      const contact = find(state, payload.id);
 
       if (contact) {
-        contact.favourite = !contact.favourite;
+        contact.favourite = payload.favourite;
       }
     },
     blockedSet: (state, { payload }: PayloadAction<{ id: string; blocked: boolean }>) => {
@@ -124,23 +124,6 @@ const contactsSlice = createSlice({
         contact.lastConnected = payload.at;
       }
     },
-    // Moves `id` to where `beforeId` is (or to the end of its group when null).
-    contactMoved: (state, { payload }: PayloadAction<{ id: string; beforeId: string | null }>) => {
-      const from = state.list.findIndex(contact => contact.id === payload.id);
-
-      if (from < 0 || payload.id === payload.beforeId) {
-        return;
-      }
-
-      const [moved] = state.list.splice(from, 1);
-      const to = payload.beforeId ? state.list.findIndex(contact => contact.id === payload.beforeId) : -1;
-
-      if (to < 0) {
-        state.list.push(moved);
-      } else {
-        state.list.splice(to, 0, moved);
-      }
-    },
     // Rotation, proposer side: start listening on the new secret, keep sending on the old one until confirmed.
     secretProposed: (state, { payload }: PayloadAction<{ id: string; secret: string }>) => {
       const contact = find(state, payload.id);
@@ -176,7 +159,7 @@ export const {
   contactReplaced,
   contactRenamed,
   contactDeleted,
-  favouriteToggled,
+  favouriteSet,
   blockedSet,
   chatClearAsked,
   chatClearConfirmed,
@@ -185,7 +168,6 @@ export const {
   verifiedSet,
   pictureReceived,
   infoReceived,
-  contactMoved,
   contactSeen,
   secretProposed,
   secretAdopted,

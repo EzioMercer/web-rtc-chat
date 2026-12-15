@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useBackToList } from '../useBackToList.ts';
-import { useBackFromPick } from '../../chat/PickBar/useBackFromPick.ts';
+import { useBackFromPick } from '../useBackFromPick.ts';
 import { useBackFromArchive } from '../useBackFromArchive.ts';
 import { historySaver } from '../../../core/history/historySaver.ts';
 import { reconnectRelays } from '../../../core/nostr/listen.ts';

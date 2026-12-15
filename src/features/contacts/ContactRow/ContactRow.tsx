@@ -1,5 +1,6 @@
-import { useState, type PointerEvent, type MouseEvent } from 'react';
+import { useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import type { Contact } from '../../../core/contacts/types.ts';
+import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { cx } from '../../../utils/cx.ts';
 import { ContactMenu } from '../ContactMenu/ContactMenu.tsx';
@@ -11,45 +12,112 @@ import styles from './ContactRow.module.css';
 import { useT } from '../../../hooks/useT.ts';
 import { contactName } from '../../../store/contacts/contactName.ts';
 import { shownName } from '../../../core/contacts/shownName.ts';
+import { selectConversation } from '../../../store/thunks/chat/selectConversation.ts';
+import { chatPickToggled } from '../../../store/ui/uiSlice.ts';
+import { HOLD_MS, HOLD_SLOP } from '../config.ts';
 
 type Props = {
   contact: Contact;
   selected: boolean;
-  dragging: boolean;
-  onOpen: () => void;
-  // Drag-to-reorder handlers from useDragSort.
-  sortProps: Record<string, unknown>;
 };
 
-// One contact in the list: picture, name with their mood, status, a mark when blocked, and unread count, or a dot when
-// marked as unread (never a message preview).
 // The status dot's colour (grey otherwise).
 const DOT_CLASSES: Partial<Record<SessionStatus, string>> = {
   [SessionStatus.Connecting]: styles.connecting,
   [SessionStatus.Connected]: styles.connected,
 };
 
-export const ContactRow = ({ contact, selected, dragging, onOpen, sortProps }: Props) => {
+// One chat in the list: picture, name with their mood, status, a mark when blocked, and unread count, or a dot when
+// marked as unread (never a message preview). A tap opens it. Held with a finger, Ctrl- or Cmd-clicked, or from its
+// menu's Select, it starts selecting chats (see ChatPickBar); then a tap ticks or unticks it, and its menu gives way
+// to its tick.
+export const ContactRow = ({ contact, selected }: Props) => {
   const t = useT();
+  const dispatch = useAppDispatch();
   const status = useAppSelector(state => state.sessions.status[contact.id] ?? SessionStatus.Idle);
+  const picking = useAppSelector(state => state.ui.chatPicking !== null);
+  const ticked = useAppSelector(state => state.ui.chatPicking?.includes(contact.id) === true);
   const { count, dot } = useUnread(contact.id);
   const unread = count > 0 || dot;
   const [menu, setMenu] = useState(false);
+  // A finger held on the row (its timer and where it started), and whether it was held long enough: then the click
+  // that follows it lifting only ends it.
+  const hold = useRef<{ timer: number; x: number; y: number } | null>(null);
+  const held = useRef(false);
 
   const name = contactName(contact, t);
 
   const stop = (e: PointerEvent | MouseEvent) => e.stopPropagation();
 
+  const endHold = () => {
+    if (hold.current) {
+      window.clearTimeout(hold.current.timer);
+      hold.current = null;
+    }
+  };
+
+  const down = (e: PointerEvent) => {
+    endHold();
+    held.current = false;
+
+    if (e.pointerType === 'mouse' || e.button !== 0) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      hold.current = null;
+      held.current = true;
+      navigator.vibrate?.(20);
+      dispatch(chatPickToggled(contact.id));
+    }, HOLD_MS);
+
+    hold.current = { timer, x: e.clientX, y: e.clientY };
+  };
+
+  const move = (e: PointerEvent) => {
+    const start = hold.current;
+
+    if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > HOLD_SLOP) {
+      endHold();
+    }
+  };
+
+  const click = (e: MouseEvent) => {
+    if (held.current) {
+      held.current = false;
+    } else if (picking || e.ctrlKey || e.metaKey) {
+      dispatch(chatPickToggled(contact.id));
+    } else {
+      dispatch(selectConversation(contact.id));
+    }
+  };
+
+  const label = () => {
+    if (count > 0) {
+      return t('contact.unreadCount', { name, count });
+    }
+
+    return dot ? t('contact.unread', { name }) : contact.blocked ? t('contact.blockedName', { name }) : name;
+  };
+
   return (
     // The row holds two buttons side by side (open the chat, and its menu), never one inside the other.
-    <div className={cx(styles.row, selected && styles.selected, dragging && styles.dragging)} {...sortProps}>
+    <div
+      className={cx(styles.row, selected && styles.selected, ticked && styles.ticked)}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={endHold}
+      onPointerCancel={endHold}
+      // A held finger selects the chat: the phone's own menu would come with it.
+      onContextMenu={e => (hold.current || held.current) && e.preventDefault()}
+    >
       <button
         className={styles.open}
         type="button"
-        aria-label={count > 0
-          ? t('contact.unreadCount', { name, count })
-          : dot ? t('contact.unread', { name }) : contact.blocked ? t('contact.blockedName', { name }) : name}
-        onClick={onOpen}
+        role={picking ? 'checkbox' : undefined}
+        aria-checked={picking ? ticked : undefined}
+        aria-label={label()}
+        onClick={click}
       >
         <Avatar picture={contact.picture} name={shownName(contact)} size={40} className={styles.avatar}>
           <span className={cx(styles.dot, DOT_CLASSES[status])} />
@@ -72,20 +140,36 @@ export const ContactRow = ({ contact, selected, dragging, onOpen, sortProps }: P
             {count || null}
           </span>
         )}
+        {picking && (
+          <span className={styles.tick} aria-hidden="true">
+            {ticked && <Icon name="check" size={14} />}
+          </span>
+        )}
       </button>
-      <button
-        className={styles.more}
-        type="button"
-        aria-label={t('contact.options', { name })}
-        onPointerDown={stop}
-        onClick={(e) => {
-          stop(e);
-          setMenu(!menu);
-        }}
-      >
-        <Icon name="more" />
-      </button>
-      {menu && <ContactMenu contact={contact} onClose={() => setMenu(false)} />}
+      {!picking && (
+        <button
+          className={styles.more}
+          type="button"
+          aria-label={t('contact.options', { name })}
+          onPointerDown={stop}
+          onClick={(e) => {
+            stop(e);
+            setMenu(!menu);
+          }}
+        >
+          <Icon name="more" />
+        </button>
+      )}
+      {menu && !picking && (
+        <ContactMenu
+          contacts={[contact]}
+          onClose={() => setMenu(false)}
+          onSelect={() => {
+            setMenu(false);
+            dispatch(chatPickToggled(contact.id));
+          }}
+        />
+      )}
     </div>
   );
 };

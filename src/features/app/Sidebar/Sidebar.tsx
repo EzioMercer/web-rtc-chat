@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { markAllChatsRead } from '../../../store/thunks/chat/markAllChatsRead.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
+import { useAppSelector } from '../../../store/useAppSelector.ts';
+import { ChatPickBar } from '../../contacts/ChatPickBar/ChatPickBar.tsx';
 import { AddContactDialog } from '../../contacts/AddContactDialog/AddContactDialog.tsx';
 import { Button } from '../../../ui/Button/Button.tsx';
 import { ContactList } from '../../contacts/ContactList/ContactList.tsx';
@@ -27,22 +29,34 @@ export const Sidebar = () => {
   const t = useT();
   const [dialog, setDialog] = useState<SidebarDialog | null>(null);
   const anyUnread = useAnyUnread();
+  const picking = useAppSelector(state => state.ui.chatPicking !== null);
 
   return (
     <aside className={styles.sidebar}>
-      <div className={styles.header}>
-        <h1 className={styles.title}>
-          <Logo size={28} />
-          P2P Chat
-        </h1>
-        <div className={styles.actions}>
-          {anyUnread && (
-            <IconButton icon="checkAll" label={t('sidebar.markAllRead')} onClick={() => dispatch(markAllChatsRead())} />
-          )}
-          <IconButton icon="users" label={t('contactList.title')} onClick={() => setDialog(SidebarDialog.Contacts)} />
-          <IconButton icon="settings" label={t('sidebar.settings')} onClick={() => setDialog(SidebarDialog.Settings)} />
+      {picking && <ChatPickBar />}
+      {!picking && (
+        <div className={styles.header}>
+          <h1 className={styles.title}>
+            <Logo size={28} />
+            P2P Chat
+          </h1>
+          <div className={styles.actions}>
+            {anyUnread && (
+              <IconButton
+                icon="checkAll"
+                label={t('sidebar.markAllRead')}
+                onClick={() => dispatch(markAllChatsRead())}
+              />
+            )}
+            <IconButton icon="users" label={t('contactList.title')} onClick={() => setDialog(SidebarDialog.Contacts)} />
+            <IconButton
+              icon="settings"
+              label={t('sidebar.settings')}
+              onClick={() => setDialog(SidebarDialog.Settings)}
+            />
+          </div>
         </div>
-      </div>
+      )}
       <div className={styles.add}>
         <Button wide onClick={() => setDialog(SidebarDialog.Add)}>
           <Icon name="userPlus" size={18} />

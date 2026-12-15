@@ -28,7 +28,9 @@ src/
                 the clock notice, which stays until the device clock is fixed)
   features/   Screens, one folder per feature, with the hooks and helpers only that feature uses.
                 app/        Messenger (main layout), Sidebar, EmptyPane, UpdateNotice, ClockNotice (the device clock far
-                            from the world's: clockOffText), OtherTabScreen
+                            from the world's: clockOffText), OtherTabScreen, the back gesture's hooks (useBackToList,
+                            useBackFromArchive, useBackFromPick: selected messages or chats, its pop kept from the
+                            others)
                 setup/      SetupScreen, UnlockScreen, ProtectionPicker
                 settings/   SettingsDialog (rows in groups, each opening its own window), SettingsLink (such a row:
                             its title, what is set now), PrivacyDialog (ProfilePrivacy: each part of our profile seen by
@@ -44,8 +46,14 @@ src/
                             (LEGAL.ts: the keys of the disclaimer and privacy text, whose English in en.json is the one
                             that applies; other languages show a note and Show original)
                 backup/     ExportDialog, ImportDialog, BackupProgress (covers the app while one runs)
-                contacts/   AddContactDialog (invite / join), ContactList (the chat list, with the archived contacts' view),
-                            ArchivedRow, ContactRow, SafetyPanel, ContactsDialog (everyone A to Z with a search:
+                contacts/   AddContactDialog (invite / join), ContactList (the chat list, with the archived contacts' view:
+                            chatList's order), ArchivedRow, ContactRow (a tap opens; held with a finger, Ctrl- or
+                            Cmd-clicked, or its menu's Select: ticked), ContactMenu (Select, then contactActions),
+                            ChatPickBar (in the sidebar header's place while chats are selected, `ui.chatPicking`:
+                            Mark as read, Archive, Delete chat as buttons, the rest in its menu), ContactActions
+                            (contactActions: what one chat or several offer; useContactActions: doing them, asking
+                            first through RemoveChatDialog, BlockDialog, DeleteContactDialog, RenameDialog, each for
+                            one or several), SafetyPanel, ContactsDialog (everyone A to Z with a search:
                             matchesContact), dialogs
                 chat/       ChatPane, Conversation, ChatHeader, MessageList, ForwardDialog (contacts ticked, a note,
                             Show as forwarded), Composer (its ComposerHandle: files dropped
@@ -62,8 +70,7 @@ src/
                             toNewest), DateDialog (a day label's calendar: chatSpan, chatPeriods, findDay),
                             ReplyQuote (one line; a part: a quote mark, in a bubble up to three lines), ReplyBar,
                             PickBar (in the header's place while messages are selected, `ui.picking`: Copy (copyText),
-                            Forward, Delete; useBackFromPick: the back gesture ends it, its pop kept from the other
-                            back hooks),
+                            Forward, Delete; useBackFromPick: the back gesture ends it),
                             SelectionReply (Reply to selected words above the field while words of one message are
                             selected: selectedWords reads the selection, trimPart; kept from pointerdown, as a phone's
                             tap can clear the selection before the click; words under it, as on the newest message's
@@ -91,6 +98,7 @@ src/
               (lint enforces it; store/ never imports features/, ui/ or hooks/ either). Types shared by the store and
               the engine live here.
                 chat/       messages' types (Message, ChatState, Unread, ForwardMark), config.ts (MAX_TEXT_CHARS),
+                            newestAt (a chat's newest message, for the chat list's order),
                             canForward, marksForwarded, forwardedField, copyText (selected messages as plain text),
                             isMessageText
                             (what may be a text or a caption), textOf (a text's words or a file's caption), needsCare,
@@ -212,7 +220,7 @@ src/
               fixed word for each of the app's ideas in each language. "@intl" in a file: CLDR's dates, numbers and
               names for browsers that lack them (Chrome for Azerbaijani), written by scripts/make-intl-words.mjs
               (also src/core/i18n/ownNames.ts): run it after adding a language; never edit them by hand.
-  hooks/      Generic hooks (useT, useFormat, useRtl, useElapsed, useFullScreen, useDragSort, useToday,
+  hooks/      Generic hooks (useT, useFormat, useRtl, useElapsed, useFullScreen, useToday,
               useDarkDevice). Feature hooks live in their feature.
   utils/      Generic helpers (cx, capitalize, startOfDay, periodStart and periodAfter (a day, month or year:
               Period), formatLastConnected, hasKeyboard, emojiPanelKeys, trackWindowHeight).
@@ -313,6 +321,14 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   the app's notes left out), Forward (only while each `canForward`; `forwardMessages` in the chat's order, one note
   after them), Delete (one question; Delete for everyone only when each is ours, then only for those
   `deletesForEveryone` allows: `deleteMessages`). X, Escape and back end it (`useBackFromPick`).
+- **Selecting chats** (`ui.chatPicking`, not saved; starting it ends `ui.picking` and the other way round): a chat
+  menu's Select, a long press on a row (a finger, `HOLD_MS`) or a Ctrl- or Cmd-click starts it; then a tap on a row
+  ticks or unticks it and opens nothing, and unticking the last ends it. Only the list shown counts (the archived
+  view or the other): the Archived row and the archived view's back button wait meanwhile. `ChatPickBar` takes the
+  sidebar header's place with everything a chat's menu does (`contactActions`, `useContactActions`, shared with
+  `ContactMenu`): an action that turns something on (favourite, archive, block) while any lacks it, for those; its
+  opposite once all have it; Rename for one only. Each question names the chat when there is one and counts them
+  otherwise (plural forms). Anything done, X, Escape and back end it (`useBackFromPick`).
 - **Forwarding** (`forwardMessages`, from the message menu's Forward, `PickBar` and `ForwardDialog`): what `canForward` allows
   (not the app's notes, not a file whose content isn't here) goes to each contact ticked (not blocked) as a new message
   of ours at the end of their chat, sent like any other (`sendMessage` / `sendLocation` with `Forwarding`, which leaves
@@ -374,7 +390,9 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   the back gesture closes the chat first). Messages, calls and unread work as before; nothing is sent. Kept by a new
   invite from them (`saveContact`) and in backups.
 - **Chat list and Contacts:** the sidebar (`ContactList`) lists chats, not contacts: a contact's row shows only while
-  their chat has messages (`hasMessages`: a deleted message's marker doesn't count) or is open. Everyone is in
+  their chat has messages (`hasMessages`: a deleted message's marker doesn't count) or is open. `chatList` orders
+  them by their newest message (`newestAt`, newest first; the open one without messages on top), favourites as their
+  own group above the others; nothing is saved for the order, and rows can't be dragged. Everyone is in
   Contacts (`ContactsDialog`), which opens their chat; a new contact's chat opens by itself after the invite
   (`acceptRequest`, `acceptReceivedInvite`). **Delete chat** (`removeChat`, the contact's menu, asked first) closes
   the chat if open and deletes its messages (`clearConversation`: files coming or going stop too), and the reply being
@@ -520,7 +538,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   `periodStart` / `periodAfter` (clock changes), `fileIndex`, the address search (`parsePlaces`, `roughArea`,
   `searchPlaces`' requests, gap and memory, `Format.distance`), the lists (`findLinks`, `shelfOf`, `chatShelves`) and
   `shortFileName`, forwarding (`canForward`, `marksForwarded`, the mark kept and saved), copied messages (`copyText`,
-  `stampWithZone`, `pickToggled`), the profile's hidden parts
+  `stampWithZone`, `pickToggled`), the chat list's order (`newestAt`, `chatList`), what selected chats offer
+  (`contactActions`) and selecting them (`chatPickToggled`, one selection at a time), the profile's hidden parts
   (`shownProfile`, `parseProfile`, `restoredProfile`). Run it before and after a
   change; when a change of behaviour is meant, change the test with it. Commits and the deploy run it too.
 - `scripts/e2e-media.mjs`: two browsers connect by hand-copied codes and test voice/video messages, the TURN
@@ -651,6 +670,14 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   sides), Forward in order with one note; then a long press beside a bubble (one on it still opening its menu) and
   the bar, ticks and question on an iPhone, an Android phone, a computer and in Arabic; pass a folder to get
   screenshots and the copied text.
+- `scripts/e2e-pick-chats.mjs` (same dev server): selecting several chats, in Chromium, Firefox and WebKit: the list
+  newest message first (favourites their own group, after a reload, no dragging), Ctrl- or Cmd-click and the menu's
+  Select starting it, ticking and unticking, X, Escape and back; Rename only for one; favourites, read and unread,
+  Archive and Unarchive (the archived view, its row and back button out of reach meanwhile), Block (only those not
+  blocked yet) and Unblock, Delete chat (Delete for everyone saying which it can't reach) and Delete contact, each
+  question singular for one and plural for several; then a long press, a tap and a scroll on an iPhone and an
+  Android phone, and Arabic; last, Delete chat for everyone of a connected and a blocked contact together, Chromium
+  with Chromium and with WebKit; pass a folder to get screenshots.
 - `scripts/e2e-forward.mjs` (same dev server): forwarding between Chromium and Chromium and WebKit: the Forward
   window (contacts A to Z, the blocked one left out, the search, Show as forwarded only for theirs), a text to two
   contacts with a note after it, the mark on both sides and in the bubble, unticked, our own text never marked, a file

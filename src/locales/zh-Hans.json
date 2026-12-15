@@ -410,6 +410,23 @@
   "contact.blocked": "已屏蔽",
   "contact.blockedName": "{name}，已屏蔽",
   "contact.options": "{name} 的选项",
+  "pick.more": "更多操作",
+  "contacts.removeChats.title": {
+    "other": "删除 {count} 个聊天？"
+  },
+  "contacts.removeChats.text": "消息和文件只会在此设备上删除，这些聊天也会从列表中移除。联系人会保留：从“联系人”中打开对方，或对方给你发消息时，聊天会重新出现。",
+  "contacts.removeChats.textEveryone": "其中所有消息和文件，包括你的和对方的，都会从此设备和对方设备上删除，但对方那里可能已保留了副本。",
+  "contacts.removeChats.textEveryoneSome": "其中所有消息和文件，包括你的和对方的，都会从此设备和对方设备上删除，但对方那里可能已保留了副本。与已屏蔽联系人的聊天只会在此设备上删除。",
+  "contacts.blockMany.title": {
+    "other": "屏蔽 {count} 位联系人？"
+  },
+  "contacts.blockMany.text": "你将收不到这些联系人的消息和通话，对方也看不到你在线。对方不会收到通知。聊天记录会保留，你可以随时取消屏蔽。",
+  "contacts.blockMany.textDelete": "聊天仅在此设备上删除。你将收不到这些联系人的消息和通话，对方也看不到你在线。对方不会收到通知，你可以随时取消屏蔽。",
+  "contacts.blockMany.textEveryone": "聊天会从此设备和对方设备上删除，但对方那里可能已保留了副本。之后你将收不到这些联系人的消息和通话，对方也看不到你在线。对方不会收到屏蔽通知。",
+  "contacts.deleteMany.title": {
+    "other": "删除 {count} 位联系人？"
+  },
+  "contacts.deleteMany.text": "这些联系人将从此设备的联系人中移除。要与其中任何一位再次聊天，你们中需要有一人发送新的邀请。",
   "nameForm.name": "名称",
   "nameForm.placeholder": "例如：小明",
   "nameForm.hint": "只有你能看到这个名称。留空则显示对方自己设置的名字。",

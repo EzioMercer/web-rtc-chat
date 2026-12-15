@@ -1,21 +1,24 @@
 import { archiveShown } from '../../../store/ui/uiSlice.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
+import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { useT } from '../../../hooks/useT.ts';
 import { useArchivedUnread } from '../useArchivedUnread.ts';
 import styles from '../ContactList/ContactList.module.css';
 
 // The one row standing for every archived contact, with what is unread in their chats together: a count, or a dot
-// when one was only marked as unread.
+// when one was only marked as unread. While chats are selected it can't be opened: the selection is in this list.
 export const ArchivedRow = () => {
   const dispatch = useAppDispatch();
   const t = useT();
   const { count, dot } = useArchivedUnread();
+  const picking = useAppSelector(state => state.ui.chatPicking !== null);
 
   return (
     <button
       className={styles.archived}
       type="button"
+      disabled={picking}
       aria-label={count > 0
         ? t('contacts.archivedUnreadCount', { count })
         : dot ? t('contacts.archivedUnread') : t('contacts.archived')}

@@ -432,6 +432,29 @@
   "contact.blocked": "Bloccato",
   "contact.blockedName": "{name}, bloccato",
   "contact.options": "Opzioni per {name}",
+  "pick.more": "Altre azioni",
+  "contacts.removeChats.title": {
+    "one": "Eliminare {count} chat?",
+    "many": "Eliminare {count} chat?",
+    "other": "Eliminare {count} chat?"
+  },
+  "contacts.removeChats.text": "Messaggi e file vengono eliminati solo su questo dispositivo, e le chat escono dall'elenco. I contatti restano: una chat torna quando lo apri da Contatti o quando ti scrive.",
+  "contacts.removeChats.textEveryone": "Tutti i loro messaggi e file, tuoi e dei contatti, vengono eliminati su questo dispositivo e sugli altri, ma lì potrebbe esserne stata conservata una copia.",
+  "contacts.removeChats.textEveryoneSome": "Tutti i loro messaggi e file, tuoi e dei contatti, vengono eliminati su questo dispositivo e sugli altri, ma lì potrebbe esserne stata conservata una copia. Le chat con contatti bloccati vengono eliminate solo su questo dispositivo.",
+  "contacts.blockMany.title": {
+    "one": "Bloccare {count} contatto?",
+    "many": "Bloccare {count} contatti?",
+    "other": "Bloccare {count} contatti?"
+  },
+  "contacts.blockMany.text": "I loro messaggi e le loro chiamate non ti arriveranno, e non ti vedranno online. Non vengono avvisati. Le conversazioni restano, e puoi sbloccarli in qualsiasi momento.",
+  "contacts.blockMany.textDelete": "Le chat vengono eliminate solo su questo dispositivo. I loro messaggi e le loro chiamate non ti arriveranno, e non ti vedranno online. Non vengono avvisati, e puoi sbloccarli in qualsiasi momento.",
+  "contacts.blockMany.textEveryone": "Le chat vengono eliminate su questo dispositivo e sugli altri, ma lì potrebbe esserne stata conservata una copia. Poi i loro messaggi e le loro chiamate non ti arriveranno, e non ti vedranno online. Del blocco non vengono avvisati.",
+  "contacts.deleteMany.title": {
+    "one": "Eliminare {count} contatto?",
+    "many": "Eliminare {count} contatti?",
+    "other": "Eliminare {count} contatti?"
+  },
+  "contacts.deleteMany.text": "Verranno rimossi dai tuoi contatti su questo dispositivo. Per parlare di nuovo con uno di loro, uno di voi dovrà inviare un nuovo invito.",
   "nameForm.name": "Nome",
   "nameForm.placeholder": "es. Alex",
   "nameForm.hint": "Solo tu vedi questo nome. Se lo lasci vuoto, viene mostrato il nome che il contatto si è dato.",

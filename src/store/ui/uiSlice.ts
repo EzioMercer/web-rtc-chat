@@ -7,6 +7,7 @@ const initialState: UiState = {
   replying: {},
   unreadLine: null,
   picking: null,
+  chatPicking: null,
 };
 
 const uiSlice = createSlice({
@@ -30,11 +31,13 @@ const uiSlice = createSlice({
     },
     pickStarted: (state, { payload }: PayloadAction<Picking>) => {
       state.picking = payload;
+      state.chatPicking = null;
     },
     // Ticks or unticks one message; unticking the last one ends the selection.
     pickToggled: (state, { payload: { key, id } }: PayloadAction<{ key: string; id: string }>) => {
       if (state.picking?.key !== key) {
         state.picking = { key, ids: [id] };
+        state.chatPicking = null;
 
         return;
       }
@@ -48,6 +51,17 @@ const uiSlice = createSlice({
     pickEnded: (state) => {
       state.picking = null;
     },
+    // Ticks or unticks one chat, starting the selection with it if none was on; unticking the last one ends it.
+    chatPickToggled: (state, { payload }: PayloadAction<string>) => {
+      const ids = state.chatPicking ?? [];
+      const next = ids.includes(payload) ? ids.filter(id => id !== payload) : [...ids, payload];
+
+      state.chatPicking = next.length ? next : null;
+      state.picking = null;
+    },
+    chatPickEnded: (state) => {
+      state.chatPicking = null;
+    },
   },
 });
 
@@ -60,6 +74,8 @@ export const {
   pickStarted,
   pickToggled,
   pickEnded,
+  chatPickToggled,
+  chatPickEnded,
 } = uiSlice.actions;
 
 export const uiReducer = uiSlice.reducer;

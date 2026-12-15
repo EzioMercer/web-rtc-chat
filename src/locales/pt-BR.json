@@ -432,6 +432,29 @@
   "contact.blocked": "Bloqueado",
   "contact.blockedName": "{name}, bloqueado",
   "contact.options": "Opções de {name}",
+  "pick.more": "Mais ações",
+  "contacts.removeChats.title": {
+    "one": "Apagar {count} conversa?",
+    "many": "Apagar {count} conversas?",
+    "other": "Apagar {count} conversas?"
+  },
+  "contacts.removeChats.text": "As mensagens e os arquivos são apagados só neste dispositivo, e as conversas saem da lista. Os contatos continuam: uma conversa volta quando você abre o contato em Contatos ou quando ele te escreve.",
+  "contacts.removeChats.textEveryone": "Todas as mensagens e arquivos delas, seus e dos contatos, são apagados neste dispositivo e nos outros, mas uma cópia pode ter sido guardada lá.",
+  "contacts.removeChats.textEveryoneSome": "Todas as mensagens e arquivos delas, seus e dos contatos, são apagados neste dispositivo e nos outros, mas uma cópia pode ter sido guardada lá. As conversas com contatos bloqueados são apagadas só neste dispositivo.",
+  "contacts.blockMany.title": {
+    "one": "Bloquear {count} contato?",
+    "many": "Bloquear {count} contatos?",
+    "other": "Bloquear {count} contatos?"
+  },
+  "contacts.blockMany.text": "As mensagens e chamadas destes contatos não chegarão até você, e eles não verão você online. Eles não serão avisados. As conversas continuam aqui, e você pode desbloquear quando quiser.",
+  "contacts.blockMany.textDelete": "As conversas são apagadas só neste dispositivo. As mensagens e chamadas destes contatos não chegarão até você, e eles não verão você online. Eles não serão avisados, e você pode desbloquear quando quiser.",
+  "contacts.blockMany.textEveryone": "As conversas são apagadas neste dispositivo e nos outros, mas uma cópia pode ter sido guardada lá. Depois, as mensagens e chamadas destes contatos não chegarão até você, e eles não verão você online. Eles não serão avisados do bloqueio.",
+  "contacts.deleteMany.title": {
+    "one": "Apagar {count} contato?",
+    "many": "Apagar {count} contatos?",
+    "other": "Apagar {count} contatos?"
+  },
+  "contacts.deleteMany.text": "Os contatos serão removidos deste dispositivo. Para conversar de novo com qualquer um deles, um de vocês terá de enviar um novo convite.",
   "nameForm.name": "Nome",
   "nameForm.placeholder": "ex.: Alex",
   "nameForm.hint": "Só você vê este nome. Se ficar vazio, aparece o nome que o contato deu a si mesmo.",

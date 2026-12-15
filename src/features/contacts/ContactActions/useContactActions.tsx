@@ -1,0 +1,104 @@
+import { useState, type ReactNode } from 'react';
+import type { Contact } from '../../../core/contacts/types.ts';
+import type { PlainKey } from '../../../core/i18n/types.ts';
+import { chatsRead, markedUnread } from '../../../store/chat/chatSlice.ts';
+import { unreadCount } from '../../../store/chat/unreadCount.ts';
+import { archivedSet, favouriteSet } from '../../../store/contacts/contactsSlice.ts';
+import { unblockContact } from '../../../store/thunks/contact/unblockContact.ts';
+import { useAppDispatch } from '../../../store/useAppDispatch.ts';
+import { useAppSelector } from '../../../store/useAppSelector.ts';
+import { BlockDialog } from '../BlockDialog/BlockDialog.tsx';
+import { DeleteContactDialog } from '../DeleteContactDialog/DeleteContactDialog.tsx';
+import { RemoveChatDialog } from '../RemoveChatDialog/RemoveChatDialog.tsx';
+import { RenameDialog } from '../RenameDialog/RenameDialog.tsx';
+import { ContactAction } from './ContactAction.ts';
+import { contactActions } from './contactActions.ts';
+
+// Each action's words in a menu.
+const LABELS: Record<ContactAction, PlainKey> = {
+  [ContactAction.Read]: 'contact.markRead',
+  [ContactAction.Unread]: 'contact.markUnread',
+  [ContactAction.Rename]: 'contact.rename',
+  [ContactAction.Favourite]: 'contact.favourite',
+  [ContactAction.Unfavourite]: 'contact.unfavourite',
+  [ContactAction.Archive]: 'contact.archive',
+  [ContactAction.Unarchive]: 'contact.unarchive',
+  [ContactAction.RemoveChat]: 'contact.removeChat',
+  [ContactAction.Block]: 'contact.block',
+  [ContactAction.Unblock]: 'contact.unblock',
+  [ContactAction.Delete]: 'contact.delete',
+};
+
+// Those that delete or cut someone off, drawn in red.
+const DANGER = new Set([ContactAction.RemoveChat, ContactAction.Block, ContactAction.Delete]);
+
+// The actions on one chat or several (see contactActions), for its menu and the selected chats' bar: `run` does one,
+// asking first where it deletes, blocks or renames (`dialog`, to be shown by the caller while it isn't null). `onDone`
+// once something was done; `onCancel` when its question was closed without doing anything.
+export const useContactActions = (contacts: Contact[], onDone: () => void, onCancel: () => void) => {
+  const dispatch = useAppDispatch();
+  const [asking, setAsking] = useState<ContactAction | null>(null);
+  const unread = useAppSelector(({ chat }) => contacts.some(({ id }) => chat.unread[id]?.dot === true
+    || unreadCount(chat.conversations[id], chat.unread[id]?.from) > 0));
+  const ids = contacts.map(contact => contact.id);
+
+  const run = (action: ContactAction) => {
+    if (action === ContactAction.Read) {
+      dispatch(chatsRead(ids));
+    } else if (action === ContactAction.Unread) {
+      ids.forEach(id => dispatch(markedUnread(id)));
+    } else if (action === ContactAction.Favourite || action === ContactAction.Unfavourite) {
+      ids.forEach(id => dispatch(favouriteSet({ id, favourite: action === ContactAction.Favourite })));
+    } else if (action === ContactAction.Archive || action === ContactAction.Unarchive) {
+      ids.forEach(id => dispatch(archivedSet({ id, archived: action === ContactAction.Archive })));
+    } else if (action === ContactAction.Unblock) {
+      ids.forEach(id => void dispatch(unblockContact(id)));
+    } else {
+      setAsking(action);
+
+      return;
+    }
+
+    onDone();
+  };
+
+  const done = () => {
+    setAsking(null);
+    onDone();
+  };
+
+  const cancel = () => {
+    setAsking(null);
+    onCancel();
+  };
+
+  const dialog = (): ReactNode => {
+    if (asking === ContactAction.Rename && contacts.length === 1) {
+      return <RenameDialog contact={contacts[0]} onClose={cancel} onSaved={done} />;
+    }
+
+    if (asking === ContactAction.RemoveChat) {
+      return <RemoveChatDialog contacts={contacts} onDone={done} onCancel={cancel} />;
+    }
+
+    if (asking === ContactAction.Block) {
+      return (
+        <BlockDialog contacts={contacts.filter(contact => !contact.blocked)} onDone={done} onCancel={cancel} />
+      );
+    }
+
+    if (asking === ContactAction.Delete) {
+      return <DeleteContactDialog contacts={contacts} onDone={done} onCancel={cancel} />;
+    }
+
+    return null;
+  };
+
+  return {
+    actions: contactActions(contacts, unread),
+    label: (action: ContactAction) => LABELS[action],
+    danger: (action: ContactAction) => DANGER.has(action),
+    run,
+    dialog: dialog(),
+  };
+};

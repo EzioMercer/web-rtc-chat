@@ -19,6 +19,10 @@ export type UiState = {
   // Messages selected in the open conversation, to forward, delete or copy together (see PickBar); null while none
   // are. Not saved.
   picking: Picking | null;
+  // Chats selected in the chat list (contact ids, in the order they were ticked), to act on together (see
+  // ChatPickBar); null while none are. Only one selection at a time: starting this one ends `picking`, and the other
+  // way round. Not saved.
+  chatPicking: string[] | null;
 };
 
 // The conversation messages are selected in, and their ids, in the order they were ticked.

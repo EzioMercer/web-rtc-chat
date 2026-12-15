@@ -57,8 +57,13 @@
   transition: background 0.1s;
 }
 
-.archived:hover {
+.archived:hover:enabled {
   background: rgb(255 255 255 / 0.04);
+}
+
+.archived:disabled {
+  cursor: default;
+  opacity: 0.5;
 }
 
 .archivedIcon {
@@ -80,6 +85,7 @@
 }
 
 .archiveHeader {
+  min-height: 40px;
   display: flex;
   align-items: center;
   gap: 4px;

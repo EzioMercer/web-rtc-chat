@@ -1,0 +1,14 @@
+// What can be done with one chat from its menu, or with several selected ones (see contactActions).
+export enum ContactAction {
+  Read,
+  Unread,
+  Rename,
+  Favourite,
+  Unfavourite,
+  Archive,
+  Unarchive,
+  RemoveChat,
+  Block,
+  Unblock,
+  Delete,
+}

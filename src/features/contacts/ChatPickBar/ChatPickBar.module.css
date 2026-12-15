@@ -1,0 +1,29 @@
+/* As tall as the sidebar's header it replaces, so nothing under it moves. */
+.bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-block: 8px;
+  padding-inline: 8px;
+  min-height: 59px;
+  border-bottom: 1px solid var(--border);
+}
+
+.count {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  gap: 4px;
+}
+
+.more {
+  display: contents;
+}

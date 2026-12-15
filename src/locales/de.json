@@ -421,6 +421,26 @@
   "contact.blocked": "Blockiert",
   "contact.blockedName": "{name}, blockiert",
   "contact.options": "Optionen für {name}",
+  "pick.more": "Weitere Aktionen",
+  "contacts.removeChats.title": {
+    "one": "{count} Chat löschen?",
+    "other": "{count} Chats löschen?"
+  },
+  "contacts.removeChats.text": "Die Nachrichten und Dateien werden nur auf diesem Gerät gelöscht, und die Chats verschwinden aus der Liste. Die Kontakte bleiben: Ein Chat kommt zurück, wenn du den Kontakt unter „Kontakte“ öffnest oder wenn er dir schreibt.",
+  "contacts.removeChats.textEveryone": "Alle Nachrichten und Dateien darin, deine und die der Kontakte, werden auf diesem und auf den anderen Geräten gelöscht, aber dort könnte eine Kopie aufbewahrt worden sein.",
+  "contacts.removeChats.textEveryoneSome": "Alle Nachrichten und Dateien darin, deine und die der Kontakte, werden auf diesem und auf den anderen Geräten gelöscht, aber dort könnte eine Kopie aufbewahrt worden sein. Chats mit blockierten Kontakten werden nur auf diesem Gerät gelöscht.",
+  "contacts.blockMany.title": {
+    "one": "{count} Kontakt blockieren?",
+    "other": "{count} Kontakte blockieren?"
+  },
+  "contacts.blockMany.text": "Nachrichten und Anrufe dieser Kontakte erreichen dich nicht, und sie sehen dich nicht online. Sie werden nicht benachrichtigt. Die Unterhaltungen bleiben, und du kannst die Blockierung jederzeit aufheben.",
+  "contacts.blockMany.textDelete": "Die Chats werden nur auf diesem Gerät gelöscht. Nachrichten und Anrufe dieser Kontakte erreichen dich nicht, und sie sehen dich nicht online. Sie werden nicht benachrichtigt, und du kannst die Blockierung jederzeit aufheben.",
+  "contacts.blockMany.textEveryone": "Die Chats werden auf diesem und auf den anderen Geräten gelöscht, aber dort könnte eine Kopie aufbewahrt worden sein. Danach erreichen dich Nachrichten und Anrufe dieser Kontakte nicht, und sie sehen dich nicht online. Über die Blockierung werden sie nicht benachrichtigt.",
+  "contacts.deleteMany.title": {
+    "one": "{count} Kontakt löschen?",
+    "other": "{count} Kontakte löschen?"
+  },
+  "contacts.deleteMany.text": "Die Kontakte werden auf diesem Gerät entfernt. Um mit einem von ihnen wieder zu schreiben, muss einer von euch eine neue Einladung senden.",
   "nameForm.name": "Name",
   "nameForm.placeholder": "z. B. Alex",
   "nameForm.hint": "Nur du siehst diesen Namen. Leer gelassen wird der Name gezeigt, den sich der Kontakt selbst gegeben hat.",

@@ -2,7 +2,6 @@
 
 Only open items. Everything done is described in the README.
 
-- [ ] Selecting several chats, then: Delete (not decided what it does), Block, Archive, Mark as read or Snooze.
 - [ ] Editing sent messages, with an "edited" mark on the edited bubble. An edit sends the whole new text. Quotes of
   replies to the whole message need nothing: they are drawn from the message as it is. Replies to some of its words
   (`ReplyPart`) keep their copy of the words and never show "edited": each device compares the old and new text (by
@@ -27,7 +26,7 @@ Only open items. Everything done is described in the README.
   On it, hiding our profile info from this contact, or showing it to them, one piece at a time, over the choice for
   everyone (Profile info's Hidden from contacts).
 - [ ] Search in all chats.
-- [ ] Notifications inside the app while it is open (no push yet).
+- [ ] Notifications inside the app while it is open (no push yet), and snoozing a chat's (one or several selected).
 - [ ] Sending photos and videos in a lower resolution (the original is not kept).
 - [ ] Link previews, if free: a server would fetch the page (and see the link). The sender makes the preview and sends
   it, so the receiver's browser never visits the site.
