@@ -263,7 +263,7 @@ const unread = async (type, name) => {
   // Mark as unread: a dot, no number; then Mark as read.
   let items = await menu(a.page);
 
-  check(items[0] === 'Mark as unread', 'a read chat offers Mark as unread');
+  check(items.includes('Mark as unread') && !items.includes('Mark as read'), 'a read chat offers Mark as unread');
   await menu(a.page, 'Mark as unread');
   check((await state(a.page)).unread?.dot === true, 'marked as unread');
   check(await row(a.page).getAttribute('aria-label') === 'Peer, unread', 'the row says unread');
@@ -277,7 +277,7 @@ const unread = async (type, name) => {
   }
 
   items = await menu(a.page);
-  check(items[0] === 'Mark as read', 'an unread chat offers Mark as read');
+  check(items.includes('Mark as read') && !items.includes('Mark as unread'), 'an unread chat offers Mark as read');
   await menu(a.page, 'Mark as read');
   check((await state(a.page)).unread === undefined, 'Mark as read takes the dot away');
 
