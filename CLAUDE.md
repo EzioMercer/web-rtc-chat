@@ -57,9 +57,11 @@ src/
                             matchesContact), dialogs
                 chat/       ChatPane, Conversation, ChatHeader, MessageList, ForwardDialog (contacts ticked, a note,
                             Show as forwarded), Composer (its ComposerHandle: files dropped
-                            on the Conversation), MessageBox (the box a text or caption is written in: grows, Enter
-                            sends with a keyboard), SendFilesDialog (files chosen, pasted or dropped before they go:
-                            each can be left out; the composer's text is their caption), FileBubble (a tap on the file:
+                            on the Conversation; the text being written kept per chat while another one is open,
+                            `ui.drafts`, never saved, forgotten with the chat: `chatForgotten`), MessageBox (the box
+                            a text or caption is written in: grows, Enter sends with a keyboard), SendFilesDialog
+                            (files chosen, pasted or dropped before they go: each can be left out; the composer's text
+                            is their caption), FileBubble (a tap on the file:
                             openFile, a new tab only for the types viewableType allows, else downloadFile; beside it,
                             on the bubble: the menu with Open, Download, Reply, Forward, Delete; shortFileName:
                             a name over 100 characters cut in the middle, its end and extension kept, with Show more
@@ -662,6 +664,10 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   a reload), a sender whose bytes don't match their fingerprint (damaged); a big file
   saved while it comes, not kept in memory; senders that lie (more or fewer bytes, an endless size, a zip bomb)
   leaving nothing saved.
+- `scripts/e2e-drafts.mjs` (same dev server): the text being written in Chromium and WebKit, then as an iPhone: kept
+  per chat while another one is open, through a reply started, switched and ended, gone once sent, the Send files
+  window's caption, forgotten by Delete chat and Delete contact, never saved (a reload); pass a folder to get
+  screenshots.
 - `scripts/e2e-long-text.mjs` (same dev server): in Chromium, Firefox and WebKit, an iPhone and an Android phone, a
   long text (many lines or many words) showing 20 lines and Show more, which shows the rest without opening the menu,
   a short one without it, a file name over 100 characters cut in the middle (its end, extension and icon kept, the

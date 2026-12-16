@@ -13,6 +13,9 @@ export type UiState = {
   archiveOpen: boolean;
   // Conversation key -> what our next message answers (see takeReply). Not saved.
   replying: Record<string, Replying>;
+  // Conversation key -> the text being written in its box, kept while another chat is open (see Composer). Never
+  // saved: a reload starts every box empty. An empty box has no entry.
+  drafts: Record<string, string>;
   // Where the "Unread messages" line goes in the open conversation: before the message that was the first unread
   // one when it was opened (or came into view again). It stays while the conversation is open. Not saved.
   unreadLine: { key: string; id: string } | null;

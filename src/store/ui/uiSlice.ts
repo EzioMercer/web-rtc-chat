@@ -5,6 +5,7 @@ const initialState: UiState = {
   selected: null,
   archiveOpen: false,
   replying: {},
+  drafts: {},
   unreadLine: null,
   picking: null,
   chatPicking: null,
@@ -25,6 +26,18 @@ const uiSlice = createSlice({
     },
     replyEnded: (state, { payload }: PayloadAction<string>) => {
       delete state.replying[payload];
+    },
+    draftChanged: (state, { payload: { key, text } }: PayloadAction<{ key: string; text: string }>) => {
+      if (text) {
+        state.drafts[key] = text;
+      } else {
+        delete state.drafts[key];
+      }
+    },
+    // A chat deleted, or its contact: what was being written in it goes with it.
+    chatForgotten: (state, { payload }: PayloadAction<string>) => {
+      delete state.replying[payload];
+      delete state.drafts[payload];
     },
     unreadLineSet: (state, { payload }: PayloadAction<UiState['unreadLine']>) => {
       state.unreadLine = payload;
@@ -70,6 +83,8 @@ export const {
   archiveShown,
   replyStarted,
   replyEnded,
+  draftChanged,
+  chatForgotten,
   unreadLineSet,
   pickStarted,
   pickToggled,

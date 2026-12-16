@@ -27,7 +27,7 @@ import styles from './Composer.module.css';
 import { CallStatus } from '../../../store/call/types.ts';
 import { RecordPhase } from '../../recording/RecordPhase.ts';
 import { canReply } from '../../../store/chat/canReply.ts';
-import { replyEnded } from '../../../store/ui/uiSlice.ts';
+import { draftChanged, replyEnded } from '../../../store/ui/uiSlice.ts';
 import { ReplyBar } from '../ReplyBar/ReplyBar.tsx';
 import { usePeerName } from '../usePeerName.ts';
 import { useT } from '../../../hooks/useT.ts';
@@ -48,7 +48,11 @@ type Props = {
 export const Composer = ({ convKey, connected, ref }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();
-  const [text, setText] = useState('');
+  // The text being written, kept per chat in the store, so it waits there while another chat is open.
+  const text = useAppSelector(state => state.ui.drafts[convKey] ?? '');
+
+  const setText = (value: string) => dispatch(draftChanged({ key: convKey, text: value }));
+
   // The location window is open.
   const [locating, setLocating] = useState(false);
   // Files chosen, pasted or dropped, shown in the Send files window until they go. Meanwhile the text is their caption.
