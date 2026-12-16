@@ -47,7 +47,7 @@ export const usePip = (onTap: () => void, bottom: number) => {
     const dx = e.clientX - d.x;
     const dy = e.clientY - d.y;
 
-    d.moved ||= Math.hypot(dx, dy) > TAP_PX;
+    d.moved = d.moved || Math.hypot(dx, dy) > TAP_PX;
 
     if (d.moved) {
       setPos({ x: clamp(d.startX + dx / d.freeW), y: clamp(d.startY + dy / d.freeH) });

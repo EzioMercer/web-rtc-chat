@@ -1,7 +1,6 @@
 import {
   Fragment,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type MouseEvent,
@@ -58,6 +57,7 @@ import { useRtl } from '../../../hooks/useRtl.ts';
 import { useT } from '../../../hooks/useT.ts';
 import type { Translate } from '../../../core/i18n/types.ts';
 import { useFormat } from '../../../hooks/useFormat.ts';
+import { now as clock } from '../../../core/time/now.ts';
 
 type Props = {
   convKey: string;
@@ -210,8 +210,8 @@ export const MessageList = ({ convKey, listRef }: Props) => {
   const [dating, setDating] = useState<number | null>(null);
   // The open menu: its message and what it offered when it opened (it doesn't change under the finger).
   const [menu, setMenu] = useState<{ id: string; actions: MessageAction[] } | null>(null);
-  // The message whose delete is being asked about, and whether "Delete for everyone" is ticked.
-  const [asking, setAsking] = useState<{ id: string; everyone: boolean } | null>(null);
+  // The message whose delete is being asked about, whether "Delete for everyone" is ticked, and when it was asked.
+  const [asking, setAsking] = useState<{ id: string; everyone: boolean; at: number } | null>(null);
   // The message whose Forward window is open.
   const [forwarding, setForwarding] = useState<string | null>(null);
   const press = useRef({ at: 0, touch: false });
@@ -231,7 +231,7 @@ export const MessageList = ({ convKey, listRef }: Props) => {
   // message (anywhere on its line) ticks or unticks it, and nothing else: no menu, reply, swipe, playing or opening.
   const picked = useAppSelector(state => (state.ui.picking?.key === convKey ? state.ui.picking.ids : null));
   const picking = picked !== null;
-  const marks = useMemo(() => listMarks(messages, line), [messages, line]);
+  const marks = listMarks(messages, line);
 
   const startReply = (id: string) => {
     setMenu(null);
@@ -260,7 +260,7 @@ export const MessageList = ({ convKey, listRef }: Props) => {
       && messageActions(now, canSend).includes(MessageAction.DontSend)) {
       dispatch(deleteMessage(convKey, id));
     } else if (action === MessageAction.Delete || action === MessageAction.DontSend) {
-      setAsking({ id, everyone: false });
+      setAsking({ id, everyone: false, at: clock() });
     } else if (action === MessageAction.SendAgain) {
       dispatch(sendAgain(convKey, id));
     } else if (action === MessageAction.Forward) {
@@ -595,7 +595,10 @@ export const MessageList = ({ convKey, listRef }: Props) => {
           confirmLabel={t('chat.delete.confirm')}
           danger
           option={offersEveryone && (
-            <Checkbox checked={everyone} onChange={value => setAsking({ id: asked.id, everyone: value })}>
+            <Checkbox
+              checked={everyone}
+              onChange={value => setAsking({ id: asked.id, everyone: value, at: asking?.at ?? 0 })}
+            >
               {t('chat.delete.everyone')}
             </Checkbox>
           )}
@@ -605,7 +608,7 @@ export const MessageList = ({ convKey, listRef }: Props) => {
           }}
           onCancel={() => setAsking(null)}
         >
-          {t(everyone ? 'chat.delete.textEveryone' : deleteQuestion(asked))}
+          {t(everyone ? 'chat.delete.textEveryone' : deleteQuestion(asked, asking?.at ?? 0))}
         </ConfirmDialog>
       )}
     </div>

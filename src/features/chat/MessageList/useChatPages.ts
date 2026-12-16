@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { type Message, MessageKind, type ReplyPart } from '../../../core/chat/types.ts';
 import { stretchOf } from '../../../core/chat/stretchOf.ts';
 import { loadAround } from '../../../store/thunks/pages/loadAround.ts';
@@ -45,13 +45,11 @@ export const useChatPages = (key: string, listRef: RefObject<HTMLDivElement | nu
   const [flash, setFlash] = useState<Goal | null>(null);
   const flashTimer = useRef(0);
 
-  const { messages, older, newer } = useMemo(() => {
-    const at = anchor === null ? -1 : loaded.findIndex(message => message.id === anchor);
-    const [start, end] = stretchOf(loaded, gaps, at < 0 ? loaded.length - 1 : at);
-    const shown = start === 0 && end === loaded.length ? loaded : loaded.slice(start, end);
-
-    return { messages: shown, older: start < end && gaps.includes(loaded[start].id), newer: end < loaded.length };
-  }, [loaded, gaps, anchor]);
+  const at = anchor === null ? -1 : loaded.findIndex(message => message.id === anchor);
+  const [start, end] = stretchOf(loaded, gaps, at < 0 ? loaded.length - 1 : at);
+  const messages = start === 0 && end === loaded.length ? loaded : loaded.slice(start, end);
+  const older = start < end && gaps.includes(loaded[start].id);
+  const newer = end < loaded.length;
 
   const remember = () => {
     const list = listRef.current;
@@ -125,7 +123,7 @@ export const useChatPages = (key: string, listRef: RefObject<HTMLDivElement | nu
 
   useEffect(() => () => window.clearTimeout(flashTimer.current), []);
 
-  const byId = useMemo(() => new Map(loaded.map(message => [message.id, message])), [loaded]);
+  const byId = new Map(loaded.map(message => [message.id, message]));
   // The messages answered by the replies shown, read (each on its own) when they aren't loaded, for their quotes:
   // each asked for once (one deleted is never found).
   const quoted = useRef(new Set<string>());

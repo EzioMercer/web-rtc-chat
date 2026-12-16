@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSafetyCode } from '../../contacts/useSafetyCode.ts';
+import { inviteSafetyCode } from '../../../core/signaling/inviteSafetyCode.ts';
 import { verifiedSet } from '../../../store/contacts/contactsSlice.ts';
 import { connectContact } from '../../../store/thunks/contact/connectContact.ts';
 import { unblockContact } from '../../../store/thunks/contact/unblockContact.ts';
@@ -36,7 +36,8 @@ export const ChatPane = ({ id }: Props) => {
   const log = useAppSelector(state => state.sessions.log[id]);
   const route = useAppSelector(state => state.sessions.route[id]);
   const [showLog, setShowLog] = useState(false);
-  const safetyCode = useSafetyCode(contact?.safety);
+  // The one worked out when we added each other, the same on both sides.
+  const safetyCode = contact?.safety ? inviteSafetyCode(contact.safety) : null;
   // Open until the contact is verified, so a new contact shows the code right away.
   const [showSafety, setShowSafety] = useState(() => !contact?.verified);
   const connected = status === SessionStatus.Connected;

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { openInvite } from '../../../store/thunks/invite/openInvite.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
@@ -22,13 +22,13 @@ export const JoinTab = ({ onOpened }: Props) => {
   const [scanning, setScanning] = useState(false);
   const [link, setLink] = useState('');
 
-  const open = useCallback((text: string) => {
+  const open = (text: string) => {
     if (dispatch(openInvite(text))) {
       onOpened();
     } else {
       setScanning(false);
     }
-  }, [dispatch, onOpened]);
+  };
 
   return (
     <>

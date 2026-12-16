@@ -1,6 +1,6 @@
 import { type ClipboardEvent, type KeyboardEvent, type RefObject, useLayoutEffect, useRef } from 'react';
 import { MAX_TEXT_CHARS } from '../../../core/chat/config.ts';
-import { hasKeyboard } from '../../../utils/hasKeyboard.ts';
+import { useHasKeyboard } from '../../../hooks/useHasKeyboard.ts';
 import styles from './MessageBox.module.css';
 
 type Props = {
@@ -27,6 +27,7 @@ export const MessageBox = (
 ) => {
   const own = useRef<HTMLTextAreaElement>(null);
   const box = ref ?? own;
+  const keyboard = useHasKeyboard();
 
   useLayoutEffect(() => {
     const element = box.current;
@@ -40,7 +41,7 @@ export const MessageBox = (
   const keyDown = (e: KeyboardEvent) => {
     onKeyDown?.(e);
 
-    if (!e.defaultPrevented && e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && hasKeyboard()) {
+    if (!e.defaultPrevented && e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && keyboard) {
       e.preventDefault();
       onSend();
     }
@@ -57,8 +58,8 @@ export const MessageBox = (
       aria-label={label}
       autoComplete="off"
       dir="auto"
-      enterKeyHint={hasKeyboard() ? 'send' : 'enter'}
-      autoFocus={hasKeyboard()}
+      enterKeyHint={keyboard ? 'send' : 'enter'}
+      autoFocus={keyboard}
       disabled={disabled}
       onChange={e => onChange(e.target.value)}
       onPaste={onPaste}

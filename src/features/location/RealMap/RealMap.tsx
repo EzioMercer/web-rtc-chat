@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import type { AllPaintProperties, GeoJSONSource, Map as MapLibreMap, Marker, StyleSpecification } from 'maplibre-gl';
 import { ROUGH_ACCURACY_M } from '../../../core/location/config.ts';
@@ -126,14 +126,12 @@ export const RealMap = ({ places, follow = false, onChoose, goTo }: Props) => {
     }
   }, [onChoose]);
 
-  useEffect(() => {
-    if (!holder.current) {
-      return undefined;
-    }
-
+  // The map is made once, with the places, language and colours it opens with; changes to the places are followed
+  // below, the others need a new window.
+  const makeMap = useEffectEvent((container: HTMLDivElement) => {
     const start = places[0] as MapPlace | undefined;
     const map = new mapEngine.Map({
-      container: holder.current,
+      container,
       style: localStyle(language, dark ? mapColors.dark : mapColors.light),
       center: start ? [start.lng, start.lat] : [0, 20],
       zoom: start ? STREET_VIEW_ZOOM : 1,
@@ -209,9 +207,9 @@ export const RealMap = ({ places, follow = false, onChoose, goTo }: Props) => {
       map.remove();
       mapRef.current = null;
     };
-    // The map is made once; places and language changes are followed below or need a new window.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  });
+
+  useEffect(() => (holder.current ? makeMap(holder.current) : undefined), []);
 
   // The places: added, moved (gliding) and removed as they change; the first one followed.
   useEffect(() => {

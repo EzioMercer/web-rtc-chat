@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { mapStore } from '../../../core/map/mapStore.ts';
 import type { PlainKey } from '../../../core/i18n/types.ts';
 import { useT } from '../../../hooks/useT.ts';
@@ -25,6 +25,8 @@ export const MapView = ({ places, follow, onChoose, goTo, onReal, seed }: Props)
   const t = useT();
   const [Real, setReal] = useState<typeof RealMap | null>(null);
   const [why, setWhy] = useState<PlainKey | null>(() => (hasWebGl() ? null : 'map.noWebGl'));
+  // Told once, when the map loads: a new onReal meanwhile doesn't load it again.
+  const loaded = useEffectEvent(() => onReal?.());
 
   useEffect(() => {
     if (why) {
@@ -45,7 +47,7 @@ export const MapView = ({ places, follow, onChoose, goTo, onReal, seed }: Props)
       (module) => {
         if (alive) {
           setReal(() => module.RealMap);
-          onReal?.();
+          loaded();
         }
       },
       () => alive && setWhy('map.offlineFirst'),
@@ -54,8 +56,6 @@ export const MapView = ({ places, follow, onChoose, goTo, onReal, seed }: Props)
     return () => {
       alive = false;
     };
-    // onReal is told once, when the map loads.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [why]);
 
   if (Real) {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import styles from './QrScanner.module.css';
 import { useT } from '../../hooks/useT.ts';
+import { loadQrDecoder } from './loadQrDecoder.ts';
 
 type Props = {
   onResult: (text: string) => void;
@@ -23,9 +24,8 @@ export const QrScanner = ({ onResult }: Props) => {
 
     let decode: ((data: Uint8ClampedArray, width: number, height: number) => { data: string } | null) | null = null;
 
-    // Loaded only when scanning.
-    void import('jsqr').then((module) => {
-      decode = module.default;
+    void loadQrDecoder().then((loaded) => {
+      decode = loaded;
     });
 
     const scan = () => {

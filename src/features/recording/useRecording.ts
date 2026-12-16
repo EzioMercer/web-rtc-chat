@@ -136,28 +136,32 @@ export const useRecording = (convKey: string) => {
       }
     };
 
-    try {
-      const started = await startRecorder(video, onSize);
-
-      // Let go or cancelled while the microphone was starting (or while the browser asked for permission).
-      if (attempt !== state.attempt) {
-        started.cancel();
-
-        return;
-      }
-
-      state.recorder = started;
-      setRecorder(started);
-      setPhase(state.press === Press.Hold ? RecordPhase.Recording : RecordPhase.Locked);
-
-      if (video) {
-        state.maxTimer = window.setTimeout(() => void send(), VIDEO_NOTE_MAX_MS);
-      }
-    } catch (err) {
+    const started = await startRecorder(video, onSize).catch((err: unknown) => {
       if (attempt === state.attempt) {
         reset();
         dispatch(addNotice({ key: convKey, notice: recordErrorText(err, video) }));
       }
+
+      return null;
+    });
+
+    if (!started) {
+      return;
+    }
+
+    // Let go or cancelled while the microphone was starting (or while the browser asked for permission).
+    if (attempt !== state.attempt) {
+      started.cancel();
+
+      return;
+    }
+
+    state.recorder = started;
+    setRecorder(started);
+    setPhase(state.press === Press.Hold ? RecordPhase.Recording : RecordPhase.Locked);
+
+    if (video) {
+      state.maxTimer = window.setTimeout(() => void send(), VIDEO_NOTE_MAX_MS);
     }
   };
 

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useNow } from '../../../hooks/useNow.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { shownName } from '../../../core/contacts/shownName.ts';
@@ -34,10 +34,7 @@ export const MapWindow = ({ chat, id, onClose }: Props) => {
   const contact = useAppSelector(state => state.contacts.list.find(c => c.id === chat));
   const ourPicture = useAppSelector(state => state.profile.picture);
   const ourLetter = useAppSelector(state => ourName(state.profile));
-  const locations = useMemo(
-    () => (messages ?? []).filter((m): m is LocationMessage => m.kind === MessageKind.Location),
-    [messages],
-  );
+  const locations = (messages ?? []).filter((m): m is LocationMessage => m.kind === MessageKind.Location);
   const tapped = locations.find(location => location.id === id);
   const other = tapped && locations.findLast(location => (
     location.from !== tapped.from && running(location, now)
@@ -45,30 +42,28 @@ export const MapWindow = ({ chat, id, onClose }: Props) => {
   // Whether each runs, rather than the time: a new list each tick would make the map redo its places.
   const tappedRuns = tapped ? running(tapped, now) : false;
 
-  const places = useMemo(() => {
-    const place = (location: LocationMessage, runs: boolean): MapPlace => {
-      const mine = location.from === MessageAuthor.Me;
+  const place = (location: LocationMessage, runs: boolean): MapPlace => {
+    const mine = location.from === MessageAuthor.Me;
 
-      return {
-        id: location.id,
-        lat: location.lat,
-        lng: location.lng,
-        accuracy: location.accuracy,
-        live: location.liveUntil === undefined
-          ? undefined
-          : {
-              picture: mine ? ourPicture : contact?.picture,
-              name: mine ? ourLetter : contact ? shownName(contact) : '',
-              running: runs,
-            },
-      };
+    return {
+      id: location.id,
+      lat: location.lat,
+      lng: location.lng,
+      accuracy: location.accuracy,
+      live: location.liveUntil === undefined
+        ? undefined
+        : {
+            picture: mine ? ourPicture : contact?.picture,
+            name: mine ? ourLetter : contact ? shownName(contact) : '',
+            running: runs,
+          },
     };
+  };
 
-    return [
-      ...(tapped ? [place(tapped, tappedRuns)] : []),
-      ...(other ? [place(other, true)] : []),
-    ];
-  }, [tapped, tappedRuns, other, ourPicture, ourLetter, contact]);
+  const places = [
+    ...(tapped ? [place(tapped, tappedRuns)] : []),
+    ...(other ? [place(other, true)] : []),
+  ];
 
   if (!tapped) {
     return null;

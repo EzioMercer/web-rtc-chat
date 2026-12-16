@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useState } from 'react';
 import type { CountryCode } from 'libphonenumber-js/mobile';
 import { MAX_ABOUT_CHARS, MAX_NAME_CHARS } from '../../../core/profile/config.ts';
 import { fitPhone } from '../../../core/profile/phone/fitPhone.ts';
@@ -20,7 +20,7 @@ import { checkBirthday } from './checkBirthday.ts';
 import { checkPhoneField } from './checkPhoneField.ts';
 import styles from './InfoSection.module.css';
 import { useT } from '../../../hooks/useT.ts';
-import { now } from '../../../core/time/now.ts';
+import { useToday } from '../../../hooks/useToday.ts';
 
 // A saved birthday as the form shows it: day, month and year as text, '' where there is none.
 const splitBirthday = (birthday: string) => {
@@ -44,25 +44,24 @@ export const InfoSection = ({ busy }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();
   const saved = useAppSelector(state => state.profile);
+  // Today, for the birthday's check (none after it): it changes at midnight.
+  const today = useToday();
   const language = useAppSelector(state => state.app.language);
   // The country is guessed from the device's languages; names are in the app's.
   const languages = navigator.languages;
-  const options = useMemo(() => countryOptions(language), [language]);
-  const guess = useMemo(() => guessCountry(languages), [languages]);
+  const options = countryOptions(language);
+  const guess = guessCountry(languages);
+  const split = saved.phone ? splitPhone(saved.phone, guess) : null;
   // What is saved now, as the form shows it: the country (ours, or the guess) and the digits after its code.
-  const initial = useMemo(() => {
-    const split = saved.phone ? splitPhone(saved.phone, guess) : null;
-
-    return {
-      country: split?.country ?? guess,
-      digits: split?.digits ?? '',
-      firstName: saved.firstName,
-      lastName: saved.lastName,
-      mood: saved.mood,
-      about: saved.about,
-      ...splitBirthday(saved.birthday),
-    };
-  }, [saved.phone, saved.firstName, saved.lastName, saved.mood, saved.about, saved.birthday, guess]);
+  const initial = {
+    country: split?.country ?? guess,
+    digits: split?.digits ?? '',
+    firstName: saved.firstName,
+    lastName: saved.lastName,
+    mood: saved.mood,
+    about: saved.about,
+    ...splitBirthday(saved.birthday),
+  };
   const [country, setCountry] = useState<CountryCode | null>(initial.country);
   const [digits, setDigits] = useState(initial.digits);
   const [firstName, setFirstName] = useState(initial.firstName);
@@ -86,7 +85,7 @@ export const InfoSection = ({ busy }: Props) => {
     || year !== initial.year
     || (Boolean(digits) && country !== initial.country);
   const phone = checkPhoneField(option, digits);
-  const birthday = checkBirthday(day, month, year, new Date(now()));
+  const birthday = checkBirthday(day, month, year, new Date(today));
   const tooLong = about.length > MAX_ABOUT_CHARS;
   const ready = changed && !busy && !tooLong && 'phone' in phone && 'birthday' in birthday;
 

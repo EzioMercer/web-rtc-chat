@@ -1,7 +1,7 @@
 # Notes for Claude
 
-A peer-to-peer chat, call and file app that runs only in the browser (React 19, Redux Toolkit, Vite, TypeScript),
-hosted on GitHub Pages at `/web-rtc-chat/`. Browsers connect directly with WebRTC; Nostr relays only carry the
+A peer-to-peer chat, call and file app that runs only in the browser (React 19 with React Compiler, Redux Toolkit, Vite,
+TypeScript), hosted on GitHub Pages at `/web-rtc-chat/`. Browsers connect directly with WebRTC; Nostr relays only carry the
 encrypted setup notes; a Cloudflare TURN relay (`worker/`) carries traffic when no direct path exists. README.md
 explains the product and its privacy promises; read it before changing anything about what is stored or sent.
 
@@ -78,7 +78,8 @@ src/
                 recording/  voice and round video messages: useRecording (tap/hold/slide logic), RecordButton,
                             RecordingBar, VideoNotePreview, VoiceBubble, VideoNoteBubble
                 calls/      CallPanel (controls), CallStage (videos), CallBanner, EchoPrompt, useEchoGuard,
-                            useEchoDetector, useCallStats, useCallSounds
+                            useEchoDetector, useCallStats, useCallSounds, useCallStreams (the live streams, read as an
+                            outside store)
                 manual/     ManualPane, ManualSetup (connect by copying codes, no relays)
                 location/   LocationBubble (one-time and live, always a drawn map; a Google Maps link: with the real
                             map on a tap opens MapWindow, otherwise the device's way (openInMaps): geo: on Android,
@@ -221,7 +222,7 @@ src/
               names for browsers that lack them (Chrome for Azerbaijani), written by scripts/make-intl-words.mjs
               (also src/core/i18n/ownNames.ts): run it after adding a language; never edit them by hand.
   hooks/      Generic hooks (useT, useFormat, useRtl, useElapsed, useFullScreen, useToday,
-              useDarkDevice). Feature hooks live in their feature.
+              useDarkDevice, useHasKeyboard). Feature hooks live in their feature.
   utils/      Generic helpers (cx, capitalize, startOfDay, periodStart and periodAfter (a day, month or year:
               Period), formatLastConnected, hasKeyboard, emojiPanelKeys, trackWindowHeight).
   vendor/     Code from others kept as released: sqlite3mc (SQLite3 Multiple Ciphers' WebAssembly build, fetched and
@@ -523,6 +524,14 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   changes the identity (Delete everything, `resetApp`) reloads the page instead of clearing it. Keep it so: don't
   add a way to switch identities without a reload.
 - New UI: reuse `ui/` first. Something used by two features belongs in `ui/`, `hooks/` or `utils/`.
+- React Compiler (`vite.config.ts`) memoizes every component and hook, so nothing is memoized by hand: no `useMemo`,
+  `useCallback` or `memo`. One it can't compile stops the build and the dev server's page (`panicThreshold`), so
+  none runs unoptimized unnoticed; the message names what to rewrite (some syntax it doesn't read yet: `try` with
+  `finally`, `||=`, `import()` inside a component). Follow the rules of React, never silence `react-hooks` lint: an
+  effect that runs once with values of its first render takes them through `useEffectEvent`. While drawing, read
+  only props, state and hooks: the compiler keeps a call's answer until its arguments change, so anything that
+  changes outside React (the clock, a media query, a live connection's stream) comes through a hook that follows it
+  (`useNow`, `useToday`, `useHasKeyboard`, `useCallStreams`, `useSyncExternalStore`), never a plain call.
 - Git hooks run eslint --fix and tsc on commit.
 
 ## Testing

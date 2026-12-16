@@ -33,9 +33,9 @@ export const PictureSection = ({ busy, onBusy }: Props) => {
       await dispatch(setPicture(file));
     } catch (err) {
       setError(errorMessage(err));
-    } finally {
-      onBusy(false);
     }
+
+    onBusy(false);
   };
 
   const pick = (e: ChangeEvent<HTMLInputElement>) => {

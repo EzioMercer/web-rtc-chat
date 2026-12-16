@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { type ContentSize, measureBackup } from '../../../core/backup/measureBackup.ts';
 import { scanChats } from '../../../core/backup/scanChats.ts';
 import { hasMessages } from '../../../store/chat/hasMessages.ts';
@@ -67,13 +67,16 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
   // undefined: not made yet; null: made; text: what went wrong.
   const [result, setResult] = useState<TextRef | null | undefined>(undefined);
 
-  useEffect(() => {
+  // Measured once, when the dialog opens: the app goes offline before the backup, so nothing changes meanwhile.
+  const measureChats = useEffectEvent(() => {
     void scanChats(contacts.map(contact => contact.id), conversations)
       .then(({ scans, sample }) => measureBackup(scans, sample))
       .then(setEstimate, (err: unknown) => console.error('The backup could not be measured', err));
     void mapStore.size().then(setMapBytes, () => setMapBytes(0));
-    // Measured once, when the dialog opens: the app goes offline before the backup, so nothing changes meanwhile.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  });
+
+  useEffect(() => {
+    measureChats();
   }, []);
 
   const choiceFor = (id: string): Choice => (perChat ? choices[id] : undefined) ?? { include: true, media };

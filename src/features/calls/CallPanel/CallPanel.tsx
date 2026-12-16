@@ -7,7 +7,7 @@ import { toggleMic } from '../../../store/thunks/call/toggleMic.ts';
 import { canShareScreen, toggleScreen } from '../../../store/thunks/call/toggleScreen.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useCallStats } from '../useCallStats.ts';
 import { useCameraCount } from '../useCameraCount.ts';
 import { useEchoDetector } from '../useEchoDetector.ts';
@@ -15,8 +15,6 @@ import { useEchoGuard } from '../useEchoGuard.ts';
 import { useFullScreen } from '../../../hooks/useFullScreen.ts';
 import { echoGuardToggled } from '../../../store/call/callSlice.ts';
 import { cx } from '../../../utils/cx.ts';
-import { localCallStream } from '../../../core/webrtc/localCallStream.ts';
-import { remoteStreamOf } from '../../../core/webrtc/remoteStreamOf.ts';
 import { Avatar } from '../../../ui/Avatar/Avatar.tsx';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
@@ -26,6 +24,7 @@ import styles from './CallPanel.module.css';
 import { CallStatus, EchoPromptState } from '../../../store/call/types.ts';
 import { IconButtonVariant } from '../../../ui/IconButton/IconButtonVariant.ts';
 import { useT } from '../../../hooks/useT.ts';
+import { useCallStreams } from '../useCallStreams.ts';
 
 // Show a warning when this share of their audio is lost on the way.
 const AUDIO_LOSS_WARNING = 0.03;
@@ -48,7 +47,7 @@ export const CallPanel = () => {
   const { status, video, mic, cam, remoteMic, remoteCam, remoteStreamVersion, key } = call;
   const { screen, remoteScreen, echoGuard, echoPrompt, rearCamera, localStreamVersion } = call;
   const contact = useAppSelector(state => state.contacts.list.find(c => c.id === key));
-  const remoteStream = remoteStreamOf(key);
+  const streams = useCallStreams(key, screen);
   const stats = useCallStats(key, status === CallStatus.Active);
 
   // Switching cameras is offered while ours is on and shown.
@@ -64,11 +63,11 @@ export const CallPanel = () => {
 
   // Shows the buttons, and hides them again a little later (only full screen ever hides them). Any press on the
   // buttons, including the one that enters full screen, calls this.
-  const showControls = useCallback(() => {
+  const showControls = () => {
     window.clearTimeout(hideTimer.current);
     setControlsShown(true);
     hideTimer.current = window.setTimeout(() => setControlsShown(false), CONTROLS_HIDE_MS);
-  }, []);
+  };
 
   useEffect(() => () => window.clearTimeout(hideTimer.current), []);
 
@@ -101,10 +100,10 @@ export const CallPanel = () => {
         {/* Mounted for the whole call: it also plays the peer's audio. */}
         {active && (
           <CallStage
-            remoteStream={remoteStream}
+            remoteStream={streams.remote}
             remoteVersion={remoteStreamVersion}
             showRemote={showRemoteVideo}
-            localStream={localCallStream(screen)}
+            localStream={streams.local}
             localVersion={localStreamVersion}
             showLocal={showLocalVideo}
             mirrorLocal={!screen && !rearCamera}

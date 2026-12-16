@@ -37,20 +37,22 @@ export const useEchoGuard = (key: string | null, running: boolean) => {
 
       busy = true;
 
-      try {
-        const { remote } = await reading;
-        const now = performance.now();
+      const levels = await reading.catch(() => null);
+      const now = performance.now();
 
-        if ((remote ?? 0) >= TALK_LEVEL) {
-          lastTalk = now;
-        }
+      busy = false;
 
-        setClosed(now - lastTalk < GUARD_HANGOVER_MS);
-      } catch {
+      if (!levels) {
         setClosed(false);
-      } finally {
-        busy = false;
+
+        return;
       }
+
+      if ((levels.remote ?? 0) >= TALK_LEVEL) {
+        lastTalk = now;
+      }
+
+      setClosed(now - lastTalk < GUARD_HANGOVER_MS);
     };
 
     const timer = window.setInterval(() => void tick(), ECHO_SAMPLE_MS);

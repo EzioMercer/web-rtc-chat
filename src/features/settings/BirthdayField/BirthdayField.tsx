@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react';
+import { useId } from 'react';
 import { Select } from '../../../ui/Select/Select.tsx';
 import styles from './BirthdayField.module.css';
 import { useFormat } from '../../../hooks/useFormat.ts';
@@ -26,10 +26,10 @@ export const BirthdayField = ({ day, month, year, onDay, onMonth, onYear }: Prop
   const t = useT();
   const format = useFormat();
   // The months' names in the language shown, always of the Gregorian calendar (birthdays are saved in it).
-  const months = useMemo(() => Array.from({ length: 12 }, (_, i) => ({
+  const months = Array.from({ length: 12 }, (_, i) => ({
     value: String(i + 1),
     label: capitalize(format.month(i), format.language),
-  })), [format]);
+  }));
 
   return (
     <div className={styles.field} role="group" aria-labelledby={`${id}-birthday`}>

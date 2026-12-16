@@ -30,8 +30,10 @@ export const ConfirmIdentity = ({ onConfirmed }: Props) => {
     setBusy(true);
     setError(null);
 
+    const secret = withPassphrase ? passphrase : undefined;
+
     try {
-      await confirmIdentity(withPassphrase ? passphrase : undefined);
+      await confirmIdentity(secret);
       onConfirmed();
     } catch (err) {
       setError(errorMessage(err));

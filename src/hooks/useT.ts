@@ -1,4 +1,3 @@
-import { useCallback } from 'react';
 import { translate } from '../core/i18n/translate.ts';
 import type { TextKey, TextRef, TextValues, Translate } from '../core/i18n/types.ts';
 import { useFormat } from './useFormat.ts';
@@ -8,12 +7,9 @@ import { useFormat } from './useFormat.ts';
 export const useT = (): Translate => {
   const format = useFormat();
 
-  return useCallback(
-    (key: TextKey | TextRef, values?: TextValues) => (
-      typeof key === 'string'
-        ? translate(format.language, key, values, format)
-        : translate(format.language, key.key, key.values, format)
-    ),
-    [format],
-  ) as Translate;
+  return ((key: TextKey | TextRef, values?: TextValues) => (
+    typeof key === 'string'
+      ? translate(format.language, key, values, format)
+      : translate(format.language, key.key, key.values, format)
+  )) as Translate;
 };

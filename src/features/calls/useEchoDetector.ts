@@ -68,44 +68,42 @@ export const useEchoDetector = (key: string | null, running: boolean) => {
 
       busy = true;
 
-      try {
-        // Null while the connection is closing (the effect cleans up then).
-        const levels = await reading.catch(() => null);
+      // Null while the connection is closing (the effect cleans up then).
+      const levels = await reading.catch(() => null);
 
-        if (!levels) {
-          return;
+      busy = false;
+
+      if (!levels) {
+        return;
+      }
+
+      if (levels.local === null) {
+        missing += 1;
+
+        // This browser doesn't report our microphone's level: nothing to compare.
+        if (missing >= GIVE_UP_SAMPLES && !local.length) {
+          window.clearInterval(timer);
         }
 
-        if (levels.local === null) {
-          missing += 1;
+        return;
+      }
 
-          // This browser doesn't report our microphone's level: nothing to compare.
-          if (missing >= GIVE_UP_SAMPLES && !local.length) {
-            window.clearInterval(timer);
-          }
+      samples += 1;
 
-          return;
-        }
+      if (samples <= ECHO_SKIP) {
+        return;
+      }
 
-        samples += 1;
+      local.push(levels.local);
+      remote.push(levels.remote ?? 0);
 
-        if (samples <= ECHO_SKIP) {
-          return;
-        }
+      if (local.length > ECHO_WINDOW) {
+        local.shift();
+        remote.shift();
+      }
 
-        local.push(levels.local);
-        remote.push(levels.remote ?? 0);
-
-        if (local.length > ECHO_WINDOW) {
-          local.shift();
-          remote.shift();
-        }
-
-        if (samples % CHECK_EVERY === 0) {
-          check();
-        }
-      } finally {
-        busy = false;
+      if (samples % CHECK_EVERY === 0) {
+        check();
       }
     };
 

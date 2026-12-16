@@ -1,4 +1,4 @@
-import { type ChangeEvent, useId, useMemo, useState } from 'react';
+import { type ChangeEvent, useId, useState } from 'react';
 import { nextMood } from '../../../core/profile/nextMood.ts';
 import { emojiPanelKeys } from '../../../utils/emojiPanelKeys.ts';
 import { Rich } from '../../../ui/Rich/Rich.tsx';
@@ -18,7 +18,7 @@ export const MoodField = ({ value, onChange }: Props) => {
   const t = useT();
   const id = useId();
   const noteId = useId();
-  const keys = useMemo(() => emojiPanelKeys(), []);
+  const keys = emojiPanelKeys();
   // What the keyboard is composing, shown as it is until it is done; null when it isn't composing.
   const [draft, setDraft] = useState<string | null>(null);
   const [refused, setRefused] = useState(false);

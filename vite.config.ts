@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import react from '@vitejs/plugin-react';
+import babel from '@rolldown/plugin-babel';
+import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
 // Identifies this build: the commit on GitHub Actions, else the build time.
@@ -49,7 +50,12 @@ const workerFiles = (): Plugin => {
         }
       }
     },
-    closeBundle: () => {
+    closeBundle: (error?: Error) => {
+      // A failed build wrote nothing: its own error is the one to show.
+      if (error) {
+        return;
+      }
+
       const languageFiles = new Set(Object.values(languages));
       const built = listFiles(outDir)
         .map(file => relative(outDir, file).split('\\').join('/'))
@@ -91,7 +97,14 @@ const buildTarget = [...new Set(browserslist.map((entry) => {
 export default defineConfig({
   // GitHub Pages serves the site from https://<user>.github.io/web-rtc-chat/
   base: '/web-rtc-chat/',
-  plugins: [react(), versionFile(), workerFiles()],
+  plugins: [
+    react(),
+    // React Compiler memoizes every component and hook, so nothing is memoized by hand. Any one it can't compile
+    // stops the build (and the dev server's page), so none is left running unoptimized without anyone noticing.
+    babel({ presets: [reactCompilerPreset({ panicThreshold: 'all_errors' })] }),
+    versionFile(),
+    workerFiles(),
+  ],
   build: {
     target: buildTarget,
     rolldownOptions: {

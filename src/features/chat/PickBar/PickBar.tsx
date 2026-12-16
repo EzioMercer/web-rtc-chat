@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { canForward } from '../../../core/chat/canForward.ts';
 import { copyText } from '../../../core/chat/copyText.ts';
 import { messageById } from '../../../core/chat/messageById.ts';
@@ -20,6 +20,7 @@ import { deleteQuestion } from '../MessageList/deleteQuestion.ts';
 import { deletesForEveryone } from '../MessageList/deletesForEveryone.ts';
 import { usePeerName } from '../usePeerName.ts';
 import styles from './PickBar.module.css';
+import { now } from '../../../core/time/now.ts';
 
 type Props = {
   convKey: string;
@@ -41,12 +42,13 @@ export const PickBar = ({ convKey }: Props) => {
   const them = usePeerName(convKey);
   const [forwarding, setForwarding] = useState(false);
   // The delete question, and whether "Delete for everyone" is ticked.
-  const [asking, setAsking] = useState<{ everyone: boolean } | null>(null);
+  // Delete's question: whether "Delete for everyone" is ticked, and when it was asked.
+  const [asking, setAsking] = useState<{ everyone: boolean; at: number } | null>(null);
   // Those still there (one may have been deleted meanwhile), in the chat's order.
-  const picked = useMemo(() => (ids ?? [])
+  const picked = (ids ?? [])
     .map(id => messageById(list, id))
     .filter((message): message is Message => message !== undefined && message.kind !== MessageKind.Deleted)
-    .sort((a, b) => messageIndex(list, a.id) - messageIndex(list, b.id)), [ids, list]);
+    .sort((a, b) => messageIndex(list, a.id) - messageIndex(list, b.id));
   const count = picked.length;
   const forwards = count > 0 && picked.every(canForward);
   const copies = picked.some(message => message.from !== MessageAuthor.System);
@@ -54,7 +56,7 @@ export const PickBar = ({ convKey }: Props) => {
     && picked.every(message => message.from === MessageAuthor.Me)
     && picked.some(message => deletesForEveryone(message, canSend));
   const everyone = offersEveryone && (asking?.everyone ?? false);
-  const live = picked.some(message => deleteQuestion(message) === 'chat.delete.textLive');
+  const live = asking !== null && picked.some(message => deleteQuestion(message, asking.at) === 'chat.delete.textLive');
 
   const end = () => dispatch(pickEnded());
 
@@ -96,7 +98,7 @@ export const PickBar = ({ convKey }: Props) => {
 
   const question = () => {
     if (count === 1) {
-      return t(everyone ? 'chat.delete.textEveryone' : deleteQuestion(picked[0]));
+      return t(everyone ? 'chat.delete.textEveryone' : deleteQuestion(picked[0], asking?.at ?? 0));
     }
 
     return t(everyone ? 'chat.delete.textManyEveryone' : live ? 'chat.delete.textManyLive' : 'chat.delete.textMany');
@@ -109,7 +111,7 @@ export const PickBar = ({ convKey }: Props) => {
       <div className={styles.actions}>
         {copies && <IconButton icon="copy" label={t('pick.copy')} onClick={() => void copy()} />}
         {forwards && <IconButton icon="forward" label={t('menu.forward')} onClick={() => setForwarding(true)} />}
-        <IconButton icon="trash" label={t('menu.delete')} onClick={() => setAsking({ everyone: false })} />
+        <IconButton icon="trash" label={t('menu.delete')} onClick={() => setAsking({ everyone: false, at: now() })} />
       </div>
       {forwarding && (
         <ForwardDialog convKey={convKey} messages={picked} onClose={() => setForwarding(false)} onSent={end} />
@@ -120,7 +122,7 @@ export const PickBar = ({ convKey }: Props) => {
           confirmLabel={t('chat.delete.confirm')}
           danger
           option={offersEveryone && (
-            <Checkbox checked={everyone} onChange={value => setAsking({ everyone: value })}>
+            <Checkbox checked={everyone} onChange={value => setAsking({ everyone: value, at: asking.at })}>
               {t('chat.delete.everyone')}
             </Checkbox>
           )}

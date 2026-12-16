@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LIVE_DURATIONS_MS } from '../../../core/location/config.ts';
 import { positionError } from '../../../core/location/positionError.ts';
 import { watchPlace } from '../../../core/location/watchPlace.ts';
@@ -109,9 +109,9 @@ export const LocationDialog = ({ convKey, onClose }: Props) => {
   };
 
   // Where we are, on the real map: a blue dot, or our picture for a live location.
-  const here = useMemo(() => (point
+  const here = point
     ? [{ id: 'here', ...point, here: true, live: live ? { picture, name: ourLetter, running: true } : undefined }]
-    : []), [point, live, picture, ourLetter]);
+    : [];
 
   const liveNote = () => {
     if (duration === UNTIL_STOPPED) {

@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { Avatar } from '../../../ui/Avatar/Avatar.tsx';
 import { cx } from '../../../utils/cx.ts';
 import { drawMap } from './drawMap.ts';
@@ -18,7 +18,7 @@ type Props = {
 // A drawn map with a pin in the middle. Its streets are made up (see drawMap): the real place is in the text, and
 // "Open in Google Maps" shows it for real.
 export const LocationMap = ({ seed, live, faded, children }: Props) => {
-  const map = useMemo(() => drawMap(seed), [seed]);
+  const map = drawMap(seed);
 
   return (
     <div className={cx(styles.map, faded && styles.faded)}>

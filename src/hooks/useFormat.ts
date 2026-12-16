@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { makeFormat } from '../core/format/makeFormat.ts';
 import type { Format } from '../core/format/types.ts';
 import { useAppSelector } from '../store/useAppSelector.ts';
@@ -9,5 +8,5 @@ export const useFormat = (): Format => {
   const language = useAppSelector(state => state.app.language);
   const formats = useAppSelector(state => state.settings.formats);
 
-  return useMemo(() => makeFormat(language, formats), [language, formats]);
+  return makeFormat(language, formats);
 };
