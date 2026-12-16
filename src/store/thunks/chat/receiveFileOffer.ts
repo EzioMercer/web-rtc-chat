@@ -1,3 +1,4 @@
+import { now } from '../../../core/time/now.ts';
 import { awaitedFiles } from '../../../core/webrtc/awaitedFiles.ts';
 import { peerMessageId } from '../../../core/chat/peerMessageId.ts';
 import { FileStatus, MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
@@ -63,6 +64,7 @@ export const receiveFileOffer = (key: string, offer: FileOfferSignal): AppThunk<
       ...stamp(),
       ...(note ? { note } : {}),
       ...(caption === undefined ? {} : { caption }),
+      ...(offer.edited ? { edited: offer.edited, editedAt: now() } : {}),
       ...answerOf(offer),
       ...forwardedField(offer),
     },

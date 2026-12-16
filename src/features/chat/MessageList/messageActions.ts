@@ -3,11 +3,13 @@ import { FileStatus, type Message, MessageAuthor, MessageKind } from '../../../c
 import { MessageAction } from '../MessageMenu/MessageAction.ts';
 import { textOf } from '../../../core/chat/textOf.ts';
 import { canForward } from '../../../core/chat/canForward.ts';
+import { canEdit } from '../../../core/chat/canEdit.ts';
 
 // The menu of one message. Ours that never left can only be held back ("Don't send"); once a connection took it (it
 // may have arrived), or for anything else, it is deleted, and ours can go from their device too (see
 // deletesForEveryone). A file of ours that failed can be sent again.
-// Anything the other side has, or gets first, can be answered (see canReply); what is on this device can be forwarded
+// Anything the other side has, or gets first, can be answered (see canReply), and our texts and captions edited (see
+// canEdit; not a file that failed: it goes again as new); what is on this device can be forwarded
 // (see canForward), from a blocked contact's chat too. A file whose content is on this device (theirs once it came,
 // ours from when it was chosen) opens and downloads first; voice and video messages play. A text, or a file's caption,
 // can be copied. Any message can start a selection of several (Select), before what holds it back, sends it again or
@@ -19,18 +21,20 @@ const allActions = (message: Message): MessageAction[] => {
     ? [MessageAction.Open, MessageAction.Download]
     : [];
   const forwards = canForward(message) ? [MessageAction.Forward] : [];
+  const edits = canEdit(message) ? [MessageAction.Edit] : [];
   const copies = [...forwards, ...(textOf(message) === undefined ? [] : [MessageAction.Copy]), MessageAction.Select];
-  // Then Reply, Forward and Copy text, where offered, and Select.
+  // Then Reply, Edit, Forward and Copy text, where offered, and Select.
   const first = [
     ...opens,
     ...(canReply(message) ? [MessageAction.Reply] : []),
+    ...edits,
     ...copies,
   ];
   const once = message.kind === MessageKind.Text
     || (message.kind === MessageKind.Location && message.liveUntil === undefined);
 
   if (mine && file && !file.tried && (file.status === FileStatus.Waiting || file.status === FileStatus.Transferring)) {
-    return [...opens, ...copies, MessageAction.DontSend];
+    return [...opens, ...edits, ...copies, MessageAction.DontSend];
   }
 
   if (mine && file?.status === FileStatus.Failed) {
@@ -45,7 +49,7 @@ const allActions = (message: Message): MessageAction[] => {
 };
 
 // Needs the other side: what can't be sent now (a blocked contact) offers it not.
-const NEEDS_THEM = new Set([MessageAction.Reply, MessageAction.SendAgain]);
+const NEEDS_THEM = new Set([MessageAction.Reply, MessageAction.Edit, MessageAction.SendAgain]);
 
 export const messageActions = (message: Message, canSend: boolean): MessageAction[] => {
   const actions = allActions(message);

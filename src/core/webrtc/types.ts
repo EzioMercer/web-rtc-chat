@@ -1,4 +1,4 @@
-import type { MediaNote, ReplyPart } from '../chat/types.ts';
+import type { EditChange, MediaNote, ReplyPart } from '../chat/types.ts';
 import type { ProfileInfo } from '../profile/types.ts';
 import type { SessionRoute } from './SessionRoute.ts';
 import type { TrackKind } from './TrackKind.ts';
@@ -35,6 +35,8 @@ export enum ControlType {
   Delete = 17,
   // The whole chat deleted for everyone (see ChatDeleteSignal).
   ChatDelete = 18,
+  // One edit of one of our messages (see EditSignal).
+  Edit = 19,
 }
 
 // What an Ack confirms. Saved or sent as numbers: never change a value; add new ones at the end.
@@ -47,6 +49,8 @@ export enum AckOf {
   Delete = 2,
   // The whole chat deleted for everyone (see ChatDeleteSignal): `id` is the request's.
   ChatDelete = 3,
+  // A message's edits up to `v` (see EditSignal).
+  Edit = 4,
 }
 
 // Saved or sent as numbers: never change a value; add new ones at the end.
@@ -121,6 +125,7 @@ export type LocationSignal = {
   // Like a text's (see ControlMessage).
   replyTo?: string;
   part?: ReplyPart;
+  version?: number;
   forwarded?: true;
 };
 
@@ -156,11 +161,13 @@ export type FileOfferSignal = {
   mime: string;
   // Voice and video messages.
   note?: MediaNote;
-  // Text sent with the file (see FileMessage).
+  // Text sent with the file (see FileMessage), as it is now, and how many times it was edited (see Edits).
   caption?: string;
+  edited?: number;
   // Like a text's (see ControlMessage).
   replyTo?: string;
   part?: ReplyPart;
+  version?: number;
   forwarded?: true;
 };
 
@@ -175,6 +182,14 @@ export type FileStopSignal = { t: ControlType.FileStop; id: string };
 // sent again whenever a connection opens until it is (see DeletedMessage.tell).
 export type DeleteSignal = { t: ControlType.Delete; id: string };
 
+// One edit of one of our texts or captions (see Edits): edit number `v`, the changes from the one before it. Sent
+// when it is made, and again, with every other one not confirmed yet, in order, whenever a connection opens. Their
+// device makes each that follows the last one it made and skips those it made already; one that doesn't fit their copy
+// is left out (only a bug or a cheating app makes one). Answered with an Ack (AckOf.Edit) with `v`, also when they
+// don't have the message (it comes later as it is now, with its number, or they deleted it). `id` is ours, as for
+// DeleteSignal.
+export type EditSignal = { t: ControlType.Edit; id: string; v: number; changes: EditChange[] };
+
 // The whole chat deleted for everyone: their device deletes it too, theirs and ours, as Delete chat does there.
 // `id` names this request, so a copy sent again after its Ack was lost deletes nothing new (see Contact.clearedBy).
 // Answered with an Ack (AckOf.ChatDelete), sent again whenever a connection opens until it is, before anything else
@@ -185,10 +200,21 @@ export type ChatDeleteSignal = { t: ControlType.ChatDelete; id: string };
 export type ControlMessage =
   // `id` is answered with "ack", so the sender knows it arrived.
   // `replyTo`: the message it answers, as the receiver knows it (see ReplyLinks, toTheirId); `part`: the words of it
-  // answered, if only some (see ReplyPart). `forwarded`: passed on from another chat (see ForwardMark); only ever true.
-  | { t: ControlType.Text; text: string; id: string; replyTo?: string; part?: ReplyPart; forwarded?: true }
-  // `of`: what it confirms, the message itself when missing.
-  | { t: ControlType.Ack; id: string; of?: AckOf }
+  // answered, if only some (see ReplyPart), and its edit number then (`version`, see ReplyLinks). `forwarded`: passed
+  // on from another chat (see ForwardMark); only ever true. `edited`: how many times it was edited; `text` is as it is
+  // now (see Edits).
+  | {
+    t: ControlType.Text;
+    text: string;
+    id: string;
+    edited?: number;
+    replyTo?: string;
+    part?: ReplyPart;
+    version?: number;
+    forwarded?: true;
+  }
+  // `of`: what it confirms, the message itself when missing; `v`: for an edit, the number it reached.
+  | { t: ControlType.Ack; id: string; of?: AckOf; v?: number }
   | { t: ControlType.Sdp; description: RTCSessionDescriptionInit }
   | { t: ControlType.Ice; candidate: RTCIceCandidateInit }
   | CallSignal
@@ -201,6 +227,7 @@ export type ControlMessage =
   | FileOfferSignal
   | FileStopSignal
   | DeleteSignal
+  | EditSignal
   | ChatDeleteSignal
   | { t: ControlType.Route; relay: boolean };
 

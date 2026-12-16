@@ -24,10 +24,15 @@ import { RecordButton } from '../../recording/RecordButton/RecordButton.tsx';
 import { RecordingBar } from '../../recording/RecordingBar/RecordingBar.tsx';
 import { VideoNotePreview } from '../../recording/VideoNotePreview/VideoNotePreview.tsx';
 import styles from './Composer.module.css';
+import { cx } from '../../../utils/cx.ts';
 import { CallStatus } from '../../../store/call/types.ts';
 import { RecordPhase } from '../../recording/RecordPhase.ts';
 import { canReply } from '../../../store/chat/canReply.ts';
-import { draftChanged, replyEnded } from '../../../store/ui/uiSlice.ts';
+import { draftChanged, editEnded, replyEnded } from '../../../store/ui/uiSlice.ts';
+import { canEdit } from '../../../core/chat/canEdit.ts';
+import { editMessage } from '../../../store/thunks/chat/editMessage.ts';
+import { EditBar } from '../EditBar/EditBar.tsx';
+import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { ReplyBar } from '../ReplyBar/ReplyBar.tsx';
 import { usePeerName } from '../usePeerName.ts';
 import { useT } from '../../../hooks/useT.ts';
@@ -67,6 +72,13 @@ export const Composer = ({ convKey, connected, ref }: Props) => {
     : messageById(state.chat.conversations[convKey], replying.id)));
   const replyTo = canReply(answering) ? answering : undefined;
   const part = replyTo && replying?.part && fitsPart(textOf(replyTo), replying.part) ? replying.part : undefined;
+  // One of our messages being edited (see Editing), while it still can be: its words are the box's text meanwhile.
+  const editing = useAppSelector(state => state.ui.editing[convKey]);
+  const editedMessage = useAppSelector(state => (editing === undefined
+    ? undefined
+    : messageById(state.chat.conversations[convKey], editing.id)));
+  const edited = canEdit(editedMessage) && editedMessage ? editedMessage : undefined;
+  const editedText = edited ? textOf(edited) : undefined;
   const peerName = usePeerName(convKey);
   // The microphone and camera are busy during a call.
   const inCall = useAppSelector(state => state.call.status !== CallStatus.Idle);
@@ -76,8 +88,9 @@ export const Composer = ({ convKey, connected, ref }: Props) => {
   // sendPending); the manual connection can't come back, so there nothing waits.
   const canType = connected || convKey !== MANUAL_KEY;
   const offlineText = t(canType ? 'composer.offline' : 'composer.notConnected');
-  // Like chat apps: the Send button while there's text, the record button otherwise.
-  const showSend = text.trim() !== '' && phase === RecordPhase.Idle;
+  // Like chat apps: the Send button while there's text, the record button otherwise. While editing, ✓ (greyed out
+  // without words: a text can't be emptied).
+  const showSend = edited !== undefined || (text.trim() !== '' && phase === RecordPhase.Idle);
 
   // Choosing a message to answer puts the cursor here, ready to write (on a phone this opens its keyboard, as in
   // other messengers).
@@ -87,18 +100,44 @@ export const Composer = ({ convKey, connected, ref }: Props) => {
     }
   }, [replying]);
 
+  // So does choosing one of ours to edit, with the cursor after its words.
+  const editedId = edited?.id;
+
+  useEffect(() => {
+    const input = inputRef.current;
+
+    if (editedId !== undefined && input) {
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    }
+  }, [editedId]);
+
+  // Files go with a new message: none while one is edited.
   const attach = (files: File[]) => {
-    if (files.length) {
+    if (files.length && !edited) {
       setPicked(current => [...(current ?? []), ...files]);
     }
   };
 
-  useImperativeHandle(ref, () => ({ attach }), []);
+  useImperativeHandle(ref, () => ({ attach }));
 
   const cancelReply = () => dispatch(replyEnded(convKey));
 
+  const cancelEdit = () => dispatch(editEnded(convKey));
+
+  // ✓ while editing: the new words are kept (nothing happens if they didn't change), and the box gets back what was
+  // written before.
+  const saveEdit = (message: { id: string }) => {
+    if (text.trim() !== '') {
+      void dispatch(editMessage(convKey, message.id, text));
+      cancelEdit();
+    }
+  };
+
   const send = () => {
-    if (dispatch(sendMessage(convKey, text))) {
+    if (edited) {
+      saveEdit(edited);
+    } else if (dispatch(sendMessage(convKey, text))) {
       setText('');
     }
   };
@@ -119,7 +158,10 @@ export const Composer = ({ convKey, connected, ref }: Props) => {
   };
 
   const keyDown = (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && replyTo) {
+    if (e.key === 'Escape' && edited) {
+      e.preventDefault();
+      cancelEdit();
+    } else if (e.key === 'Escape' && replyTo) {
       e.preventDefault();
       cancelReply();
     }
@@ -139,7 +181,7 @@ export const Composer = ({ convKey, connected, ref }: Props) => {
   const paste = (e: ClipboardEvent) => {
     const files = Array.from(e.clipboardData.files);
 
-    if (files.length) {
+    if (files.length && !edited) {
       e.preventDefault();
       attach(files);
     }
@@ -147,17 +189,20 @@ export const Composer = ({ convKey, connected, ref }: Props) => {
 
   return (
     <div className={styles.composer}>
-      {replyTo && <ReplyBar message={replyTo} part={part} peerName={peerName} onCancel={cancelReply} />}
+      {edited && <EditBar text={editedText ?? ''} onCancel={cancelEdit} />}
+      {!edited && replyTo && <ReplyBar message={replyTo} part={part} peerName={peerName} onCancel={cancelReply} />}
       <form className={styles.row} onSubmit={submit}>
         <input ref={fileInputRef} type="file" multiple hidden onChange={pickFiles} />
         <div className={styles.field}>
-          <AttachMenu
-            disabled={!canType}
-            items={[
-              { icon: 'file', label: t('attach.files'), onPick: () => fileInputRef.current?.click() },
-              { icon: 'pin', label: t('attach.location'), onPick: () => setLocating(true) },
-            ]}
-          />
+          {!edited && (
+            <AttachMenu
+              disabled={!canType}
+              items={[
+                { icon: 'file', label: t('attach.files'), onPick: () => fileInputRef.current?.click() },
+                { icon: 'pin', label: t('attach.location'), onPick: () => setLocating(true) },
+              ]}
+            />
+          )}
           <MessageBox
             ref={inputRef}
             value={text}
@@ -175,14 +220,16 @@ export const Composer = ({ convKey, connected, ref }: Props) => {
         {showSend
           ? (
               <button
-                className={styles.send}
+                className={cx(styles.send, edited && styles.save)}
                 type="submit"
-                disabled={!canType}
+                disabled={!canType || (edited && text.trim() === '')}
+                aria-label={edited ? t('composer.saveEdit') : undefined}
+                title={edited ? t('composer.saveEdit') : undefined}
                 // Keep the focus (and the phone keyboard) in the message field, like messaging apps do. On mousedown,
                 // not pointerdown: in Safari that would cancel the tap itself, and Send would do nothing.
                 onMouseDown={e => e.preventDefault()}
               >
-                {t('composer.send')}
+                {edited ? <Icon name="check" /> : t('composer.send')}
               </button>
             )
           : (

@@ -18,6 +18,7 @@ type Props = {
 
 const LABELS: Record<MessageAction, PlainKey> = {
   [MessageAction.Reply]: 'menu.reply',
+  [MessageAction.Edit]: 'menu.edit',
   [MessageAction.Copy]: 'menu.copy',
   [MessageAction.DontSend]: 'menu.dontSend',
   [MessageAction.SendAgain]: 'menu.sendAgain',

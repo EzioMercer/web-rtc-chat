@@ -1,8 +1,8 @@
 import type { Message } from '../../core/chat/types.ts';
 import { linkable } from './linkable.ts';
 
-// A message leaving `list`: its replies become normal messages (the copy of the part they answered goes too), and the
-// one it answers forgets it.
+// A message leaving `list`: its replies become normal messages (the copy of the part they answered and its edit number
+// go too), and the one it answers forgets it.
 export const unlink = (list: Message[], message: Message) => {
   if (!linkable(message)) {
     return;
@@ -18,6 +18,7 @@ export const unlink = (list: Message[], message: Message) => {
     if (replies.has(other.id) && other.replyTo === message.id) {
       delete other.replyTo;
       delete other.part;
+      delete other.version;
     }
 
     if (other.id === message.replyTo && other.replies) {

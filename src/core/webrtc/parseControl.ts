@@ -1,3 +1,4 @@
+import { MAX_TEXT_CHARS } from '../chat/config.ts';
 import { isMessageText } from '../chat/isMessageText.ts';
 import { parsePart } from '../chat/parsePart.ts';
 import { parseReplyTo } from '../chat/parseReplyTo.ts';
@@ -10,6 +11,7 @@ import { MAX_CONTROL_CHARS, MAX_FILE_NAME_CHARS, MAX_MIME_CHARS } from './config
 import { parseNote } from './parseNote.ts';
 import { TrackKind } from './TrackKind.ts';
 import { type ControlMessage, AckOf, CallAction, ControlType, MoveStep } from './types.ts';
+import type { EditChange } from '../chat/types.ts';
 
 type Fields = Record<string, unknown>;
 
@@ -31,6 +33,20 @@ const isText = (value: unknown, max: number): value is string => typeof value ==
 
 const isHash = (value: unknown): value is string => isText(value, MAX_HASH_CHARS);
 
+// An edit number (see Edits): 1 for the first edit.
+const isEditNumber = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 1;
+
+// How many times a message was edited, sent with it (see Edits): kept only when it was.
+const edited = (fields: Fields) => (isEditNumber(fields.edited) ? { edited: fields.edited } : {});
+
+// One change of an edit (see EditChange): a place and words inside the longest text.
+const isChange = (value: unknown) => {
+  const { at, cut, add } = (typeof value === 'object' && value !== null ? value : {}) as Fields;
+
+  return Number.isSafeInteger(at) && (at as number) >= 0 && isText(cut, MAX_TEXT_CHARS) && isText(add, MAX_TEXT_CHARS)
+    && (at as number) + cut.length <= MAX_TEXT_CHARS && (cut !== '' || add !== '');
+};
+
 // A time or length in ms: kept only when it is a real one (they are checked against limits where used).
 const duration = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) && value >= 0
   ? value
@@ -45,12 +61,33 @@ const optional = <K extends string, T>(key: K, value: T | undefined) => (
   value === undefined ? {} : { [key]: value } as Record<K, T>
 );
 
-// The message a text, location or file answers, and the part of it, if only some of its words (only with the message:
-// a part alone is dropped).
+// The message a text, location or file answers, the part of it, if only some of its words, and its edit number then
+// (only with the message: a part or number alone is dropped).
 const reply = (fields: Fields) => {
   const replyTo = parseReplyTo(fields.replyTo);
 
-  return replyTo === undefined ? {} : { replyTo, ...optional('part', parsePart(fields.part)) };
+  return replyTo === undefined
+    ? {}
+    : {
+        replyTo,
+        ...optional('part', parsePart(fields.part)),
+        ...(isEditNumber(fields.version) ? { version: fields.version } : {}),
+      };
+};
+
+const edit = (fields: Fields): ControlMessage | null => {
+  const changes = fields.changes as unknown[];
+
+  // Each change is somewhere in the text, so there are never more than its length.
+  return isPeerId(fields.id) && isEditNumber(fields.v) && Array.isArray(changes) && changes.length > 0
+    && changes.length <= MAX_TEXT_CHARS && changes.every(isChange)
+    ? {
+        t: ControlType.Edit,
+        id: fields.id,
+        v: fields.v,
+        changes: (changes as Fields[]).map(({ at, cut, add }) => ({ at, cut, add }) as EditChange),
+      }
+    : null;
 };
 
 const place = (fields: Fields) => ({
@@ -215,7 +252,7 @@ const fileOffer = (fields: Fields): ControlMessage | null => {
     mime: fields.mime as string,
     ...optional('note', note),
     // Voice and video messages show none.
-    ...(note ? {} : optional('caption', fields.caption as string | undefined)),
+    ...(note || fields.caption === undefined ? {} : { caption: fields.caption as string, ...edited(fields) }),
     ...reply(fields),
     ...mark(fields),
   };
@@ -244,14 +281,21 @@ export const parseControl = (data: unknown): ControlMessage | null => {
             t: ControlType.Text,
             id: fields.id,
             text: fields.text,
+            ...edited(fields),
             ...reply(fields),
             ...mark(fields),
           }
         : null;
     case ControlType.Ack:
-      // What it confirms: one of ours, or nothing (a message); an unknown one is a message this app doesn't send.
-      if (!isId(fields.id) || !(fields.of === undefined || ACKS_OF.has(fields.of))) {
+      // What it confirms: one of ours, or nothing (a message); an unknown one is a message this app doesn't send. An
+      // edit's says which edit.
+      if (!isId(fields.id) || !(fields.of === undefined || ACKS_OF.has(fields.of))
+        || (fields.of === AckOf.Edit && !isEditNumber(fields.v))) {
         return null;
+      }
+
+      if (fields.of === AckOf.Edit) {
+        return { t: ControlType.Ack, id: fields.id, of: AckOf.Edit, v: fields.v as number };
       }
 
       return fields.of === undefined || fields.of === AckOf.Message
@@ -290,6 +334,8 @@ export const parseControl = (data: unknown): ControlMessage | null => {
       return isPeerId(fields.id) ? { t: ControlType.FileStop, id: fields.id } : null;
     case ControlType.Delete:
       return isPeerId(fields.id) ? { t: ControlType.Delete, id: fields.id } : null;
+    case ControlType.Edit:
+      return edit(fields);
     case ControlType.ChatDelete:
       return isId(fields.id) ? { t: ControlType.ChatDelete, id: fields.id } : null;
     default:

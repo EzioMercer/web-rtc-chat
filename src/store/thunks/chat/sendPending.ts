@@ -13,7 +13,7 @@ import { forwardedField } from '../../../core/chat/forwardedField.ts';
 // The connection (re)opened: send every message, location and file the other side hasn't confirmed, in order, however
 // long ago it was written. If one already arrived (only the confirmation was lost), the other side ignores the copy.
 // A location goes in its latest state; the stop of a live location goes too, also one we deleted, and so does each
-// Delete for everyone they haven't confirmed. Only the waiting list is looked at (see ChatState.waiting).
+// Delete for everyone and each edit they haven't confirmed. Only the waiting list is looked at (see ChatState.waiting).
 export const sendPending = (key: string): AppThunk => (dispatch, getState) => {
   dispatch(messagesExpired(now()));
 
@@ -25,10 +25,16 @@ export const sendPending = (key: string): AppThunk => (dispatch, getState) => {
         t: ControlType.Text,
         text: message.text,
         id: message.id,
+        ...(message.edited ? { edited: message.edited } : {}),
         ...replyField(message),
         ...forwardedField(message),
       })) {
       sent.push(message.id);
+    }
+
+    // Edits after the message itself: they may not have it yet, and skip those made already.
+    if ((message.kind === MessageKind.Text || message.kind === MessageKind.File) && message.from === MessageAuthor.Me) {
+      message.edits?.forEach(({ v, changes }) => sendControl(key, { t: ControlType.Edit, id: message.id, v, changes }));
     }
 
     if (message.kind === MessageKind.Location && message.from === MessageAuthor.Me) {

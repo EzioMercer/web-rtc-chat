@@ -29,7 +29,7 @@ import { findMessage } from '../../../store/thunks/chat/findMessage.ts';
 import { sendAgain } from '../../../store/thunks/chat/sendAgain.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
-import { pickStarted, pickToggled, replyStarted } from '../../../store/ui/uiSlice.ts';
+import { editStarted, pickStarted, pickToggled, replyStarted } from '../../../store/ui/uiSlice.ts';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { ConfirmDialog } from '../../../ui/ConfirmDialog/ConfirmDialog.tsx';
 import { MessageMeta } from '../../../ui/MessageMeta/MessageMeta.tsx';
@@ -49,6 +49,8 @@ import { deleteQuestion } from './deleteQuestion.ts';
 import { deletesForEveryone } from './deletesForEveryone.ts';
 import { Checkbox } from '../../../ui/Checkbox/Checkbox.tsx';
 import { messageActions } from './messageActions.ts';
+import { canEdit } from '../../../core/chat/canEdit.ts';
+import { editedOf } from '../../../core/chat/editedOf.ts';
 import { textOf } from '../../../core/chat/textOf.ts';
 import { metaFor } from './metaFor.ts';
 import styles from './MessageList.module.css';
@@ -256,6 +258,8 @@ export const MessageList = ({ convKey, listRef }: Props) => {
 
     if (action === MessageAction.Reply) {
       startReply(id);
+    } else if (action === MessageAction.Edit && now && canEdit(now)) {
+      dispatch(editStarted({ key: convKey, id, text: textOf(now) ?? '' }));
     } else if (action === MessageAction.DontSend && now
       && messageActions(now, canSend).includes(MessageAction.DontSend)) {
       dispatch(deleteMessage(convKey, id));
@@ -493,6 +497,7 @@ export const MessageList = ({ convKey, listRef }: Props) => {
                 message={original}
                 peerName={peerName}
                 part={message.part}
+                earlier={!message.part && (message.version ?? 0) < editedOf(original)}
                 onMine={mine && !bare(message)}
                 onOpen={() => pages.goTo(original.id, message.part)}
               />

@@ -370,7 +370,7 @@ const pair = async (typeB, nameB) => {
     // Our text still waiting can be answered; its Don't send makes the reply a normal message.
     await dispatchChat(a.page, 'messageQueued', { key: KEY, id: 'waiting1', text: 'not yet' });
     check(
-      (await menuItems(a.page, 'waiting1')).join() === 'Reply,Forward,Copy text,Select,Don\'t send',
+      (await menuItems(a.page, 'waiting1')).join() === 'Reply,Edit,Forward,Copy text,Select,Don\'t send',
       'our waiting text can be answered',
     );
     await fromMenu(a.page, 'waiting1', 'Reply');

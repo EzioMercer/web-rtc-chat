@@ -60,20 +60,51 @@ export enum FileError {
 
 // The words of the answered message a reply answers, when it answers only some of them: a copy of them and where they
 // start in its text or caption (in UTF-16 units, as the text box counts them). Only there, exactly, and never all of
-// it (see fitsPart). The copy stays as it was: the quote shows what was answered.
+// it (see fitsPart). The copy stays as it was: the quote shows what was answered. An edit of the message moves `at`
+// with the words (see movePart); one that changed those words, or a reply to an earlier version of it, has no `at`:
+// its quote still shows the words, and a tap only goes to the message.
 export type ReplyPart = {
   text: string;
-  at: number;
+  at?: number;
 };
 
 // How messages answer each other, kept on both ends: a reply has the id of the message it answers, and that message
 // has the ids of its replies. Both are ids in this chat (see toTheirId for the other side's). When either one is
 // deleted, the other forgets it: a reply whose message is gone is a normal message again, and its part goes with it.
 // The quote of a reply to a whole message is drawn from that message as it is now; of a reply to a part, from `part`.
+// `version`: the answered message's edit number when it was answered (see Edits; missing: 0), so a quote of a message
+// edited since says so. Times can't tell: a reply and an edit can cross on the way.
 export type ReplyLinks = {
   replyTo?: string;
   replies?: string[];
   part?: ReplyPart;
+  version?: number;
+};
+
+// One place where an edit changed a message's text or caption: at `at` (in UTF-16 units of the text before it),
+// the words `cut` were taken out and `add` put in. An edit is a list of these, in the order of the text, none
+// overlapping (see makeEdit), and travels as that list, not as the whole new text. `cut` is the removed words
+// themselves, not their length, so a device whose text isn't the one the edit was made on finds out (see applyEdit).
+export type EditChange = {
+  at: number;
+  cut: string;
+  add: string;
+};
+
+// One edit of ours the other side hasn't confirmed yet: its number and its changes.
+export type EditStep = {
+  v: number;
+  changes: EditChange[];
+};
+
+// Our texts and captions can be edited, with no time limit and no old versions kept (see editMessage). `edited`: how
+// many times (missing: never), the same number on both sides, as each applies every edit in turn; `editedAt`: when the
+// last one was made (ours) or came (theirs). `edits`: ours, the edits not confirmed yet, sent whenever a connection
+// opens until they are (they may be at any of them); the oldest one confirmed is the start the others go from.
+export type Edits = {
+  edited?: number;
+  editedAt?: number;
+  edits?: EditStep[];
 };
 
 // Passed on from another chat (see forwardMessages): the sender's app says so, nobody can check it, and it never says
@@ -82,7 +113,7 @@ export type ForwardMark = {
   forwarded?: true;
 };
 
-export type TextMessage = ReplyLinks & ForwardMark & {
+export type TextMessage = ReplyLinks & ForwardMark & Edits & {
   kind: MessageKind.Text;
   id: string;
   from: MessageAuthor;
@@ -112,7 +143,7 @@ export type MediaNote = {
   wave?: number[];
 };
 
-export type FileMessage = ReplyLinks & ForwardMark & {
+export type FileMessage = ReplyLinks & ForwardMark & Edits & {
   kind: MessageKind.File;
   id: string;
   from: MessageAuthor;

@@ -4,13 +4,20 @@ import type { MessageMeta } from '../../../ui/MessageMeta/MessageMeta.tsx';
 
 type Meta = ComponentProps<typeof MessageMeta>;
 
-// A message's time and, for ours, where it is. A file of ours: waiting (or going again), on its way while it travels,
-// delivered once they confirmed it all; a failed one says why in its own text.
+// When a text or file was last edited, if it was (see Edits).
+const editedAtOf = (message: Message) => (
+  (message.kind === MessageKind.Text || message.kind === MessageKind.File) && message.editedAt !== undefined
+    ? { editedAt: message.editedAt }
+    : {}
+);
+
+// A message's time, when it was edited, and, for ours, where it is. A file of ours: waiting (or going again), on its
+// way while it travels, delivered once they confirmed it all; a failed one says why in its own text.
 export const metaFor = (message: Message): Meta => {
-  const { at } = message;
+  const times = { at: message.at, ...editedAtOf(message) };
 
   if (message.from !== MessageAuthor.Me) {
-    return { at };
+    return times;
   }
 
   switch (message.kind) {
@@ -18,20 +25,20 @@ export const metaFor = (message: Message): Meta => {
     case MessageKind.Location: {
       const { pending, sent, tried } = message;
 
-      return { at, mark: { pending, sent, tried } };
+      return { ...times, mark: { pending, sent, tried } };
     }
     case MessageKind.File:
       switch (message.status) {
         case FileStatus.Done:
-          return { at, mark: {} };
+          return { ...times, mark: {} };
         case FileStatus.Transferring:
-          return { at, mark: { pending: true, sent: true } };
+          return { ...times, mark: { pending: true, sent: true } };
         case FileStatus.Waiting:
-          return { at, mark: { pending: true, tried: message.tried } };
+          return { ...times, mark: { pending: true, tried: message.tried } };
         default:
-          return { at };
+          return times;
       }
     default:
-      return { at };
+      return times;
   }
 };

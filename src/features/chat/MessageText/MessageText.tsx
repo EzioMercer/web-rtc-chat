@@ -75,7 +75,7 @@ export const MessageText = ({ text, mine, lit }: Props) => {
         dir="auto"
         data-text=""
       >
-        {lit
+        {lit?.at !== undefined
           ? (
               <>
                 {text.slice(0, lit.at)}

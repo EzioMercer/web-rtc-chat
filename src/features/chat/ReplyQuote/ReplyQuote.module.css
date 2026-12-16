@@ -33,6 +33,14 @@
   font-weight: 600;
 }
 
+/* Answered before an edit: said after who wrote it, quieter. */
+.earlier {
+  margin-inline-start: 6px;
+  font-weight: 400;
+  font-style: italic;
+  opacity: 0.8;
+}
+
 .preview {
   overflow: hidden;
   white-space: nowrap;

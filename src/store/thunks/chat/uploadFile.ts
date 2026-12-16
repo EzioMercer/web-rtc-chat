@@ -71,6 +71,7 @@ export const uploadFile = (key: string, id: string, prepared?: Prepared): AppThu
     mime: message.mime,
     ...(message.note ? { note: message.note } : {}),
     ...(message.caption === undefined ? {} : { caption: message.caption }),
+    ...(message.edited ? { edited: message.edited } : {}),
     ...replyField(message),
     ...forwardedField(message),
   });

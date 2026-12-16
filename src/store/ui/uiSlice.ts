@@ -1,11 +1,29 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { Picking, Replying, UiState } from './types.ts';
 
+// Editing ends: the box gets back what was written before it started.
+const endEdit = (state: UiState, key: string) => {
+  const editing = state.editing[key];
+
+  if (!editing) {
+    return;
+  }
+
+  if (editing.before) {
+    state.drafts[key] = editing.before;
+  } else {
+    delete state.drafts[key];
+  }
+
+  delete state.editing[key];
+};
+
 const initialState: UiState = {
   selected: null,
   archiveOpen: false,
   replying: {},
   drafts: {},
+  editing: {},
   unreadLine: null,
   picking: null,
   chatPicking: null,
@@ -21,7 +39,9 @@ const uiSlice = createSlice({
     archiveShown: (state, { payload }: PayloadAction<boolean>) => {
       state.archiveOpen = payload;
     },
+    // A reply started ends an edit (see Editing).
     replyStarted: (state, { payload: { key, ...replying } }: PayloadAction<Replying & { key: string }>) => {
+      endEdit(state, key);
       state.replying[key] = replying;
     },
     replyEnded: (state, { payload }: PayloadAction<string>) => {
@@ -34,10 +54,23 @@ const uiSlice = createSlice({
         delete state.drafts[key];
       }
     },
+    // One of our messages into the box, to edit (`text`: its words): what was written there is kept until it ends,
+    // and a reply being written is gone (see Editing).
+    editStarted: (state, { payload: { key, id, text } }: PayloadAction<{ key: string; id: string; text: string }>) => {
+      const before = state.editing[key]?.before ?? state.drafts[key] ?? '';
+
+      delete state.replying[key];
+      state.editing[key] = { id, before };
+      state.drafts[key] = text;
+    },
+    editEnded: (state, { payload }: PayloadAction<string>) => {
+      endEdit(state, payload);
+    },
     // A chat deleted, or its contact: what was being written in it goes with it.
     chatForgotten: (state, { payload }: PayloadAction<string>) => {
       delete state.replying[payload];
       delete state.drafts[payload];
+      delete state.editing[payload];
     },
     unreadLineSet: (state, { payload }: PayloadAction<UiState['unreadLine']>) => {
       state.unreadLine = payload;
@@ -84,6 +117,8 @@ export const {
   replyStarted,
   replyEnded,
   draftChanged,
+  editStarted,
+  editEnded,
   chatForgotten,
   unreadLineSet,
   pickStarted,

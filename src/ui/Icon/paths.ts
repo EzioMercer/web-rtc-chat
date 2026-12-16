@@ -97,6 +97,8 @@ export const ICON_PATHS = {
     'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
     'M12 6.5a1.8 1.8 0 0 0-1.8 1.8v2.9a1.8 1.8 0 0 0 3.6 0V8.3A1.8 1.8 0 0 0 12 6.5zM15 11a3 3 0 0 1-6 0M12 14v2',
   ].join(' '),
+  // A pencil: words being changed.
+  edit: 'M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z',
   reply: 'M9 14L4 9l5-5M20 20v-7a4 4 0 0 0-4-4H4',
   // Reply's arrow turned the other way: passed on.
   forward: 'M15 14l5-5-5-5M4 20v-7a4 4 0 0 1 4-4h12',

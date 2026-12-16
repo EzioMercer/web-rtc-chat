@@ -3,6 +3,7 @@ import { memoryFileKey } from '../../../core/history/memoryFileKey.ts';
 import { memoryFiles } from '../../../core/history/memoryFiles.ts';
 import { fileTransfers } from '../../../core/webrtc/fileTransfers.ts';
 import { messageDeleted } from '../../chat/chatSlice.ts';
+import { editEnded } from '../../ui/uiSlice.ts';
 import { FileStatus, MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
 import { sendControl } from '../../../core/webrtc/sendControl.ts';
 import { ControlType } from '../../../core/webrtc/types.ts';
@@ -22,9 +23,11 @@ import { loadMessages } from '../pages/loadMessages.ts';
 // `everyone`: one of ours goes from their device too (Delete for everyone): they are told, again whenever a connection
 // opens, until they confirm it (see DeletedMessage.tell); a live location of ours then just stops following us, as
 // theirs ends with the message.
-// Its replies and the message it answers are read first if they aren't loaded, so they forget it (see unlink).
+// Its replies and the message it answers are read first if they aren't loaded, so they forget it (see unlink). One
+// being edited stops being edited: the box gets back what was written before.
 export const deleteMessage = (key: string, id: string, everyone = false): AppThunk<Promise<void>> => async (
   dispatch,
+  getState,
 ) => {
   const found = dispatch(findMessage(key, id));
 
@@ -72,6 +75,10 @@ export const deleteMessage = (key: string, id: string, everyone = false): AppThu
   }
 
   dispatch(messageDeleted({ key, id, everyone: tell }));
+
+  if (getState().ui.editing[key]?.id === id) {
+    dispatch(editEnded(key));
+  }
 
   if (tell && !sendControl(key, { t: ControlType.Delete, id }) && key !== MANUAL_KEY) {
     void dispatch(connectContact(key));

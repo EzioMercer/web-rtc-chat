@@ -42,6 +42,9 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | privacy | конфиденциальность | конфіденційність | prywatność | Datenschutz | confidentialité | privacidad | privacidade | privacy |
 | Skip files I already have | Не загружать файлы, которые у меня уже есть | Не завантажувати файли, які в мене вже є | Pomijaj pliki, które już mam | Dateien überspringen, die ich schon habe | Ne pas retélécharger les fichiers que j'ai déjà | Omitir archivos que ya tengo | Pular arquivos que já tenho | Salta i file che ho già |
 | Reply to selected words | Ответить на выделенные слова | Відповісти на виділені слова | Odpowiedz na zaznaczone słowa | Auf markierte Wörter antworten | Répondre aux mots sélectionnés | Responder a las palabras seleccionadas | Responder às palavras selecionadas | Rispondi alle parole selezionate |
+| edit (a message) | изменить | змінити | edytuj | bearbeiten | modifier | editar | editar | modifica |
+| edited (the mark) | изменено | змінено | edytowano | bearbeitet | modifié | editado | editada | modificato |
+| earlier version (a reply's quote) | прежняя версия | попередня версія | wcześniejsza wersja | frühere Version | version précédente | versión anterior | versão anterior | versione precedente |
 
 | English | tr | az | ja | ko | zh-Hans | hi | bn | ar |
 |---|---|---|---|---|---|---|---|---|
@@ -79,3 +82,6 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | privacy | gizlilik | məxfilik | プライバシー | 개인정보 보호 | 隐私 | गोपनीयता | গোপনীয়তা | الخصوصية |
 | Skip files I already have | Zaten bende olan dosyaları atla | Artıq məndə olan fayllar yenidən yüklənməsin | 既に持っているファイルをスキップ | 이미 있는 파일 건너뛰기 | 跳过我已有的文件 | जो फ़ाइलें मेरे पास पहले से हैं, उन्हें छोड़ें | আমার কাছে আগে থেকে থাকা ফাইল বাদ দিন | تخطي الملفات الموجودة لدي |
 | Reply to selected words | Seçili kelimeleri yanıtla | Seçilmiş sözlərə cavab ver | 選択した部分に返信 | 선택한 부분에 답장 | 回复所选文字 | चुने गए शब्दों का जवाब दें | নির্বাচিত শব্দের উত্তর দিন | الرد على الكلمات المحددة |
+| edit (a message) | düzenle | redaktə et | 編集 | 수정 | 编辑 | संपादित करें | সম্পাদনা | تعديل |
+| edited (the mark) | düzenlendi | redaktə edilib | 編集済み | 수정됨 | 已编辑 | संपादित | সম্পাদিত | عُدّلت |
+| earlier version (a reply's quote) | önceki sürüm | əvvəlki versiya | 以前の版 | 이전 버전 | 旧版本 | पिछला संस्करण | আগের সংস্করণ | نسخة سابقة |

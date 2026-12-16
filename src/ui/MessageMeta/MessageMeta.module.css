@@ -15,3 +15,9 @@
   color: #ffffff;
   opacity: 1;
 }
+
+/* Set apart from the time it was written. */
+.edited::before {
+  content: '·';
+  margin-inline-end: 3px;
+}

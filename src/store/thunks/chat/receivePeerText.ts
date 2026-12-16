@@ -33,6 +33,6 @@ export const receivePeerText = (key: string, signal: TextSignal): AppThunk<Promi
       return;
     }
 
-    dispatch(peerTextReceived({ key, id: ours, text, ...answerOf(signal), forwarded }));
+    dispatch(peerTextReceived({ key, id: ours, text, edited: signal.edited, ...answerOf(signal), forwarded }));
     dispatch(noteUnread(key, ours));
   };

@@ -35,6 +35,11 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   them: **Reply to selected words** shows above the message field, and the quote shows just those words, on up to
   three lines with a quote mark. A tap on it lights them up in the message, opening Show more if they are under it.
   The phone's or browser's own menu for the selection (Copy, Share…) stays as it is
+- ✏️ **Edit** your texts and your files' captions, from the message's menu, at any time: the bubble says "edited"
+  and when, on both sides. A reply to some of its words keeps them and follows them to their new place (a tap still
+  lights them up), unless the edit changed those words; a reply to the whole message written before the edit says
+  "earlier version". A message that hasn't left your device yet just takes the new words. Only what changed travels,
+  and an edit made while your contact is away reaches them once you're connected
 - ↪️ **Forward** a message, file, voice or video message or location to one or more contacts, with a note if you
   like. It shows as "Forwarded" when someone else wrote it (untick Show as forwarded to send it as your own); it never
   says who wrote it. A live location goes as its last place. A file isn't copied on your device, and isn't sent
@@ -331,6 +336,10 @@ says the map is drawn, with a link to the real one.
   sides already have them, and each checks that they are exactly there in its own copy of the message, or the reply
   answers the whole message. When the message answered is deleted (Delete deletes it here only, Delete for
   everyone on both sides), the replies to it become normal messages, and the copied words go with the quote.
+- **An edit keeps no old words.** Only the new words are kept, on both devices, with the number of edits and when
+  the last one was made or came; the old ones are gone. What travels is what changed (where, the words taken out and
+  the words put in), kept on your device only until your contact confirms it. A reply to some words keeps its own copy
+  of them, as before.
 - **Forwarding says nothing about who wrote it.** A forwarded message is a new message of yours: only the word
   "Forwarded" goes with it (your app says so, and nobody can check it), never the name of the person who wrote it,
   nor when. Nothing can stop a forward, here or anywhere: what you send can always be passed on or copied.

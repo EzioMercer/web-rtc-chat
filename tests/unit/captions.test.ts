@@ -55,6 +55,7 @@ describe('a file\'s caption', () => {
     expect(messageActions(waiting, true)).toEqual([
       MessageAction.Open,
       MessageAction.Download,
+      MessageAction.Edit,
       MessageAction.Forward,
       MessageAction.Copy,
       MessageAction.Select,

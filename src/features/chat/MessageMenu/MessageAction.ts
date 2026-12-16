@@ -2,6 +2,8 @@
 export enum MessageAction {
   // Answer it: the next message we send quotes it.
   Reply,
+  // Ours: its words go into the box to change (see canEdit).
+  Edit,
   Copy,
   // Ours that hasn't gone out yet: it is removed and never sent.
   DontSend,

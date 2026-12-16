@@ -2,13 +2,6 @@
 
 Only open items. Everything done is described in the README.
 
-- [ ] Editing sent messages, with an "edited" mark on the edited bubble. An edit sends the whole new text. Quotes of
-  replies to the whole message need nothing: they are drawn from the message as it is. Replies to some of its words
-  (`ReplyPart`) keep their copy of the words and never show "edited": each device compares the old and new text (by
-  words) and moves `at` in the part replies to it (its `replies`, loading those not loaded): words added before the
-  chosen ones move it, words added after change nothing, and of identical words next to them the first is taken. An
-  edit that changes anything inside the chosen words drops `at` (then `ReplyPart.at` is optional): the quote still
-  shows the old words, and a tap only goes to the message, with nothing lit up.
 - [ ] Pinning and unpinning a message, for me or for both of us.
 - [ ] Reactions.
 - [ ] Read receipts (a double check).

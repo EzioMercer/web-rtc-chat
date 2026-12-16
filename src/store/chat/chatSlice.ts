@@ -2,6 +2,7 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { messageById } from '../../core/chat/messageById.ts';
 import { type ChatState, type DeletedMessage, type Message, MessageKind } from '../../core/chat/types.ts';
 import type { Keyed } from './Keyed.ts';
+import { editReducers } from './editReducers.ts';
 import { fileReducers } from './fileReducers.ts';
 import { locationReducers } from './locationReducers.ts';
 import { messageReducers } from './messageReducers.ts';
@@ -22,6 +23,7 @@ const chatSlice = createSlice({
   initialState,
   reducers: {
     ...messageReducers,
+    ...editReducers,
     ...locationReducers,
     ...fileReducers,
     ...unreadReducers,
@@ -77,6 +79,7 @@ export const {
   messagesSent,
   connectionLost,
   messageDelivered,
+  messageEdited,
   messageMovedToEnd,
   messagesExpired,
   markersPassed,

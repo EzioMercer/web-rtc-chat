@@ -70,7 +70,9 @@ src/
                             (the button for both), useChatPages (MessageList's loaded
                             stretch, pages read PRELOAD_SCREENS early, the scroll kept, goTo with a part to light up,
                             toNewest), DateDialog (a day label's calendar: chatSpan, chatPeriods, findDay),
-                            ReplyQuote (one line; a part: a quote mark, in a bubble up to three lines), ReplyBar,
+                            ReplyQuote (one line; a part: a quote mark, in a bubble up to three lines; "earlier
+                            version" for a reply written before an edit), ReplyBar, EditBar (in its place while one of
+                            ours is edited, `ui.editing`: the Composer's box holds its words, ✓ saves),
                             PickBar (in the header's place while messages are selected, `ui.picking`: Copy (copyText),
                             Forward, Delete; useBackFromPick: the back gesture ends it),
                             SelectionReply (Reply to selected words above the field while words of one message are
@@ -107,11 +109,12 @@ src/
                             (what may be a text or a caption), textOf (a text's words or a file's caption), needsCare,
                             waitingOf, messageIndex and messageById (the one way to find a message by id), peerMessageId,
                             parseReplyTo, parsePart and fitsPart (a reply's part: its words exactly there, not all of
-                            it); the lists for quick access (a contact's page): Shelf (media, files, voice,
-                            links), shelfOf (the one rule of which list a message is on), findLinks, chatShelves (a
-                            chat's lists, worked out once per version of it; the one place to change when chats are
-                            read in pages) and store/chat/shelfMessages to select one; stretchOf (the loaded stretch
-                            around a message, see ChatState.gaps)
+                            it); edits: canEdit, editedOf, makeEdit (what changed, word by word: EditChange), applyEdit,
+                            movePart (a reply's part following its words); the lists for quick access (a contact's
+                            page): Shelf (media, files, voice, links), shelfOf (the one rule of which list a message is
+                            on), findLinks, chatShelves (a chat's lists, worked out once per version of it; the one
+                            place to change when chats are read in pages) and store/chat/shelfMessages to select one;
+                            stretchOf (the loaded stretch around a message, see ChatState.gaps)
                 contacts/   Contact's type, shownName
                 settings/   the settings' types and DEFAULT_SETTINGS
                 webrtc/     sessions (state.ts holds the live RTCPeerConnections; features never import it, they ask
@@ -212,10 +215,10 @@ src/
   store/      Redux: one folder per slice (app, contacts, sessions, chat, call, invites, manual, ui, settings,
               profile, backup), thunks/<area>/ for everything with side effects, persistence.ts saves contacts, settings,
               chats, files and what is unread as they change. chat/: chatSlice.ts joins messageReducers,
-              locationReducers, fileReducers and unreadReducers, with the helpers they share (track, untrack,
-              pushMessage, linked, unlink, removeMessage, …), timesSettledReducer. thunks/session/: the glue between
-              a connection and the store (createSession, wirePeer, bindChannel, handleControlMessage, peerQueue,
-              markersAfterOpen). thunks/time/: startTime, timeChecked, settleTimes. thunks/pages/:
+              editReducers, locationReducers, fileReducers and unreadReducers, with the helpers they share (track,
+              untrack, pushMessage, linked, unlink, removeMessage, …), timesSettledReducer. thunks/session/: the
+              glue between a connection and the store (createSession, wirePeer, bindChannel, handleControlMessage,
+              peerQueue, markersAfterOpen). thunks/time/: startTime, timeChecked, settleTimes. thunks/pages/:
               reading more of a chat (readSaved, loadOlder, loadNewer, loadAround, loadMessages) and the questions
               about a whole chat (chatPeriods, chatSpan, findDay, partlyLoaded).
   locales/    The app's text: en.json (built in, the keys' source) and one file per language, named by its code
@@ -316,6 +319,23 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   reply being written is `ui.replying` (`Replying`: the id and the part); whatever is sent next takes it
   (`takeReply`, the part only while it fits). `canReply`: not our files before they are sent, not ours given up on. A
   tap on a part's quote lights its words up (`goTo` with the part, MessageText's `lit`), else the bubble flashes.
+  A reply also has `version` (the answered message's edit number then, see Editing; it travels next to `replyTo`).
+- **Editing** (`Edits`, `store/thunks/chat/editMessage`): our texts and captions (`canEdit`: not the app's notes, voice
+  or video messages, a file without a caption, one shown as forwarded; not in a blocked chat), at any time, no old
+  words kept. The menu's Edit puts its words in the box (`ui.editing`: the id, and the box's text from before, given
+  back when it ends: ✓, X, Escape, a reply started (`replyStarted`), the message deleted (`deleteMessage`)); starting
+  an edit ends a reply for good. ✓ makes an edit (`makeEdit`: the changes, word by word, of identical words next to
+  one the first kept) numbered after the last (`edited`, `editedAt`), applied by `messageEdited` (`applyEdit`; changes
+  that don't fit, or leave no words, change nothing) and kept in `edits` (`EditStep`) until confirmed: sent now as
+  `ControlType.Edit` and by `sendPending` until `Ack` with `AckOf.Edit` and its `v` (`messageDelivered` drops those up
+  to it). `receiveEdit` (through `peerQueue`) makes theirs when it is the next one, and confirms it, also one made
+  already or whose message isn't here (a message that comes later comes as it is now, with `edited` on the Text or
+  FileOffer), but not one with one before it missing: they send them all again. Ours that never left (◷) only
+  takes the new words: no number, nothing sent. The same step moves the places of the replies to some of its words
+  (`movePart`, those not loaded read first: `loadMessages`): a change before them moves them, one after them doesn't,
+  one inside them drops `at` (the quote keeps the words; a tap only goes to the message). A reply written before an
+  edit came (`version` below `edited`): its part joins without `at` (`linked`), and a reply to the whole message says
+  "earlier version". The bubble says "edited" and when (`MessageMeta`).
 - **Selecting messages** (`ui.picking`, not saved; `selectConversation` ends it): the menu's Select, a long press
   beside a bubble (a finger) or a click beside it (a mouse) starts it (`MessageList`'s `rowDown` / `rowClick`); then
   any click on a message's line ticks or unticks it and goes no further (no menu, reply, swipe, opening or playing),
@@ -542,7 +562,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - `npm test` (Vitest, `tests/unit/`, a few seconds, no browser): what isn't screens or connections, e.g.
   `parseControl` (file offers too) and `parseFileStart` against odd and hostile messages, the chat reducers (the
   waiting list, confirmations, waiting however long, markers, live stops, replies and their parts (`parsePart`,
-  `fitsPart`, `trimPart`), unread, every message at the end),
+  `fitsPart`, `trimPart`), edits (`makeEdit`, `applyEdit`, `movePart`, `messageEdited`, versions, the box while
+  editing), the text being written per chat, unread, every message at the end),
   the clock (`pickAnswer`, `now`, `watchClock`, `readTime`), unsure times settled (`settledTimes`, `keptInOrder`),
   `clockOffText`, and what a save writes (`planMessageWrites`,
   `sameStored`, `chatInfoData`, `needsCare`), pages (`mergeRows`, gap marks in the reducers), `firstWeekday`,
@@ -664,6 +685,13 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   a reload), a sender whose bytes don't match their fingerprint (damaged); a big file
   saved while it comes, not kept in memory; senders that lie (more or fewer bytes, an endless size, a zip bomb)
   leaving nothing saved.
+- `scripts/e2e-edit.mjs` (same dev server): editing between Chromium and Chromium and WebKit: Edit only on ours,
+  the box with its words, the bar, ✓, Escape, X, the text from before given back, replying and editing ending each
+  other, the new words and "edited" on both sides, a reply's part moved (lit up by a tap) or without a place once its
+  words changed, "earlier version", edits lost on the way sent again and confirmed (one out of turn neither made
+  nor confirmed), one that never left, one whose message comes later, a caption, the message deleted while edited,
+  after a reload; then the bar and bubbles on an iPhone, an Android phone and a computer; pass a folder to get
+  screenshots.
 - `scripts/e2e-drafts.mjs` (same dev server): the text being written in Chromium and WebKit, then as an iPhone: kept
   per chat while another one is open, through a reply started, switched and ended, gone once sent, the Send files
   window's caption, forgotten by Delete chat and Delete contact, never saved (a reload); pass a folder to get

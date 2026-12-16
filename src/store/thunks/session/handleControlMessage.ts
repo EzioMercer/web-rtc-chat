@@ -15,6 +15,7 @@ import { receiveRotate } from '../contact/receiveRotate.ts';
 import { receiveMove } from '../move/receiveMove.ts';
 import { receiveProfile } from '../profile/receiveProfile.ts';
 import { peerQueue } from './peerQueue.ts';
+import { receiveEdit } from '../chat/receiveEdit.ts';
 import { receiveRoute } from './receiveRoute.ts';
 import { handleCandidate } from '../../../core/webrtc/handleCandidate.ts';
 import { handleDescription } from '../../../core/webrtc/handleDescription.ts';
@@ -48,7 +49,7 @@ export const handleControlMessage = (key: string, data: unknown, dispatch: AppDi
       if (message.of === AckOf.ChatDelete) {
         dispatch(chatDeleteConfirmed(key, message.id));
       } else {
-        dispatch(messageDelivered({ key, id: message.id, of: message.of }));
+        dispatch(messageDelivered({ key, id: message.id, of: message.of, v: message.v }));
       }
 
       break;
@@ -97,6 +98,9 @@ export const handleControlMessage = (key: string, data: unknown, dispatch: AppDi
       break;
     case ControlType.Delete:
       void peerQueue.add(key, () => dispatch(receiveDelete(key, message)));
+      break;
+    case ControlType.Edit:
+      void peerQueue.add(key, () => dispatch(receiveEdit(key, message)));
       break;
     case ControlType.ChatDelete:
       void peerQueue.add(key, () => dispatch(receiveChatDelete(key, message)));

@@ -55,7 +55,6 @@ describe('a part from the other side', () => {
       'words',
       5,
       [],
-      { text: '900' },
       { at: 3 },
       { text: '', at: 0 },
       { text: '   ', at: 0 },
@@ -69,6 +68,11 @@ describe('a part from the other side', () => {
       { text: 'x', at: MAX_TEXT_CHARS },
       { text: 'x'.repeat(MAX_TEXT_CHARS + 1), at: 0 },
     ].forEach(value => expect(parsePart(value)).toBeUndefined());
+  });
+
+  it('keeps words without a place: the message was edited since (see ReplyPart)', () => {
+    expect(parsePart({ text: '900' })).toEqual({ text: '900' });
+    expect(parsePart({ text: ' 900' })).toBeUndefined();
   });
 
   it('goes with the message it is a part of, on a text, a location and a file', () => {

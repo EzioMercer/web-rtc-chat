@@ -310,7 +310,7 @@ const run = async (typeB, nameB) => {
 
   check(
     (await menuItems(a.page, textBubble(a.page, 'hello there'))).join()
-    === 'Reply,Forward,Copy text,Select,Delete',
+    === 'Reply,Edit,Forward,Copy text,Select,Delete',
     'our text\'s menu: one Delete',
   );
 
@@ -326,7 +326,7 @@ const run = async (typeB, nameB) => {
   await queueQuietly(a.page, 'never1', 'not gone anywhere');
   check(
     (await menuItems(a.page, textBubble(a.page, 'not gone anywhere'))).join()
-    === 'Reply,Forward,Copy text,Select,Don\'t send',
+    === 'Reply,Edit,Forward,Copy text,Select,Don\'t send',
     'ours never sent offers only Don\'t send',
   );
   await a.page.evaluate(async () => {

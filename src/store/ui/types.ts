@@ -16,6 +16,8 @@ export type UiState = {
   // Conversation key -> the text being written in its box, kept while another chat is open (see Composer). Never
   // saved: a reload starts every box empty. An empty box has no entry.
   drafts: Record<string, string>;
+  // Conversation key -> the message of ours being edited in its box (see Editing). Not saved.
+  editing: Record<string, Editing>;
   // Where the "Unread messages" line goes in the open conversation: before the message that was the first unread
   // one when it was opened (or came into view again). It stays while the conversation is open. Not saved.
   unreadLine: { key: string; id: string } | null;
@@ -26,6 +28,13 @@ export type UiState = {
   // ChatPickBar); null while none are. Only one selection at a time: starting this one ends `picking`, and the other
   // way round. Not saved.
   chatPicking: string[] | null;
+};
+
+// One of our messages being edited: its words are in the box (see UiState.drafts) meanwhile, and `before` is what was
+// written there when it started, given back when it ends, saved or not. Replying and editing exclude each other.
+export type Editing = {
+  id: string;
+  before: string;
 };
 
 // The conversation messages are selected in, and their ids, in the order they were ticked.

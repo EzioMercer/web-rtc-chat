@@ -26,8 +26,8 @@ import { AckOf } from '../../core/webrtc/types.ts';
 import { stamp } from '../../core/time/stamp.ts';
 import type { Stamp } from '../../core/time/types.ts';
 
-// A text joining a chat, ours or theirs.
-type NewText = ForwardMark & Answer & { id: string; text: string };
+// A text joining a chat, ours or theirs; theirs says how many times it was edited (see Edits).
+type NewText = ForwardMark & Answer & { id: string; text: string; edited?: number };
 
 // What happens to messages of any kind: added, on their way, confirmed, sent again, given up, deleted.
 export const messageReducers = {
@@ -56,7 +56,7 @@ export const messageReducers = {
     reducer: (state: ChatState, { payload }: PayloadAction<Keyed<{ message: TextMessage }>>) => {
       pushMessage(state, payload.key, payload.message);
     },
-    prepare: ({ key, id, text, replyTo, part, forwarded }: Keyed<NewText>) => ({
+    prepare: ({ key, id, text, edited, replyTo, part, version, forwarded }: Keyed<NewText>) => ({
       payload: {
         key,
         message: {
@@ -65,7 +65,8 @@ export const messageReducers = {
           from: MessageAuthor.Peer,
           text,
           ...stamp(),
-          ...answerOf({ replyTo, part }),
+          ...(edited ? { edited, editedAt: now() } : {}),
+          ...answerOf({ replyTo, part, version }),
           ...forwardedField({ forwarded }),
         },
       },
@@ -75,7 +76,7 @@ export const messageReducers = {
     reducer: (state: ChatState, { payload }: PayloadAction<Keyed<{ message: TextMessage }>>) => {
       pushMessage(state, payload.key, payload.message);
     },
-    prepare: ({ key, id, text, replyTo, part, forwarded }: Keyed<NewText>) => ({
+    prepare: ({ key, id, text, replyTo, part, version, forwarded }: Keyed<NewText>) => ({
       payload: {
         key,
         message: {
@@ -85,7 +86,7 @@ export const messageReducers = {
           text,
           ...stamp(),
           pending: true,
-          ...answerOf({ replyTo, part }),
+          ...answerOf({ replyTo, part, version }),
           ...forwardedField({ forwarded }),
         },
       },
@@ -116,8 +117,9 @@ export const messageReducers = {
   // `of`: what they confirm (see AckOf): the message (when missing), a live location's stop (a marker kept only to send
   // it goes), or that they deleted one deleted for everyone (its marker goes). A whole chat's is handled with the
   // contact.
-  messageDelivered: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; of?: AckOf }>>) => {
-    const { key, id, of = AckOf.Message } = payload;
+  // `v`: for edits, the last one they reached (see EditStep): those up to it are dropped.
+  messageDelivered: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; of?: AckOf; v?: number }>>) => {
+    const { key, id, of = AckOf.Message, v = 0 } = payload;
     const list = state.conversations[key];
     const index = messageIndex(list, id);
     const message = list?.[index];
@@ -135,7 +137,15 @@ export const messageReducers = {
       return;
     }
 
-    if (of === AckOf.Stop && message.kind === MessageKind.Location) {
+    if (of === AckOf.Edit && (message.kind === MessageKind.Text || message.kind === MessageKind.File)) {
+      const edits = message.edits?.filter(step => step.v > v);
+
+      if (edits?.length) {
+        message.edits = edits;
+      } else {
+        delete message.edits;
+      }
+    } else if (of === AckOf.Stop && message.kind === MessageKind.Location) {
       delete message.stopUntil;
     } else if (of === AckOf.Message && (message.kind === MessageKind.Text || message.kind === MessageKind.Location)) {
       delete message.pending;

@@ -2,3 +2,8 @@
 // than anyone writes in a chat (Telegram and WhatsApp stop at 4,096), and well inside one control channel message (see
 // MAX_CONTROL_CHARS).
 export const MAX_TEXT_CHARS = 16_384;
+
+// How many word-against-word comparisons an edit may take to find what changed (see makeEdit): far more than any
+// real edit needs (the words before and after a change are left out first). Past it, everything between the first and
+// the last change counts as replaced: right, only less exact for replies to some of its words.
+export const EDIT_COMPARE_LIMIT = 4_000_000;

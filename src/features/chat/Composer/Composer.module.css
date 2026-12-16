@@ -29,6 +29,13 @@
   cursor: pointer;
 }
 
+.save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 14px;
+}
+
 .send:disabled {
   opacity: 0.45;
   cursor: not-allowed;

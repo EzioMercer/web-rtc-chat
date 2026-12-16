@@ -12,6 +12,8 @@ type Props = {
   peerName: string;
   // The words of it answered, if only some: shown instead of the whole message.
   part?: ReplyPart;
+  // Answered before it was edited (see ReplyLinks.version): it shows as it is now, so the quote says so.
+  earlier?: boolean;
   // In the reply bar: the words answered on one line too, as the message field needs the room.
   oneLine?: boolean;
   // Drawn on our own bubble's colour.
@@ -23,11 +25,14 @@ type Props = {
 // Who wrote the message answered and what it says, in one line each. Words of it answered get a quote mark in the
 // corner, so a reply to some of a message's words is told apart from a reply to all of it, and in a bubble up to three
 // lines.
-export const ReplyQuote = ({ message, peerName, part, oneLine, onMine, onOpen }: Props) => {
+export const ReplyQuote = ({ message, peerName, part, earlier, oneLine, onMine, onOpen }: Props) => {
   const t = useT();
   const body = (
     <>
-      <span className={styles.author}>{message.from === MessageAuthor.Me ? t('quote.you') : peerName}</span>
+      <span className={styles.author}>
+        {message.from === MessageAuthor.Me ? t('quote.you') : peerName}
+        {earlier && <span className={styles.earlier}>{t('quote.earlier')}</span>}
+      </span>
       {part
         ? <span className={oneLine ? styles.preview : styles.part} dir="auto">{part.text}</span>
         : <span className={styles.preview}>{quotePreview(t, message)}</span>}

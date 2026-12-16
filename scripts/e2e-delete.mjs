@@ -335,8 +335,9 @@ const run = async (typeB, nameB) => {
   await dispatchIn(b.page, slice, 'messageQueued', { key: KEY, id: 'waiting1', text: 'never sent' });
   check(await markOf(b.page, 'never sent') === 'Not sent yet', 'a text not sent yet shows ◷');
   check(
-    (await menuItems(b.page, b.page.getByText('never sent'))).join() === 'Reply,Forward,Copy text,Select,Don\'t send',
-    'its menu: Reply, Forward, Copy text, Don\'t send',
+    (await menuItems(b.page, b.page.getByText('never sent'))).join()
+    === 'Reply,Edit,Forward,Copy text,Select,Don\'t send',
+    'its menu: Reply, Edit, Forward, Copy text, Don\'t send',
   );
   check(
     await pick(b.page, b.page.getByText('never sent'), 'right', 'Don\'t send') === null,
@@ -353,8 +354,8 @@ const run = async (typeB, nameB) => {
   check(await markOf(b.page, 'on its way') === 'Sent', 'a text the connection took shows ✓');
   check(
     (await menuItems(b.page, b.page.getByText('on its way'))).join()
-    === 'Reply,Forward,Copy text,Select,Delete',
-    'its menu: Reply, Forward, Copy text, Delete',
+    === 'Reply,Edit,Forward,Copy text,Select,Delete',
+    'its menu: Reply, Edit, Forward, Copy text, Delete',
   );
   await dispatchIn(b.page, slice, 'connectionLost', KEY);
   check(
@@ -363,7 +364,7 @@ const run = async (typeB, nameB) => {
   );
   check(
     (await menuItems(b.page, b.page.getByText('on its way'))).join()
-    === 'Reply,Forward,Copy text,Select,Delete',
+    === 'Reply,Edit,Forward,Copy text,Select,Delete',
     'so it can\'t be held back: Delete',
   );
 
@@ -409,8 +410,8 @@ const run = async (typeB, nameB) => {
   check(await markOf(b.page, 'still waiting') === 'Not sent yet', 'days later it still waits');
   check(
     (await menuItems(b.page, b.page.getByText('still waiting'))).join()
-    === 'Reply,Forward,Copy text,Select,Don\'t send',
-    'its menu: Reply, Forward, Copy text, Don\'t send',
+    === 'Reply,Edit,Forward,Copy text,Select,Don\'t send',
+    'its menu: Reply, Edit, Forward, Copy text, Don\'t send',
   );
   check((await waitingIn(b.page)).includes('old1'), 'and it is still on the waiting list');
   await sendText(a.page, 'meanwhile');
