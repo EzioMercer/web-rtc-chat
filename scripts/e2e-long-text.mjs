@@ -1,8 +1,9 @@
 // Long texts and long file names in a chat: a text longer than 20 lines shows them and Show more, which shows the rest
 // in place without opening the message's menu; a shorter one has no button; a file name longer than 100 characters is
 // cut in the middle, its end (with the extension) kept, the whole name in its title and shown by its own Show more
-// (no menu, the file not opened); a reply's quote of it cut too. In
-// Chromium, Firefox and WebKit, and as a phone. It reaches into the app's modules, which only the dev server serves:
+// (no menu, the file not opened); a reply's quote of it cut too; the message box takes at most 16,384 characters, and
+// a text that long is sent whole. In Chromium, Firefox and WebKit, and as a phone. It reaches into the app's modules,
+// which only the dev server serves:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-long-text.mjs [screenshot folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, devices, firefox, webkit } from 'playwright';
@@ -152,6 +153,24 @@ const run = async (type, name, options) => {
   && page.context().pages().length === 1);
   check('the whole name fits the bubble', await label.evaluate(span => span.scrollWidth <= span.clientWidth));
   await shot(page, `${type.name()}-${name}-file-whole`);
+
+  const box = page.locator('form textarea');
+
+  check('the box says it takes 16,384 characters', await box.getAttribute('maxlength') === '16384');
+  await box.click();
+  await page.keyboard.insertText('y'.repeat(17_000));
+  check('typing more stops at 16,384', (await box.inputValue()).length === 16_384);
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+
+  const sent = await page.evaluate(async () => {
+    const { store } = await import('/web-rtc-chat/src/store/store.ts');
+
+    return store.getState().chat.conversations.friend.at(-1).text?.length;
+  });
+
+  check('a text of 16,384 characters is sent whole', sent === 16_384);
+  await page.getByRole('button', { name: 'Show more' }).last().scrollIntoViewIfNeeded();
+  await shot(page, `${type.name()}-${name}-max`);
   await lines.scrollIntoViewIfNeeded();
   await shot(page, `${type.name()}-${name}-open`);
   await browser.close();

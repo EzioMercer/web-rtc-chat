@@ -46,6 +46,16 @@ describe('parseControl', () => {
     expect(parse({ t: ControlType.Text, id: 'abc', text: 'x'.repeat(MAX_TEXT_CHARS) })).not.toBeNull();
   });
 
+  it('takes texts and captions of up to 16,384 characters', () => {
+    const offer = { t: ControlType.FileOffer, id: 'f', name: 'a.txt', size: 1, mime: 'text/plain' };
+
+    expect(MAX_TEXT_CHARS).toBe(16_384);
+    expect(parse({ t: ControlType.Text, id: 'abc', text: 'x'.repeat(16_384) })).not.toBeNull();
+    expect(parse({ t: ControlType.Text, id: 'abc', text: 'x'.repeat(16_385) })).toBeNull();
+    expect(parse({ ...offer, caption: 'x'.repeat(16_384) })).toMatchObject({ caption: 'x'.repeat(16_384) });
+    expect(parse({ ...offer, caption: 'x'.repeat(16_385) })).toBeNull();
+  });
+
   it('keeps an ack and whether it is a stop', () => {
     expect(parse({ t: ControlType.Ack, id: 'abc' })).toEqual({ t: ControlType.Ack, id: 'abc' });
     expect(parse({ t: ControlType.Ack, id: 'abc', of: AckOf.Stop }))
