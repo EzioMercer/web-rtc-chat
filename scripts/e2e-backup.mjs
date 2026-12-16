@@ -607,7 +607,7 @@ const device2 = async (engine) => {
         .click();
     }
 
-    await a.page.getByRole('dialog', { name: 'Protection' }).waitFor();
+    await a.page.getByRole('dialog', { name: 'Protection', exact: true }).waitFor();
     await closeDialogs(a.page);
   };
 
@@ -985,6 +985,8 @@ try {
       await errors(runs[engine]);
       await clashes({ engine, ...runs[engine] });
       await device2(engine);
+      // Each device is a browser of its own: left open, three engines' worth run the container out of memory.
+      await Promise.all(browsers.splice(0).map(browser => browser.close().catch(() => undefined)));
     }
 
     // Across engines: each engine's backup restores in the next one.
