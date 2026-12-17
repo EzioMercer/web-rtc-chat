@@ -39,7 +39,7 @@ import { AckOf } from '../../src/core/webrtc/types.ts';
 const NOW = 1_800_000_000_000;
 const K = 'c1';
 
-const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {} });
+const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {} });
 
 const run = (state: ChatState, ...actions: Parameters<typeof chatReducer>[1][]) => actions.reduce(chatReducer, state);
 
@@ -462,6 +462,7 @@ describe('whole chats', () => {
       unread: { [K]: { dot: true } },
       waiting: { [K]: ['a'] },
       gaps: { [K]: ['a'] },
+      pins: { [K]: { mine: ['a'] } },
     }));
 
     expect(messages(state)).toEqual(loaded);

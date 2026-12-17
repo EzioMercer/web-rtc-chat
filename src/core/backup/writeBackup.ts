@@ -10,7 +10,7 @@ import { contactKeys } from '../identity/contactKeys.ts';
 import { vault } from '../identity/vault.ts';
 import type { Contact } from '../contacts/types.ts';
 import type { ProfileState } from '../profile/types.ts';
-import { FileError, type FileMessage, type Message, FileStatus, MessageKind } from '../chat/types.ts';
+import { FileError, type FileMessage, type Message, FileStatus, MessageKind, type Pins } from '../chat/types.ts';
 import { mapStore } from '../map/mapStore.ts';
 import { contentKey } from './contentKey.ts';
 import type { ByteSink } from './ByteSink.ts';
@@ -27,6 +27,7 @@ import type {
   MapPieceRecord,
   MapRecord,
   PageRecord,
+  PinsRecord,
 } from './types.ts';
 import { zipBytes } from './zipBytes.ts';
 import { shownName } from '../contacts/shownName.ts';
@@ -39,6 +40,8 @@ export type BackupSource = {
   scans: Record<string, ChatScan>;
   // The chats to back up, in order, and whether with media.
   choices: ChatChoice[];
+  // Each chat's pins (see Pins).
+  pins: Record<string, Pins>;
   // What our contacts see of us.
   profile: ProfileState;
   // The saved map goes in too.
@@ -198,6 +201,14 @@ export const writeBackup = async (
       done += stored.length ? JSON.stringify(stored).length : 0;
       onProgress(done);
     });
+
+    const { mine, shared } = source.pins[chat] ?? {};
+
+    if (mine?.length || shared?.length) {
+      const record: PinsRecord = { chat, ...(mine?.length ? { mine } : {}), ...(shared?.length ? { shared } : {}) };
+
+      await writer.json(RecordType.Pins, record);
+    }
   }
 
   if (map) {

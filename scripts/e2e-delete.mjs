@@ -285,7 +285,7 @@ const run = async (typeB, nameB) => {
 
   check(
     (await menuItems(b.page, textBubble(b.page, 'first text'))).join()
-    === 'Reply,Forward,Copy text,Select,Delete',
+    === 'Reply,Forward,Copy text,Pin,Select,Delete',
     'their text\'s menu: Reply, Forward, Copy text, Delete',
   );
 
@@ -354,8 +354,8 @@ const run = async (typeB, nameB) => {
   check(await markOf(b.page, 'on its way') === 'Sent', 'a text the connection took shows ✓');
   check(
     (await menuItems(b.page, b.page.getByText('on its way'))).join()
-    === 'Reply,Edit,Forward,Copy text,Select,Delete',
-    'its menu: Reply, Edit, Forward, Copy text, Delete',
+    === 'Reply,Edit,Forward,Copy text,Pin,Select,Delete',
+    'its menu: Reply, Edit, Forward, Copy text, Pin, Delete',
   );
   await dispatchIn(b.page, slice, 'connectionLost', KEY);
   check(
@@ -365,7 +365,7 @@ const run = async (typeB, nameB) => {
   check(
     (await menuItems(b.page, b.page.getByText('on its way'))).join()
     === 'Reply,Edit,Forward,Copy text,Select,Delete',
-    'so it can\'t be held back: Delete',
+    'so it can\'t be held back: Delete (and not pinned: it may not have arrived)',
   );
 
   // Don't send picked from a menu opened while it hadn't left, after it went out: it asks instead.
@@ -555,8 +555,8 @@ const run = async (typeB, nameB) => {
   await waitFor('sending', 10, async () => (await find(a.page, m => m.name === 'big-out.bin'))?.transferred > 0);
   check(
     (await menuItems(a.page, a.page.getByText('big-out.bin').first())).join()
-    === 'Open,Download,Forward,Select,Don\'t send',
-    'a file still sending: Don\'t send',
+    === 'Open,Download,Forward,Pin,Select,Don\'t send',
+    'a file still sending (✓): Pin for this device, Don\'t send',
   );
   check(
     await pick(a.page, a.page.getByText('big-out.bin').first(), 'right', 'Don\'t send') === null,

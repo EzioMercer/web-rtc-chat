@@ -10,6 +10,7 @@ import {
 } from '../../core/chat/types.ts';
 import { changeFile } from './changeFile.ts';
 import { messageIndex } from '../../core/chat/messageIndex.ts';
+import { forgetPin } from './forgetPin.ts';
 import { moveUnreadPast } from './moveUnreadPast.ts';
 import { pushMessage } from './pushMessage.ts';
 import { removeMessage } from './removeMessage.ts';
@@ -37,6 +38,7 @@ export const fileReducers = {
 
     unlink(list, file);
     moveUnreadPast(state, payload.key, list, index);
+    forgetPin(state, payload.key, file.id);
     removeMessage(state, payload.key, index);
     untrack(state, payload.key, file.id);
   },

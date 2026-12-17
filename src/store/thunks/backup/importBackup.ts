@@ -110,6 +110,7 @@ export const importBackup = (
         conversations: { ...keep(chat.conversations), ...result.conversations },
         unread: keep(chat.unread),
         waiting: { ...keep(chat.waiting), ...result.waiting },
+        pins: { ...keep(chat.pins), ...result.pins },
         // Kept only in memory: whole.
         gaps: {},
       }));

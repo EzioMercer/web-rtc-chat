@@ -1056,5 +1056,21 @@
   },
   "chat.delete.textMany": "They are deleted only on this device.",
   "chat.delete.textManyLive": "They are deleted only on this device. Sharing your live location stops too.",
-  "chat.delete.textManyEveryone": "They are deleted on the other device too, but copies may have been kept there."
+  "chat.delete.textManyEveryone": "They are deleted on the other device too, but copies may have been kept there.",
+  "menu.pin": "Pin",
+  "menu.unpin": "Unpin",
+  "menu.pinEveryone": "Pin for everyone",
+  "chat.pin.title": "Pin message?",
+  "chat.pin.confirm": "Pin",
+  "chat.pin.text": "It is pinned only on this device.",
+  "chat.pin.everyone": "Also pin for everyone",
+  "chat.pin.textEveryone": "It is pinned on the other device too.",
+  "chat.unpin.title": "Unpin message?",
+  "chat.unpin.confirm": "Unpin",
+  "chat.unpin.text": "It is unpinned only on this device.",
+  "chat.unpin.everyone": "Also unpin for everyone",
+  "chat.unpin.textEveryone": "It is unpinned on the other device too.",
+  "pinned.title": "Pinned message",
+  "pinned.titleOf": "Pinned message {index} of {total}",
+  "pinned.unpin": "Unpin"
 }

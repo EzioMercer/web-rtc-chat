@@ -141,15 +141,21 @@ describe('planMessageWrites', () => {
 
 describe('a chat\'s own record', () => {
   it('is nothing when there is nothing to keep', () => {
-    expect(chatInfoData([], undefined)).toBeNull();
+    expect(chatInfoData({ waiting: [], unread: undefined, pins: undefined })).toBeNull();
   });
 
-  it('holds the waiting list and what is unread', () => {
-    expect(JSON.parse(chatInfoData(['a'], { from: 'p.b' }) as string)).toEqual({
+  it('holds the waiting list, what is unread and the pins', () => {
+    expect(JSON.parse(chatInfoData({ waiting: ['a'], unread: { from: 'p.b' }, pins: undefined }) as string)).toEqual({
       waiting: ['a'],
       unread: { from: 'p.b' },
     });
-    expect(JSON.parse(chatInfoData([], { dot: true }) as string)).toEqual({ unread: { dot: true } });
+    expect(JSON.parse(chatInfoData({ waiting: [], unread: { dot: true }, pins: undefined }) as string))
+      .toEqual({ unread: { dot: true } });
+    expect(JSON.parse(chatInfoData({
+      waiting: [],
+      unread: undefined,
+      pins: { mine: ['a'], shared: ['p.b'], sending: [{ id: 'p.b', on: true }] },
+    }) as string)).toEqual({ pins: { mine: ['a'], shared: ['p.b'], sending: [{ id: 'p.b', on: true }] } });
   });
 });
 

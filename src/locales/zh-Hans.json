@@ -1034,5 +1034,21 @@
   },
   "chat.delete.textMany": "只会在此设备上删除。",
   "chat.delete.textManyLive": "只会在此设备上删除。你的实时位置共享也会停止。",
-  "chat.delete.textManyEveryone": "它们也会从对方设备上删除，但对方那里可能已保留了副本。"
+  "chat.delete.textManyEveryone": "它们也会从对方设备上删除，但对方那里可能已保留了副本。",
+  "menu.pin": "置顶",
+  "menu.unpin": "取消置顶",
+  "menu.pinEveryone": "为所有人置顶",
+  "chat.pin.title": "置顶消息？",
+  "chat.pin.confirm": "置顶",
+  "chat.pin.text": "只会在此设备上置顶。",
+  "chat.pin.everyone": "同时为所有人置顶",
+  "chat.pin.textEveryone": "也会在对方设备上置顶。",
+  "chat.unpin.title": "取消置顶消息？",
+  "chat.unpin.confirm": "取消置顶",
+  "chat.unpin.text": "只会在此设备上取消置顶。",
+  "chat.unpin.everyone": "同时为所有人取消置顶",
+  "chat.unpin.textEveryone": "也会在对方设备上取消置顶。",
+  "pinned.title": "置顶消息",
+  "pinned.titleOf": "置顶消息 {index}/{total}",
+  "pinned.unpin": "取消置顶"
 }

@@ -2,7 +2,6 @@
 
 Only open items. Everything done is described in the README.
 
-- [ ] Pinning and unpinning a message, for me or for both of us.
 - [ ] Reactions.
 - [ ] Read receipts (a double check).
 - [ ] Not telling a contact that we read their messages, one way only: they can still tell us.

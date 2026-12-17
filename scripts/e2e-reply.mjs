@@ -287,7 +287,7 @@ const pair = async (typeB, nameB) => {
     check(helloB.id === `p.${helloA.id}`, 'their ids carry p.');
     await waitFor('confirmed', 5, async () => !(await byText(a.page, 'hello'))?.pending);
     check(
-      (await menuItems(b.page, helloB.id)).join() === 'Reply,Forward,Copy text,Select,Delete',
+      (await menuItems(b.page, helloB.id)).join() === 'Reply,Forward,Copy text,Pin,Select,Delete',
       'their text\'s menu starts with Reply',
     );
     await fromMenu(b.page, helloB.id, 'Reply');
@@ -398,7 +398,7 @@ const pair = async (typeB, nameB) => {
     const docItems = (await menuItems(a.page, docA.id)).join();
 
     check(
-      docItems === 'Open,Download,Reply,Forward,Select,Delete',
+      docItems === 'Open,Download,Reply,Forward,Pin,Select,Delete',
       'our sent file can be answered',
     );
     await fromMenu(b.page, docB.id, 'Reply');
@@ -897,7 +897,7 @@ const drawn = async (label, engine, device) => {
 
       await bubble(page, 'p.a4').tap({ position: { x: 12, y: box.height - 10 } });
       check(
-        (await page.getByRole('menuitem').allInnerTexts()).join() === 'Reply,Forward,Copy text,Select,Delete',
+        (await page.getByRole('menuitem').allInnerTexts()).join() === 'Reply,Forward,Copy text,Pin,Select,Delete',
         `${label}: a tap opens the menu, Reply first`,
       );
       await page.getByRole('menuitem', { name: 'Reply' }).click();

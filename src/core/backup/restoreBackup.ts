@@ -8,6 +8,7 @@ import { FILE_CHUNK } from '../history/config.ts';
 import { fileIndex } from '../history/fileIndex.ts';
 import { fromStored } from '../history/fromStored.ts';
 import { chatInfoData } from '../history/chatInfoData.ts';
+import { keepPins } from '../history/keepPins.ts';
 import { isSaving } from '../history/isSaving.ts';
 import { memoryFileKey } from '../history/memoryFileKey.ts';
 import { memoryFiles } from '../history/memoryFiles.ts';
@@ -28,7 +29,7 @@ import type { Contact } from '../contacts/types.ts';
 import { EMPTY_PROFILE } from '../profile/config.ts';
 import { parseProfile } from '../profile/parseProfile.ts';
 import type { ProfileState } from '../profile/types.ts';
-import { FileError, type Message, FileStatus, MessageKind } from '../chat/types.ts';
+import { FileError, type Message, FileStatus, MessageKind, type Pins } from '../chat/types.ts';
 import { waitingOf } from '../chat/waitingOf.ts';
 import { DAMAGED, MAX_RECORD_BYTES, MAX_UNZIPPED_BYTES } from './config.ts';
 import { createRecordReader } from './createRecordReader.ts';
@@ -42,6 +43,7 @@ import type {
   MapPieceRecord,
   MapRecord,
   PageRecord,
+  PinsRecord,
 } from './types.ts';
 import { unzipBytes } from './unzipBytes.ts';
 import { validContact } from './validContact.ts';
@@ -138,12 +140,12 @@ const mergeContacts = (current: Contact[], restored: Map<string, Contact>, remov
   return merged;
 };
 
-// A restored chat's own record: its waiting list, worked out from all its messages (see ChatState.waiting), written
-// with them. Nothing in it is unread.
-const chatInfoOf = (chat: string, messages: StoredMessage[], now: number): Change => ({
+// A restored chat's own record: its waiting list, worked out from all its messages (see ChatState.waiting), and its
+// pins, written with them. Nothing in it is unread.
+const chatInfoOf = (chat: string, messages: StoredMessage[], pins: Pins | undefined, now: number): Change => ({
   type: ChangeType.SetChatInfo,
   chat,
-  data: chatInfoData(waitingOf(messages, now), undefined),
+  data: chatInfoData({ waiting: waitingOf(messages, now), unread: undefined, pins: keepPins(pins, messages) }),
 });
 
 // A restored chat's messages as rows, in order.
@@ -179,6 +181,8 @@ export const restoreBackup = async (
   const contacts = new Map<string, Contact>();
   const keys = new Map<string, ContactKey>();
   const messages = new Map<string, StoredMessage[]>();
+  // Each chat's pins, as the backup has them (checked against its messages at the end, see keepPins).
+  const pinsOf = new Map<string, Pins>();
   const restoredFiles = new Set<string>();
   // The saved content of restored files, and which message each belongs to.
   const newBlobs: BlobRow[] = [];
@@ -444,6 +448,15 @@ export const restoreBackup = async (
         case RecordType.ZippedChunk:
           await addPiece(await unzipBytes(plain, MAX_RECORD_BYTES));
           break;
+        case RecordType.Pins: {
+          const record = await records.json<PinsRecord>(plain);
+
+          if (messages.has(record.chat)) {
+            pinsOf.set(record.chat, { mine: record.mine, shared: record.shared });
+          }
+
+          break;
+        }
         case RecordType.Page: {
           const page = await records.json<PageRecord>(plain);
 
@@ -497,6 +510,7 @@ export const restoreBackup = async (
   if (!toStorage) {
     const conversations: Record<string, Message[]> = {};
     const waiting: Record<string, string[]> = {};
+    const pins: Record<string, Pins> = {};
 
     dropMemoryFiles();
     chats.forEach((list, chat) => {
@@ -517,13 +531,18 @@ export const restoreBackup = async (
       }
 
       const ids = waitingOf(restored, now());
+      const kept = keepPins(pinsOf.get(chat), list);
 
       if (ids.length) {
         waiting[chat] = ids;
       }
+
+      if (kept) {
+        pins[chat] = kept;
+      }
     });
 
-    return { contacts: merged, conversations, waiting, profile };
+    return { contacts: merged, conversations, waiting, pins, profile };
   }
 
   // Set while the file was read (TypeScript can't see that through the calls).
@@ -536,7 +555,7 @@ export const restoreBackup = async (
   try {
     await data.write([
       ...[...replaced].map((chat): Change => ({ type: ChangeType.DeleteChat, chat })),
-      ...[...chats].flatMap(([chat, list]) => [rowsOf(chat, list), chatInfoOf(chat, list, now())]),
+      ...[...chats].flatMap(([chat, list]) => [rowsOf(chat, list), chatInfoOf(chat, list, pinsOf.get(chat), now())]),
       ...newBlobs.map((blob): Change => ({ type: ChangeType.PutBlob, blob })),
       ...attachments,
       ...contactsWrites(merged),
@@ -561,5 +580,5 @@ export const restoreBackup = async (
     mapStore.forget();
   }
 
-  return { contacts: merged, conversations: {}, waiting: {}, profile };
+  return { contacts: merged, conversations: {}, waiting: {}, pins: {}, profile };
 };

@@ -1144,5 +1144,21 @@
   },
   "chat.delete.textMany": "تُحذف من هذا الجهاز فقط.",
   "chat.delete.textManyLive": "تُحذف من هذا الجهاز فقط. وتتوقف أيضًا مشاركة موقعك المباشر.",
-  "chat.delete.textManyEveryone": "تُحذف من الجهاز الآخر أيضًا، لكن ربما احتُفظ بنسخ منها هناك."
+  "chat.delete.textManyEveryone": "تُحذف من الجهاز الآخر أيضًا، لكن ربما احتُفظ بنسخ منها هناك.",
+  "menu.pin": "تثبيت",
+  "menu.unpin": "إلغاء التثبيت",
+  "menu.pinEveryone": "تثبيت لدى الجميع",
+  "chat.pin.title": "تثبيت الرسالة؟",
+  "chat.pin.confirm": "تثبيت",
+  "chat.pin.text": "تُثبَّت على هذا الجهاز فقط.",
+  "chat.pin.everyone": "التثبيت لدى الجميع أيضًا",
+  "chat.pin.textEveryone": "تُثبَّت على الجهاز الآخر أيضًا.",
+  "chat.unpin.title": "إلغاء تثبيت الرسالة؟",
+  "chat.unpin.confirm": "إلغاء التثبيت",
+  "chat.unpin.text": "يُلغى تثبيتها على هذا الجهاز فقط.",
+  "chat.unpin.everyone": "إلغاء التثبيت لدى الجميع أيضًا",
+  "chat.unpin.textEveryone": "يُلغى تثبيتها على الجهاز الآخر أيضًا.",
+  "pinned.title": "رسالة مثبّتة",
+  "pinned.titleOf": "رسالة مثبّتة {index} من {total}",
+  "pinned.unpin": "إلغاء التثبيت"
 }

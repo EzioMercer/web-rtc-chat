@@ -1056,5 +1056,21 @@
   },
   "chat.delete.textMany": "Yalnızca bu cihazda silinirler.",
   "chat.delete.textManyLive": "Yalnızca bu cihazda silinirler. Canlı konum paylaşımınız da durur.",
-  "chat.delete.textManyEveryone": "Diğer cihazda da silinirler, ancak orada kopyaları saklanmış olabilir."
+  "chat.delete.textManyEveryone": "Diğer cihazda da silinirler, ancak orada kopyaları saklanmış olabilir.",
+  "menu.pin": "Sabitle",
+  "menu.unpin": "Sabitlemeyi kaldır",
+  "menu.pinEveryone": "Herkes için sabitle",
+  "chat.pin.title": "Mesaj sabitlensin mi?",
+  "chat.pin.confirm": "Sabitle",
+  "chat.pin.text": "Yalnızca bu cihazda sabitlenir.",
+  "chat.pin.everyone": "Herkes için de sabitle",
+  "chat.pin.textEveryone": "Diğer cihazda da sabitlenir.",
+  "chat.unpin.title": "Mesajın sabitlemesi kaldırılsın mı?",
+  "chat.unpin.confirm": "Kaldır",
+  "chat.unpin.text": "Sabitleme yalnızca bu cihazda kaldırılır.",
+  "chat.unpin.everyone": "Herkes için de kaldır",
+  "chat.unpin.textEveryone": "Sabitleme diğer cihazda da kaldırılır.",
+  "pinned.title": "Sabitlenmiş mesaj",
+  "pinned.titleOf": "Sabitlenmiş mesaj {index}/{total}",
+  "pinned.unpin": "Sabitlemeyi kaldır"
 }

@@ -18,4 +18,10 @@ export enum MessageAction {
   Forward,
   // Starts selecting messages with this one, to forward, delete or copy several together (see PickBar).
   Select,
+  // Asks first when it can be pinned for everyone too (see pinReach).
+  Pin,
+  // Asks first when it is in the shared pins: it can go from theirs too.
+  Unpin,
+  // One pinned on this device only goes to the shared pins too.
+  PinEveryone,
 }

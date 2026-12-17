@@ -40,6 +40,14 @@ export type PageRecord = {
   messages: StoredMessage[];
 };
 
+// The messages of `chat` pinned on the device that made the backup (see Pins): its own and the shared ones. The
+// changes still to send aren't in it: a restored chat sends nothing old.
+export type PinsRecord = {
+  chat: string;
+  mine?: string[];
+  shared?: string[];
+};
+
 // A file message of `chat` and the content it uses (a ContentRecord's id).
 export type FileRecord = {
   chat: string;

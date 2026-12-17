@@ -24,7 +24,8 @@ const hasFiles = (e: DragEvent) => e.dataTransfer.types.includes('Files');
 
 // One conversation: header, call, messages and the composer. Files can be dropped anywhere on it: the composer shows
 // them before they go (see SendFilesDialog). Words selected in a message can be answered (see SelectionReply). While
-// messages are selected (see MessageList), what can be done with them takes the header's place (see PickBar).
+// messages are selected (see MessageList), what can be done with them takes the header's place (see PickBar). The
+// pinned messages' bar goes right under the header, above the banners: the list draws it there (see PinBar).
 export const Conversation = ({ convKey, connected, header, children, closed }: Props) => {
   const t = useT();
   const composer = useRef<ComposerHandle>(null);
@@ -32,6 +33,7 @@ export const Conversation = ({ convKey, connected, header, children, closed }: P
   const inCall = useAppSelector(state => state.call.key === convKey && state.call.status !== CallStatus.Idle);
   const picking = useAppSelector(state => state.ui.picking?.key === convKey);
   const [dragging, setDragging] = useState(false);
+  const [pinSlot, setPinSlot] = useState<HTMLDivElement | null>(null);
 
   const dragOver = (e: DragEvent) => {
     // A contact's files wait while offline (see sendFiles); the manual connection can't come back.
@@ -56,9 +58,10 @@ export const Conversation = ({ convKey, connected, header, children, closed }: P
   return (
     <section className={styles.conversation} onDragOver={dragOver} onDragLeave={dragLeave} onDrop={drop}>
       {picking ? <PickBar convKey={convKey} /> : header}
+      <div ref={setPinSlot} />
       {children}
       {inCall && <CallPanel />}
-      <MessageList convKey={convKey} listRef={listRef} />
+      <MessageList convKey={convKey} listRef={listRef} pinSlot={pinSlot} />
       {!closed && !picking && <SelectionReply convKey={convKey} listRef={listRef} />}
       {closed ?? <Composer ref={composer} convKey={convKey} connected={connected} />}
       {dragging && <div className={styles.dropZone}>{t('chat.drop')}</div>}

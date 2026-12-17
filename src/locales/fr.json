@@ -1078,5 +1078,21 @@
   },
   "chat.delete.textMany": "Ils sont supprimés uniquement sur cet appareil.",
   "chat.delete.textManyLive": "Ils sont supprimés uniquement sur cet appareil. Le partage de votre position en direct s'arrête aussi.",
-  "chat.delete.textManyEveryone": "Ils sont aussi supprimés sur l'autre appareil, mais des copies ont pu y être conservées."
+  "chat.delete.textManyEveryone": "Ils sont aussi supprimés sur l'autre appareil, mais des copies ont pu y être conservées.",
+  "menu.pin": "Épingler",
+  "menu.unpin": "Désépingler",
+  "menu.pinEveryone": "Épingler pour tous",
+  "chat.pin.title": "Épingler le message ?",
+  "chat.pin.confirm": "Épingler",
+  "chat.pin.text": "Il est épinglé uniquement sur cet appareil.",
+  "chat.pin.everyone": "Épingler aussi pour tous",
+  "chat.pin.textEveryone": "Il est aussi épinglé sur l'autre appareil.",
+  "chat.unpin.title": "Désépingler le message ?",
+  "chat.unpin.confirm": "Désépingler",
+  "chat.unpin.text": "Il est désépinglé uniquement sur cet appareil.",
+  "chat.unpin.everyone": "Désépingler aussi pour tous",
+  "chat.unpin.textEveryone": "Il est aussi désépinglé sur l'autre appareil.",
+  "pinned.title": "Message épinglé",
+  "pinned.titleOf": "Message épinglé {index} sur {total}",
+  "pinned.unpin": "Désépingler"
 }

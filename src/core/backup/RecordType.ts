@@ -21,4 +21,6 @@ export enum RecordType {
   Map = 9,
   // One piece of the saved map; its bytes, as saved (zipped), follow in Chunk records (MapPieceRecord).
   MapPiece = 10,
+  // One chat's pins, after its pages (PinsRecord).
+  Pins = 11,
 }

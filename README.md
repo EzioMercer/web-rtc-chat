@@ -40,6 +40,13 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   lights them up), unless the edit changed those words; a reply to the whole message written before the edit says
   "earlier version". A message that hasn't left your device yet just takes the new words. Only what changed travels,
   and an edit made while your contact is away reaches them once you're connected
+- 📌 **Pin** messages, from the message's menu: for you only, or, with **Also pin for everyone** ticked in its
+  question, for your contact too. The pins show under the chat's header, newest first ("Pinned message 2 of 3"); a
+  tap goes to the message and moves on to the next one. Your own pins and the shared ones show together, each message
+  once; your contact's pin or unpin changes only the shared ones. Unpin asks only for a shared pin, whether to unpin
+  it for everyone too. Only a message your contact surely has (theirs, or yours with ✓✓) can be pinned for everyone;
+  yours on its way (✓) only for you; one not sent yet, not at all. No limit; a pin made while your contact is away
+  reaches them once you're connected
 - ↪️ **Forward** a message, file, voice or video message or location to one or more contacts, with a note if you
   like. It shows as "Forwarded" when someone else wrote it (untick Show as forwarded to send it as your own); it never
   says who wrote it. A live location goes as its last place. A file isn't copied on your device, and isn't sent
@@ -306,7 +313,7 @@ says the map is drawn, with a link to the real one.
   - What is saved: your contact list (names, their profiles, both public keys, mailbox secrets), your private key for
     each contact, your settings, your profile (name, picture, mood, phone number, description, birthday, and which
     of them are hidden), your messages, the files of your chats (files, voice and video messages), what is unread,
-    which messages still wait to be sent or confirmed and, with the real map on, the map pieces you looked at (each
+    which messages are pinned, which messages still wait to be sent or confirmed and, with the real map on, the map pieces you looked at (each
     under a random name, so storage doesn't show which places).
   - Where: in one SQLite database in the browser's private file storage (OPFS), its whole file encrypted, 4 KB at a
     time, with ChaCha20-Poly1305 by [SQLite3 Multiple Ciphers](https://utelle.github.io/SQLite3MultipleCiphers/) (MIT
@@ -340,6 +347,9 @@ says the map is drawn, with a link to the real one.
   the last one was made or came; the old ones are gone. What travels is what changed (where, the words taken out and
   the words put in), kept on your device only until your contact confirms it. A reply to some words keeps its own copy
   of them, as before.
+- **A pin is only an id.** Pinning for everyone sends the id of the message and whether it is pinned or unpinned,
+  nothing else; your own pins are never sent. Each device keeps its own list of the shared pins, so the two can differ
+  (an unpin for you only, or two changes crossing on the way).
 - **Forwarding says nothing about who wrote it.** A forwarded message is a new message of yours: only the word
   "Forwarded" goes with it (your app says so, and nobody can check it), never the name of the person who wrote it,
   nor when. Nothing can stop a forward, here or anywhere: what you send can always be passed on or copied.
@@ -371,7 +381,7 @@ says the map is drawn, with a link to the real one.
 ## Backups
 
 Settings → Chats and backup → Back up writes a `.p2pchat` file with your contacts (and their profiles), your keys for
-them, your own profile and your chats. Restore there (or "Restore from a backup file" on the first screen) brings them back, on this device or another one.
+them, your own profile and your chats (with their pins). Restore there (or "Restore from a backup file" on the first screen) brings them back, on this device or another one.
 
 - **You choose what goes in:** text only or with media, for all chats or each chat on its own, and chats to leave
   out; and the saved map (off unless you tick it). The dialog shows the size and time for each choice. Settings are

@@ -310,7 +310,7 @@ const run = async (typeB, nameB) => {
 
   check(
     (await menuItems(a.page, textBubble(a.page, 'hello there'))).join()
-    === 'Reply,Edit,Forward,Copy text,Select,Delete',
+    === 'Reply,Edit,Forward,Copy text,Pin,Select,Delete',
     'our text\'s menu: one Delete',
   );
 

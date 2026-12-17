@@ -1100,5 +1100,21 @@
   },
   "chat.delete.textMany": "Zostaną usunięte tylko na tym urządzeniu.",
   "chat.delete.textManyLive": "Zostaną usunięte tylko na tym urządzeniu. Udostępnianie Twojej lokalizacji na żywo też się zakończy.",
-  "chat.delete.textManyEveryone": "Zostaną usunięte także na drugim urządzeniu, ale mogły tam zostać zachowane kopie."
+  "chat.delete.textManyEveryone": "Zostaną usunięte także na drugim urządzeniu, ale mogły tam zostać zachowane kopie.",
+  "menu.pin": "Przypnij",
+  "menu.unpin": "Odepnij",
+  "menu.pinEveryone": "Przypnij u wszystkich",
+  "chat.pin.title": "Przypiąć wiadomość?",
+  "chat.pin.confirm": "Przypnij",
+  "chat.pin.text": "Zostanie przypięta tylko na tym urządzeniu.",
+  "chat.pin.everyone": "Przypnij także u wszystkich",
+  "chat.pin.textEveryone": "Zostanie przypięta także na drugim urządzeniu.",
+  "chat.unpin.title": "Odpiąć wiadomość?",
+  "chat.unpin.confirm": "Odepnij",
+  "chat.unpin.text": "Zostanie odpięta tylko na tym urządzeniu.",
+  "chat.unpin.everyone": "Odepnij także u wszystkich",
+  "chat.unpin.textEveryone": "Zostanie odpięta także na drugim urządzeniu.",
+  "pinned.title": "Przypięta wiadomość",
+  "pinned.titleOf": "Przypięta wiadomość {index} z {total}",
+  "pinned.unpin": "Odepnij"
 }

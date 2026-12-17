@@ -233,6 +233,33 @@ export type Unread = {
   dot?: boolean;
 };
 
+// One change of the shared pins (see Pins) the other side hasn't confirmed yet: message `id` pinned or unpinned.
+export type PinChange = {
+  id: string;
+  on: boolean;
+};
+
+// A chat's pinned messages, in two lists that are shown together, each message once, in the chat's order: ours alone
+// (`mine`, never sent) and the shared ones (`shared`), which either side can change: each change goes to the other
+// side (`sending`, the last one per message, sent whenever a connection opens until it is confirmed), and theirs
+// changes only our `shared`. The two sides' lists can differ (an unpin for this device only takes it out of our
+// `shared` without telling them): each change is only ever made, never compared. Deleting a message takes it out of
+// both, and its change waiting to go with it. Missing lists are empty.
+export type Pins = {
+  mine?: string[];
+  shared?: string[];
+  sending?: PinChange[];
+};
+
+// How far a message can be pinned (see pinReach).
+export enum PinReach {
+  None = 0,
+  // On this device only.
+  Me = 1,
+  // On this device, or on both.
+  Everyone = 2,
+}
+
 // Saved on the device, encrypted (see core/history), except for temporary identities and the manual connection.
 // A saved chat is read in pages: the store holds the parts of it that are loaded, in the chat's order.
 export type ChatState = {
@@ -248,4 +275,6 @@ export type ChatState = {
   // Conversation key -> the ids of its messages that still need something done (see needsCare): only these are
   // looked at to send, give up, end or remove, however long the chat is. Saved with the chat's messages.
   waiting: Record<string, string[]>;
+  // Conversation key -> its pinned messages (see Pins), always loaded. Saved with the chat's messages.
+  pins: Record<string, Pins>;
 };

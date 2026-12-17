@@ -36,7 +36,15 @@ export const exportBackup = (
 
     const { contacts, chat, profile } = getState();
     const { scans } = await scanChats(choices.map(({ id }) => id), chat.conversations);
-    const source = { contacts: contacts.list, loaded: chat.conversations, scans, choices, profile, map };
+    const source = {
+      contacts: contacts.list,
+      loaded: chat.conversations,
+      scans,
+      choices,
+      pins: chat.pins,
+      profile,
+      map,
+    };
     const name = backupFileName();
     const mapBytes = map ? await mapStore.size() : 0;
 

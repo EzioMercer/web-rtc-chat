@@ -41,7 +41,7 @@ const PARK = 'Meet at 5 near the park';
 
 const parse = (value: unknown) => parseControl(JSON.stringify(value));
 
-const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {} });
+const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {} });
 
 const run = (state: ChatState, ...actions: Parameters<typeof chatReducer>[1][]) => actions.reduce(chatReducer, state);
 

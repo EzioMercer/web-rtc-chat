@@ -324,7 +324,10 @@ const pair = async (typeB, nameB) => {
     check(partA.part?.at === 10 && partB.part?.at === 10, 'the part starts at letter 10 on both sides');
 
     section(`Chromium and ${nameB}: the menu and the box`);
-    check((await menuItems(a.page, id)).join() === 'Reply,Edit,Forward,Copy text,Select,Delete', 'ours offers Edit');
+    check(
+      (await menuItems(a.page, id)).join() === 'Reply,Edit,Forward,Copy text,Pin,Select,Delete',
+      'ours offers Edit',
+    );
     check(!(await menuItems(b.page, theirs)).includes('Edit'), 'theirs doesn\'t');
     check(!(await menuItems(a.page, partA.id)).includes('Edit'), 'nor their reply');
 

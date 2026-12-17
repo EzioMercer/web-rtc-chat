@@ -1,9 +1,23 @@
 import { canReply } from '../../../store/chat/canReply.ts';
-import { FileStatus, type Message, MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
+import { FileStatus, type Message, MessageAuthor, MessageKind, PinReach, type Pins } from '../../../core/chat/types.ts';
 import { MessageAction } from '../MessageMenu/MessageAction.ts';
 import { textOf } from '../../../core/chat/textOf.ts';
 import { canForward } from '../../../core/chat/canForward.ts';
 import { canEdit } from '../../../core/chat/canEdit.ts';
+import { pinReach } from '../../../core/chat/pinReach.ts';
+
+// Pin, or Unpin once it is pinned here (see Pins), and Pin for everyone for one pinned on this device only. Pinning
+// goes only as far as pinReach allows, and only here for a blocked contact (`canSend`).
+const pinActions = (message: Message, pins: Pins | undefined, canSend: boolean): MessageAction[] => {
+  const reach = canSend ? pinReach(message) : Math.min(pinReach(message), PinReach.Me);
+  const shared = pins?.shared?.includes(message.id) ?? false;
+
+  if (shared || pins?.mine?.includes(message.id)) {
+    return [MessageAction.Unpin, ...(!shared && reach === PinReach.Everyone ? [MessageAction.PinEveryone] : [])];
+  }
+
+  return reach === PinReach.None ? [] : [MessageAction.Pin];
+};
 
 // The menu of one message. Ours that never left can only be held back ("Don't send"); once a connection took it (it
 // may have arrived), or for anything else, it is deleted, and ours can go from their device too (see
@@ -12,9 +26,9 @@ import { canEdit } from '../../../core/chat/canEdit.ts';
 // canEdit; not a file that failed: it goes again as new); what is on this device can be forwarded
 // (see canForward), from a blocked contact's chat too. A file whose content is on this device (theirs once it came,
 // ours from when it was chosen) opens and downloads first; voice and video messages play. A text, or a file's caption,
-// can be copied. Any message can start a selection of several (Select), before what holds it back, sends it again or
-// deletes it.
-const allActions = (message: Message): MessageAction[] => {
+// can be copied. It can be pinned (see pinActions). Any message can start a selection of several (Select), before what
+// holds it back, sends it again or deletes it.
+const allActions = (message: Message, pins: Pins | undefined, canSend: boolean): MessageAction[] => {
   const mine = message.from === MessageAuthor.Me;
   const file = message.kind === MessageKind.File ? message : null;
   const opens = file && !file.note && (mine || file.status === FileStatus.Done)
@@ -22,8 +36,13 @@ const allActions = (message: Message): MessageAction[] => {
     : [];
   const forwards = canForward(message) ? [MessageAction.Forward] : [];
   const edits = canEdit(message) ? [MessageAction.Edit] : [];
-  const copies = [...forwards, ...(textOf(message) === undefined ? [] : [MessageAction.Copy]), MessageAction.Select];
-  // Then Reply, Edit, Forward and Copy text, where offered, and Select.
+  const copies = [
+    ...forwards,
+    ...(textOf(message) === undefined ? [] : [MessageAction.Copy]),
+    ...pinActions(message, pins, canSend),
+    MessageAction.Select,
+  ];
+  // Then Reply, Edit, Forward, Copy text and Pin, where offered, and Select.
   const first = [
     ...opens,
     ...(canReply(message) ? [MessageAction.Reply] : []),
@@ -51,8 +70,8 @@ const allActions = (message: Message): MessageAction[] => {
 // Needs the other side: what can't be sent now (a blocked contact) offers it not.
 const NEEDS_THEM = new Set([MessageAction.Reply, MessageAction.Edit, MessageAction.SendAgain]);
 
-export const messageActions = (message: Message, canSend: boolean): MessageAction[] => {
-  const actions = allActions(message);
+export const messageActions = (message: Message, canSend: boolean, pins?: Pins): MessageAction[] => {
+  const actions = allActions(message, pins, canSend);
 
   return canSend ? actions : actions.filter(action => !NEEDS_THEM.has(action));
 };

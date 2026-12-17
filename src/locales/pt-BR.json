@@ -1078,5 +1078,21 @@
   },
   "chat.delete.textMany": "Elas são apagadas só neste dispositivo.",
   "chat.delete.textManyLive": "Elas são apagadas só neste dispositivo. O compartilhamento da sua localização em tempo real também para.",
-  "chat.delete.textManyEveryone": "Elas também são apagadas no outro dispositivo, mas cópias podem ter sido guardadas lá."
+  "chat.delete.textManyEveryone": "Elas também são apagadas no outro dispositivo, mas cópias podem ter sido guardadas lá.",
+  "menu.pin": "Fixar",
+  "menu.unpin": "Desafixar",
+  "menu.pinEveryone": "Fixar para todos",
+  "chat.pin.title": "Fixar a mensagem?",
+  "chat.pin.confirm": "Fixar",
+  "chat.pin.text": "Ela é fixada só neste dispositivo.",
+  "chat.pin.everyone": "Fixar também para todos",
+  "chat.pin.textEveryone": "Ela também é fixada no outro dispositivo.",
+  "chat.unpin.title": "Desafixar a mensagem?",
+  "chat.unpin.confirm": "Desafixar",
+  "chat.unpin.text": "Ela é desafixada só neste dispositivo.",
+  "chat.unpin.everyone": "Desafixar também para todos",
+  "chat.unpin.textEveryone": "Ela também é desafixada no outro dispositivo.",
+  "pinned.title": "Mensagem fixada",
+  "pinned.titleOf": "Mensagem fixada {index} de {total}",
+  "pinned.unpin": "Desafixar"
 }

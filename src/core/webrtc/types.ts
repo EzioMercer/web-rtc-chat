@@ -37,6 +37,9 @@ export enum ControlType {
   ChatDelete = 18,
   // One edit of one of our messages (see EditSignal).
   Edit = 19,
+  // A message pinned or unpinned for everyone (see PinSignal).
+  Pin = 20,
+  Unpin = 21,
 }
 
 // What an Ack confirms. Saved or sent as numbers: never change a value; add new ones at the end.
@@ -51,6 +54,9 @@ export enum AckOf {
   ChatDelete = 3,
   // A message's edits up to `v` (see EditSignal).
   Edit = 4,
+  // A message pinned or unpinned for everyone (see PinSignal): `id` is the one they sent, in their terms.
+  Pin = 5,
+  Unpin = 6,
 }
 
 // Saved or sent as numbers: never change a value; add new ones at the end.
@@ -190,6 +196,12 @@ export type DeleteSignal = { t: ControlType.Delete; id: string };
 // DeleteSignal.
 export type EditSignal = { t: ControlType.Edit; id: string; v: number; changes: EditChange[] };
 
+// A message pinned or unpinned for everyone (see Pins): their device puts it in its shared pins or takes it out. It
+// may be either side's, so `id` is in the receiver's terms (see toTheirId); a message they don't have is left alone.
+// Answered with an Ack (AckOf.Pin or AckOf.Unpin, with the same `id`), sent again whenever a connection opens until it
+// is (see Pins.sending).
+export type PinSignal = { t: ControlType.Pin | ControlType.Unpin; id: string };
+
 // The whole chat deleted for everyone: their device deletes it too, theirs and ours, as Delete chat does there.
 // `id` names this request, so a copy sent again after its Ack was lost deletes nothing new (see Contact.clearedBy).
 // Answered with an Ack (AckOf.ChatDelete), sent again whenever a connection opens until it is, before anything else
@@ -228,6 +240,7 @@ export type ControlMessage =
   | FileStopSignal
   | DeleteSignal
   | EditSignal
+  | PinSignal
   | ChatDeleteSignal
   | { t: ControlType.Route; relay: boolean };
 

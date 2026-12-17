@@ -1056,5 +1056,21 @@
   },
   "chat.delete.textMany": "এগুলো শুধু এই ডিভাইস থেকে মুছবে।",
   "chat.delete.textManyLive": "এগুলো শুধু এই ডিভাইস থেকে মুছবে। আপনার লাইভ লোকেশন শেয়ার করাও বন্ধ হবে।",
-  "chat.delete.textManyEveryone": "এগুলো অন্য ডিভাইস থেকেও মুছবে, তবে সেখানে কপি রেখে দেওয়া হয়ে থাকতে পারে।"
+  "chat.delete.textManyEveryone": "এগুলো অন্য ডিভাইস থেকেও মুছবে, তবে সেখানে কপি রেখে দেওয়া হয়ে থাকতে পারে।",
+  "menu.pin": "পিন করুন",
+  "menu.unpin": "আনপিন করুন",
+  "menu.pinEveryone": "সবার জন্য পিন করুন",
+  "chat.pin.title": "মেসেজ পিন করবেন?",
+  "chat.pin.confirm": "পিন করুন",
+  "chat.pin.text": "এটি শুধু এই ডিভাইসে পিন হবে।",
+  "chat.pin.everyone": "সবার জন্যও পিন করুন",
+  "chat.pin.textEveryone": "এটি অন্য ডিভাইসেও পিন হবে।",
+  "chat.unpin.title": "মেসেজ আনপিন করবেন?",
+  "chat.unpin.confirm": "আনপিন করুন",
+  "chat.unpin.text": "এটি শুধু এই ডিভাইসে আনপিন হবে।",
+  "chat.unpin.everyone": "সবার জন্যও আনপিন করুন",
+  "chat.unpin.textEveryone": "এটি অন্য ডিভাইসেও আনপিন হবে।",
+  "pinned.title": "পিন করা মেসেজ",
+  "pinned.titleOf": "পিন করা মেসেজ {index}/{total}",
+  "pinned.unpin": "আনপিন করুন"
 }

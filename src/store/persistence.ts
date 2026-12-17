@@ -107,8 +107,8 @@ persistence.startListening({
   },
 });
 
-// The chats whose messages, waiting list or unread state changed between these two states (the store never changes
-// them in place, so a changed one is a new object).
+// The chats whose messages, waiting list, unread state or pins changed between these two states (the store never
+// changes them in place, so a changed one is a new object).
 const changedChats = (before: ChatState, now: ChatState): string[] => {
   const keys = new Set([
     ...Object.keys(before.conversations),
@@ -117,10 +117,13 @@ const changedChats = (before: ChatState, now: ChatState): string[] => {
     ...Object.keys(now.waiting),
     ...Object.keys(before.unread),
     ...Object.keys(now.unread),
+    ...Object.keys(before.pins),
+    ...Object.keys(now.pins),
   ]);
 
   return [...keys].filter(key => before.conversations[key] !== now.conversations[key]
-    || before.waiting[key] !== now.waiting[key] || before.unread[key] !== now.unread[key]);
+    || before.waiting[key] !== now.waiting[key] || before.unread[key] !== now.unread[key]
+    || before.pins[key] !== now.pins[key]);
 };
 
 // Saves a contact's chat a moment after anything in it changes, whatever the action (not the manual connection,

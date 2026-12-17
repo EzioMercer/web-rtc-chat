@@ -73,6 +73,9 @@ src/
                             ReplyQuote (one line; a part: a quote mark, in a bubble up to three lines; "earlier
                             version" for a reply written before an edit), ReplyBar, EditBar (in its place while one of
                             ours is edited, `ui.editing`: the Composer's box holds its words, ✓ saves),
+                            PinBar (the pinned messages under the header, pinnedMessages: our own and the shared ones,
+                            each once, newest first; a tap goes there and moves on; drawn by MessageList into
+                            Conversation's slot under the header, above the banners),
                             PickBar (in the header's place while messages are selected, `ui.picking`: Copy (copyText),
                             Forward, Delete; useBackFromPick: the back gesture ends it),
                             SelectionReply (Reply to selected words above the field while words of one message are
@@ -107,6 +110,7 @@ src/
                             canForward, marksForwarded, forwardedField, copyText (selected messages as plain text),
                             isMessageText
                             (what may be a text or a caption), textOf (a text's words or a file's caption), needsCare,
+                            pinReach (how far a message can be pinned),
                             waitingOf, messageIndex and messageById (the one way to find a message by id), peerMessageId,
                             parseReplyTo, parsePart and fitsPart (a reply's part: its words exactly there, not all of
                             it); edits: canEdit, editedOf, makeEdit (what changed, word by word: EditChange), applyEdit,
@@ -213,9 +217,10 @@ src/
                             location is sent), liveWatches
                 sound/      ringtone (Web Audio, paused when nothing rings: see the comment there)
   store/      Redux: one folder per slice (app, contacts, sessions, chat, call, invites, manual, ui, settings,
-              profile, backup), thunks/<area>/ for everything with side effects, persistence.ts saves contacts, settings,
+              profile, backup), thunks/<area>/ for everything with side effects (thunks/pin/: pinMessage,
+              unpinMessage, receivePin, sendPinChange), persistence.ts saves contacts, settings,
               chats, files and what is unread as they change. chat/: chatSlice.ts joins messageReducers,
-              editReducers, locationReducers, fileReducers and unreadReducers, with the helpers they share (track,
+              editReducers, locationReducers, fileReducers, unreadReducers and pinReducers (changePins, forgetPin), with the helpers they share (track,
               untrack, pushMessage, linked, unlink, removeMessage, …), timesSettledReducer. thunks/session/: the
               glue between a connection and the store (createSession, wirePeer, bindChannel, handleControlMessage,
               peerQueue, markersAfterOpen). thunks/time/: startTime, timeChecked, settleTimes. thunks/pages/:
@@ -336,6 +341,21 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   one inside them drops `at` (the quote keeps the words; a tap only goes to the message). A reply written before an
   edit came (`version` below `edited`): its part joins without `at` (`linked`), and a reply to the whole message says
   "earlier version". The bubble says "edited" and when (`MessageMeta`).
+- **Pins** (`ChatState.pins`, `Pins`, `store/thunks/pin`): per chat two lists of message ids, ours alone (`mine`,
+  never sent) and the shared ones (`shared`), shown together by `PinBar` (`pinnedMessages`: each once, the chat's
+  order, newest first). The two sides' shared lists can differ: only changes travel, never the lists. Pin (the menu,
+  `messageActions`' `pinActions`) asks with "Also pin for everyone" only where `pinReach` is `Everyone` (theirs, ours
+  ✓✓, our file once Done) and we can send (not blocked); ours on its way (✓) is pinned here at once; ◷, ↻, the app's
+  notes and markers can't be pinned. A message in `mine` only also offers Pin for everyone. Unpin takes it out of both
+  lists and asks with "Also unpin for everyone" only for a shared pin: the box decides whether the change is sent. A
+  change for everyone (`ControlType.Pin` / `Unpin`, the id in their terms: `toTheirId`) waits in `Pins.sending` (the
+  last per message) until `Ack` with `AckOf.Pin` / `AckOf.Unpin` and the same id (`pinDelivered`), sent now and by
+  `sendPending`, and `connectWaiting` connects for it. `receivePin` (through `peerQueue`) changes only our `shared`
+  (`peerPinned`: one we don't have, a marker or a note isn't pinned) and confirms either way. Deleting a message
+  (`messageDeleted`, `peerFileWithdrawn`) takes it out of both lists and its waiting change (`forgetPin`); Delete chat
+  takes them all. Saved in the chat's record (`StoredChatInfo.pins`, `chatInfoData`), the pinned messages loaded at
+  unlock with the waiting ones (`keepPins` checks what was saved); backups carry `mine` and `shared` (Pins record),
+  not the changes still to send.
 - **Selecting messages** (`ui.picking`, not saved; `selectConversation` ends it): the menu's Select, a long press
   beside a bubble (a finger) or a click beside it (a mouse) starts it (`MessageList`'s `rowDown` / `rowClick`); then
   any click on a message's line ticks or unticks it and goes no further (no menu, reply, swipe, opening or playing),
@@ -482,7 +502,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - **Backups** (`core/backup`, `store/thunks/backup`): `goOffline` (calls, connections and relays stop; `app.paused`
   blocks new ones) → write or read the file → `goOnline`; chats are written from the saved data (`readChat`). The file: magic, format (`BACKUP_FORMAT`; any other is
   refused), a plain header (Argon2id salt, the backup key encrypted with the password), then records (Info,
-  Contact…, per chat: Content + Chunk… before the first File that uses it, File (which content), Page…; then, if
+  Contact…, per chat: Content + Chunk… before the first File that uses it, File (which content), Page…, Pins; then, if
   ticked, Map and MapPiece + Chunk…; End), each encrypted with its index and type bound in. A content held by several
   messages is in the file once. A restore writes the content (deduplicated against the device and the backup) and
   map pieces first, then switches rows, contacts and the map's list in one `data.write`; on the setup screen the new
@@ -571,7 +591,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   `searchPlaces`' requests, gap and memory, `Format.distance`), the lists (`findLinks`, `shelfOf`, `chatShelves`) and
   `shortFileName`, forwarding (`canForward`, `marksForwarded`, the mark kept and saved), copied messages (`copyText`,
   `stampWithZone`, `pickToggled`), the chat list's order (`newestAt`, `chatList`), what selected chats offer
-  (`contactActions`) and selecting them (`chatPickToggled`, one selection at a time), the profile's hidden parts
+  (`contactActions`) and selecting them (`chatPickToggled`, one selection at a time), pins (`pinReach`, the menu, the
+  reducers, `pinnedMessages`, `parseControl` and the confirmations, `keepPins`), the profile's hidden parts
   (`shownProfile`, `parseProfile`, `restoredProfile`). Run it before and after a
   change; when a change of behaviour is meant, change the test with it. Commits and the deploy run it too.
 - `scripts/e2e-media.mjs`: two browsers connect by hand-copied codes and test voice/video messages, the TURN
@@ -729,6 +750,13 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   forwarded back to its sender (one content on each device), voice and round video messages, a live location going as
   a one-time place, a message from another chat, kept after a reload; then the bubbles and the window on an iPhone, an
   Android phone and a computer; pass a folder to get screenshots.
+- `scripts/e2e-pin.mjs` (same dev server): pinning between Chromium and Chromium and WebKit: Pin in the menu (not on
+  ◷), the question with Also pin for everyone, ✓ pinned here without asking, the bar (our own and shared pins once
+  each, newest first, "1 of 2", a tap going there and moving on), Pin for everyone, their unpin leaving ours, Unpin
+  asking only for a shared pin, a change lost on the way sent again and confirmed, Delete for everyone taking the pin,
+  after a reload; a backup bringing both lists back without the change to send; then the bar, menu and question on an
+  iPhone, an Android phone, a computer and in Arabic; `ONLY=pair`, `ONLY=backup` or `ONLY=drawn` runs one part; pass a
+  folder to get screenshots.
 - `scripts/e2e-pages.mjs` (same dev server): a chat of 601 saved messages over four months, in SQLite in Chromium,
   Firefox and WebKit (as a phone) and IndexedDB in Chromium without WebAssembly: only the last page after a reload,
   scrolling up reading the pages before a screen early with what is on screen kept in place, up to the first message;

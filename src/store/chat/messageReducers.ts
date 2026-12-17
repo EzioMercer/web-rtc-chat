@@ -14,6 +14,7 @@ import type { TextRef } from '../../core/i18n/types.ts';
 import type { Answer } from './Answer.ts';
 import { answerOf } from './answerOf.ts';
 import type { Keyed } from './Keyed.ts';
+import { forgetPin } from './forgetPin.ts';
 import { moveUnreadPast } from './moveUnreadPast.ts';
 import { placeOf } from './placeOf.ts';
 import { pushMessage } from './pushMessage.ts';
@@ -233,7 +234,8 @@ export const messageReducers = {
   // Deleted on this device. Theirs leaves a marker for a while (see DeletedMessage); ours goes completely, except a
   // live location whose stop isn't confirmed yet: it waits to be sent until `stopUntil` (when the other side ends it
   // anyway). `everyone`: ours deleted on their device too, so it leaves a marker until they confirm it (its live
-  // location ends there with it, so no stop is needed). Its replies become normal messages here (see unlink).
+  // location ends there with it, so no stop is needed). Its replies become normal messages here (see unlink), and it
+  // is no longer pinned here (see forgetPin).
   messageDeleted: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; everyone?: boolean }>>) => {
     const list = state.conversations[payload.key];
     const index = messageIndex(list, payload.id);
@@ -249,6 +251,7 @@ export const messageReducers = {
 
     unlink(list, message);
     moveUnreadPast(state, payload.key, list, index);
+    forgetPin(state, payload.key, id);
 
     if (from === MessageAuthor.Peer) {
       list[index] = { kind: MessageKind.Deleted, id, from, ...timed };

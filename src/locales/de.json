@@ -1056,5 +1056,21 @@
   },
   "chat.delete.textMany": "Sie werden nur auf diesem Gerät gelöscht.",
   "chat.delete.textManyLive": "Sie werden nur auf diesem Gerät gelöscht. Das Teilen deines Live-Standorts endet ebenfalls.",
-  "chat.delete.textManyEveryone": "Sie werden auch auf dem anderen Gerät gelöscht, aber dort könnten Kopien aufbewahrt worden sein."
+  "chat.delete.textManyEveryone": "Sie werden auch auf dem anderen Gerät gelöscht, aber dort könnten Kopien aufbewahrt worden sein.",
+  "menu.pin": "Anheften",
+  "menu.unpin": "Loslösen",
+  "menu.pinEveryone": "Für alle anheften",
+  "chat.pin.title": "Nachricht anheften?",
+  "chat.pin.confirm": "Anheften",
+  "chat.pin.text": "Sie wird nur auf diesem Gerät angeheftet.",
+  "chat.pin.everyone": "Auch für alle anheften",
+  "chat.pin.textEveryone": "Sie wird auch auf dem anderen Gerät angeheftet.",
+  "chat.unpin.title": "Nachricht loslösen?",
+  "chat.unpin.confirm": "Loslösen",
+  "chat.unpin.text": "Sie wird nur auf diesem Gerät losgelöst.",
+  "chat.unpin.everyone": "Auch für alle loslösen",
+  "chat.unpin.textEveryone": "Sie wird auch auf dem anderen Gerät losgelöst.",
+  "pinned.title": "Angeheftete Nachricht",
+  "pinned.titleOf": "Angeheftete Nachricht {index} von {total}",
+  "pinned.unpin": "Loslösen"
 }

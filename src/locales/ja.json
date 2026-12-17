@@ -1034,5 +1034,21 @@
   },
   "chat.delete.textMany": "このデバイスからのみ削除されます。",
   "chat.delete.textManyLive": "このデバイスからのみ削除されます。ライブ位置情報の共有も止まります。",
-  "chat.delete.textManyEveryone": "相手の端末からも削除されますが、相手側でコピーが保存されている可能性があります。"
+  "chat.delete.textManyEveryone": "相手の端末からも削除されますが、相手側でコピーが保存されている可能性があります。",
+  "menu.pin": "ピン留め",
+  "menu.unpin": "ピン留めを解除",
+  "menu.pinEveryone": "全員にピン留め",
+  "chat.pin.title": "メッセージをピン留めしますか？",
+  "chat.pin.confirm": "ピン留め",
+  "chat.pin.text": "このデバイスでのみピン留めされます。",
+  "chat.pin.everyone": "全員にもピン留め",
+  "chat.pin.textEveryone": "相手の端末でもピン留めされます。",
+  "chat.unpin.title": "メッセージのピン留めを解除しますか？",
+  "chat.unpin.confirm": "解除",
+  "chat.unpin.text": "このデバイスでのみ解除されます。",
+  "chat.unpin.everyone": "全員からも解除",
+  "chat.unpin.textEveryone": "相手の端末でも解除されます。",
+  "pinned.title": "ピン留めされたメッセージ",
+  "pinned.titleOf": "ピン留めされたメッセージ {index}/{total}",
+  "pinned.unpin": "ピン留めを解除"
 }

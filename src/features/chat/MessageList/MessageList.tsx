@@ -9,6 +9,7 @@ import {
   type RefObject,
   type SyntheticEvent,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { DateDialog } from '../DateDialog/DateDialog.tsx';
 import { Spinner } from '../../../ui/Spinner/Spinner.tsx';
 import { useChatPages } from './useChatPages.ts';
@@ -21,9 +22,15 @@ import {
   MessageAuthor,
   MessageKind,
   NoteType,
+  PinReach,
   type ReplyPart,
 } from '../../../core/chat/types.ts';
 import { fitsPart } from '../../../core/chat/fitsPart.ts';
+import { pinReach } from '../../../core/chat/pinReach.ts';
+import { pinMessage } from '../../../store/thunks/pin/pinMessage.ts';
+import { unpinMessage } from '../../../store/thunks/pin/unpinMessage.ts';
+import { PinBar } from '../PinBar/PinBar.tsx';
+import { pinnedMessages } from '../PinBar/pinnedMessages.ts';
 import { deleteMessage } from '../../../store/thunks/chat/deleteMessage.ts';
 import { findMessage } from '../../../store/thunks/chat/findMessage.ts';
 import { sendAgain } from '../../../store/thunks/chat/sendAgain.ts';
@@ -65,7 +72,11 @@ type Props = {
   convKey: string;
   // The scrolling list, which the conversation shares with what follows the selection in it (see SelectionReply).
   listRef: RefObject<HTMLDivElement | null>;
+  // Where the pinned messages' bar goes: under the chat's header (see PinBar).
+  pinSlot: HTMLElement | null;
 };
+
+const NONE: Message[] = [];
 
 // A message the list draws: a deleted one's marker draws nothing.
 type ShownMessage = Exclude<Message, DeletedMessage>;
@@ -199,7 +210,7 @@ const content = (
   }
 };
 
-export const MessageList = ({ convKey, listRef }: Props) => {
+export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
   const dispatch = useAppDispatch();
   // A blocked contact's chat can be read, but nothing in it answered or sent again.
   const canSend = useAppSelector(state => !isBlocked(state.contacts, convKey));
@@ -216,6 +227,13 @@ export const MessageList = ({ convKey, listRef }: Props) => {
   const [asking, setAsking] = useState<{ id: string; everyone: boolean; at: number } | null>(null);
   // The message whose Forward window is open.
   const [forwarding, setForwarding] = useState<string | null>(null);
+  // The message whose pin or unpin is being asked about (only when it can be for everyone too), and whether "for
+  // everyone" is ticked.
+  const [pinAsking, setPinAsking] = useState<{ id: string; unpin: boolean; everyone: boolean } | null>(null);
+  const pins = useAppSelector(state => state.chat.pins[convKey]);
+  const loaded = useAppSelector(state => state.chat.conversations[convKey] ?? NONE);
+  const pinned = pinnedMessages(loaded, pins);
+  const pinAsked = pinAsking && byId.get(pinAsking.id);
   const press = useRef({ at: 0, touch: false });
   // A long press under way (its timer and where it started), and whether one just opened a menu: the click that
   // follows the finger lifting must not also play or open the item.
@@ -248,7 +266,28 @@ export const MessageList = ({ convKey, listRef }: Props) => {
   const menuFor = (id: string) => {
     const message = dispatch(findMessage(convKey, id));
 
-    return message ? { id, actions: messageActions(message, canSend) } : null;
+    return message ? { id, actions: messageActions(message, canSend, pins) } : null;
+  };
+
+  // Pinning asks first only where it can be for everyone too; otherwise it is done at once, on this device.
+  const pin = (id: string) => {
+    const message = dispatch(findMessage(convKey, id));
+    const reach = message ? pinReach(message) : PinReach.None;
+
+    if (canSend && reach === PinReach.Everyone) {
+      setPinAsking({ id, unpin: false, everyone: false });
+    } else if (reach !== PinReach.None) {
+      dispatch(pinMessage(convKey, id, false));
+    }
+  };
+
+  // Unpinning asks first only for a shared pin: it can go from theirs too.
+  const unpin = (id: string) => {
+    if (canSend && pins?.shared?.includes(id)) {
+      setPinAsking({ id, unpin: true, everyone: false });
+    } else {
+      dispatch(unpinMessage(convKey, id, false));
+    }
   };
 
   // "Delete for me" and "Delete for everyone" ask first; "Don't send" doesn't (nothing went anywhere yet), unless it
@@ -271,6 +310,12 @@ export const MessageList = ({ convKey, listRef }: Props) => {
       setForwarding(id);
     } else if (action === MessageAction.Select) {
       dispatch(pickStarted({ key: convKey, ids: [id] }));
+    } else if (action === MessageAction.Pin) {
+      pin(id);
+    } else if (action === MessageAction.Unpin) {
+      unpin(id);
+    } else if (action === MessageAction.PinEveryone) {
+      dispatch(pinMessage(convKey, id, true));
     } else if (now?.kind === MessageKind.File && action === MessageAction.Open) {
       openFile(convKey, now);
     } else if (now?.kind === MessageKind.File && action === MessageAction.Download) {
@@ -562,6 +607,10 @@ export const MessageList = ({ convKey, listRef }: Props) => {
 
   return (
     <div ref={listRef} className={styles.list} onScroll={pages.onScroll}>
+      {pinSlot && pinned.length > 0 && createPortal(
+        <PinBar key={pinned.length} messages={pinned} onGoTo={id => pages.goTo(id)} onUnpin={unpin} />,
+        pinSlot,
+      )}
       {pages.older && <div className={styles.more}><Spinner label={t('chat.loading')} /></div>}
       {marks.groups.map(group => (
         // A day's label sticks at the top while its messages scroll under it, then leaves with them: only one shows.
@@ -614,6 +663,29 @@ export const MessageList = ({ convKey, listRef }: Props) => {
           onCancel={() => setAsking(null)}
         >
           {t(everyone ? 'chat.delete.textEveryone' : deleteQuestion(asked, asking?.at ?? 0))}
+        </ConfirmDialog>
+      )}
+      {pinAsking && pinAsked && (
+        <ConfirmDialog
+          title={t(pinAsking.unpin ? 'chat.unpin.title' : 'chat.pin.title')}
+          confirmLabel={t(pinAsking.unpin ? 'chat.unpin.confirm' : 'chat.pin.confirm')}
+          option={(
+            <Checkbox
+              checked={pinAsking.everyone}
+              onChange={value => setPinAsking({ ...pinAsking, everyone: value })}
+            >
+              {t(pinAsking.unpin ? 'chat.unpin.everyone' : 'chat.pin.everyone')}
+            </Checkbox>
+          )}
+          onConfirm={() => {
+            setPinAsking(null);
+            dispatch((pinAsking.unpin ? unpinMessage : pinMessage)(convKey, pinAsking.id, pinAsking.everyone));
+          }}
+          onCancel={() => setPinAsking(null)}
+        >
+          {t(pinAsking.unpin
+            ? (pinAsking.everyone ? 'chat.unpin.textEveryone' : 'chat.unpin.text')
+            : (pinAsking.everyone ? 'chat.pin.textEveryone' : 'chat.pin.text'))}
         </ConfirmDialog>
       )}
     </div>

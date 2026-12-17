@@ -1,11 +1,13 @@
 import { messageById } from '../chat/messageById.ts';
 import { needsCare } from '../chat/needsCare.ts';
-import type { ChatState, Message, Unread } from '../chat/types.ts';
+import type { ChatState, Message, Pins, Unread } from '../chat/types.ts';
 import { data } from '../storage/data.ts';
 import { type Change, ChangeType } from '../storage/engineTypes.ts';
 import { fileStore } from '../storage/fileStore.ts';
 import { MAX_READ_ROWS } from '../storage/config.ts';
 import { fileIndex } from './fileIndex.ts';
+import { keepPins } from './keepPins.ts';
+import { savedStrings } from './savedStrings.ts';
 import { PAGE_MESSAGES } from './config.ts';
 import { mergeRows } from './mergeRows.ts';
 import { placedMessages } from './placedMessages.ts';
@@ -91,9 +93,12 @@ const readFrom = async (chat: string, pos: number) => {
   return rows;
 };
 
+// The ids a chat's saved pins name (see Pins), to load with it.
+const pinnedIds = (pins: Pins | undefined) => [...savedStrings(pins?.mine), ...savedStrings(pins?.shared)];
+
 // What of a saved chat is loaded at unlock: its newest page, from its first unread message on if that is further back
-// (the count of what is unread is worked out from them), and each message on its waiting list. Places go into
-// `places`.
+// (the count of what is unread is worked out from them), and each message on its waiting list or pinned (see Pins).
+// Places go into `places`.
 const loadChat = async (chat: string, info: StoredChatInfo, places: Map<string, number>) => {
   const from = typeof info.unread?.from === 'string' ? info.unread.from : undefined;
   let newest = await data.lastMessages(chat, PAGE_MESSAGES);
@@ -108,8 +113,7 @@ const loadChat = async (chat: string, info: StoredChatInfo, places: Map<string, 
 
   const tail = placedMessages(newest);
   const loaded = new Set(tail.map(({ message }) => message.id));
-  const waiting = (Array.isArray(info.waiting) ? info.waiting : [])
-    .filter((id): id is string => typeof id === 'string' && !loaded.has(id));
+  const alone = [...new Set([...savedStrings(info.waiting), ...pinnedIds(info.pins)])].filter(id => !loaded.has(id));
   let merged = mergeRows([], [], places, {
     rows: tail,
     after: newest.length < PAGE_MESSAGES ? null : undefined,
@@ -119,7 +123,7 @@ const loadChat = async (chat: string, info: StoredChatInfo, places: Map<string, 
   tail.forEach(({ message, pos }) => places.set(message.id, pos));
 
   // Each one on its own: what is around it is read when it is scrolled to.
-  for (const row of placedMessages(waiting.length ? await data.messagesById(chat, waiting) : [])) {
+  for (const row of placedMessages(alone.length ? await data.messagesById(chat, alone) : [])) {
     merged = mergeRows(merged.messages, merged.gaps, places, { rows: [row] });
     places.set(row.message.id, row.pos);
   }
@@ -134,7 +138,7 @@ export const loadHistory = async (contacts: string[]): Promise<ChatState> => {
   fileIndex.clear();
   historyState.loaded = false;
 
-  const state: ChatState = { conversations: {}, unread: {}, waiting: {}, gaps: {} };
+  const state: ChatState = { conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {} };
 
   if (!isSaving()) {
     return state;
@@ -156,6 +160,7 @@ export const loadHistory = async (contacts: string[]): Promise<ChatState> => {
     const { messages, gaps } = await loadChat(chat, info, places);
     const waiting = keepWaiting(info.waiting, messages, time);
     const unread = keepUnread(info.unread, messages);
+    const pins = keepPins(info.pins, messages);
 
     positions.set(chat, places);
 
@@ -173,6 +178,10 @@ export const loadHistory = async (contacts: string[]): Promise<ChatState> => {
 
     if (unread) {
       state.unread[chat] = unread;
+    }
+
+    if (pins) {
+      state.pins[chat] = pins;
     }
   }
 

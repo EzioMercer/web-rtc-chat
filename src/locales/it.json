@@ -1078,5 +1078,21 @@
   },
   "chat.delete.textMany": "Vengono eliminati solo su questo dispositivo.",
   "chat.delete.textManyLive": "Vengono eliminati solo su questo dispositivo. Anche la condivisione della tua posizione in tempo reale si interrompe.",
-  "chat.delete.textManyEveryone": "Vengono eliminati anche sull'altro dispositivo, ma lì potrebbero esserne state conservate delle copie."
+  "chat.delete.textManyEveryone": "Vengono eliminati anche sull'altro dispositivo, ma lì potrebbero esserne state conservate delle copie.",
+  "menu.pin": "Fissa",
+  "menu.unpin": "Rimuovi dai fissati",
+  "menu.pinEveryone": "Fissa per tutti",
+  "chat.pin.title": "Fissare il messaggio?",
+  "chat.pin.confirm": "Fissa",
+  "chat.pin.text": "Viene fissato solo su questo dispositivo.",
+  "chat.pin.everyone": "Fissa anche per tutti",
+  "chat.pin.textEveryone": "Viene fissato anche sull'altro dispositivo.",
+  "chat.unpin.title": "Rimuovere il messaggio dai fissati?",
+  "chat.unpin.confirm": "Rimuovi",
+  "chat.unpin.text": "Viene rimosso dai fissati solo su questo dispositivo.",
+  "chat.unpin.everyone": "Rimuovi anche per tutti",
+  "chat.unpin.textEveryone": "Viene rimosso dai fissati anche sull'altro dispositivo.",
+  "pinned.title": "Messaggio fissato",
+  "pinned.titleOf": "Messaggio fissato {index} di {total}",
+  "pinned.unpin": "Rimuovi dai fissati"
 }

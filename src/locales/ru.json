@@ -1100,5 +1100,21 @@
   },
   "chat.delete.textMany": "Они удалятся только на этом устройстве.",
   "chat.delete.textManyLive": "Они удалятся только на этом устройстве. Трансляция вашей геопозиции тоже остановится.",
-  "chat.delete.textManyEveryone": "Они удалятся и на другом устройстве, но там могли сохранить копии."
+  "chat.delete.textManyEveryone": "Они удалятся и на другом устройстве, но там могли сохранить копии.",
+  "menu.pin": "Закрепить",
+  "menu.unpin": "Открепить",
+  "menu.pinEveryone": "Закрепить у всех",
+  "chat.pin.title": "Закрепить сообщение?",
+  "chat.pin.confirm": "Закрепить",
+  "chat.pin.text": "Оно закрепится только на этом устройстве.",
+  "chat.pin.everyone": "Закрепить и у всех",
+  "chat.pin.textEveryone": "Оно закрепится и на другом устройстве.",
+  "chat.unpin.title": "Открепить сообщение?",
+  "chat.unpin.confirm": "Открепить",
+  "chat.unpin.text": "Оно открепится только на этом устройстве.",
+  "chat.unpin.everyone": "Открепить и у всех",
+  "chat.unpin.textEveryone": "Оно открепится и на другом устройстве.",
+  "pinned.title": "Закреплённое сообщение",
+  "pinned.titleOf": "Закреплённое сообщение {index} из {total}",
+  "pinned.unpin": "Открепить"
 }

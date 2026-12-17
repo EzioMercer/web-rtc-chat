@@ -1034,5 +1034,21 @@
   },
   "chat.delete.textMany": "이 기기에서만 삭제됩니다.",
   "chat.delete.textManyLive": "이 기기에서만 삭제됩니다. 내 실시간 위치 공유도 멈춥니다.",
-  "chat.delete.textManyEveryone": "상대 기기에서도 삭제되지만, 그곳에 사본이 보관되었을 수 있습니다."
+  "chat.delete.textManyEveryone": "상대 기기에서도 삭제되지만, 그곳에 사본이 보관되었을 수 있습니다.",
+  "menu.pin": "고정",
+  "menu.unpin": "고정 해제",
+  "menu.pinEveryone": "모두에게 고정",
+  "chat.pin.title": "메시지를 고정할까요?",
+  "chat.pin.confirm": "고정",
+  "chat.pin.text": "이 기기에서만 고정됩니다.",
+  "chat.pin.everyone": "모두에게도 고정",
+  "chat.pin.textEveryone": "상대 기기에서도 고정됩니다.",
+  "chat.unpin.title": "메시지 고정을 해제할까요?",
+  "chat.unpin.confirm": "해제",
+  "chat.unpin.text": "이 기기에서만 해제됩니다.",
+  "chat.unpin.everyone": "모두에게서도 해제",
+  "chat.unpin.textEveryone": "상대 기기에서도 해제됩니다.",
+  "pinned.title": "고정된 메시지",
+  "pinned.titleOf": "고정된 메시지 {index}/{total}",
+  "pinned.unpin": "고정 해제"
 }

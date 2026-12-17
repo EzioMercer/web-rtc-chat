@@ -288,7 +288,13 @@ export const parseControl = (data: unknown): ControlMessage | null => {
         : null;
     case ControlType.Ack:
       // What it confirms: one of ours, or nothing (a message); an unknown one is a message this app doesn't send. An
-      // edit's says which edit.
+      // edit's says which edit. A pin's names the message as we sent it, in their terms (see PinSignal).
+      if (fields.of === AckOf.Pin || fields.of === AckOf.Unpin) {
+        const id = parseReplyTo(fields.id);
+
+        return id === undefined ? null : { t: ControlType.Ack, id, of: fields.of };
+      }
+
       if (!isId(fields.id) || !(fields.of === undefined || ACKS_OF.has(fields.of))
         || (fields.of === AckOf.Edit && !isEditNumber(fields.v))) {
         return null;
@@ -336,6 +342,12 @@ export const parseControl = (data: unknown): ControlMessage | null => {
       return isPeerId(fields.id) ? { t: ControlType.Delete, id: fields.id } : null;
     case ControlType.Edit:
       return edit(fields);
+    case ControlType.Pin:
+    case ControlType.Unpin: {
+      const id = parseReplyTo(fields.id);
+
+      return id === undefined ? null : { t: fields.t, id };
+    }
     case ControlType.ChatDelete:
       return isId(fields.id) ? { t: ControlType.ChatDelete, id: fields.id } : null;
     default:

@@ -52,7 +52,7 @@ export const loadSavedChats = (): AppThunk<Promise<void>> => async (dispatch, ge
     return null;
   });
 
-  dispatch(historyLoaded(history ?? { conversations: {}, unread: {}, waiting: {}, gaps: {} }));
+  dispatch(historyLoaded(history ?? { conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {} }));
   historySaver.loaded(chatSnapshots(getState().chat));
 
   if (!history) {

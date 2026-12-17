@@ -5,10 +5,11 @@ import type { ChatSnapshot } from './types.ts';
 const NO_MESSAGES: Message[] = [];
 const NONE: string[] = [];
 
-// Chat `key` as it would be saved now: its loaded messages, its waiting list and what is unread in it.
+// Chat `key` as it would be saved now: its loaded messages, its waiting list, what is unread in it and its pins.
 export const chatSnapshot = (chat: ChatState, key: string): ChatSnapshot => ({
   messages: chat.conversations[key] ?? NO_MESSAGES,
   waiting: chat.waiting[key] ?? NONE,
   unread: chat.unread[key],
+  pins: chat.pins[key],
   gaps: chat.gaps[key] ?? NONE,
 });

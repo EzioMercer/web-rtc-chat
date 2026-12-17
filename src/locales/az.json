@@ -1380,5 +1380,21 @@
       "ZM": "Zambiya",
       "ZW": "Zimbabve"
     }
-  }
+  },
+  "menu.pin": "Sabitlə",
+  "menu.unpin": "Sabitləməni ləğv et",
+  "menu.pinEveryone": "Hamıda sabitlə",
+  "chat.pin.title": "Mesaj sabitlənsin?",
+  "chat.pin.confirm": "Sabitlə",
+  "chat.pin.text": "Yalnız bu cihazda sabitlənir.",
+  "chat.pin.everyone": "Hamıda da sabitlə",
+  "chat.pin.textEveryone": "Digər cihazda da sabitlənir.",
+  "chat.unpin.title": "Mesajın sabitlənməsi ləğv edilsin?",
+  "chat.unpin.confirm": "Ləğv et",
+  "chat.unpin.text": "Yalnız bu cihazda ləğv edilir.",
+  "chat.unpin.everyone": "Hamıda da ləğv et",
+  "chat.unpin.textEveryone": "Digər cihazda da ləğv edilir.",
+  "pinned.title": "Sabitlənmiş mesaj",
+  "pinned.titleOf": "Sabitlənmiş mesaj {index}/{total}",
+  "pinned.unpin": "Sabitləməni ləğv et"
 }

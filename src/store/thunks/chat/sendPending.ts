@@ -9,11 +9,13 @@ import { replyField } from '../../chat/replyField.ts';
 import { uploadFile } from './uploadFile.ts';
 import { now } from '../../../core/time/now.ts';
 import { forwardedField } from '../../../core/chat/forwardedField.ts';
+import { sendPinChange } from '../pin/sendPinChange.ts';
 
 // The connection (re)opened: send every message, location and file the other side hasn't confirmed, in order, however
 // long ago it was written. If one already arrived (only the confirmation was lost), the other side ignores the copy.
 // A location goes in its latest state; the stop of a live location goes too, also one we deleted, and so does each
 // Delete for everyone and each edit they haven't confirmed. Only the waiting list is looked at (see ChatState.waiting).
+// Then the changes of the shared pins they haven't confirmed (see Pins).
 export const sendPending = (key: string): AppThunk => (dispatch, getState) => {
   dispatch(messagesExpired(now()));
 
@@ -66,4 +68,6 @@ export const sendPending = (key: string): AppThunk => (dispatch, getState) => {
   if (sent.length) {
     dispatch(messagesSent({ key, ids: sent }));
   }
+
+  getState().chat.pins[key]?.sending?.forEach(change => sendPinChange(key, change));
 };

@@ -45,6 +45,9 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | edit (a message) | изменить | змінити | edytuj | bearbeiten | modifier | editar | editar | modifica |
 | edited (the mark) | изменено | змінено | edytowano | bearbeitet | modifié | editado | editada | modificato |
 | earlier version (a reply's quote) | прежняя версия | попередня версія | wcześniejsza wersja | frühere Version | version précédente | versión anterior | versão anterior | versione precedente |
+| pin (a message) | закрепить | закріпити | przypnij | anheften | épingler | fijar | fixar | fissa |
+| unpin | открепить | відкріпити | odepnij | loslösen | désépingler | dejar de fijar | desafixar | rimuovi dai fissati |
+| pinned message | закреплённое сообщение | закріплене повідомлення | przypięta wiadomość | angeheftete Nachricht | message épinglé | mensaje fijado | mensagem fixada | messaggio fissato |
 
 | English | tr | az | ja | ko | zh-Hans | hi | bn | ar |
 |---|---|---|---|---|---|---|---|---|
@@ -85,3 +88,6 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | edit (a message) | düzenle | redaktə et | 編集 | 수정 | 编辑 | संपादित करें | সম্পাদনা | تعديل |
 | edited (the mark) | düzenlendi | redaktə edilib | 編集済み | 수정됨 | 已编辑 | संपादित | সম্পাদিত | عُدّلت |
 | earlier version (a reply's quote) | önceki sürüm | əvvəlki versiya | 以前の版 | 이전 버전 | 旧版本 | पिछला संस्करण | আগের সংস্করণ | نسخة سابقة |
+| pin (a message) | sabitle | sabitlə | ピン留め | 고정 | 置顶 | पिन करें | পিন করুন | تثبيت |
+| unpin | sabitlemeyi kaldır | sabitləməni ləğv et | ピン留めを解除 | 고정 해제 | 取消置顶 | अनपिन करें | আনপিন করুন | إلغاء التثبيت |
+| pinned message | sabitlenmiş mesaj | sabitlənmiş mesaj | ピン留めされたメッセージ | 고정된 메시지 | 置顶消息 | पिन किया गया मैसेज | পিন করা মেসেজ | رسالة مثبّتة |
