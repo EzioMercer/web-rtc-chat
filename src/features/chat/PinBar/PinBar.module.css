@@ -7,27 +7,46 @@
   border-bottom: 1px solid var(--border);
 }
 
-/* One short line per pin, the one shown lit, so their number and place show at a glance. */
+/* A window on the strip of lines, one per pin: PIN_MARKS lines high at most (--shown of them, filling it), the strip
+   moved up by --first lines so the lit one stays inside. Lines keep one height however many pins there are. */
 .marks {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  align-self: stretch;
-  justify-content: center;
-  padding-block: 4px;
+  --window: 36px;
+  --gap: 2px;
+  --line: calc((var(--window) - (var(--shown) - 1) * var(--gap)) / var(--shown));
+
+  flex: none;
+  height: var(--window);
+  overflow: hidden;
 }
 
-.marks > span {
-  flex: 1;
+.strip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  transform: translateY(calc(var(--first) * (var(--line) + var(--gap)) * -1));
+}
+
+.strip > span {
+  flex: none;
   width: 3px;
-  max-height: 14px;
+  height: var(--line);
   border-radius: 2px;
   background: var(--accent);
   opacity: 0.35;
 }
 
-.marks > .current {
+.strip > .current {
   opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .strip {
+    transition: transform 250ms ease;
+  }
+
+  .strip > span {
+    transition: opacity 250ms ease;
+  }
 }
 
 .open {

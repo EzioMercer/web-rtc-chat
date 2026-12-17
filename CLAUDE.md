@@ -74,7 +74,7 @@ src/
                             version" for a reply written before an edit), ReplyBar, EditBar (in its place while one of
                             ours is edited, `ui.editing`: the Composer's box holds its words, ✓ saves),
                             PinBar (the pinned messages under the header, pinnedMessages: our own and the shared ones,
-                            each once, newest first; a tap goes there and moves on; drawn by MessageList into
+                            each once, newest first, a line each in a window of PIN_MARKS that slides with the one shown; a tap goes there and moves on; drawn by MessageList into
                             Conversation's slot under the header, above the banners),
                             PickBar (in the header's place while messages are selected, `ui.picking`: Copy (copyText),
                             Forward, Delete; useBackFromPick: the back gesture ends it),
@@ -752,7 +752,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   Android phone and a computer; pass a folder to get screenshots.
 - `scripts/e2e-pin.mjs` (same dev server): pinning between Chromium and Chromium and WebKit: Pin in the menu (not on
   ◷), the question with Also pin for everyone, ✓ pinned here without asking, the bar (our own and shared pins once
-  each, newest first, "1 of 2", a tap going there and moving on, no Unpin on it, at most four lines moving along with six pins), Pin for everyone, their unpin leaving ours, Unpin
+  each, newest first, "1 of 2", a tap going there and moving on, no Unpin on it, six pins: a line each in a window of four sliding with the one lit), Pin for everyone, their unpin leaving ours, Unpin
   asking only for a shared pin, a change lost on the way sent again and confirmed, Delete for everyone taking the pin,
   after a reload; a backup bringing both lists back without the change to send; then the bar, menu and question on an
   iPhone, an Android phone, a computer and in Arabic; `ONLY=pair`, `ONLY=backup` or `ONLY=drawn` runs one part; pass a

@@ -25,5 +25,5 @@ export const SELECTION_PRESS_MS = 1500;
 export const SELECTION_GAP = 16;
 
 // The pinned messages' bar shows at most this many lines, one per pin, so each stays big enough to see however many
-// are pinned; with more, the lines shown move along with the one shown (see pinMarks).
+// are pinned; with more, the window slides along the strip of lines with the one shown (see pinMarks).
 export const PIN_MARKS = 4;

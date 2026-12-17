@@ -421,7 +421,7 @@ const drawn = async (label, engine, device, locale = 'en-US') => {
     await waitFor('three pins', 5, async () => (await pins(a.page)).shared?.length === 2);
     await shot(a.page, `drawn-${label}-4-three-pins`);
 
-    // Six pins: still four lines, the one shown lit, moving along with it.
+    // Six pins: a line for each, in a window of four that slides with the one shown, so it is always inside.
     for (const n of [4, 5, 6]) {
       const id = `p.more${n}`;
 
@@ -429,26 +429,38 @@ const drawn = async (label, engine, device, locale = 'en-US') => {
       await dispatchChat(a.page, 'messagePinned', { key: KEY, id, everyone: false });
     }
 
-    const lines = a.page.locator('[class*="marks"] > span');
+    const lines = a.page.locator('[class*="strip"] > span');
 
-    const lit = async () => (await lines.evaluateAll(spans => spans.map(span => span.className.includes('current'))))
-      .indexOf(true);
+    // Which line is lit, and whether it is inside the window (within a pixel), once the strip has stopped.
+    const lit = () => a.page.evaluate(() => {
+      const window = document.querySelector('[class*="marks"]');
+      const spans = [...window.querySelectorAll('[class*="strip"] > span')];
+      const index = spans.findIndex(span => span.className.includes('current'));
+      const outer = window.getBoundingClientRect();
+      const line = spans[index].getBoundingClientRect();
+
+      return { index, inside: line.top >= outer.top - 1 && line.bottom <= outer.bottom + 1, height: outer.height };
+    });
 
     const tap = () => a.page.locator('[class*="marks"] + button').click();
 
     await waitFor('six pins', 5, async () => (await pins(a.page)).mine?.length === 4);
-    check(await lines.count() === 4 && await lit() === 0, 'six pins show four lines, the first lit');
+
+    const first = await lit();
+
+    check(await lines.count() === 6 && first.index === 0 && first.inside, 'six pins: six lines, the first lit');
+    check(first.height < 40, `the window is four lines high (${first.height}px)`);
 
     const seen = [];
 
     for (let i = 0; i < 6; i++) {
       await tap();
-      await pause(150);
+      await pause(400);
       seen.push(await lit());
     }
 
-    check(seen.join() === '1,2,3,3,3,0', `the lit line moves down, then the lines move along (${seen.join()})`);
-    check(await lines.count() === 4, 'still four lines');
+    check(seen.map(state => state.index).join() === '1,2,3,4,5,0', 'each tap lights the next line, then the first');
+    check(seen.every(state => state.inside), 'the lit line is always inside the window');
     await tap();
     await tap();
     await tap();

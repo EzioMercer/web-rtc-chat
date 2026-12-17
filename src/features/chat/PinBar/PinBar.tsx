@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import type { Message } from '../../../core/chat/types.ts';
 import { pinMarks } from './pinMarks.ts';
 import { quotePreview } from '../ReplyQuote/quotePreview.ts';
@@ -12,9 +12,10 @@ type Props = {
 };
 
 // Under the chat's header while it has pinned messages: one at a time, the newest first, with which one of how many it
-// is (a short line for each, at most PIN_MARKS of them: pinMarks; the one shown lit). A tap goes to it in the chat and
-// the bar moves on to the next older one, after the oldest back to the newest. Unpinning is in a message's menu. Drawn
-// anew when the pins change (its key), so a new one shows first.
+// is: a line for each, the one shown lit, in a window of at most PIN_MARKS lines that slides along the strip so the lit
+// one stays in it (pinMarks). A tap goes to it in the chat and the bar moves on to the next older one, after the oldest
+// back to the newest. Unpinning is in a message's menu. Drawn anew when the pins change (its key), so a new one shows
+// first.
 export const PinBar = ({ messages, onGoTo }: Props) => {
   const t = useT();
   const [at, setAt] = useState(0);
@@ -29,10 +30,16 @@ export const PinBar = ({ messages, onGoTo }: Props) => {
   return (
     <div className={styles.bar}>
       {messages.length > 1 && (
-        <span className={styles.marks} aria-hidden="true">
-          {messages.slice(marks.first, marks.first + marks.count).map((message, i) => (
-            <span key={message.id} className={marks.first + i === index ? styles.current : undefined} />
-          ))}
+        <span
+          className={styles.marks}
+          style={{ '--shown': marks.count, '--first': marks.first } as CSSProperties}
+          aria-hidden="true"
+        >
+          <span className={styles.strip}>
+            {messages.map((message, i) => (
+              <span key={message.id} className={i === index ? styles.current : undefined} />
+            ))}
+          </span>
         </span>
       )}
       <button
