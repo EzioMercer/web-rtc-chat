@@ -1071,6 +1071,5 @@
   "chat.unpin.everyone": "Herkes için de kaldır",
   "chat.unpin.textEveryone": "Sabitleme diğer cihazda da kaldırılır.",
   "pinned.title": "Sabitlenmiş mesaj",
-  "pinned.titleOf": "Sabitlenmiş mesaj {index}/{total}",
-  "pinned.unpin": "Sabitlemeyi kaldır"
+  "pinned.titleOf": "Sabitlenmiş mesaj {index}/{total}"
 }

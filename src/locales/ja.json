@@ -1049,6 +1049,5 @@
   "chat.unpin.everyone": "全員からも解除",
   "chat.unpin.textEveryone": "相手の端末でも解除されます。",
   "pinned.title": "ピン留めされたメッセージ",
-  "pinned.titleOf": "ピン留めされたメッセージ {index}/{total}",
-  "pinned.unpin": "ピン留めを解除"
+  "pinned.titleOf": "ピン留めされたメッセージ {index}/{total}"
 }

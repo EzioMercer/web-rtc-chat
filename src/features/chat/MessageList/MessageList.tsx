@@ -608,7 +608,7 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
   return (
     <div ref={listRef} className={styles.list} onScroll={pages.onScroll}>
       {pinSlot && pinned.length > 0 && createPortal(
-        <PinBar key={pinned.length} messages={pinned} onGoTo={id => pages.goTo(id)} onUnpin={unpin} />,
+        <PinBar key={pinned.length} messages={pinned} onGoTo={id => pages.goTo(id)} />,
         pinSlot,
       )}
       {pages.older && <div className={styles.more}><Spinner label={t('chat.loading')} /></div>}

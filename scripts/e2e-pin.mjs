@@ -309,8 +309,9 @@ const pair = async (typeB, nameB) => {
     );
     await bar(a.page).click();
     check(await waitFor('back', 3, async () => (await barText(a.page)) === 'Pinned message 1 of 2 four'), 'and back');
-    await a.page.getByRole('button', { name: 'Unpin', exact: true }).click();
-    check((await dialog(a.page).innerText()).includes('Also unpin for everyone'), 'the bar\'s Unpin asks too');
+    check(await a.page.getByRole('button', { name: 'Unpin', exact: true }).count() === 0, 'the bar has no Unpin');
+    await fromMenu(a.page, `p.${four}`, 'Unpin');
+    check((await dialog(a.page).innerText()).includes('Also unpin for everyone'), 'Unpin of their shared pin asks');
     await answer(a.page, false, 'Unpin');
     check(await waitFor('unpinned', 3, async () => (await barText(a.page)) === 'Pinned message one'), 'gone from A');
     await pause(500);

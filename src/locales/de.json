@@ -1071,6 +1071,5 @@
   "chat.unpin.everyone": "Auch für alle loslösen",
   "chat.unpin.textEveryone": "Sie wird auch auf dem anderen Gerät losgelöst.",
   "pinned.title": "Angeheftete Nachricht",
-  "pinned.titleOf": "Angeheftete Nachricht {index} von {total}",
-  "pinned.unpin": "Loslösen"
+  "pinned.titleOf": "Angeheftete Nachricht {index} von {total}"
 }

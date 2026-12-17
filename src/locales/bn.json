@@ -1071,6 +1071,5 @@
   "chat.unpin.everyone": "সবার জন্যও আনপিন করুন",
   "chat.unpin.textEveryone": "এটি অন্য ডিভাইসেও আনপিন হবে।",
   "pinned.title": "পিন করা মেসেজ",
-  "pinned.titleOf": "পিন করা মেসেজ {index}/{total}",
-  "pinned.unpin": "আনপিন করুন"
+  "pinned.titleOf": "পিন করা মেসেজ {index}/{total}"
 }

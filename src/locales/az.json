@@ -1395,6 +1395,5 @@
   "chat.unpin.everyone": "Hamıda da ləğv et",
   "chat.unpin.textEveryone": "Digər cihazda da ləğv edilir.",
   "pinned.title": "Sabitlənmiş mesaj",
-  "pinned.titleOf": "Sabitlənmiş mesaj {index}/{total}",
-  "pinned.unpin": "Sabitləməni ləğv et"
+  "pinned.titleOf": "Sabitlənmiş mesaj {index}/{total}"
 }

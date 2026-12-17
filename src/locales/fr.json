@@ -1093,6 +1093,5 @@
   "chat.unpin.everyone": "Désépingler aussi pour tous",
   "chat.unpin.textEveryone": "Il est aussi désépinglé sur l'autre appareil.",
   "pinned.title": "Message épinglé",
-  "pinned.titleOf": "Message épinglé {index} sur {total}",
-  "pinned.unpin": "Désépingler"
+  "pinned.titleOf": "Message épinglé {index} sur {total}"
 }

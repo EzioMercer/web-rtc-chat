@@ -1071,6 +1071,5 @@
   "chat.unpin.everyone": "Also unpin for everyone",
   "chat.unpin.textEveryone": "It is unpinned on the other device too.",
   "pinned.title": "Pinned message",
-  "pinned.titleOf": "Pinned message {index} of {total}",
-  "pinned.unpin": "Unpin"
+  "pinned.titleOf": "Pinned message {index} of {total}"
 }

@@ -1093,6 +1093,5 @@
   "chat.unpin.everyone": "Dejar de fijar también para todos",
   "chat.unpin.textEveryone": "También deja de estar fijado en el otro dispositivo.",
   "pinned.title": "Mensaje fijado",
-  "pinned.titleOf": "Mensaje fijado {index} de {total}",
-  "pinned.unpin": "Dejar de fijar"
+  "pinned.titleOf": "Mensaje fijado {index} de {total}"
 }

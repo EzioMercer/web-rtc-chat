@@ -1049,6 +1049,5 @@
   "chat.unpin.everyone": "모두에게서도 해제",
   "chat.unpin.textEveryone": "상대 기기에서도 해제됩니다.",
   "pinned.title": "고정된 메시지",
-  "pinned.titleOf": "고정된 메시지 {index}/{total}",
-  "pinned.unpin": "고정 해제"
+  "pinned.titleOf": "고정된 메시지 {index}/{total}"
 }

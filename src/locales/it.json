@@ -1093,6 +1093,5 @@
   "chat.unpin.everyone": "Rimuovi anche per tutti",
   "chat.unpin.textEveryone": "Viene rimosso dai fissati anche sull'altro dispositivo.",
   "pinned.title": "Messaggio fissato",
-  "pinned.titleOf": "Messaggio fissato {index} di {total}",
-  "pinned.unpin": "Rimuovi dai fissati"
+  "pinned.titleOf": "Messaggio fissato {index} di {total}"
 }

@@ -1049,6 +1049,5 @@
   "chat.unpin.everyone": "同时为所有人取消置顶",
   "chat.unpin.textEveryone": "也会在对方设备上取消置顶。",
   "pinned.title": "置顶消息",
-  "pinned.titleOf": "置顶消息 {index}/{total}",
-  "pinned.unpin": "取消置顶"
+  "pinned.titleOf": "置顶消息 {index}/{total}"
 }

@@ -1093,6 +1093,5 @@
   "chat.unpin.everyone": "Desafixar também para todos",
   "chat.unpin.textEveryone": "Ela também é desafixada no outro dispositivo.",
   "pinned.title": "Mensagem fixada",
-  "pinned.titleOf": "Mensagem fixada {index} de {total}",
-  "pinned.unpin": "Desafixar"
+  "pinned.titleOf": "Mensagem fixada {index} de {total}"
 }

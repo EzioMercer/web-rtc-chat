@@ -102,16 +102,6 @@ export const ICON_PATHS = {
   reply: 'M9 14L4 9l5-5M20 20v-7a4 4 0 0 0-4-4H4',
   // Reply's arrow turned the other way: passed on.
   forward: 'M15 14l5-5-5-5M4 20v-7a4 4 0 0 1 4-4h12',
-  // A push pin (from Lucide, ISC licence): a pinned message.
-  pushPin: [
-    'M12 17v5M9 10.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2v.8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0',
-    '-1.1-1.8l-1.8-.9a2 2 0 0 1-1.1-1.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z',
-  ].join(' '),
-  // The push pin struck through: unpin.
-  pushPinOff: [
-    'M12 17v5M15 9.3V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H7.9M2 2l20 20M9 9v1.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5',
-    '15.2v.8a1 1 0 0 0 1 1h11',
-  ].join(' '),
   // Two closing quotation marks: words quoted.
   quote: [
     'M10 9a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm0 0c0 4-1.5 7-4.5 8.5',
