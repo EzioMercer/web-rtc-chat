@@ -250,6 +250,8 @@ const computer = async (type) => {
   check('Reply starts a reply', replying === 'p.notes.txt');
 
   await bubbleOf(page, 'clip.mp4').locator('video').click();
+  // A tap's menu waits for a second tap first (see doubleTaps).
+  await new Promise(resolve => setTimeout(resolve, 700));
   check('playing a video doesn\'t open the menu', await page.getByRole('menu').count() === 0);
 
   await beside(bubbleOf(page, 'data.bin'));
@@ -277,6 +279,8 @@ const phone = async (label, type, device) => {
   const result = await outcome(page, () => page.getByRole('button', { name: 'photo.png', exact: true }).tap());
 
   check(`a tap on the file opens it (${JSON.stringify(result)})`, result.tab?.startsWith('blob:'));
+  // A tap's menu waits for a second tap first (see doubleTaps).
+  await new Promise(resolve => setTimeout(resolve, 700));
   check('and no menu', await page.getByRole('menu').count() === 0);
 
   // A finger held still on the picture (pointer events as a touch screen sends them): the menu, and nothing opened.

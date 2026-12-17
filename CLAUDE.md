@@ -17,7 +17,8 @@ src/
                 ← returns, X closes both; a popup over another window gets only X), ConfirmDialog (a yes/no
                 question, with an `option` under it such as a checkbox: never the browser's confirm/alert/prompt),
                 TextField, Select (the browser's own list, drawn like our fields), CodeField, CopyButton,
-                SegmentedControl (radio or tabs), Checkbox,
+                SegmentedControl (radio or tabs), Checkbox, EmojiField (a small box that only ever holds one emoji:
+                the mood, any reaction),
                 MediaVideo (plays a MediaStream), QrCode, QrScanner, Logo, Avatar (a picture, letter or icon),
                 MessageMeta (a message's time and DeliveryMark, in the bubble's corner), LanguageDialog (the app's
                 languages: "On this device" switch at once and can be removed, the others are downloaded first),
@@ -39,8 +40,8 @@ src/
                             CallsDialog (Echo guard), ConnectionsDialog (relays, Connect manually), MapsDialog (drawn or real map, the saved map's size and Clear), FormatsDialog (time, date, digits: choices named by what they write, Custom's
                             PatternField: only pattern letters and separators, typed or tapped; the week's first day:
                             a Select, Automatic or any day) -> ProfileDialog
-                            (loaded when opened: PictureSection, InfoSection with first and last name, MoodField (a
-                            small box that only ever holds one emoji, at the name row's end), PhoneField, CountryDialog
+                            (loaded when opened: PictureSection, InfoSection with first and last name, the mood's
+                            EmojiField at the name row's end, PhoneField, CountryDialog
                             and BirthdayField), FilesSection (Skip files I already have; not in Temporary mode),
                             LegalDialog
                             (LEGAL.ts: the keys of the disclaimer and privacy text, whose English in en.json is the one
@@ -76,6 +77,12 @@ src/
                             PinBar (the pinned messages under the header, pinnedMessages: our own and the shared ones,
                             each once, newest first, a line each in a window of PIN_MARKS that slides with the one shown; a tap goes there and moves on; drawn by MessageList into
                             Conversation's slot under the header, above the banners),
+                            Reactions (the chips under a message: a tap on ours takes it away, on theirs reacts the
+                            same), ReactionDialog (any other emoji, from the menu's +), MessageMenu (the quick
+                            reactions, QUICK_REACTIONS, above the actions), MessageList's double tap (menuTap: a tap's
+                            menu waits doubleTaps.wait() for a second tap, which reacts with DOUBLE_TAP_REACTION;
+                            doubleClick: the browser's own, also a slower one by the system's setting, which makes the
+                            wait grow; doubleTaps: the last DOUBLE_TAPS_KEPT, in memory only),
                             PickBar (in the header's place while messages are selected, `ui.picking`: Copy (copyText),
                             Forward, Delete; useBackFromPick: the back gesture ends it),
                             SelectionReply (Reply to selected words above the field while words of one message are
@@ -110,7 +117,7 @@ src/
                             canForward, marksForwarded, forwardedField, copyText (selected messages as plain text),
                             isMessageText
                             (what may be a text or a caption), textOf (a text's words or a file's caption), needsCare,
-                            pinReach (how far a message can be pinned),
+                            pinReach (how far a message can be pinned), canReact (what can get our reaction),
                             waitingOf, messageIndex and messageById (the one way to find a message by id), peerMessageId,
                             parseReplyTo, parsePart and fitsPart (a reply's part: its words exactly there, not all of
                             it); edits: canEdit, editedOf, makeEdit (what changed, word by word: EditChange), applyEdit,
@@ -205,9 +212,9 @@ src/
                 media/      recording engine (MediaRecorder, format choice, square crop, waveform)
                 compression/  zip/unzip (deflate-raw) for files, relay notes and manual codes; createInflater
                             (unzips a received file as it comes)
-                profile/    our profile: makePicture (photo -> 256 px JPEG data URL), isPicture, isName, isMood (one
-                            emoji: the browser's \p{RGI_Emoji}), fitMood (as typed) and nextMood (after an edit of the
-                            box), isPhone, isAbout, profileHash / infoHash, ProfilePart, isHidden and shownProfile (what
+                emoji/      one emoji, as a mood or a reaction: isEmoji (the browser's \p{RGI_Emoji}), fitEmoji (as
+                            typed) and nextEmoji (after an edit of the box)
+                profile/    our profile: makePicture (photo -> 256 px JPEG data URL), isPicture, isName, isPhone, isAbout, profileHash / infoHash, ProfilePart, isHidden and shownProfile (what
                             contacts get: a hidden part as none), parseProfile (saved or in a backup); phone/ (only in
                             ProfileDialog's chunk):
                             libphonenumber-js/mobile checks and spacing, country-flag-icons flags, guessCountry (time
@@ -218,9 +225,10 @@ src/
                 sound/      ringtone (Web Audio, paused when nothing rings: see the comment there)
   store/      Redux: one folder per slice (app, contacts, sessions, chat, call, invites, manual, ui, settings,
               profile, backup), thunks/<area>/ for everything with side effects (thunks/pin/: pinMessage,
-              unpinMessage, receivePin, sendPinChange), persistence.ts saves contacts, settings,
+              unpinMessage, receivePin, sendPinChange; thunks/reaction/: reactToMessage, receiveReaction,
+              sendReaction), persistence.ts saves contacts, settings,
               chats, files and what is unread as they change. chat/: chatSlice.ts joins messageReducers,
-              editReducers, locationReducers, fileReducers, unreadReducers and pinReducers (changePins, forgetPin), with the helpers they share (track,
+              editReducers, locationReducers, fileReducers, unreadReducers, pinReducers (changePins, forgetPin) and reactionReducers, with the helpers they share (track,
               untrack, pushMessage, linked, unlink, removeMessage, …), timesSettledReducer. thunks/session/: the
               glue between a connection and the store (createSession, wirePeer, bindChannel, handleControlMessage,
               peerQueue, markersAfterOpen). thunks/time/: startTime, timeChecked, settleTimes. thunks/pages/:
@@ -356,6 +364,16 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   takes them all. Saved in the chat's record (`StoredChatInfo.pins`, `chatInfoData`), the pinned messages loaded at
   unlock with the waiting ones (`keepPins` checks what was saved); backups carry `mine` and `shared` (Pins record),
   not the changes still to send.
+- **Reactions** (`Reactions` on a text, file or location: `mine`, `theirs`, `telling`; `store/thunks/reaction`): one
+  emoji each per message (`isEmoji`), or none. Offered where `canReact` (`pinReach` is `Everyone`) and we can send (not
+  blocked): the menu's quick ones and +, the chips, a double tap. Ours (`reactToMessage`, `messageReacted`: the same one
+  again changes nothing) goes as the whole reaction, never a change (`ControlType.React`, the id in their terms:
+  `toTheirId`, `e` '' for none), and `telling` keeps the message on the waiting list (`needsCare`, either side's
+  message) until `Ack` with `AckOf.React`, the same id and `e` (`reactionDelivered`: an older one's leaves a newer one
+  waiting); `sendPending` sends it again after the message, `connectWaiting` connects for it. `receiveReaction`
+  (through `peerQueue`, the message loaded first) changes only `theirs` (`peerReacted`: one we don't have, a marker or
+  a note gets none) and confirms either way. Saved with the message, so backups carry them (`validMessages`); deleting
+  the message takes them; forwarding and copying leave them out.
 - **Selecting messages** (`ui.picking`, not saved; `selectConversation` ends it): the menu's Select, a long press
   beside a bubble (a finger) or a click beside it (a mouse) starts it (`MessageList`'s `rowDown` / `rowClick`); then
   any click on a message's line ticks or unticks it and goes no further (no menu, reply, swipe, opening or playing),
@@ -592,7 +610,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   `shortFileName`, forwarding (`canForward`, `marksForwarded`, the mark kept and saved), copied messages (`copyText`,
   `stampWithZone`, `pickToggled`), the chat list's order (`newestAt`, `chatList`), what selected chats offer
   (`contactActions`) and selecting them (`chatPickToggled`, one selection at a time), pins (`pinReach`, the menu, the
-  reducers, `pinnedMessages`, `parseControl` and the confirmations, `keepPins`), the profile's hidden parts
+  reducers, `pinnedMessages`, `parseControl` and the confirmations, `keepPins`), reactions (`isEmoji`, `canReact`,
+  `parseControl`, the reducers and confirmations, `needsCare`, backups), the profile's hidden parts
   (`shownProfile`, `parseProfile`, `restoredProfile`). Run it before and after a
   change; when a change of behaviour is meant, change the test with it. Commits and the deploy run it too.
 - `scripts/e2e-media.mjs`: two browsers connect by hand-copied codes and test voice/video messages, the TURN
@@ -757,6 +776,14 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   after a reload; a backup bringing both lists back without the change to send; then the bar, menu and question on an
   iPhone, an Android phone, a computer and in Arabic; `ONLY=pair`, `ONLY=backup` or `ONLY=drawn` runs one part; pass a
   folder to get screenshots.
+- `scripts/e2e-reaction.mjs` (same dev server): reactions between Chromium and Chromium and WebKit: the quick ones and
+  + in the menu (not on ◷), both sides and confirmed, theirs and ours on one message, the same one counted twice, a
+  chip's tap taking ours away or reacting the same, the same one again taking it away, one replacing another, one lost
+  on the way sent again and confirmed, a double-click (❤️, again taken away, no word selected), any emoji through +,
+  after a reload, none in a blocked chat; then on an iPhone, an Android phone, a computer and in Arabic: a tap's menu
+  waiting for a second tap, a double tap reacting without a menu, the wait learned from double taps and growing after
+  a slower one, the chips on a text, a file and a location, the menu and the + window; `ONLY=pair` or `ONLY=drawn` runs
+  one part; pass a folder to get screenshots.
 - `scripts/e2e-pages.mjs` (same dev server): a chat of 601 saved messages over four months, in SQLite in Chromium,
   Firefox and WebKit (as a phone) and IndexedDB in Chromium without WebAssembly: only the last page after a reload,
   scrolling up reading the pages before a screen early with what is on screen kept in place, up to the first message;

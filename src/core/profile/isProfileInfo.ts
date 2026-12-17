@@ -1,6 +1,6 @@
 import { isAbout } from './isAbout.ts';
 import { isBirthday } from './isBirthday.ts';
-import { isMood } from './isMood.ts';
+import { isEmoji } from '../emoji/isEmoji.ts';
 import { isName } from './isName.ts';
 import { isPhone } from './isPhone.ts';
 import type { ProfileInfo } from './types.ts';
@@ -12,7 +12,7 @@ export const isProfileInfo = (info: unknown): info is ProfileInfo => {
 
   return typeof value === 'object' && value !== null
     && isName(value.firstName) && isName(value.lastName)
-    && (value.mood === '' || isMood(value.mood))
+    && (value.mood === '' || isEmoji(value.mood))
     && (value.phone === '' || isPhone(value.phone)) && isAbout(value.about)
     && (value.birthday === '' || isBirthday(value.birthday));
 };

@@ -40,6 +40,8 @@ export enum ControlType {
   // A message pinned or unpinned for everyone (see PinSignal).
   Pin = 20,
   Unpin = 21,
+  // Our reaction to a message, or none (see ReactSignal).
+  React = 22,
 }
 
 // What an Ack confirms. Saved or sent as numbers: never change a value; add new ones at the end.
@@ -57,6 +59,8 @@ export enum AckOf {
   // A message pinned or unpinned for everyone (see PinSignal): `id` is the one they sent, in their terms.
   Pin = 5,
   Unpin = 6,
+  // Our reaction to a message (see ReactSignal): `id` is the one they sent, in their terms, and `e` the reaction.
+  React = 7,
 }
 
 // Saved or sent as numbers: never change a value; add new ones at the end.
@@ -202,6 +206,12 @@ export type EditSignal = { t: ControlType.Edit; id: string; v: number; changes: 
 // is (see Pins.sending).
 export type PinSignal = { t: ControlType.Pin | ControlType.Unpin; id: string };
 
+// Our reaction to a message (see Reactions): `e` is one emoji, or '' for none. It may be either side's message, so `id`
+// is in the receiver's terms (see toTheirId); a message they don't have is left alone. Always our whole reaction, never
+// a change. Answered with an Ack (AckOf.React, with the same `id` and `e`), sent again whenever a connection opens
+// until it is (see Reactions.telling).
+export type ReactSignal = { t: ControlType.React; id: string; e: string };
+
 // The whole chat deleted for everyone: their device deletes it too, theirs and ours, as Delete chat does there.
 // `id` names this request, so a copy sent again after its Ack was lost deletes nothing new (see Contact.clearedBy).
 // Answered with an Ack (AckOf.ChatDelete), sent again whenever a connection opens until it is, before anything else
@@ -225,8 +235,9 @@ export type ControlMessage =
     version?: number;
     forwarded?: true;
   }
-  // `of`: what it confirms, the message itself when missing; `v`: for an edit, the number it reached.
-  | { t: ControlType.Ack; id: string; of?: AckOf; v?: number }
+  // `of`: what it confirms, the message itself when missing; `v`: for an edit, the number it reached; `e`: for a
+  // reaction, the one confirmed.
+  | { t: ControlType.Ack; id: string; of?: AckOf; v?: number; e?: string }
   | { t: ControlType.Sdp; description: RTCSessionDescriptionInit }
   | { t: ControlType.Ice; candidate: RTCIceCandidateInit }
   | CallSignal
@@ -241,6 +252,7 @@ export type ControlMessage =
   | DeleteSignal
   | EditSignal
   | PinSignal
+  | ReactSignal
   | ChatDeleteSignal
   | { t: ControlType.Route; relay: boolean };
 

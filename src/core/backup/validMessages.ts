@@ -5,11 +5,13 @@ import {
   type EditStep,
   type ForwardMark,
   FileStatus,
+  type Reacted,
   type LocationMessage,
   MessageAuthor,
   MessageKind,
   type ReplyLinks,
 } from '../chat/types.ts';
+import { isEmoji } from '../emoji/isEmoji.ts';
 import { parsePart } from '../chat/parsePart.ts';
 import { validPoint } from '../location/validPoint.ts';
 import { isUnsure } from '../time/isUnsure.ts';
@@ -36,6 +38,13 @@ const validEdits = (m: Partial<Edits>) => isCount(m.edited)
   && (m.editedAt === undefined || Number.isFinite(m.editedAt))
   && (m.edits === undefined || (Array.isArray(m.edits) && m.edits.every(validStep)));
 
+// Each side's reaction, one emoji each, and whether ours is still to be confirmed (see Reactions).
+const validReactions = ({ reactions }: Partial<Reacted>) => reactions === undefined
+  || (typeof reactions === 'object' && reactions !== null
+    && (reactions.mine === undefined || isEmoji(reactions.mine))
+    && (reactions.theirs === undefined || isEmoji(reactions.theirs))
+    && (reactions.telling === undefined || reactions.telling === true));
+
 // Keeps the messages from a backup that look like messages (with an id safe to use in storage keys); the rest is
 // dropped. Kinds this version doesn't know are kept as they are (see MessageList).
 export const validMessages = (messages: unknown): StoredMessage[] => (Array.isArray(messages) ? messages : [])
@@ -44,6 +53,7 @@ export const validMessages = (messages: unknown): StoredMessage[] => (Array.isAr
     && typeof m.kind === 'number' && AUTHORS.has(String(m.from))
     && validLinks(m as Partial<ReplyLinks>)
     && validEdits(m as Partial<Edits>)
+    && validReactions(m as Partial<Reacted>)
     && ((m as ForwardMark).forwarded === undefined || (m as ForwardMark).forwarded === true)
     && ((m as { unsure?: unknown }).unsure === undefined || isUnsure((m as { unsure?: unknown }).unsure))
     && (m.kind !== MessageKind.Text || typeof m.text === 'string')

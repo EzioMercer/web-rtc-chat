@@ -896,6 +896,8 @@ const drawn = async (label, engine, device) => {
       const box = await bubble(page, 'p.a4').boundingBox();
 
       await bubble(page, 'p.a4').tap({ position: { x: 12, y: box.height - 10 } });
+      // It waits for a second tap first (see doubleTaps).
+      await page.getByRole('menu').waitFor({ timeout: 3000 }).catch(() => undefined);
       check(
         (await page.getByRole('menuitem').allInnerTexts()).join() === 'Reply,Forward,Copy text,Pin,Select,Delete',
         `${label}: a tap opens the menu, Reply first`,

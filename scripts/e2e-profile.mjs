@@ -459,24 +459,24 @@ const testMaking = async (type, name) => {
 
   // The mood: exactly one emoji, as the browser's Unicode list has it.
   const moods = await page.evaluate(async () => {
-    const { isMood } = await import('/web-rtc-chat/src/core/profile/isMood.ts');
-    const { fitMood } = await import('/web-rtc-chat/src/core/profile/fitMood.ts');
-    const { nextMood } = await import('/web-rtc-chat/src/core/profile/nextMood.ts');
+    const { isEmoji } = await import('/web-rtc-chat/src/core/emoji/isEmoji.ts');
+    const { fitEmoji } = await import('/web-rtc-chat/src/core/emoji/fitEmoji.ts');
+    const { nextEmoji } = await import('/web-rtc-chat/src/core/emoji/nextEmoji.ts');
 
     return {
-      good: ['😀', '👍🏽', '🇦🇿', '👨‍👩‍👧', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', '👩🏻‍❤️‍💋‍👨🏼', '❤️', '1️⃣'].every(isMood),
-      bad: ['', '❤', '😀😀', '😀 hi', ' 😀', 'a', '1', '#', '©', 'x'.repeat(40), 5, null].filter(isMood),
-      fitted: [fitMood(' 😀 '), fitMood('❤'), fitMood(''), fitMood('a'), fitMood('😀😀')],
+      good: ['😀', '👍🏽', '🇦🇿', '👨‍👩‍👧', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', '👩🏻‍❤️‍💋‍👨🏼', '❤️', '1️⃣'].every(isEmoji),
+      bad: ['', '❤', '😀😀', '😀 hi', ' 😀', 'a', '1', '#', '©', 'x'.repeat(40), 5, null].filter(isEmoji),
+      fitted: [fitEmoji(' 😀 '), fitEmoji('❤'), fitEmoji(''), fitEmoji('a'), fitEmoji('😀😀')],
       next: [
-        nextMood('', '😀'),
-        nextMood('', 'a'),
-        nextMood('😀', '😀a'),
-        nextMood('😀', '😀👍🏽'),
-        nextMood('😀', '🇦🇿😀'),
-        nextMood('😀', ''),
-        nextMood('👨‍👩‍👧', '👨‍👩\u200D'),
-        nextMood('😀', '😀😎x'),
-        nextMood('😀', 'b'),
+        nextEmoji('', '😀'),
+        nextEmoji('', 'a'),
+        nextEmoji('😀', '😀a'),
+        nextEmoji('😀', '😀👍🏽'),
+        nextEmoji('😀', '🇦🇿😀'),
+        nextEmoji('😀', ''),
+        nextEmoji('👨‍👩‍👧', '👨‍👩\u200D'),
+        nextEmoji('😀', '😀😎x'),
+        nextEmoji('😀', 'b'),
       ],
     };
   });

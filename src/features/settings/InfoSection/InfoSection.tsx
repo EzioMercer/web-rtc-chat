@@ -13,7 +13,7 @@ import { Button } from '../../../ui/Button/Button.tsx';
 import { TextField } from '../../../ui/TextField/TextField.tsx';
 import { BirthdayField } from '../BirthdayField/BirthdayField.tsx';
 import { CountryDialog } from '../CountryDialog/CountryDialog.tsx';
-import { MoodField } from '../MoodField/MoodField.tsx';
+import { EmojiField } from '../../../ui/EmojiField/EmojiField.tsx';
 import { PhoneField } from '../PhoneField/PhoneField.tsx';
 import settingsStyles from '../SettingsDialog/SettingsDialog.module.css';
 import { checkBirthday } from './checkBirthday.ts';
@@ -136,7 +136,7 @@ export const InfoSection = ({ busy }: Props) => {
           maxLength={MAX_NAME_CHARS}
           onChange={value => edit(() => setLastName(value))}
         />
-        <MoodField value={mood} onChange={value => edit(() => setMood(value))} />
+        <EmojiField label={t('info.mood')} value={mood} onChange={value => edit(() => setMood(value))} />
       </div>
       <p>{t('info.nameHint')}</p>
       <PhoneField

@@ -27,7 +27,13 @@ import {
 } from '../../../core/chat/types.ts';
 import { fitsPart } from '../../../core/chat/fitsPart.ts';
 import { pinReach } from '../../../core/chat/pinReach.ts';
+import { canReact } from '../../../core/chat/canReact.ts';
 import { pinMessage } from '../../../store/thunks/pin/pinMessage.ts';
+import { reactToMessage } from '../../../store/thunks/reaction/reactToMessage.ts';
+import { Reactions } from '../Reactions/Reactions.tsx';
+import { ReactionDialog } from '../ReactionDialog/ReactionDialog.tsx';
+import { DOUBLE_TAP_REACTION } from '../config.ts';
+import { doubleTaps } from './doubleTaps.ts';
 import { unpinMessage } from '../../../store/thunks/pin/unpinMessage.ts';
 import { PinBar } from '../PinBar/PinBar.tsx';
 import { pinnedMessages } from '../PinBar/pinnedMessages.ts';
@@ -150,6 +156,13 @@ const bare = (message: Message) => message.kind === MessageKind.File && message.
 // Pressed on a file's caption: its words are chat text, so holding them selects them, as on a text (see MessageText).
 const onCaption = (e: SyntheticEvent) => e.target instanceof Element && e.target.closest('[data-text]') !== null;
 
+// On something of its own (a link, a button, a file to open, a player): a double tap there isn't a reaction.
+const onControl = (e: SyntheticEvent) => e.target instanceof Element
+  && e.target.closest('a, button, input, video, audio') !== null;
+
+// A double click and the second tap that made it come this close together (ms).
+const SAME_TAP_MS = 50;
+
 // Where the time and mark go: in the corner of a text, a file's caption or a voice message, next to the last line
 // of words when there's room (a hidden copy keeps the room free); on a line of its own under a file or round video;
 // a location draws its own. The app's own notes have none.
@@ -227,6 +240,8 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
   const [asking, setAsking] = useState<{ id: string; everyone: boolean; at: number } | null>(null);
   // The message whose Forward window is open.
   const [forwarding, setForwarding] = useState<string | null>(null);
+  // The message whose window for any other reaction is open (see ReactionDialog).
+  const [choosing, setChoosing] = useState<string | null>(null);
   // The message whose pin or unpin is being asked about (only when it can be for everyone too), and whether "for
   // everyone" is ticked.
   const [pinAsking, setPinAsking] = useState<{ id: string; unpin: boolean; everyone: boolean } | null>(null);
@@ -239,6 +254,12 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
   // follows the finger lifting must not also play or open the item.
   const hold = useRef<{ timer: number; x: number; y: number } | null>(null);
   const held = useRef(false);
+  // A tap whose menu waits for a second one: a second tap meanwhile is a double tap (see menuTap).
+  const firstTap = useRef<{ id: string; timer: number } | null>(null);
+  // The last two taps that open or close a menu, to measure a double tap by (see doubleTaps).
+  const lastTaps = useRef<{ id: string; at: number }[]>([]);
+  // When the last double tap was reacted to, so the browser's own double-click that follows it isn't taken again.
+  const doubled = useRef(-Infinity);
   const asked = messages.find(message => message.id === asking?.id);
   // Ticked only counts where it is offered: the message may have changed under the question.
   const offersEveryone = asked !== undefined && deletesForEveryone(asked, canSend);
@@ -267,6 +288,95 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
     const message = dispatch(findMessage(convKey, id));
 
     return message ? { id, actions: messageActions(message, canSend, pins) } : null;
+  };
+
+  // Whether we can react to a message now: not in a blocked contact's chat, nor while selecting.
+  const reactable = (message: Message) => canSend && !picking && canReact(message);
+
+  const react = (id: string, emoji: string) => dispatch(reactToMessage(convKey, id, emoji));
+
+  // A double tap or double-click: the double tap's reaction, or taken away when it is ours already.
+  const doubleTap = (id: string) => {
+    const message = dispatch(findMessage(convKey, id));
+
+    if (message && reactable(message)) {
+      setMenu(null);
+      react(id, message.kind !== MessageKind.Deleted && message.reactions?.mine === DOUBLE_TAP_REACTION
+        ? ''
+        : DOUBLE_TAP_REACTION);
+    }
+  };
+
+  const endFirstTap = () => {
+    if (firstTap.current) {
+      window.clearTimeout(firstTap.current.timer);
+    }
+
+    firstTap.current = null;
+  };
+
+  // How long the last double tap on message `id` took: from the tap before the last one to the last one.
+  const noteDoubleTap = (id: string) => {
+    const [first, second] = lastTaps.current;
+
+    if (first?.id === id && second?.id === id) {
+      doubleTaps.note(second.at - first.at);
+    }
+
+    lastTaps.current = [];
+  };
+
+  // A tap that opens a message's menu, or closes it. Where the message can get our reaction, the menu waits a moment
+  // (see doubleTaps): a second tap meanwhile reacts instead (see doubleTap).
+  const menuTap = (e: MouseEvent, id: string) => {
+    const waited = firstTap.current?.id === id;
+
+    lastTaps.current = [...lastTaps.current, { id, at: e.timeStamp }].slice(-2);
+    endFirstTap();
+
+    if (waited) {
+      noteDoubleTap(id);
+      doubled.current = e.timeStamp;
+      doubleTap(id);
+
+      return;
+    }
+
+    const message = dispatch(findMessage(convKey, id));
+
+    if (menu?.id === id || !message || !reactable(message)) {
+      setMenu(current => (current?.id === id ? null : menuFor(id)));
+
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      firstTap.current = null;
+      setMenu(menuFor(id));
+    }, doubleTaps.wait());
+
+    firstTap.current = { id, timer };
+  };
+
+  // The browser's double-click, right after its second click: by the system's own setting, so it also comes for a
+  // second tap slower than the menu waited (the menu opened, and that tap closed it). That one is measured, so the wait
+  // grows. On a computer a text's single click does nothing, so this is the only way there.
+  const doubleClick = (e: MouseEvent, id: string) => {
+    if (picking || onControl(e) || e.timeStamp - doubled.current < SAME_TAP_MS) {
+      return;
+    }
+
+    noteDoubleTap(id);
+    endFirstTap();
+    doubleTap(id);
+  };
+
+  // A double-click selects a word, which would offer Reply to selected words: on what reacts to it, it doesn't.
+  // Dragging over words still selects them.
+  const keepWords = (e: MouseEvent, message: Message) => {
+    if (e.detail >= 2 && !onControl(e) && reactable(message)) {
+      e.preventDefault();
+    }
   };
 
   // Pinning asks first only where it can be for everyone too; otherwise it is done at once, on this device.
@@ -330,7 +440,7 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
     }
 
     e.stopPropagation();
-    setMenu(current => (current?.id === id ? null : menuFor(id)));
+    menuTap(e, id);
   };
 
   // With a mouse or touchpad, the right button (or two-finger tap) opens it instead of the browser's menu, unless
@@ -430,7 +540,7 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
     }
 
     e.stopPropagation();
-    setMenu(current => (current?.id === id ? null : menuFor(id)));
+    menuTap(e, id);
   };
 
   // A file or location: the right button opens the menu; on a phone the long press does (see startHold), and the
@@ -443,7 +553,10 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
     }
   };
 
-  useEffect(() => endHold, []);
+  useEffect(() => () => {
+    endHold();
+    endFirstTap();
+  }, []);
 
   // Opening a chat with unread messages starts at the first of them (after the newest was put in view above).
   useEffect(() => {
@@ -462,6 +575,19 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
     const gone = flash?.id === message.id ? flash : null;
     // Gone to from a reply to some of its words: those stand out instead of the bubble, if they are still there.
     const lit = gone?.part && fitsPart(textOf(message), gone.part) ? gone.part : undefined;
+    const place = metaPlace(message);
+    // The room for the time in the corner, at the end of the reactions when there are any, else of the words.
+    const room = place === 'corner' && (
+      <span className={styles.room} aria-hidden="true">
+        <MessageMeta {...metaFor(message)} />
+      </span>
+    );
+    const reactions = message.reactions && (
+      <Reactions
+        reactions={message.reactions}
+        onReact={reactable(message) ? emoji => react(message.id, emoji) : undefined}
+      />
+    );
 
     return (
       <Fragment key={message.id}>
@@ -524,6 +650,8 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
             onPointerUp={endHold}
             onPointerCancel={endHold}
             onClickCapture={tappable(message) ? undefined : swallowClick}
+            onMouseDown={tappable(message) || fileCard(message) ? e => keepWords(e, message) : undefined}
+            onDoubleClick={tappable(message) || fileCard(message) ? e => doubleClick(e, message.id) : undefined}
             onClick={(e) => {
               if (tappable(message)) {
                 tap(e, message.id);
@@ -553,13 +681,15 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
                 {t('chat.forwarded')}
               </div>
             )}
-            {content(t, convKey, message, rtl, metaPlace(message) === 'corner' && (
-              <span className={styles.room} aria-hidden="true">
-                <MessageMeta {...metaFor(message)} />
-              </span>
-            ), lit)}
-            {metaPlace(message) === 'corner' && <MessageMeta {...metaFor(message)} className={styles.corner} />}
-            {metaPlace(message) === 'line' && (
+            {content(t, convKey, message, rtl, !reactions && room, lit)}
+            {reactions && (
+              <div className={cx(styles.reactionLine, bare(message) && styles.bareReactions)}>
+                {reactions}
+                {room}
+              </div>
+            )}
+            {place === 'corner' && <MessageMeta {...metaFor(message)} className={styles.corner} />}
+            {place === 'line' && (
               <div className={styles.metaLine}>
                 <MessageMeta {...metaFor(message)} overlay={bare(message)} />
               </div>
@@ -595,6 +725,9 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
                 actions={menu.actions}
                 text={textOf(message) ?? null}
                 mine={mine}
+                reaction={reactable(message) ? message.reactions?.mine ?? '' : null}
+                onReact={emoji => react(message.id, emoji)}
+                onMoreReactions={() => setChoosing(message.id)}
                 onClose={() => setMenu(null)}
                 onAction={action => act(message.id, action)}
               />
@@ -639,6 +772,15 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
           onPick={(id) => {
             setDating(null);
             pages.goTo(id);
+          }}
+        />
+      )}
+      {choosing !== null && (
+        <ReactionDialog
+          onClose={() => setChoosing(null)}
+          onPick={(emoji) => {
+            setChoosing(null);
+            react(choosing, emoji);
           }}
         />
       )}

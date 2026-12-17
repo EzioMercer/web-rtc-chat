@@ -412,6 +412,8 @@ const drawn = async (label, engine, device, locale = 'en-US') => {
       await bubble(a.page, 'p.two').click({ button: 'right' });
     }
 
+    // A tap's menu waits for a second tap first (see doubleTaps).
+    await a.page.getByRole('menu').waitFor({ timeout: 3000 }).catch(() => undefined);
     check(await a.page.getByRole('menuitem', { name: pinLabel, exact: true }).isVisible(), 'the menu offers Pin');
     await shot(a.page, `drawn-${label}-2-menu`);
     await a.page.getByRole('menuitem', { name: pinLabel, exact: true }).click();

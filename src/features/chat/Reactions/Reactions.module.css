@@ -1,0 +1,48 @@
+/* Under the message's content, on its last line: the time in the corner stays beside them when there is room (see
+   MessageList's room). */
+.reactions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+  vertical-align: middle;
+}
+
+/* Darker than the bubble, ours lighter with an edge: both read on our blue bubbles and on theirs. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 26px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  background: rgb(0 0 0 / 0.22);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.chip:disabled {
+  cursor: default;
+}
+
+.mine {
+  border-color: rgb(255 255 255 / 0.55);
+  background: rgb(255 255 255 / 0.2);
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.emoji {
+  font-size: 16px;
+}
+
+.count {
+  font-weight: 600;
+}

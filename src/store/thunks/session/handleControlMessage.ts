@@ -1,4 +1,4 @@
-import { messageDelivered, pinDelivered } from '../../chat/chatSlice.ts';
+import { messageDelivered, pinDelivered, reactionDelivered } from '../../chat/chatSlice.ts';
 import { toTheirId } from '../../chat/toTheirId.ts';
 import type { AppDispatch, AppThunk } from '../../store.ts';
 import { isBlocked } from '../../contacts/isBlocked.ts';
@@ -18,6 +18,7 @@ import { receiveProfile } from '../profile/receiveProfile.ts';
 import { peerQueue } from './peerQueue.ts';
 import { receiveEdit } from '../chat/receiveEdit.ts';
 import { receivePin } from '../pin/receivePin.ts';
+import { receiveReaction } from '../reaction/receiveReaction.ts';
 import { receiveRoute } from './receiveRoute.ts';
 import { handleCandidate } from '../../../core/webrtc/handleCandidate.ts';
 import { handleDescription } from '../../../core/webrtc/handleDescription.ts';
@@ -52,6 +53,8 @@ export const handleControlMessage = (key: string, data: unknown, dispatch: AppDi
         dispatch(chatDeleteConfirmed(key, message.id));
       } else if (message.of === AckOf.Pin || message.of === AckOf.Unpin) {
         dispatch(pinDelivered({ key, id: toTheirId(message.id), on: message.of === AckOf.Pin }));
+      } else if (message.of === AckOf.React) {
+        dispatch(reactionDelivered({ key, id: toTheirId(message.id), emoji: message.e ?? '' }));
       } else {
         dispatch(messageDelivered({ key, id: message.id, of: message.of, v: message.v }));
       }
@@ -109,6 +112,9 @@ export const handleControlMessage = (key: string, data: unknown, dispatch: AppDi
     case ControlType.Pin:
     case ControlType.Unpin:
       void peerQueue.add(key, () => dispatch(receivePin(key, message)));
+      break;
+    case ControlType.React:
+      void peerQueue.add(key, () => dispatch(receiveReaction(key, message)));
       break;
     case ControlType.ChatDelete:
       void peerQueue.add(key, () => dispatch(receiveChatDelete(key, message)));

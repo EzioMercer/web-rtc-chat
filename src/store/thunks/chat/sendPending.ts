@@ -10,12 +10,14 @@ import { uploadFile } from './uploadFile.ts';
 import { now } from '../../../core/time/now.ts';
 import { forwardedField } from '../../../core/chat/forwardedField.ts';
 import { sendPinChange } from '../pin/sendPinChange.ts';
+import { sendReaction } from '../reaction/sendReaction.ts';
 
 // The connection (re)opened: send every message, location and file the other side hasn't confirmed, in order, however
 // long ago it was written. If one already arrived (only the confirmation was lost), the other side ignores the copy.
 // A location goes in its latest state; the stop of a live location goes too, also one we deleted, and so does each
 // Delete for everyone and each edit they haven't confirmed. Only the waiting list is looked at (see ChatState.waiting).
-// Then the changes of the shared pins they haven't confirmed (see Pins).
+// Our reactions they haven't confirmed go after the message they are on (see Reactions). Then the changes of the
+// shared pins they haven't confirmed (see Pins).
 export const sendPending = (key: string): AppThunk => (dispatch, getState) => {
   dispatch(messagesExpired(now()));
 
@@ -62,6 +64,10 @@ export const sendPending = (key: string): AppThunk => (dispatch, getState) => {
     if (message.kind === MessageKind.File && message.from === MessageAuthor.Me
       && message.status === FileStatus.Waiting) {
       void dispatch(uploadFile(key, message.id));
+    }
+
+    if (message.kind !== MessageKind.Deleted && message.reactions?.telling) {
+      sendReaction(key, message.id, message.reactions.mine ?? '');
     }
   });
 

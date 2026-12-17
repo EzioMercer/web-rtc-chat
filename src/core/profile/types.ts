@@ -3,7 +3,7 @@ export type ProfileInfo = {
   // One line each (see isName).
   firstName: string;
   lastName: string;
-  // One emoji (see isMood).
+  // One emoji (see isEmoji).
   mood: string;
   // International format, digits only: "+994501234567".
   phone: string;
@@ -38,7 +38,7 @@ export type ProfileState = {
   // picture.
   firstName: string;
   lastName: string;
-  // One emoji (see isMood), shown next to our name in their contact list and chat, or '' for none. Sent like the
+  // One emoji (see isEmoji), shown next to our name in their contact list and chat, or '' for none. Sent like the
   // picture.
   mood: string;
   // Our mobile number in international format ("+994501234567"), or '' for none. Sent like the picture.

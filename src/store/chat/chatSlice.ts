@@ -7,6 +7,7 @@ import { fileReducers } from './fileReducers.ts';
 import { locationReducers } from './locationReducers.ts';
 import { messageReducers } from './messageReducers.ts';
 import { pinReducers } from './pinReducers.ts';
+import { reactionReducers } from './reactionReducers.ts';
 import { timesSettledReducer } from './timesSettledReducer.ts';
 import { unreadReducers } from './unreadReducers.ts';
 
@@ -18,8 +19,8 @@ const initialState: ChatState = {
   pins: {},
 };
 
-// Each chat's messages, what is unread in it, what still waits and what is pinned (see ChatState). Every change to a
-// message also puts it on or takes it off its chat's waiting list (see track).
+// Each chat's messages and their reactions, what is unread in it, what still waits and what is pinned (see ChatState).
+// Every change to a message also puts it on or takes it off its chat's waiting list (see track).
 const chatSlice = createSlice({
   name: 'chat',
   initialState,
@@ -30,6 +31,7 @@ const chatSlice = createSlice({
     ...fileReducers,
     ...unreadReducers,
     ...pinReducers,
+    ...reactionReducers,
     timesSettled: timesSettledReducer,
     // The saved chats, after unlocking or restoring a backup. Replaces what was in memory.
     historyLoaded: (state, { payload }: PayloadAction<ChatState>) => {
@@ -109,6 +111,9 @@ export const {
   messageUnpinned,
   peerPinned,
   pinDelivered,
+  messageReacted,
+  peerReacted,
+  reactionDelivered,
   historyLoaded,
   messagesLoaded,
   conversationCleared,

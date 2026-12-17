@@ -27,3 +27,18 @@ export const SELECTION_GAP = 16;
 // The pinned messages' bar shows at most this many lines, one per pin, so each stays big enough to see however many
 // are pinned; with more, the window slides along the strip of lines with the one shown (see pinMarks).
 export const PIN_MARKS = 4;
+
+// The reactions offered at the top of a message's menu; any other emoji through its + (see ReactionDialog).
+export const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
+
+// A double tap or double-click on a message reacts with this (again: takes it away).
+export const DOUBLE_TAP_REACTION = '❤️';
+
+// Where a tap opens a message's menu, the menu waits this long for a second tap (ms) until double taps were measured
+// (see doubleTaps)...
+export const DOUBLE_TAP_WAIT = 500;
+// ...then as long as the slowest of the last few, this many, with half of it added for a slower one...
+export const DOUBLE_TAPS_KEPT = 4;
+// ...but never shorter or longer than these (ms).
+export const DOUBLE_TAP_MIN = 250;
+export const DOUBLE_TAP_MAX = 1000;

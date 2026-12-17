@@ -1,20 +1,22 @@
 import { type ChangeEvent, useId, useState } from 'react';
-import { nextMood } from '../../../core/profile/nextMood.ts';
-import { emojiPanelKeys } from '../../../utils/emojiPanelKeys.ts';
-import { Rich } from '../../../ui/Rich/Rich.tsx';
-import styles from './MoodField.module.css';
-import { useT } from '../../../hooks/useT.ts';
+import { nextEmoji } from '../../core/emoji/nextEmoji.ts';
+import { emojiPanelKeys } from '../../utils/emojiPanelKeys.ts';
+import { Rich } from '../Rich/Rich.tsx';
+import styles from './EmojiField.module.css';
+import { useT } from '../../hooks/useT.ts';
 
 type Props = {
+  label: string;
   // One emoji, or '' for none.
   value: string;
-  onChange: (mood: string) => void;
+  onChange: (emoji: string) => void;
+  autoFocus?: boolean;
 };
 
-// Our mood: a small box that only ever holds one emoji. Anything else is refused as it is typed, with a note. A word
-// a keyboard is still composing (phone keyboards' emoji suggestions, Japanese or Chinese input) is let in until it is
-// done, as it may become an emoji; the computer's emoji panel keys are shown beside the box.
-export const MoodField = ({ value, onChange }: Props) => {
+// A small box that only ever holds one emoji (our mood, a reaction). Anything else is refused as it is typed, with a
+// note. A word a keyboard is still composing (phone keyboards' emoji suggestions, Japanese or Chinese input) is let in
+// until it is done, as it may become an emoji; the computer's emoji panel keys are shown beside the box.
+export const EmojiField = ({ label, value, onChange, autoFocus = false }: Props) => {
   const t = useT();
   const id = useId();
   const noteId = useId();
@@ -24,13 +26,13 @@ export const MoodField = ({ value, onChange }: Props) => {
   const [refused, setRefused] = useState(false);
 
   const take = (typed: string) => {
-    const mood = nextMood(value, typed);
+    const emoji = nextEmoji(value, typed);
 
     setDraft(null);
-    setRefused(mood === null);
+    setRefused(emoji === null);
 
-    if (mood !== null && mood !== value) {
-      onChange(mood);
+    if (emoji !== null && emoji !== value) {
+      onChange(emoji);
     }
   };
 
@@ -45,24 +47,25 @@ export const MoodField = ({ value, onChange }: Props) => {
   const key = (text: string | undefined) => <kbd className={styles.keys} dir="ltr">{text}</kbd>;
 
   const note = refused
-    ? <span className={styles.refused}>{t('info.moodNotEmoji')}</span>
+    ? <span className={styles.refused}>{t('emoji.notOne')}</span>
     : keys.length > 0 && (
       <Rich
-        text={t(keys.length > 1 ? 'info.moodKeysTwo' : 'info.moodKeys')}
+        text={t(keys.length > 1 ? 'emoji.panelKeysTwo' : 'emoji.panelKeys')}
         parts={{ keys: key(keys[0]), other: key(keys[1]) }}
       />
     );
 
-  // The box beside the names; its note on a line of its own under them, only when there is one.
+  // The box; its note on a line of its own under it (across the whole row in a grid), only when there is one.
   return (
     <>
       <div className={styles.field}>
-        <label className={styles.label} htmlFor={id}>{t('info.mood')}</label>
+        <label className={styles.label} htmlFor={id}>{label}</label>
         <input
           id={id}
           className={styles.input}
           value={draft ?? value}
           autoComplete="off"
+          autoFocus={autoFocus}
           spellCheck={false}
           aria-describedby={noteId}
           onChange={change}

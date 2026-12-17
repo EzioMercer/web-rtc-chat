@@ -320,3 +320,23 @@
   border-color: var(--accent-fill);
   background: var(--accent-fill);
 }
+
+/* The reactions under the content, with the time's room at their end when it sits in the corner (see .room). */
+.reactionLine {
+  display: block;
+}
+
+/* Under a map, which fills the bubble almost to its edge. */
+.card .reactionLine {
+  margin: 0 4px 2px;
+}
+
+/* Under a round video message, which has no bubble. */
+.bareReactions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.peer .bareReactions {
+  justify-content: flex-start;
+}

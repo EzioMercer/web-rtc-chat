@@ -4,6 +4,7 @@ import { parsePart } from '../chat/parsePart.ts';
 import { parseReplyTo } from '../chat/parseReplyTo.ts';
 import { peerMessageId } from '../chat/peerMessageId.ts';
 import { validPoint } from '../location/validPoint.ts';
+import { isEmoji } from '../emoji/isEmoji.ts';
 import { isPicture } from '../profile/isPicture.ts';
 import { isProfileInfo } from '../profile/isProfileInfo.ts';
 import { isSecret } from '../signaling/isSecret.ts';
@@ -46,6 +47,9 @@ const isChange = (value: unknown) => {
   return Number.isSafeInteger(at) && (at as number) >= 0 && isText(cut, MAX_TEXT_CHARS) && isText(add, MAX_TEXT_CHARS)
     && (at as number) + cut.length <= MAX_TEXT_CHARS && (cut !== '' || add !== '');
 };
+
+// A reaction as it travels (see ReactSignal): one emoji, or '' for none.
+const isReaction = (value: unknown): value is string => value === '' || isEmoji(value);
 
 // A time or length in ms: kept only when it is a real one (they are checked against limits where used).
 const duration = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) && value >= 0
@@ -288,11 +292,20 @@ export const parseControl = (data: unknown): ControlMessage | null => {
         : null;
     case ControlType.Ack:
       // What it confirms: one of ours, or nothing (a message); an unknown one is a message this app doesn't send. An
-      // edit's says which edit. A pin's names the message as we sent it, in their terms (see PinSignal).
+      // edit's says which edit. A pin's and a reaction's name the message as we sent it, in their terms (see
+      // PinSignal); a reaction's says which reaction.
       if (fields.of === AckOf.Pin || fields.of === AckOf.Unpin) {
         const id = parseReplyTo(fields.id);
 
         return id === undefined ? null : { t: ControlType.Ack, id, of: fields.of };
+      }
+
+      if (fields.of === AckOf.React) {
+        const id = parseReplyTo(fields.id);
+
+        return id === undefined || !isReaction(fields.e)
+          ? null
+          : { t: ControlType.Ack, id, of: AckOf.React, e: fields.e };
       }
 
       if (!isId(fields.id) || !(fields.of === undefined || ACKS_OF.has(fields.of))
@@ -347,6 +360,11 @@ export const parseControl = (data: unknown): ControlMessage | null => {
       const id = parseReplyTo(fields.id);
 
       return id === undefined ? null : { t: fields.t, id };
+    }
+    case ControlType.React: {
+      const id = parseReplyTo(fields.id);
+
+      return id === undefined || !isReaction(fields.e) ? null : { t: ControlType.React, id, e: fields.e };
     }
     case ControlType.ChatDelete:
       return isId(fields.id) ? { t: ControlType.ChatDelete, id: fields.id } : null;

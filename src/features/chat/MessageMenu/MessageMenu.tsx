@@ -4,6 +4,8 @@ import { MessageAction } from './MessageAction.ts';
 import styles from './MessageMenu.module.css';
 import { useT } from '../../../hooks/useT.ts';
 import type { PlainKey } from '../../../core/i18n/types.ts';
+import { Icon } from '../../../ui/Icon/Icon.tsx';
+import { QUICK_REACTIONS } from '../config.ts';
 
 type Props = {
   // What it offers, in order; Copy copies `text`.
@@ -11,6 +13,11 @@ type Props = {
   text: string | null;
   // Opens on the right for our messages, on the left for theirs.
   mine: boolean;
+  // Our reaction now ('' for none) where the message can get one (see canReact); null where it can't.
+  reaction: string | null;
+  // Our reaction chosen ('' takes it away); the + for any other emoji (see ReactionDialog).
+  onReact: (emoji: string) => void;
+  onMoreReactions: () => void;
   onClose: () => void;
   // Any action but Copy, which the menu does itself.
   onAction: (action: MessageAction) => void;
@@ -33,8 +40,8 @@ const LABELS: Record<MessageAction, PlainKey> = {
 };
 
 // Actions for one message, opened by tapping it (beside the file, for files; holding it, for voice and video
-// messages and locations).
-export const MessageMenu = ({ actions, text, mine, onClose, onAction }: Props) => {
+// messages and locations), with the quick reactions above them: ours stands out, and choosing it again takes it away.
+export const MessageMenu = ({ actions, text, mine, reaction, onReact, onMoreReactions, onClose, onAction }: Props) => {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
 
@@ -83,6 +90,36 @@ export const MessageMenu = ({ actions, text, mine, onClose, onAction }: Props) =
       role="menu"
       onClick={e => e.stopPropagation()}
     >
+      {reaction !== null && (
+        <div className={styles.reactions} role="group" aria-label={t('reactions.label')}>
+          {QUICK_REACTIONS.map(emoji => (
+            <button
+              key={emoji}
+              className={cx(styles.reaction, emoji === reaction && styles.chosen)}
+              type="button"
+              aria-pressed={emoji === reaction}
+              onClick={() => {
+                onClose();
+                onReact(emoji === reaction ? '' : emoji);
+              }}
+            >
+              {emoji}
+            </button>
+          ))}
+          <button
+            className={styles.reaction}
+            type="button"
+            title={t('reactions.more')}
+            aria-label={t('reactions.more')}
+            onClick={() => {
+              onClose();
+              onMoreReactions();
+            }}
+          >
+            <Icon name="plus" size={18} />
+          </button>
+        </div>
+      )}
       {actions.map((action, index) => (
         <button
           key={action}

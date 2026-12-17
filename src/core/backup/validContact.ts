@@ -1,6 +1,6 @@
 import { isAbout } from '../profile/isAbout.ts';
 import { isBirthday } from '../profile/isBirthday.ts';
-import { isMood } from '../profile/isMood.ts';
+import { isEmoji } from '../emoji/isEmoji.ts';
 import { isName } from '../profile/isName.ts';
 import { isPhone } from '../profile/isPhone.ts';
 import { isPicture } from '../profile/isPicture.ts';
@@ -22,7 +22,7 @@ export const validContact = (contact: unknown): contact is Contact => {
     && Array.isArray(c.secrets) && c.secrets.every(isText)
     && (c.picture === undefined || isPicture(c.picture))
     && (c.firstName === undefined || isName(c.firstName)) && (c.lastName === undefined || isName(c.lastName))
-    && (c.mood === undefined || isMood(c.mood))
+    && (c.mood === undefined || isEmoji(c.mood))
     && (c.phone === undefined || isPhone(c.phone))
     && (c.about === undefined || isAbout(c.about))
     && (c.birthday === undefined || isBirthday(c.birthday))

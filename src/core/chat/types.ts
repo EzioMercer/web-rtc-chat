@@ -113,7 +113,21 @@ export type ForwardMark = {
   forwarded?: true;
 };
 
-export type TextMessage = ReplyLinks & ForwardMark & Edits & {
+// Each side's reaction to a message: one emoji each (see isEmoji), or none. Either side's message can have both. A
+// change of ours (set, replaced or taken away) goes to the other side as the whole of ours, never as a change, so a
+// copy does no harm; until they confirm it (`telling`), it is sent whenever a connection opens (see needsCare). Theirs
+// changes only `theirs`. Deleting the message takes both with it. Missing: neither.
+export type Reactions = {
+  mine?: string;
+  theirs?: string;
+  telling?: true;
+};
+
+export type Reacted = {
+  reactions?: Reactions;
+};
+
+export type TextMessage = ReplyLinks & ForwardMark & Edits & Reacted & {
   kind: MessageKind.Text;
   id: string;
   from: MessageAuthor;
@@ -143,7 +157,7 @@ export type MediaNote = {
   wave?: number[];
 };
 
-export type FileMessage = ReplyLinks & ForwardMark & Edits & {
+export type FileMessage = ReplyLinks & ForwardMark & Edits & Reacted & {
   kind: MessageKind.File;
   id: string;
   from: MessageAuthor;
@@ -178,7 +192,7 @@ export type GeoPoint = {
 
 // A place shared in the chat: once, or live (it moves with the sender until `liveUntil`). A live one starts like a
 // one-time one (acked, sent again until confirmed); its moves then go without an ack, and an early stop is acked.
-export type LocationMessage = GeoPoint & ReplyLinks & ForwardMark & {
+export type LocationMessage = GeoPoint & ReplyLinks & ForwardMark & Reacted & {
   kind: MessageKind.Location;
   id: string;
   from: MessageAuthor;

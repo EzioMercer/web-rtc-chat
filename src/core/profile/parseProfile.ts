@@ -1,6 +1,6 @@
 import { isAbout } from './isAbout.ts';
 import { isBirthday } from './isBirthday.ts';
-import { isMood } from './isMood.ts';
+import { isEmoji } from '../emoji/isEmoji.ts';
 import { isName } from './isName.ts';
 import { isPhone } from './isPhone.ts';
 import { isPicture } from './isPicture.ts';
@@ -17,7 +17,7 @@ export const parseProfile = (saved: unknown): ProfileState => {
     picture: isPicture(value.picture) ? value.picture : null,
     firstName: isName(value.firstName) ? value.firstName : '',
     lastName: isName(value.lastName) ? value.lastName : '',
-    mood: isMood(value.mood) ? value.mood : '',
+    mood: isEmoji(value.mood) ? value.mood : '',
     phone: isPhone(value.phone) ? value.phone : '',
     about: isAbout(value.about) ? value.about : '',
     birthday: isBirthday(value.birthday) ? value.birthday : '',
