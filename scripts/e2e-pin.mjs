@@ -420,6 +420,41 @@ const drawn = async (label, engine, device, locale = 'en-US') => {
     await dialog(a.page).getByRole('button', { name: pinLabel, exact: true }).click();
     await waitFor('three pins', 5, async () => (await pins(a.page)).shared?.length === 2);
     await shot(a.page, `drawn-${label}-4-three-pins`);
+
+    // Six pins: still four lines, the one shown lit, moving along with it.
+    for (const n of [4, 5, 6]) {
+      const id = `p.more${n}`;
+
+      await dispatchChat(a.page, 'peerTextReceived', { key: KEY, id, text: arabic ? `رسالة ${n}` : `Message ${n}` });
+      await dispatchChat(a.page, 'messagePinned', { key: KEY, id, everyone: false });
+    }
+
+    const lines = a.page.locator('[class*="marks"] > span');
+
+    const lit = async () => (await lines.evaluateAll(spans => spans.map(span => span.className.includes('current'))))
+      .indexOf(true);
+
+    const tap = () => a.page.locator('[class*="marks"] + button').click();
+
+    await waitFor('six pins', 5, async () => (await pins(a.page)).mine?.length === 4);
+    check(await lines.count() === 4 && await lit() === 0, 'six pins show four lines, the first lit');
+
+    const seen = [];
+
+    for (let i = 0; i < 6; i++) {
+      await tap();
+      await pause(150);
+      seen.push(await lit());
+    }
+
+    check(seen.join() === '1,2,3,3,3,0', `the lit line moves down, then the lines move along (${seen.join()})`);
+    check(await lines.count() === 4, 'still four lines');
+    await tap();
+    await tap();
+    await tap();
+    await tap();
+    await pause(150);
+    await shot(a.page, `drawn-${label}-5-six-pins`);
   } finally {
     await a.browser.close();
   }

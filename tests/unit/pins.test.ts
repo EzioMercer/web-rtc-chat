@@ -15,6 +15,7 @@ import { AckOf, ControlType } from '../../src/core/webrtc/types.ts';
 import { messageActions } from '../../src/features/chat/MessageList/messageActions.ts';
 import { MessageAction } from '../../src/features/chat/MessageMenu/MessageAction.ts';
 import { pinnedMessages } from '../../src/features/chat/PinBar/pinnedMessages.ts';
+import { pinMarks } from '../../src/features/chat/PinBar/pinMarks.ts';
 import {
   addNotice,
   chatReducer,
@@ -277,5 +278,28 @@ describe('saved pins', () => {
     expect(keepPins({ mine: ['gone'] }, messages)).toBeUndefined();
     expect(keepPins('odd' as unknown as undefined, messages)).toBeUndefined();
     expect(keepPins(undefined, messages)).toBeUndefined();
+  });
+});
+
+describe('the bar\'s lines', () => {
+  it('shows one line per pin up to four', () => {
+    expect(pinMarks(0, 1)).toEqual({ first: 0, count: 1 });
+    expect(pinMarks(1, 3)).toEqual({ first: 0, count: 3 });
+    expect(pinMarks(3, 4)).toEqual({ first: 0, count: 4 });
+  });
+
+  it('moves the four lines along with the pin shown', () => {
+    const shown = (total: number) => Array.from({ length: total }, (_, index) => pinMarks(index, total));
+
+    expect(shown(6).map(marks => marks.first)).toEqual([0, 0, 0, 0, 1, 2]);
+    expect(shown(6).every(marks => marks.count === 4)).toBe(true);
+
+    for (const total of [5, 9, 100]) {
+      shown(total).forEach(({ first, count }, index) => {
+        expect(index).toBeGreaterThanOrEqual(first);
+        expect(index).toBeLessThan(first + count);
+        expect(first + count).toBeLessThanOrEqual(total);
+      });
+    }
   });
 });
