@@ -12,10 +12,10 @@ type Props = {
 };
 
 // Under the chat's header while it has pinned messages: one at a time, the newest first, with which one of how many it
-// is: a line for each, the one shown lit, in a window of at most PIN_MARKS lines that slides along the strip so the lit
-// one stays in it (pinMarks). A tap goes to it in the chat and the bar moves on to the next older one, after the oldest
-// back to the newest. Unpinning is in a message's menu. Drawn anew when the pins change (its key), so a new one shows
-// first.
+// is: a line for each, the one shown lit, in a window of at most PIN_MARKS lines that slides along the strip with it
+// (pinMarks: in the middle, lines cut at the edges where there are more; flush at the strip's ends). A tap goes to it
+// in the chat and the bar moves on to the next older one, after the oldest back to the newest. Unpinning is in a
+// message's menu. Drawn anew when the pins change (its key), so a new one shows first.
 export const PinBar = ({ messages, onGoTo }: Props) => {
   const t = useT();
   const [at, setAt] = useState(0);

@@ -421,7 +421,8 @@ const drawn = async (label, engine, device, locale = 'en-US') => {
     await waitFor('three pins', 5, async () => (await pins(a.page)).shared?.length === 2);
     await shot(a.page, `drawn-${label}-4-three-pins`);
 
-    // Six pins: a line for each, in a window of four that slides with the one shown, so it is always inside.
+    // Six pins: a line for each, in a window of four that slides with the one shown, so it is always inside: in the
+    // middle, lines cut at both edges; flush at the strip's ends.
     for (const n of [4, 5, 6]) {
       const id = `p.more${n}`;
 
@@ -439,7 +440,19 @@ const drawn = async (label, engine, device, locale = 'en-US') => {
       const outer = window.getBoundingClientRect();
       const line = spans[index].getBoundingClientRect();
 
-      return { index, inside: line.top >= outer.top - 1 && line.bottom <= outer.bottom + 1, height: outer.height };
+      // A line cut by an edge: partly inside, partly beyond it.
+      const cut = edge => spans.some((span) => {
+        const box = span.getBoundingClientRect();
+
+        return box.top < edge - 1 && box.bottom > edge + 1;
+      });
+
+      return {
+        index,
+        inside: line.top >= outer.top - 1 && line.bottom <= outer.bottom + 1,
+        height: outer.height,
+        cut: `${cut(outer.top) ? 'top' : ''}${cut(outer.bottom) ? 'bottom' : ''}` || 'none',
+      };
     });
 
     const tap = () => a.page.locator('[class*="marks"] + button').click();
@@ -461,6 +474,13 @@ const drawn = async (label, engine, device, locale = 'en-US') => {
 
     check(seen.map(state => state.index).join() === '1,2,3,4,5,0', 'each tap lights the next line, then the first');
     check(seen.every(state => state.inside), 'the lit line is always inside the window');
+
+    const cuts = seen.map(state => state.cut).join();
+
+    check(
+      cuts === 'none,topbottom,topbottom,none,none,none' && first.cut === 'none',
+      `lines cut at both edges in the middle, none at the strip's ends (${cuts})`,
+    );
     await tap();
     await tap();
     await tap();

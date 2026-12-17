@@ -288,18 +288,22 @@ describe('the bar\'s lines', () => {
     expect(pinMarks(3, 4)).toEqual({ first: 0, count: 4 });
   });
 
-  it('moves the four lines along with the pin shown', () => {
+  it('keeps the lit line in the middle, flush at either end of the strip', () => {
     const shown = (total: number) => Array.from({ length: total }, (_, index) => pinMarks(index, total));
 
-    expect(shown(6).map(marks => marks.first)).toEqual([0, 0, 0, 0, 1, 2]);
+    expect(shown(6).map(marks => marks.first)).toEqual([0, 0, 0.5, 1.5, 2, 2]);
+    expect(shown(7).map(marks => marks.first)).toEqual([0, 0, 0.5, 1.5, 2.5, 3, 3]);
     expect(shown(6).every(marks => marks.count === 4)).toBe(true);
 
     for (const total of [5, 9, 100]) {
       shown(total).forEach(({ first, count }, index) => {
         expect(index).toBeGreaterThanOrEqual(first);
-        expect(index).toBeLessThan(first + count);
+        expect(index + 1).toBeLessThanOrEqual(first + count);
+        expect(first).toBeGreaterThanOrEqual(0);
         expect(first + count).toBeLessThanOrEqual(total);
       });
+      expect(pinMarks(0, total).first).toBe(0);
+      expect(pinMarks(total - 1, total).first).toBe(total - 4);
     }
   });
 });

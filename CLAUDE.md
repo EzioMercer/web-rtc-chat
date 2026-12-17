@@ -752,7 +752,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   Android phone and a computer; pass a folder to get screenshots.
 - `scripts/e2e-pin.mjs` (same dev server): pinning between Chromium and Chromium and WebKit: Pin in the menu (not on
   ◷), the question with Also pin for everyone, ✓ pinned here without asking, the bar (our own and shared pins once
-  each, newest first, "1 of 2", a tap going there and moving on, no Unpin on it, six pins: a line each in a window of four sliding with the one lit), Pin for everyone, their unpin leaving ours, Unpin
+  each, newest first, "1 of 2", a tap going there and moving on, no Unpin on it, six pins: a line each in a window of four sliding with the one lit, lines cut at both edges in the middle, flush at the ends), Pin for everyone, their unpin leaving ours, Unpin
   asking only for a shared pin, a change lost on the way sent again and confirmed, Delete for everyone taking the pin,
   after a reload; a backup bringing both lists back without the change to send; then the bar, menu and question on an
   iPhone, an Android phone, a computer and in Arabic; `ONLY=pair`, `ONLY=backup` or `ONLY=drawn` runs one part; pass a
