@@ -2,15 +2,16 @@
 // - Keeps the app's own files (code, styles, icons: never chats or anything else) so the app opens fast and offline.
 //   The page is always asked from the site first, so a new version arrives on the next open; the other files have
 //   their contents' hash in their name, so a kept one never goes stale. Each build writes its file list into FILES.
-//   Language files (LANGUAGES) are kept only for the languages the page says are on this device (it sends their list
-//   at each start and when it changes); a new version downloads its own files for those. The map engine's files
+//   A language's files (LANGUAGES: its texts and its emoji words) are kept only for the languages the page says are
+//   on this device (it sends their list at each start and when it changes); a new version downloads its own files
+//   for those. The map engine's files
 //   (MAP) are kept the same way, only while the page says the real map is on.
 // - Turns a backup the page writes piece by piece into a download that goes straight to disk, so a big backup never
 //   has to fit in memory. The page sends a MessagePort per download (see src/core/backup/openStreamDownload.ts),
 //   then opens backup-download/<id> in a hidden frame; this answers with a stream fed from that port, one piece per
 //   pull.
 
-// The app's files, relative to this worker, each language's file by its code, and the build they belong to. Written
+// The app's files, relative to this worker, each language's files by its code, and the build they belong to. Written
 // by the build (see vite.config.ts); null in the dev server, where nothing is kept.
 const FILES = null;
 const LANGUAGES = null;
@@ -67,7 +68,7 @@ const keepFiles = async (dropOld) => {
     PAGE,
     ...FILES.map(fileUrl),
     ...(map ? MAP.map(fileUrl) : []),
-    ...languages.map(code => fileUrl(LANGUAGES[code])),
+    ...languages.flatMap(code => LANGUAGES[code].map(fileUrl)),
   ];
 
   await cache.put(LANGUAGE_NOTE, Response.json(languages));
@@ -77,8 +78,8 @@ const keepFiles = async (dropOld) => {
     await cache.delete(fileUrl(file));
   }
 
-  for (const [code, file] of Object.entries(LANGUAGES)) {
-    if (!languages.includes(code)) {
+  for (const [code, files] of Object.entries(LANGUAGES)) {
+    for (const file of languages.includes(code) ? [] : files) {
       await cache.delete(fileUrl(file));
     }
   }

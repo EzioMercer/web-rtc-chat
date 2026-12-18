@@ -115,7 +115,7 @@ const describe = list => (list.length
 const keptFiles = version => JSON.parse(readFileSync(join(builds[version], 'sw.js'), 'utf8')
   .match(/const FILES = (\[.*\]);/)[1]);
 
-// Each language's file in a build, by code.
+// Each language's files in a build (its texts and its emoji words), by code.
 const languageFiles = version => JSON.parse(readFileSync(join(builds[version], 'sw.js'), 'utf8')
   .match(/const LANGUAGES = (\{.*\});/)[1]);
 
@@ -125,7 +125,8 @@ const mapFiles = version => JSON.parse(readFileSync(join(builds[version], 'sw.js
 
 // What the worker keeps: the files, the page, its notes of the languages on the device and whether the real map is
 // on, and those languages' files.
-const keptCount = (version, languages = 0) => keptFiles(version).length + 3 + languages;
+const keptCount = (version, languages = []) => keptFiles(version).length + 3
+  + languages.flatMap(code => languageFiles(version)[code]).length;
 
 // Opens Settings, then its language window.
 const openLanguages = async (page) => {
@@ -202,12 +203,12 @@ const run = async (type, name) => {
   await page.getByRole('button', { name: /^Как на устройстве/ }).click();
   await page.getByRole('heading', { name: 'Language' }).waitFor();
   check(
-    await waitFor(10, async () => (await kept(page)).some(cache => cache.files === keptCount('v1', 1))),
+    await waitFor(10, async () => (await kept(page)).some(cache => cache.files === keptCount('v1', ['ru']))),
     `${name}: a downloaded language is kept (${JSON.stringify(await kept(page))})`,
   );
   check(
-    network().filter(r => r.path.startsWith('assets/')).every(r => r.path === languageFiles('v1').ru),
-    `${name}: choosing it downloaded only its file`,
+    network().filter(r => r.path.startsWith('assets/')).every(r => languageFiles('v1').ru.includes(r.path)),
+    `${name}: choosing it downloaded only its files`,
   );
 
   // Offline: the app opens, and so does Profile info, from the kept files.
@@ -268,7 +269,7 @@ const run = async (type, name) => {
     `${name}: the phone library, flags and QR scanner aren't downloaded again`,
   );
   check(
-    JSON.stringify(await kept(page)) === JSON.stringify([{ name: 'app-test-v2', files: keptCount('v2', 1) }]),
+    JSON.stringify(await kept(page)) === JSON.stringify([{ name: 'app-test-v2', files: keptCount('v2', ['ru']) }]),
     `${name}: the old version's copy is deleted, the downloaded language kept (${JSON.stringify(await kept(page))})`,
   );
 

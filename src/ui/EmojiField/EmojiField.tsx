@@ -13,7 +13,7 @@ type Props = {
   autoFocus?: boolean;
 };
 
-// A small box that only ever holds one emoji (our mood, a reaction). Anything else is refused as it is typed, with a
+// A small box that only ever holds one emoji (our mood). Anything else is refused as it is typed, with a
 // note. A word a keyboard is still composing (phone keyboards' emoji suggestions, Japanese or Chinese input) is let in
 // until it is done, as it may become an emoji; the computer's emoji panel keys are shown beside the box.
 export const EmojiField = ({ label, value, onChange, autoFocus = false }: Props) => {

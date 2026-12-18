@@ -48,7 +48,10 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   yours on its way (✓) only for you; one not sent yet, not at all. No limit; a pin made while your contact is away
   reaches them once you're connected
 - 😀 **React** to a message with an emoji: one of the six at the top of its menu (👍 ❤️ 😂 😮 😢 🙏), or any other
-  through **+**. A double tap (a double-click on a computer) reacts with ❤️, and again takes it away. You each have
+  through **+**, which shows every emoji your device can draw in Unicode's groups (smileys, people, animals, food,
+  travel, activities, objects, symbols, flags), with a search by their words in the app's language and in English
+  ("cat" finds 🐱 😹 🙀 …). The emojis are text your device draws with its own font: the app keeps no pictures of
+  them, and their list and words come from the app's own site, like the rest of the app. A double tap (a double-click on a computer) reacts with ❤️, and again takes it away. You each have
   one reaction per message: choosing another replaces yours, choosing yours again takes it away. Reactions show
   under the message; a tap on yours takes it away, a tap on your contact's reacts with the same. Only a message your
   contact surely has (theirs, or yours with ✓✓) can get one. On a phone, a tap waits a moment before it opens the

@@ -27,13 +27,18 @@ const listFiles = (dir: string): string[] => readdirSync(dir, { withFileTypes: t
 // The map engine's files (MapLibre and its worker): kept by the worker only while the real map is on.
 const MAP_FILE = /^assets\/maplibre-/;
 
+// A language's texts or emoji words, by its code: src/locales/de.json, src/locales/emoji/de.json.
+const LANGUAGE_FILE = /[\\/]src[\\/]locales[\\/](?:emoji[\\/])?([\w-]+)\.json$/;
+
 // Writes the build's file list, its language files, the map engine's files and its version into the service worker
 // (public/sw.js), so it keeps exactly these files (a language's only once it is downloaded, the map's only while the
 // real map is on) and a new build is a new worker.
 const workerFiles = (): Plugin => {
   let outDir = '';
-  // Each language's built file, by language code (src/locales/de.json -> assets/de-<hash>.js).
-  const languages: Record<string, string> = {};
+  // Each language's built files, by language code: its texts (src/locales/de.json -> assets/de-<hash>.js) and its
+  // emoji words (src/locales/emoji/de.json -> assets/emoji-de-<hash>.js). English's texts are built in and its emoji
+  // words, which every language's emoji search uses, are kept like any other file.
+  const languages: Record<string, string[]> = {};
 
   return {
     name: 'worker-files',
@@ -43,10 +48,10 @@ const workerFiles = (): Plugin => {
     },
     generateBundle: (_options, bundle) => {
       for (const chunk of Object.values(bundle)) {
-        const code = chunk.type === 'chunk' && chunk.facadeModuleId?.match(/[\\/]src[\\/]locales[\\/]([\w-]+)\.json$/)?.[1];
+        const code = chunk.type === 'chunk' && chunk.facadeModuleId?.match(LANGUAGE_FILE)?.[1];
 
-        if (code) {
-          languages[code] = chunk.fileName;
+        if (code && code !== 'en') {
+          languages[code] = [...languages[code] ?? [], chunk.fileName];
         }
       }
     },
@@ -56,7 +61,7 @@ const workerFiles = (): Plugin => {
         return;
       }
 
-      const languageFiles = new Set(Object.values(languages));
+      const languageFiles = new Set(Object.values(languages).flat());
       const built = listFiles(outDir)
         .map(file => relative(outDir, file).split('\\').join('/'))
         .filter(file => !NOT_KEPT.has(file) && !languageFiles.has(file))
@@ -109,6 +114,10 @@ export default defineConfig({
     target: buildTarget,
     rolldownOptions: {
       output: {
+        // A language's emoji words apart from its texts, which have the same file name in another folder.
+        chunkFileNames: chunk => (/[\\/]src[\\/]locales[\\/]emoji[\\/]/.test(chunk.facadeModuleId ?? '')
+          ? 'assets/emoji-[name]-[hash].js'
+          : 'assets/[name]-[hash].js'),
         // Big libraries in files of their own: their names (hashes) stay the same across app versions, so the worker
         // keeps them instead of downloading them again.
         codeSplitting: {

@@ -18,7 +18,9 @@ src/
                 question, with an `option` under it such as a checkbox: never the browser's confirm/alert/prompt),
                 TextField, Select (the browser's own list, drawn like our fields), CodeField, CopyButton,
                 SegmentedControl (radio or tabs), Checkbox, EmojiField (a small box that only ever holds one emoji:
-                the mood, any reaction),
+                the mood), EmojiPicker (every emoji in Unicode's groups and order, only those this device draws
+                (drawableEmojis), tabs that jump to a group and follow the scroll, a search by their words in the
+                app's language and English, an emoji put in the search picked at once; loaded when opened),
                 MediaVideo (plays a MediaStream), QrCode, QrScanner, Logo, Avatar (a picture, letter or icon),
                 MessageMeta (a message's time and DeliveryMark, in the bubble's corner), LanguageDialog (the app's
                 languages: "On this device" switch at once and can be removed, the others are downloaded first),
@@ -78,7 +80,7 @@ src/
                             each once, newest first, a line each in a window of PIN_MARKS that slides with the one shown; a tap goes there and moves on; drawn by MessageList into
                             Conversation's slot under the header, above the banners),
                             Reactions (the chips under a message: a tap on ours takes it away, on theirs reacts the
-                            same), ReactionDialog (any other emoji, from the menu's +), MessageMenu (the quick
+                            same), ReactionDialog (the EmojiPicker, from the menu's +), MessageMenu (the quick
                             reactions, QUICK_REACTIONS, above the actions), MessageList's double tap (menuTap: a tap's
                             menu waits doubleTaps.wait() for a second tap, which reacts with DOUBLE_TAP_REACTION;
                             doubleClick: the browser's own, also a slower one by the system's setting, which makes the
@@ -157,7 +159,8 @@ src/
                 tab/        claimTab: one tab at a time (Web Locks)
                 worker/     registerWorker: public/sw.js keeps the app's own files (the page network-first, the rest
                             by hashed name; vite.config.ts writes the file list into it at build), the downloaded
-                            languages' (keepLanguages tells it which, at start and on a change) and MapLibre's while
+                            languages' (their texts and emoji words; keepLanguages tells it which, at start and on a
+                            change) and MapLibre's while
                             the real map is on (keepMapFiles), and streams backups
                 crypto/     small WebCrypto helpers
                 i18n/       the app's languages: translate (placeholders, plural forms by Intl.PluralRules, numbers),
@@ -213,7 +216,16 @@ src/
                 compression/  zip/unzip (deflate-raw) for files, relay notes and manual codes; createInflater
                             (unzips a received file as it comes)
                 emoji/      one emoji, as a mood or a reaction: isEmoji (the browser's \p{RGI_Emoji}), fitEmoji (as
-                            typed) and nextEmoji (after an edit of the box)
+                            typed) and nextEmoji (after an edit of the box); the grid's data, only text that each
+                            device draws with its own font: emojiList.json (Unicode's emoji-test.txt: every emoji in
+                            its groups, EmojiGroup, without skin tones, each with the emoji version that added it) and
+                            src/locales/emoji/<code>.json (CLDR's name and words of each emoji per language), both
+                            made by scripts/make-emoji-data.mjs (run it after adding a language; never edit them by
+                            hand), read by loadEmojiList and loadEmojiWords; emojiIndex and searchEmoji (every typed
+                            word in the emoji's words, whole words first; inside words for Chinese and Japanese);
+                            canDrawEmoji (drawn once on a hidden canvas: in colour and one picture wide) and
+                            drawableEmojis (one of each emoji version and kind of flag tested, the others go by it;
+                            all shown where the test can't work)
                 profile/    our profile: makePicture (photo -> 256 px JPEG data URL), isPicture, isName, isPhone, isAbout, profileHash / infoHash, ProfilePart, isHidden and shownProfile (what
                             contacts get: a hidden part as none), parseProfile (saved or in a backup); phone/ (only in
                             ProfileDialog's chunk):
@@ -238,11 +250,13 @@ src/
               (ru.json, pt-BR.json), checked against English at build (scripts/check-locales.mjs). glossary.md: the
               fixed word for each of the app's ideas in each language. "@intl" in a file: CLDR's dates, numbers and
               names for browsers that lack them (Chrome for Azerbaijani), written by scripts/make-intl-words.mjs
-              (also src/core/i18n/ownNames.ts): run it after adding a language; never edit them by hand.
+              (also src/core/i18n/ownNames.ts): run it after adding a language; never edit them by hand. emoji/:
+              each language's emoji words (see core/emoji), downloaded with the emoji grid, kept with the language.
   hooks/      Generic hooks (useT, useFormat, useRtl, useElapsed, useFullScreen, useToday,
               useDarkDevice, useHasKeyboard). Feature hooks live in their feature.
   utils/      Generic helpers (cx, capitalize, startOfDay, periodStart and periodAfter (a day, month or year:
-              Period), formatLastConnected, hasKeyboard, emojiPanelKeys, trackWindowHeight).
+              Period), formatLastConnected, hasKeyboard, emojiPanelKeys, trackWindowHeight, plainText (letters
+              without case or accents, for searches)).
   vendor/     Code from others kept as released: sqlite3mc (SQLite3 Multiple Ciphers' WebAssembly build, fetched and
               checked by scripts/get-sqlite.mjs; its README says the version and how to update).
 ```
@@ -611,7 +625,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   `stampWithZone`, `pickToggled`), the chat list's order (`newestAt`, `chatList`), what selected chats offer
   (`contactActions`) and selecting them (`chatPickToggled`, one selection at a time), pins (`pinReach`, the menu, the
   reducers, `pinnedMessages`, `parseControl` and the confirmations, `keepPins`), reactions (`isEmoji`, `canReact`,
-  `parseControl`, the reducers and confirmations, `needsCare`, backups), the profile's hidden parts
+  `parseControl`, the reducers and confirmations, `needsCare`, backups), the emoji grid (the list and its words,
+  `searchEmoji`, `drawableEmojis`), the profile's hidden parts
   (`shownProfile`, `parseProfile`, `restoredProfile`). Run it before and after a
   change; when a change of behaviour is meant, change the test with it. Commits and the deploy run it too.
 - `scripts/e2e-media.mjs`: two browsers connect by hand-copied codes and test voice/video messages, the TURN
@@ -779,11 +794,14 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - `scripts/e2e-reaction.mjs` (same dev server): reactions between Chromium and Chromium and WebKit: the quick ones and
   + in the menu (not on ◷), both sides and confirmed, theirs and ours on one message, the same one counted twice, a
   chip's tap taking ours away or reacting the same, the same one again taking it away, one replacing another, one lost
-  on the way sent again and confirmed, a double-click (❤️, again taken away, no word selected), any emoji through +,
-  after a reload, none in a blocked chat; then on an iPhone, an Android phone, a computer and in Arabic: a tap's menu
-  waiting for a second tap, a double tap reacting without a menu, the wait learned from double taps and growing after
-  a slower one, the chips on a text, a file and a location, the menu and the + window; `ONLY=pair` or `ONLY=drawn` runs
-  one part; pass a folder to get screenshots.
+  on the way sent again and confirmed, a double-click (❤️, again taken away, no word selected), + opening the emoji
+  grid (Unicode's nine groups in order, each emoji named once, a tab going to its group and lit, the lit one following
+  the scroll, a search: "cat" finding the cats whole words first, every word in any case, nothing found, a tap
+  choosing), after a reload, none in a blocked chat; then on an iPhone, an Android phone, a computer and in Arabic: a
+  tap's menu waiting for a second tap, a double tap reacting without a menu, the wait learned from double taps and
+  growing after a slower one, the chips on a text, a file and a location, the menu, the + window (the grid fitting,
+  the search taking focus only with a keyboard, a tab, in Arabic a search in Arabic and in English, an emoji typed in
+  the search picked); `ONLY=pair` or `ONLY=drawn` runs one part; pass a folder to get screenshots.
 - `scripts/e2e-pages.mjs` (same dev server): a chat of 601 saved messages over four months, in SQLite in Chromium,
   Firefox and WebKit (as a phone) and IndexedDB in Chromium without WebAssembly: only the last page after a reload,
   scrolling up reading the pages before a screen early with what is on screen kept in place, up to the first message;

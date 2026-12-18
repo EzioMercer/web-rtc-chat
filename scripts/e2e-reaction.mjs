@@ -329,11 +329,75 @@ const pair = async (typeB, nameB) => {
     const window = a.page.getByRole('dialog', { name: 'Choose a reaction' });
 
     await window.waitFor();
-    check(await window.getByLabel('Emoji').evaluate(input => input === document.activeElement), 'the box has focus');
-    await window.getByLabel('Emoji').fill('hi');
-    check((await window.innerText()).includes('Put in only one emoji'), 'text is refused');
-    await window.getByLabel('Emoji').fill('🦄');
-    check(await waitFor('closed', 3, async () => await window.count() === 0), 'one emoji chooses it at once');
+
+    const search = window.getByRole('textbox', { name: 'Search' });
+
+    check(await search.evaluate(input => input === document.activeElement), 'the search has focus');
+    await waitFor('the grid', 5, async () => await window.locator('section').count() === 9);
+    check(
+      (await window.locator('section h3').allInnerTexts()).join() === [
+        'Smileys and emotions',
+        'People and body',
+        'Animals and nature',
+        'Food and drink',
+        'Travel and places',
+        'Activities',
+        'Objects',
+        'Symbols',
+        'Flags',
+      ].join(),
+      'the grid shows Unicode\'s nine groups in order',
+    );
+
+    const count = await window.locator('section button').count();
+
+    check(count > 1000 && count <= 1923, `the emojis this browser can draw, each once (${count} of 1923)`);
+    check(await window.getByRole('button', { name: 'grinning face', exact: true }).count() === 1, 'each named');
+    check(
+      await window.getByRole('button', { name: 'Smileys and emotions' }).getAttribute('aria-current') === 'true',
+      'the first tab is lit',
+    );
+    await window.getByRole('button', { name: 'Animals and nature' }).click();
+    check(
+      await waitFor('the tab', 3, async () => await window.locator('section').nth(2).evaluate((section) => {
+        const list = section.parentElement;
+
+        return Math.abs(section.offsetTop - list.scrollTop) < 2;
+      })),
+      'a tab goes to its group',
+    );
+    check(
+      await window.getByRole('button', { name: 'Animals and nature' }).getAttribute('aria-current') === 'true',
+      'and lights up',
+    );
+    await window.locator('section').nth(0).evaluate((section) => {
+      section.parentElement.scrollTop = section.parentElement.querySelectorAll('section')[6].offsetTop + 10;
+    });
+    check(
+      await waitFor('the scroll', 3, async () => (
+        await window.getByRole('button', { name: 'Objects' }).getAttribute('aria-current') === 'true'
+      )),
+      'the lit tab follows the scroll',
+    );
+
+    // The emojis shown, in order (the grid's buttons, not the tabs).
+    const found = async () => window.locator('[class*="grid"] button')
+      .evaluateAll(buttons => buttons.map(button => button.textContent));
+
+    await search.fill('cat');
+    await waitFor('found', 3, async () => await window.locator('section').count() === 0);
+
+    const cats = await found();
+
+    check(['😺', '😹', '🐱', '🐈'].every(cat => cats.includes(cat)), `"cat" finds the cats (${cats.join('')})`);
+    check(cats.indexOf('🐱') < cats.indexOf('🫴'), 'a whole word before the start of one ("catch")');
+    await search.fill('CAT FACE');
+    check((await found()).includes('😹') && !(await found()).includes('🐈'), 'every word, any case');
+    await search.fill('xyzzy');
+    check(await waitFor('nothing', 3, () => window.getByText('No emoji found').isVisible()), 'nothing found');
+    await search.fill('unicorn');
+    await window.getByRole('button', { name: 'unicorn', exact: true }).click();
+    check(await waitFor('closed', 3, async () => await window.count() === 0), 'a tap on an emoji chooses it');
     check(await reacted(b.page, three, { theirs: '🦄' }, 'B: 🦄'), 'B gets it');
 
     section(`Chromium and ${nameB}: after a reload`);
@@ -504,10 +568,40 @@ const drawn = async (label, engine, device, locale = 'en-US') => {
 
     check(inView, 'the menu with its reactions fits the screen');
     await menu(a.page).getByRole('button').last().click();
-    await a.page.getByRole('dialog').waitFor();
+
+    const window = a.page.getByRole('dialog');
+
+    await window.waitFor();
+    await waitFor('the grid', 5, async () => await window.locator('section').count() === 9);
+    check(
+      await window.evaluate(element => element.querySelector('section').parentElement.scrollWidth
+        <= element.querySelector('section').parentElement.clientWidth),
+      'the grid fits the window',
+    );
+    check(
+      phone === await window.getByRole('textbox').evaluate(input => input !== document.activeElement),
+      phone ? 'the search doesn\'t take focus (no keyboard popping up)' : 'the search has focus',
+    );
     await shot(a.page, `drawn-${label}-3-more`);
-    await a.page.getByRole('dialog').getByRole('textbox').fill('🦄');
-    check(await reacted(a.page, 'p.three', { mine: '🦄', telling: true }, '🦄'), '+ chooses any emoji');
+    await window.getByRole('button', { name: arabic ? 'الطعام والشراب' : 'Food and drink' }).click();
+    await pause(300);
+    await shot(a.page, `drawn-${label}-3-tab`);
+
+    if (arabic) {
+      await window.getByRole('textbox').fill('قط');
+      await pause(300);
+      check((await window.innerText()).includes('🐱'), 'a search in the app\'s language (قط: 🐱)');
+      await window.getByRole('textbox').fill('cat');
+      await pause(300);
+      check((await window.innerText()).includes('🐱'), 'and in English');
+      await shot(a.page, `drawn-${label}-3-search`);
+    }
+
+    await window.getByRole('textbox').fill('🦄');
+    check(
+      await reacted(a.page, 'p.three', { mine: '🦄', telling: true }, '🦄'),
+      'an emoji typed in the search is picked',
+    );
     await shot(a.page, `drawn-${label}-4-chosen`);
   } finally {
     await a.browser.close();
