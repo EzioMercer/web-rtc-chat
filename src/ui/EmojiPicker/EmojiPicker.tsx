@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { drawableEmojis } from '../../core/emoji/drawableEmojis.ts';
 import { EmojiGroup } from '../../core/emoji/EmojiGroup.ts';
 import { emojiIndex } from '../../core/emoji/emojiIndex.ts';
-import { isEmoji } from '../../core/emoji/isEmoji.ts';
+import { fitEmoji } from '../../core/emoji/fitEmoji.ts';
 import { loadEmojiList } from '../../core/emoji/loadEmojiList.ts';
 import { loadEmojiWords } from '../../core/emoji/loadEmojiWords.ts';
 import { searchEmoji } from '../../core/emoji/searchEmoji.ts';
@@ -98,8 +98,10 @@ export const EmojiPicker = ({ onPick }: Props) => {
   };
 
   const type = (value: string) => {
-    if (isEmoji(value.trim())) {
-      onPick(value.trim());
+    const emoji = fitEmoji(value);
+
+    if (emoji) {
+      onPick(emoji);
 
       return;
     }

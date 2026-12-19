@@ -88,16 +88,24 @@ const saveInfo = async (page, digits, about) => {
   return null;
 };
 
-// The note beside the mood box when something that isn't one emoji was refused.
-const moodNote = page => page.getByText('Put in only one emoji, with no text.');
+// The mood's square in Profile info, and the window it opens.
+const moodBox = page => page.getByRole('button', { name: 'Mood', exact: true });
 
-// Puts a mood in its box at once (as pasting does) and saves it. Anything but one emoji is refused as it comes: then
-// the box keeps what it had, and this resolves with the note shown.
+const moodWindow = page => page.getByRole('dialog', { name: 'Choose a mood' });
+
+// Opens the mood's window, puts a mood in its search at once (as pasting or the emoji panel does), which chooses it
+// when it is one emoji, and saves it. Anything else isn't chosen: then the window is closed again and this resolves
+// with 'not chosen'.
 const saveMood = async (page, mood) => {
-  await field(page, 'Mood').fill(mood);
+  await moodBox(page).click();
+  await moodWindow(page).getByRole('textbox', { name: 'Search' }).fill(mood);
+  await new Promise(resolve => setTimeout(resolve, 300));
 
-  if (await moodNote(page).isVisible()) {
-    return await moodNote(page).textContent();
+  if (await moodWindow(page).count() > 0) {
+    await page.keyboard.press('Escape');
+    await moodWindow(page).waitFor({ state: 'detached' });
+
+    return 'not chosen';
   }
 
   await page.getByRole('button', { name: 'Save' }).click();
@@ -461,23 +469,11 @@ const testMaking = async (type, name) => {
   const moods = await page.evaluate(async () => {
     const { isEmoji } = await import('/web-rtc-chat/src/core/emoji/isEmoji.ts');
     const { fitEmoji } = await import('/web-rtc-chat/src/core/emoji/fitEmoji.ts');
-    const { nextEmoji } = await import('/web-rtc-chat/src/core/emoji/nextEmoji.ts');
 
     return {
       good: ['😀', '👍🏽', '🇦🇿', '👨‍👩‍👧', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', '👩🏻‍❤️‍💋‍👨🏼', '❤️', '1️⃣'].every(isEmoji),
       bad: ['', '❤', '😀😀', '😀 hi', ' 😀', 'a', '1', '#', '©', 'x'.repeat(40), 5, null].filter(isEmoji),
       fitted: [fitEmoji(' 😀 '), fitEmoji('❤'), fitEmoji(''), fitEmoji('a'), fitEmoji('😀😀')],
-      next: [
-        nextEmoji('', '😀'),
-        nextEmoji('', 'a'),
-        nextEmoji('😀', '😀a'),
-        nextEmoji('😀', '😀👍🏽'),
-        nextEmoji('😀', '🇦🇿😀'),
-        nextEmoji('😀', ''),
-        nextEmoji('👨‍👩‍👧', '👨‍👩\u200D'),
-        nextEmoji('😀', '😀😎x'),
-        nextEmoji('😀', 'b'),
-      ],
     };
   });
 
@@ -487,89 +483,55 @@ const testMaking = async (type, name) => {
     JSON.stringify(moods.fitted) === JSON.stringify(['😀', '❤️', '', null, null]),
     `${name}: as typed: trimmed, the emoji form added, none, or refused (${moods.fitted})`,
   );
-  check(
-    JSON.stringify(moods.next) === JSON.stringify(['😀', null, null, '👍🏽', '🇦🇿', '', '', null, null]),
-    `${name}: an edit: taken, refused, a new emoji replacing the old, a deletion clearing it (${moods.next})`,
-  );
 
-  const keys = await page.evaluate(async () => {
-    const { emojiPanelKeys } = await import('/web-rtc-chat/src/utils/emojiPanelKeys.ts');
-
-    const as = (agent, touch) => {
-      Object.defineProperty(navigator, 'userAgent', { get: () => agent, configurable: true });
-      Object.defineProperty(navigator, 'maxTouchPoints', { get: () => touch, configurable: true });
-
-      return emojiPanelKeys().join(' | ');
-    };
-
-    return {
-      windows: as('Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 0),
-      mac: as('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 0),
-      ipad: as('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 5),
-      linux: as('Mozilla/5.0 (X11; Linux x86_64)', 0),
-    };
-  });
-
-  check(keys.windows === 'Win + ; | Win + .', `${name}: Windows' emoji panel keys (${keys.windows})`);
-  check(keys.mac === 'Control + Command + Space', `${name}: a Mac's (${keys.mac})`);
-  check(keys.ipad === '' && keys.linux === '', `${name}: none for an iPad or Linux`);
-
+  // The square opens the emoji grid: a tap on an emoji chooses it, Remove mood clears it.
   await openProfile(page);
-  check(await page.getByText('opens the emoji panel').count() === 0, `${name}: no keys shown on Linux`);
+  check(await moodBox(page).innerText() === '', `${name}: no mood: the square shows a smiling face`);
+  await moodBox(page).click();
+  await waitFor('the grid', 5, async () => await moodWindow(page).locator('section').count() === 9);
+  check(await moodWindow(page).locator('section').count() === 9, `${name}: the square opens the emoji grid`);
   check(
-    (await saveMood(page, '😀 hi'))?.includes('one emoji') ?? false,
-    `${name}: an emoji with text is refused`,
+    await moodWindow(page).getByRole('button', { name: 'Remove mood' }).count() === 0,
+    `${name}: no Remove mood while there is none`,
   );
-  check(await field(page, 'Mood').inputValue() === '', `${name}: and the box keeps what it had`);
-  check((await saveMood(page, '😀😀'))?.includes('one emoji') ?? false, `${name}: two emojis are refused`);
+  await page.keyboard.press('Escape');
+  await moodWindow(page).waitFor({ state: 'detached' });
+  check(await field(page, 'Phone number').isVisible(), `${name}: Escape closes only the mood's window`);
+  await moodBox(page).click();
+  await moodWindow(page).getByRole('button', { name: 'grinning face', exact: true }).click();
+  check(
+    await waitFor('chosen', 3, async () => await moodWindow(page).count() === 0)
+    && await moodBox(page).innerText() === '😀',
+    `${name}: a tap on an emoji chooses it and closes the window`,
+  );
+  await page.getByRole('button', { name: 'Save' }).click();
+  await waitFor('saved', 5, () => page.getByText('Saved.').isVisible());
+  check((await ourProfile(page)).mood === '😀', `${name}: and Save saves it`);
+  await moodBox(page).click();
+  await moodWindow(page).getByRole('textbox', { name: 'Search' }).fill('cat');
+  check(
+    await waitFor('found', 3, async () => (await moodWindow(page).innerText()).includes('😹')),
+    `${name}: the search finds by words`,
+  );
+  await moodWindow(page).getByRole('button', { name: 'Remove mood' }).click();
+  check(await moodBox(page).innerText() === '', `${name}: Remove mood clears it`);
+  await page.getByRole('button', { name: 'Save' }).click();
+  await waitFor('saved', 5, () => page.getByText('Saved.').isVisible());
+  check((await ourProfile(page)).mood === '', `${name}: and it is saved without one`);
 
-  // Typed key by key: letters never get in; a new emoji replaces the old one; Backspace clears it.
-  const mood = field(page, 'Mood');
-
-  await mood.click();
-  await page.keyboard.type('hi 1');
-  check(await mood.inputValue() === '' && await moodNote(page).isVisible(), `${name}: typed letters don't get in`);
-  await page.keyboard.insertText('😀');
-  check(await mood.inputValue() === '😀' && !await moodNote(page).isVisible(), `${name}: an emoji does, the note goes`);
-  await page.keyboard.insertText('👍🏽');
-  check(await mood.inputValue() === '👍🏽', `${name}: another emoji replaces it`);
-  await page.keyboard.press('End');
-  await page.keyboard.press('Backspace');
-  check(await mood.inputValue() === '', `${name}: Backspace clears it`);
-  await page.keyboard.insertText('👨‍👩‍👧');
-  await page.keyboard.press('End');
-  await page.keyboard.press('Backspace');
-  check(await mood.inputValue() === '', `${name}: and clears a joined emoji at once`);
-
-  // A word a keyboard composes (an emoji suggestion, Japanese input) is let in until it is done. Only Chromium can
-  // be made to compose.
-  if (type === chromium) {
-    const cdp = await page.context().newCDPSession(page);
-
-    await page.keyboard.insertText('😀');
-    await cdp.send('Input.imeSetComposition', { text: 'happy', selectionStart: 5, selectionEnd: 5 });
-    check(await mood.inputValue() === '😀happy', `${name}: a word being composed is let in`);
-    await cdp.send('Input.insertText', { text: '😊' });
-    check(await mood.inputValue() === '😊', `${name}: and kept when it becomes an emoji, replacing the old one`);
-    await cdp.send('Input.imeSetComposition', { text: 'えがお', selectionStart: 3, selectionEnd: 3 });
-    await cdp.send('Input.insertText', { text: '笑顔' });
-    check(
-      await mood.inputValue() === '😊' && await moodNote(page).isVisible(),
-      `${name}: and refused when it becomes words`,
-    );
-  }
-
+  check(await saveMood(page, '😀 hi') === 'not chosen', `${name}: an emoji with text isn't chosen`);
+  check(await moodBox(page).innerText() === '', `${name}: and the square keeps what it had`);
+  check(await saveMood(page, '😀😀') === 'not chosen', `${name}: two emojis aren't chosen`);
+  check(await saveMood(page, '👍🏽') === null, `${name}: an emoji typed with a skin tone is chosen`);
+  check((await ourProfile(page)).mood === '👍🏽', `${name}: and saved so`);
   check(await saveMood(page, '❤') === null, `${name}: ❤ is accepted`);
   check((await ourProfile(page)).mood === '❤️', `${name}: and saved in its emoji form`);
-  check(await field(page, 'Mood').inputValue() === '❤️', `${name}: and shown so`);
+  check(await moodBox(page).innerText() === '❤️', `${name}: and shown so`);
   check(await saveMood(page, '👨‍👩‍👧') === null, `${name}: a joined emoji is accepted`);
   check((await ourProfile(page)).phone === '+994501234567', `${name}: the phone stays saved with the mood`);
   await closeProfile(page);
   await openProfile(page);
-  check(
-    await field(page, 'Mood').inputValue() === '👨‍👩‍👧',
-    `${name}: the saved mood is shown when the window opens again`,
-  );
+  check(await moodBox(page).innerText() === '👨‍👩‍👧', `${name}: the saved mood is shown when the window opens again`);
   await closeProfile(page);
 
   // Into a backup and out again: the backup's picture comes back only when the device has none.
@@ -1021,7 +983,8 @@ const testSwap = async () => {
   // Then A removes everything.
   await openProfile(a.page);
   await a.page.getByRole('button', { name: 'Remove' }).click();
-  await field(a.page, 'Mood').fill('');
+  await moodBox(a.page).click();
+  await moodWindow(a.page).getByRole('button', { name: 'Remove mood' }).click();
   await field(a.page, 'First name').fill('');
   await field(a.page, 'Last name').fill('');
   await field(a.page, 'Phone number').fill('');

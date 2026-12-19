@@ -162,8 +162,8 @@ the build follows.
    mailbox secret over the direct link, so an old invite or secret stops working.
 7. **Your profile goes the same way.** Settings → Profile info: a first and last name (shown to a contact who left you
    unnamed when adding you, and kept up to date; until your first connection they see "New contact"), a picture (a small
-   256 px square made from any photo), a mood (one emoji, shown next to your name in their contact list and chat: any
-   emoji your keyboard has, checked by the browser against Unicode's list as it is typed), a mobile number (checked for
+   256 px square made from any photo), a mood (one emoji, shown next to your name in their contact list and chat: chosen
+   in the same emoji grid as reactions, or any emoji your keyboard has, put in its search), a mobile number (checked for
    its country), a description of up to 150 characters and a birthday (the year is optional), all optional. The number's
    country is guessed on the device from its time zone, nothing is asked of a server. Each time a contact connects, your
    app sends two fingerprints (hashes): one of the picture, one of the name, mood, phone, description and birthday. Only

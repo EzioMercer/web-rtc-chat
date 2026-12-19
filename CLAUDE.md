@@ -17,8 +17,7 @@ src/
                 ← returns, X closes both; a popup over another window gets only X), ConfirmDialog (a yes/no
                 question, with an `option` under it such as a checkbox: never the browser's confirm/alert/prompt),
                 TextField, Select (the browser's own list, drawn like our fields), CodeField, CopyButton,
-                SegmentedControl (radio or tabs), Checkbox, EmojiField (a small box that only ever holds one emoji:
-                the mood), EmojiPicker (every emoji in Unicode's groups and order, only those this device draws
+                SegmentedControl (radio or tabs), Checkbox, EmojiPicker (every emoji in Unicode's groups and order, only those this device draws
                 (drawableEmojis), tabs that jump to a group and follow the scroll, a search by their words in the
                 app's language and English, an emoji put in the search picked at once; loaded when opened),
                 MediaVideo (plays a MediaStream), QrCode, QrScanner, Logo, Avatar (a picture, letter or icon),
@@ -43,7 +42,8 @@ src/
                             PatternField: only pattern letters and separators, typed or tapped; the week's first day:
                             a Select, Automatic or any day) -> ProfileDialog
                             (loaded when opened: PictureSection, InfoSection with first and last name, the mood's
-                            EmojiField at the name row's end, PhoneField, CountryDialog
+                            MoodField at the name row's end: a square opening the EmojiPicker, with Remove mood,
+                            PhoneField, CountryDialog
                             and BirthdayField), FilesSection (Skip files I already have; not in Temporary mode),
                             LegalDialog
                             (LEGAL.ts: the keys of the disclaimer and privacy text, whose English in en.json is the one
@@ -216,7 +216,7 @@ src/
                 compression/  zip/unzip (deflate-raw) for files, relay notes and manual codes; createInflater
                             (unzips a received file as it comes)
                 emoji/      one emoji, as a mood or a reaction: isEmoji (the browser's \p{RGI_Emoji}), fitEmoji (as
-                            typed) and nextEmoji (after an edit of the box); the grid's data, only text that each
+                            typed in the grid's search, the emoji form added); the grid's data, only text that each
                             device draws with its own font: emojiList.json (Unicode's emoji-test.txt: every emoji in
                             its groups, EmojiGroup, without skin tones, each with the emoji version that added it) and
                             src/locales/emoji/<code>.json (CLDR's name and words of each emoji per language), both
@@ -255,7 +255,7 @@ src/
   hooks/      Generic hooks (useT, useFormat, useRtl, useElapsed, useFullScreen, useToday,
               useDarkDevice, useHasKeyboard). Feature hooks live in their feature.
   utils/      Generic helpers (cx, capitalize, startOfDay, periodStart and periodAfter (a day, month or year:
-              Period), formatLastConnected, hasKeyboard, emojiPanelKeys, trackWindowHeight, plainText (letters
+              Period), formatLastConnected, hasKeyboard, trackWindowHeight, plainText (letters
               without case or accents, for searches)).
   vendor/     Code from others kept as released: sqlite3mc (SQLite3 Multiple Ciphers' WebAssembly build, fetched and
               checked by scripts/get-sqlite.mjs; its README says the version and how to update).
@@ -642,7 +642,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - `scripts/e2e-move.mjs` (same dev server): a call moves to a new connection, goes back when it breaks, and stays when
   the test fails.
 - `scripts/e2e-profile.mjs` (same dev server): in Chromium, Firefox and WebKit pictures made, moods checked (one
-  emoji, the emoji form added, refused as typed, replaced, a composed word, the emoji panel's keys per system), names,
+  emoji, the emoji form added) and chosen (the square opening the emoji grid, a tap choosing and closing it, Escape
+  closing only it, the search, Remove mood, text or two emojis not chosen, one typed with a skin tone chosen), names,
   phone numbers checked (mobile only, cut at their country's length), saved and spaced, birthdays checked (with or
   without the year), the country guessed and searched, backups; two browsers swap, change and remove profiles, and
   keep them after a reload; a contact added without a name shows theirs, ours for them wins, and clearing it brings

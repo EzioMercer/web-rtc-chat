@@ -39,6 +39,8 @@ export const ICON_PATHS = {
   user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
   back: 'M19 12H5M12 19l-7-7 7-7',
   plus: 'M12 5v14M5 12h14',
+  // A smiling face: no emoji chosen yet.
+  smile: 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20zM8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01',
   archive: 'M21 8v13H3V8M1 3h22v5H1zM10 12h4',
   // Two people: the contact list.
   users: [

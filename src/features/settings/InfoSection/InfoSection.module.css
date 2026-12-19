@@ -1,6 +1,6 @@
 .names {
   display: grid;
-  /* The two names side by side, the mood's small box after them. */
+  /* The two names side by side, the mood's square after them. */
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
   gap: 8px 12px;
 }
