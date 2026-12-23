@@ -11,11 +11,11 @@ import { track } from './track.ts';
 // An edit of a text or caption (see Edits): ours as we make it, theirs as it comes.
 export const editReducers = {
   // `v`: its edit number, the one after the message's last (anything else is left out: one already made, or one that
-  // came out of turn). Ours keeps it, unconfirmed, to send (see EditStep). Without `v`, ours that never left (◷): only
-  // its words change, as if written so, with no mark; it goes as it is now. The changes must fit the words as they are,
-  // and leave words that could be sent (see isMessageText), or nothing changes. The replies to some of its words move
-  // their places with them, in this same step (see movePart): the old words are gone after it. Those not loaded are
-  // read first (see editMessage, receiveEdit).
+  // came out of turn). Ours keeps it, unconfirmed, to send (see EditStep). Without `v`, ours that never left (◷, or in
+  // Notes): only its words change, as if written so, with no mark; it goes as it is now. The changes must fit the words
+  // as they are, and leave words that could be sent (see isMessageText), or nothing changes. The replies to some of its
+  // words move their places with them, in this same step (see movePart): the old words are gone after it. Those not
+  // loaded are read first (see editMessage, receiveEdit).
   messageEdited: (
     state: ChatState,
     { payload }: PayloadAction<Keyed<{ id: string; changes: EditChange[]; v?: number; at: number }>>,

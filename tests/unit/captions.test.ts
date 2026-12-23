@@ -3,6 +3,7 @@ import { MAX_TEXT_CHARS } from '../../src/core/chat/config.ts';
 import { isMessageText } from '../../src/core/chat/isMessageText.ts';
 import { textOf } from '../../src/core/chat/textOf.ts';
 import { type FileMessage, FileStatus, MessageAuthor, MessageKind } from '../../src/core/chat/types.ts';
+import { ChatReach } from '../../src/store/contacts/ChatReach.ts';
 import { messageActions } from '../../src/features/chat/MessageList/messageActions.ts';
 import { MessageAction } from '../../src/features/chat/MessageMenu/MessageAction.ts';
 import { quotePreview } from '../../src/features/chat/ReplyQuote/quotePreview.ts';
@@ -47,12 +48,12 @@ describe('a file\'s caption', () => {
   });
 
   it('can be copied whatever the file\'s state', () => {
-    expect(messageActions(file({ caption: 'Look' }), true)).toContain(MessageAction.Copy);
-    expect(messageActions(file(), true)).not.toContain(MessageAction.Copy);
+    expect(messageActions(file({ caption: 'Look' }), ChatReach.Everyone)).toContain(MessageAction.Copy);
+    expect(messageActions(file(), ChatReach.Everyone)).not.toContain(MessageAction.Copy);
 
     const waiting = file({ from: MessageAuthor.Me, status: FileStatus.Waiting, caption: 'Look' });
 
-    expect(messageActions(waiting, true)).toEqual([
+    expect(messageActions(waiting, ChatReach.Everyone)).toEqual([
       MessageAction.Open,
       MessageAction.Download,
       MessageAction.Edit,
@@ -61,6 +62,6 @@ describe('a file\'s caption', () => {
       MessageAction.Select,
       MessageAction.DontSend,
     ]);
-    expect(messageActions({ ...waiting, status: FileStatus.Failed }, true)).toContain(MessageAction.Copy);
+    expect(messageActions({ ...waiting, status: FileStatus.Failed }, ChatReach.Everyone)).toContain(MessageAction.Copy);
   });
 });

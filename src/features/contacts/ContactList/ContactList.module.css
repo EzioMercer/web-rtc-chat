@@ -39,8 +39,8 @@
   flex: 1;
 }
 
-/* The row standing for every archived contact, drawn like a contact's with a box for a picture. */
-.archived {
+/* Notes, and the row standing for every archived contact: drawn like a contact's, with an icon for a picture. */
+.fixed {
   width: 100%;
   display: flex;
   align-items: center;
@@ -57,16 +57,16 @@
   transition: background 0.1s;
 }
 
-.archived:hover:enabled {
+.fixed:hover:enabled {
   background: rgb(255 255 255 / 0.04);
 }
 
-.archived:disabled {
+.fixed:disabled {
   cursor: default;
   opacity: 0.5;
 }
 
-.archivedIcon {
+.fixedIcon {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
@@ -78,7 +78,7 @@
   color: var(--muted);
 }
 
-.archivedName {
+.fixedName {
   flex: 1;
   min-width: 0;
   font-weight: 600;
@@ -98,7 +98,8 @@
   font-weight: 600;
 }
 
-.selected {
+.selected,
+.selected:hover:enabled {
   background: var(--theirs);
 }
 

@@ -30,6 +30,7 @@ import { EMPTY_PROFILE } from '../profile/config.ts';
 import { parseProfile } from '../profile/parseProfile.ts';
 import type { ProfileState } from '../profile/types.ts';
 import { FileError, type Message, FileStatus, MessageKind, type Pins } from '../chat/types.ts';
+import { NOTES_KEY } from '../chat/config.ts';
 import { waitingOf } from '../chat/waitingOf.ts';
 import { DAMAGED, MAX_RECORD_BYTES, MAX_UNZIPPED_BYTES } from './config.ts';
 import { createRecordReader } from './createRecordReader.ts';
@@ -52,7 +53,8 @@ import { AppError } from '../i18n/AppError.ts';
 import { now } from '../time/now.ts';
 
 export type RestorePlan = {
-  // Backup chats to restore. A contact on this device with the same id is replaced by the backup's.
+  // Backup chats to restore. A contact on this device with the same id is replaced by the backup's, and so are Notes
+  // (NOTES_KEY).
   include: Set<string>;
   // Restore files and voice/video messages too.
   media: boolean;
@@ -185,6 +187,7 @@ export const restoreBackup = async (
   const records = createRecordReader(reader, key);
   const contacts = new Map<string, Contact>();
   const keys = new Map<string, ContactKey>();
+  // Each chat being restored, a contact's or Notes, and its messages.
   const messages = new Map<string, StoredMessage[]>();
   // Each chat's pins, as the backup has them (checked against its messages at the end, see keepPins).
   const pinsOf = new Map<string, Pins>();
@@ -336,7 +339,7 @@ export const restoreBackup = async (
       throw new AppError(DAMAGED);
     }
 
-    startIncoming(size, plan.media && chats.some(chat => contacts.has(chat)), id, null);
+    startIncoming(size, plan.media && chats.some(chat => messages.has(chat)), id, null);
   };
 
   // A file message of a restored chat takes its content, if it was kept.
@@ -349,7 +352,7 @@ export const restoreBackup = async (
 
     const kept = contents.get(content);
 
-    if (!kept || !contacts.has(chat)) {
+    if (!kept || !messages.has(chat)) {
       return;
     }
 
@@ -434,6 +437,11 @@ export const restoreBackup = async (
 
           profile = parseProfile(info.profile);
           tellSeen = info.tellSeen !== false;
+
+          if (info.notes && plan.include.has(NOTES_KEY)) {
+            messages.set(NOTES_KEY, []);
+          }
+
           break;
         }
         case RecordType.Contact:
@@ -503,7 +511,7 @@ export const restoreBackup = async (
   })]));
 
   // Commit: our keys, the contact list and the chats switch over together.
-  const replaced = new Set([...contacts.keys(), ...plan.remove]);
+  const replaced = new Set([...messages.keys(), ...plan.remove]);
   const before = new Map([...replaced].map(id => [id, contactKeys.get(id)]));
   const merged = mergeContacts(current.contacts, contacts, plan.remove);
 

@@ -1,12 +1,12 @@
 // Forwarding: two browsers connected by hand-copied codes (the manual connection stands in for a contact, as in
-// e2e-caption), and two more contacts on A that aren't connected (one blocked). The Forward window (contacts from A
-// to Z, the blocked one left out, Show as forwarded only for theirs), a text forwarded to two contacts with a note
-// after it, the mark on both sides and in the bubble, a text forwarded without the mark, our own text never marked, a
-// file forwarded back to the contact who sent it (one content on each device, not sent again), voice and round video
-// messages, a live location going as a one-time place, a message from another chat, kept after a reload. Chromium with
-// Chromium, then Chromium with WebKit (Firefox can't connect to another browser in the cloud container). Then the
-// window and the bubbles drawn on an iPhone, an Android phone and a computer, with screenshots if a folder is given.
-// It reaches into the app's modules, which only the dev server serves:
+// e2e-caption), and two more contacts on A that aren't connected (one blocked). The Forward window (Notes, then
+// contacts from A to Z, the blocked one left out, Show as forwarded only for theirs), a text forwarded to two contacts
+// with a note after it, the mark on both sides and in the bubble, a text forwarded without the mark, our own text never
+// marked, a file forwarded back to the contact who sent it (one content on each device, not sent again), voice and
+// round video messages, a live location going as a one-time place, a message from another chat, kept after a reload.
+// Chromium with Chromium, then Chromium with WebKit (Firefox can't connect to another browser in the cloud container).
+// Then the window and the bubbles drawn on an iPhone, an Android phone and a computer, with screenshots if a folder is
+// given. It reaches into the app's modules, which only the dev server serves:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-forward.mjs [folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, devices, webkit } from 'playwright';
@@ -224,7 +224,10 @@ const pair = async (typeB, nameB) => {
     const rows = await forwardWindow(a.page).locator('label:has(input[type=checkbox]) [class*="name"]')
       .allInnerTexts();
 
-    check(rows.join() === 'Ann Lee,Peer', `the window lists the contacts from A to Z, not the blocked one (${rows})`);
+    check(
+      rows.join() === 'Notes,Ann Lee,Peer',
+      `the window lists Notes, then the contacts from A to Z, not the blocked one (${rows})`,
+    );
     check(
       await forwardWindow(a.page).getByRole('checkbox', { name: 'Show as forwarded' }).isChecked(),
       'Show as forwarded is ticked for theirs',

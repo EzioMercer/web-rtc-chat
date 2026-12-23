@@ -12,6 +12,7 @@ import {
   MessageKind,
 } from '../../src/core/chat/types.ts';
 import { toStored } from '../../src/core/history/toStored.ts';
+import { ChatReach } from '../../src/store/contacts/ChatReach.ts';
 import { messageActions } from '../../src/features/chat/MessageList/messageActions.ts';
 import { MessageAction } from '../../src/features/chat/MessageMenu/MessageAction.ts';
 import { chatReducer, messageQueued, peerTextReceived } from '../../src/store/chat/chatSlice.ts';
@@ -56,7 +57,7 @@ describe('what can be forwarded', () => {
   });
 
   it('is in the menu, also in a blocked contact\'s chat', () => {
-    expect(messageActions(text(MessageAuthor.Peer), true)).toEqual([
+    expect(messageActions(text(MessageAuthor.Peer), ChatReach.Everyone)).toEqual([
       MessageAction.Reply,
       MessageAction.Forward,
       MessageAction.Copy,
@@ -64,8 +65,9 @@ describe('what can be forwarded', () => {
       MessageAction.Select,
       MessageAction.Delete,
     ]);
-    expect(messageActions(text(MessageAuthor.Peer), false)).toContain(MessageAction.Forward);
-    expect(messageActions(file({ status: FileStatus.Transferring }), true)).not.toContain(MessageAction.Forward);
+    expect(messageActions(text(MessageAuthor.Peer), ChatReach.Closed)).toContain(MessageAction.Forward);
+    expect(messageActions(file({ status: FileStatus.Transferring }), ChatReach.Everyone))
+      .not.toContain(MessageAction.Forward);
   });
 });
 

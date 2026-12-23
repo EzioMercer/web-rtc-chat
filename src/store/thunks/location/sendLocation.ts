@@ -1,4 +1,5 @@
 import { nanoid } from '@reduxjs/toolkit';
+import { NOTES_KEY } from '../../../core/chat/config.ts';
 import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
 import { sendKept } from '../../../core/webrtc/sendKept.ts';
 import { locationAdded, messagesSent } from '../../chat/chatSlice.ts';
@@ -21,8 +22,8 @@ type Options = {
 };
 
 // Adds our location to the conversation and sends it, like a text (see sendMessage): once, or live. It answers the
-// message chosen for a reply, if any (see takeReply), unless it is forwarded. Returns its id, or null if it can't be
-// sent.
+// message chosen for a reply, if any (see takeReply), unless it is forwarded. In Notes it is only added. Returns its
+// id, or null if it can't be sent.
 export const sendLocation = (
   key: string,
   point: GeoPoint,
@@ -46,12 +47,16 @@ export const sendLocation = (
     ...(unsure ? { unsure } : {}),
     ...(liveFor === undefined ? {} : { liveUntil: time + liveFor, updatedAt: time }),
     ...(open ? { open: true } : {}),
-    pending: true,
+    ...(key === NOTES_KEY ? {} : { pending: true }),
     ...answer,
     ...forwardedField(forwarding ?? {}),
   };
 
   dispatch(locationAdded({ key, message }));
+
+  if (key === NOTES_KEY) {
+    return message.id;
+  }
 
   if (sendKept(key, locationSignal(message))) {
     dispatch(messagesSent({ key, ids: [message.id] }));

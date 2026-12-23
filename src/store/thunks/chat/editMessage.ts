@@ -1,3 +1,4 @@
+import { NOTES_KEY } from '../../../core/chat/config.ts';
 import { canEdit } from '../../../core/chat/canEdit.ts';
 import { isMessageText } from '../../../core/chat/isMessageText.ts';
 import { makeEdit } from '../../../core/chat/makeEdit.ts';
@@ -14,9 +15,13 @@ import { connectContact } from '../contact/connectContact.ts';
 import { loadMessages } from '../pages/loadMessages.ts';
 import { findMessage } from './findMessage.ts';
 
-// Ours that never left (◷, see DeliveryMark; a file not offered yet): the other side can't have it, so an edit is
-// only a new text, with no number or mark.
+// Ours that never left (◷, see DeliveryMark; a file not offered yet; anything in Notes): the other side can't have it,
+// so an edit is only a new text, with no number or mark.
 const neverLeft = (key: string, id: string): AppThunk<boolean> => (dispatch) => {
+  if (key === NOTES_KEY) {
+    return true;
+  }
+
   const message = dispatch(findMessage(key, id));
 
   if (message?.kind === MessageKind.Text) {

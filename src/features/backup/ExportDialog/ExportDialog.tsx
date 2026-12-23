@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { type ContentSize, measureBackup } from '../../../core/backup/measureBackup.ts';
 import { scanChats } from '../../../core/backup/scanChats.ts';
+import { NOTES_KEY } from '../../../core/chat/config.ts';
 import { hasMessages } from '../../../store/chat/hasMessages.ts';
 import { mapStore } from '../../../core/map/mapStore.ts';
 import { ProtectionMode } from '../../../core/identity/types.ts';
@@ -49,6 +50,11 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
   const contacts = useAppSelector(state => state.contacts.list);
   const chat = useAppSelector(state => state.chat);
   const { conversations } = chat;
+  // Notes first, unless empty: restored empty, they would only delete the other device's.
+  const chats = [
+    ...(hasMessages(chat, NOTES_KEY) ? [{ id: NOTES_KEY, name: t('notes.title') }] : []),
+    ...contacts.map(contact => ({ id: contact.id, name: contactName(contact, t) })),
+  ];
   const inCall = useAppSelector(state => state.call.status !== CallStatus.Idle);
   const manual = useAppSelector(state => state.manual.status === ManualStatus.Connected);
   const [confirmed, setConfirmed] = useState(mode !== ProtectionMode.Passkey && mode !== ProtectionMode.Passphrase);
@@ -69,7 +75,7 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
 
   // Measured once, when the dialog opens: the app goes offline before the backup, so nothing changes meanwhile.
   const measureChats = useEffectEvent(() => {
-    void scanChats(contacts.map(contact => contact.id), conversations)
+    void scanChats(chats.map(({ id }) => id), conversations)
       .then(({ scans, sample }) => measureBackup(scans, sample))
       .then(setEstimate, (err: unknown) => console.error('The backup could not be measured', err));
     void mapStore.size().then(setMapBytes, () => setMapBytes(0));
@@ -81,7 +87,7 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
 
   const choiceFor = (id: string): Choice => (perChat ? choices[id] : undefined) ?? { include: true, media };
 
-  const chosen = contacts.filter(contact => choiceFor(contact.id).include);
+  const chosen = chats.filter(({ id }) => choiceFor(id).include);
 
   // Chats' text and content, each content once however many messages of the chosen chats use it.
   const measure = (picks: [string, boolean][]) => {
@@ -109,7 +115,7 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
 
   const total = (pick: (id: string) => boolean | null) => {
     const map = withMap ? mapBytes : 0;
-    const { size, work } = measure(contacts.map(contact => contact.id).filter(id => pick(id) !== null)
+    const { size, work } = measure(chats.map(({ id }) => id).filter(id => pick(id) !== null)
       .map(id => [id, Boolean(pick(id))]));
     const bytes = size + map;
     const time = formatWait(START_MS + (work + map) / (estimate?.speed ?? 1));
@@ -141,7 +147,7 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
     setAsking(false);
     setBusy(true);
     setResult(await dispatch(exportBackup(
-      chosen.map(contact => ({ id: contact.id, media: choiceFor(contact.id).media })),
+      chosen.map(({ id }) => ({ id, media: choiceFor(id).media })),
       password,
       withMap && mapBytes > 0,
     )));
@@ -188,23 +194,23 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
         <Checkbox checked={perChat} onChange={setPerChat}>{t('export.perChat')}</Checkbox>
         {perChat && (
           <div className={styles.chats}>
-            {contacts.map((contact) => {
-              const choice = choiceFor(contact.id);
+            {chats.map(({ id, name }) => {
+              const choice = choiceFor(id);
 
               return (
-                <div key={contact.id} className={styles.chat}>
+                <div key={id} className={styles.chat}>
                   <span className={styles.chatName}>
-                    <Checkbox checked={choice.include} onChange={include => setChoice(contact.id, { include })}>
-                      {contactName(contact, t)}
+                    <Checkbox checked={choice.include} onChange={include => setChoice(id, { include })}>
+                      {name}
                     </Checkbox>
                   </span>
                   <SegmentedControl
                     options={[{ value: 0, label: t('export.text') }, { value: 1, label: t('export.media') }]}
                     value={choice.media ? 1 : 0}
-                    onChange={value => setChoice(contact.id, { media: value === 1 })}
+                    onChange={value => setChoice(id, { media: value === 1 })}
                   />
                   <span className={styles.chatSize}>
-                    {sizeLabel(contact.id, choice)}
+                    {sizeLabel(id, choice)}
                   </span>
                 </div>
               );
@@ -238,7 +244,7 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
         >
           {t('export.make')}
         </Button>
-        {!contacts.length && <p className={styles.muted}>{t('export.nothing')}</p>}
+        {!chats.length && <p className={styles.muted}>{t('export.nothing')}</p>}
         {conversations[MANUAL_KEY] && <p className={styles.muted}>{t('export.manual')}</p>}
         <Button variant={ButtonVariant.Ghost} onClick={onBack ?? onClose}>{t('common.cancel')}</Button>
       </>

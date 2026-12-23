@@ -4,6 +4,8 @@ import { openBackup } from '../../../core/backup/openBackup.ts';
 import { readBackupPreview } from '../../../core/backup/readBackupPreview.ts';
 import type { RestorePlan } from '../../../core/backup/restoreBackup.ts';
 import { type ProtectionChoice, ProtectionMode } from '../../../core/identity/types.ts';
+import { NOTES_KEY } from '../../../core/chat/config.ts';
+import { hasMessages } from '../../../store/chat/hasMessages.ts';
 import type { Contact } from '../../../core/contacts/types.ts';
 import { errorMessage } from '../../../store/thunks/app/errorMessage.ts';
 import { importBackup } from '../../../store/thunks/backup/importBackup.ts';
@@ -68,6 +70,8 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
   const clashOptions = CLASH_OPTIONS.map(option => ({ value: option.value, label: t(option.key) }));
   const contacts = useAppSelector(state => state.contacts.list);
   const device = fresh ? NONE : contacts;
+  // Notes here would be replaced.
+  const notesHere = useAppSelector(state => !fresh && hasMessages(state.chat, NOTES_KEY));
   const temporary = useAppSelector(state => state.app.mode === ProtectionMode.Temporary);
   const inCall = useAppSelector(state => state.call.status !== CallStatus.Idle);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -123,7 +127,9 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
     setBusy(false);
   };
 
-  const chats = preview?.info.chats ?? [];
+  // Notes first, as in the chat list; they have no name of their own, so they clash with nobody.
+  const notes = preview?.info.notes;
+  const chats = [...(notes ? [{ ...notes, id: NOTES_KEY, name: '' }] : []), ...preview?.info.chats ?? []];
   const included = chats.filter(chat => !skipped.has(chat.id));
   const clashes = included.flatMap((chat) => {
     const other = device.find(contact => contact.id !== chat.id && sameName(shownName(contact), chat.name));
@@ -258,7 +264,7 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
             <div key={chat.id} className={styles.chat}>
               <span className={styles.chatName}>
                 <Checkbox checked={!skipped.has(chat.id)} onChange={include => toggle(chat.id, include)}>
-                  {chat.name || t('contacts.defaultName')}
+                  {chat.id === NOTES_KEY ? t('notes.title') : chat.name || t('contacts.defaultName')}
                 </Checkbox>
               </span>
               <span className={styles.chatSize}>
@@ -269,7 +275,7 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
                     })
                   : t('import.chatMessages', { count: chat.messages })}
               </span>
-              {device.some(contact => contact.id === chat.id) && (
+              {(chat.id === NOTES_KEY ? notesHere : device.some(contact => contact.id === chat.id)) && (
                 <span className={styles.muted}>{t('import.replaces')}</span>
               )}
             </div>

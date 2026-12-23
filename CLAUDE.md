@@ -51,7 +51,8 @@ src/
                             that applies; other languages show a note and Show original)
                 backup/     ExportDialog, ImportDialog, BackupProgress (covers the app while one runs)
                 contacts/   AddContactDialog (invite / join), ContactList (the chat list, with the archived contacts' view:
-                            chatList's order), ArchivedRow, ContactRow (a tap opens; held with a finger, Ctrl- or
+                            chatList's order), NotesRow (Notes, always the first row),
+                            ArchivedRow, ContactRow (a tap opens; held with a finger, Ctrl- or
                             Cmd-clicked, or its menu's Select: ticked), ContactMenu (Select, then contactActions),
                             ChatPickBar (in the sidebar header's place while chats are selected, `ui.chatPicking`:
                             Mark as read, Archive, Delete chat as buttons, the rest in its menu), ContactActions
@@ -59,8 +60,8 @@ src/
                             first through RemoveChatDialog, BlockDialog, DeleteContactDialog, RenameDialog, each for
                             one or several), SafetyPanel, ContactsDialog (everyone A to Z with a search:
                             matchesContact), dialogs
-                chat/       ChatPane, Conversation, ChatHeader, MessageList, ForwardDialog (contacts ticked, a note,
-                            Show as forwarded), Composer (its ComposerHandle: files dropped
+                chat/       ChatPane, Conversation, ChatHeader, MessageList, ForwardDialog (Notes and contacts
+                            ticked, a note, Show as forwarded), Composer (its ComposerHandle: files dropped
                             on the Conversation; the text being written kept per chat while another one is open,
                             `ui.drafts`, never saved, forgotten with the chat: `chatForgotten`), MessageBox (the box
                             a text or caption is written in: grows, Enter sends with a keyboard), SendFilesDialog
@@ -98,6 +99,7 @@ src/
                 calls/      CallPanel (controls), CallStage (videos), CallBanner, EchoPrompt, useEchoGuard,
                             useEchoDetector, useCallStats, useCallSounds, useCallStreams (the live streams, read as an
                             outside store)
+                notes/      NotesPane (the chat with yourself: ChatHeader without calls, Delete all notes)
                 manual/     ManualPane, ManualSetup (connect by copying codes, no relays)
                 location/   LocationBubble (one-time and live, always a drawn map; a Google Maps link: with the real
                             map on a tap opens MapWindow, otherwise the device's way (openInMaps): geo: on Android,
@@ -116,7 +118,8 @@ src/
   core/       Engine code with no React and no Redux in it: it never imports store/, features/, ui/ or hooks/
               (lint enforces it; store/ never imports features/, ui/ or hooks/ either). Types shared by the store and
               the engine live here.
-                chat/       messages' types (Message, ChatState, Unread, ForwardMark), config.ts (MAX_TEXT_CHARS),
+                chat/       messages' types (Message, ChatState, Unread, ForwardMark), config.ts (MAX_TEXT_CHARS,
+                            NOTES_KEY),
                             newestAt (a chat's newest message, for the chat list's order),
                             canForward, marksForwarded, forwardedField, copyText (selected messages as plain text),
                             isMessageText
@@ -418,8 +421,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   opposite once all have it; Rename for one only. Each question names the chat when there is one and counts them
   otherwise (plural forms). Anything done, X, Escape and back end it (`useBackFromPick`).
 - **Forwarding** (`forwardMessages`, from the message menu's Forward, `PickBar` and `ForwardDialog`): what `canForward` allows
-  (not the app's notes, not a file whose content isn't here) goes to each contact ticked (not blocked) as a new message
-  of ours at the end of their chat, sent like any other (`sendMessage` / `sendLocation` with `Forwarding`, which leaves
+  (not the app's notes, not a file whose content isn't here) goes to Notes and each contact ticked (not blocked) as a new
+  message of ours at the end of that chat, sent like any other (`sendMessage` / `sendLocation` with `Forwarding`, which leaves
   `ui.replying` alone; `forwardFile`), with no reply link; a live location goes as its last place, once. A forwarded
   file points to the same content (`shareContent`: the saved row, or this session's file in memory), so nothing is
   copied, and its sender answers `have`. The window's note follows it in each chat as a text of its own. The mark
@@ -490,6 +493,17 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   (`chatDeleteConfirmed`); `sessionOpened` sends it first (`sendChatDelete`), before anything
   written after it. `receiveChatDelete` runs `removeChat` on their side, theirs and ours, without asking, and keeps
   the request's id (`Contact.clearedBy`) so a copy sent again deletes nothing new.
+- **Notes** (`NOTES_KEY`, `features/notes`): the chat with yourself, a key of its own like the manual connection's, not
+  a contact: no keys, no mailbox, never a connection. It is saved like a contact's chat: whatever saves, loads or reads
+  saved chats asks `isSavedChat` (Notes or a contact), never the contacts' list, and `loadHistory` must be given it
+  (it deletes the saved chats it isn't given). `reachOf` says how far what is done in a chat goes (`ChatReach`: `Closed`
+  for a blocked contact, `Here` for Notes, `Everyone`); the menus, questions and marks go by it. What is added there is
+  done at once: texts and places never `pending`, files `Done`, so nothing waits (`needsCare`), nothing connects, there
+  is no delivery mark; an edit only changes the words (no number, no "edited"), a pin is ours alone, deleting leaves no
+  marker, no reactions, no live location. `NotesRow` is always the list's first row, also while empty, with no menu, and
+  can't be selected with other chats; the header's Delete all notes (`clearNotes`) empties it. Forwarding offers it
+  first, but from Notes itself. In a backup it is `BackupInfo.notes` (it has no Contact record), left out when empty; a
+  restore replaces the device's (the window says so), and no contact in a backup may have its id (`validContact`).
 - **Unread** (`Unread` in `core/chat/types.ts`): per chat, `from` (their first message not seen) and `dot` (marked
   as unread by hand). The count is worked out from the chat (`unreadCount`), never saved; `from` and `dot` are saved in
   the chat's record with the waiting list. `unreadArrived` sets `from` when theirs comes and there is none; deleting it
@@ -563,7 +577,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - **Backups** (`core/backup`, `store/thunks/backup`): `goOffline` (calls, connections and relays stop; `app.paused`
   blocks new ones) → write or read the file → `goOnline`; chats are written from the saved data (`readChat`). The file: magic, format (`BACKUP_FORMAT`; any other is
   refused), a plain header (Argon2id salt, the backup key encrypted with the password), then records (Info,
-  Contact…, per chat: Content + Chunk… before the first File that uses it, File (which content), Page…, Pins; then, if
+  Contact… (Notes have none), per chat: Content + Chunk… before the first File that uses it, File (which content), Page…, Pins; then, if
   ticked, Map and MapPiece + Chunk…; End), each encrypted with its index and type bound in. A content held by several
   messages is in the file once. A restore writes the content (deduplicated against the device and the backup) and
   map pieces first, then switches rows, contacts and the map's list in one `data.write`; on the setup screen the new
@@ -658,7 +672,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   `parseControl`, the reducers and confirmations, `needsCare`, backups), read marks (`parseControl`, the
   reducers, what is told and when, telling off and on again, saving), the emoji grid (the list and its words,
   `searchEmoji`, `drawableEmojis`), the profile's hidden parts
-  (`shownProfile`, `parseProfile`, `restoredProfile`). Run it before and after a
+  (`shownProfile`, `parseProfile`, `restoredProfile`), Notes (`isSavedChat`, `reachOf`, the menu and marks, what is added
+  done at once, forwarding in and out, never a connection). Run it before and after a
   change; when a change of behaviour is meant, change the test with it. Commits and the deploy run it too.
 - `scripts/e2e-media.mjs`: two browsers connect by hand-copied codes and test voice/video messages, the TURN
   limit, zipped files and echo detection with the guard. It imports the app's modules in the page, so it needs the dev server:
@@ -843,6 +858,13 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   growing after a slower one, the chips on a text, a file and a location, the menu, the + window (the grid fitting,
   the search taking focus only with a keyboard, a tab, in Arabic a search in Arabic and in English, an emoji typed in
   the search picked); `ONLY=pair` or `ONLY=drawn` runs one part; pass a folder to get screenshots.
+- `scripts/e2e-notes.mjs` (same dev server): Notes in Chromium, Firefox and WebKit: the first row, also empty; a text,
+  a file with a caption, a voice message and a place (no live location) with no marks and nothing waiting, no calls, the
+  menu, no double-click reaction, reply, edit without "edited", pin without a question, Select and Delete, forwarding to
+  Notes and from them, after a reload, never a connection, Delete all notes; a temporary identity (memory only); a
+  backup restored on a new device, into a temporary identity and over other notes (the window says so) with a file, or
+  with Notes left out; then the list and the chat on an iPhone, an Android phone, a computer and in Arabic; `ONLY=chat`, `ONLY=backup` or
+  `ONLY=drawn` runs one part, `ENGINE=chromium` (or firefox, webkit) one browser; pass a folder to get screenshots.
 - `scripts/e2e-pages.mjs` (same dev server): a chat of 601 saved messages over four months, in SQLite in Chromium,
   Firefox and WebKit (as a phone) and IndexedDB in Chromium without WebAssembly: only the last page after a reload,
   scrolling up reading the pages before a screen early with what is on screen kept in place, up to the first message;

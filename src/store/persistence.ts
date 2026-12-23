@@ -42,6 +42,7 @@ import {
   secretProposed,
   verifiedSet,
 } from './contacts/contactsSlice.ts';
+import { isSavedChat } from './contacts/isSavedChat.ts';
 import type { Contact } from '../core/contacts/types.ts';
 import { infoChosen, pictureChosen, profileRestored, hiddenChosen } from './profile/profileSlice.ts';
 import type { ProfileState } from '../core/profile/types.ts';
@@ -155,9 +156,9 @@ const isOurs = isAnyOf(
   tellSeenChosen,
 );
 
-// Saves a contact's chat a moment after anything in it changes, whatever the action (not the manual connection,
-// which isn't a contact), and what we did in it at once. What only this tab sees, like a file's progress, isn't
-// written (see historySaver). A cleared chat is deleted instead (below).
+// Saves a chat a moment after anything in it changes, whatever the action (not the manual connection's, see
+// isSavedChat), and what we did in it at once. What only this tab sees, like a file's progress, isn't written (see
+// historySaver). A cleared chat is deleted instead (below).
 persistence.startListening({
   predicate: (action, now, before) => (now as State).chat !== (before as State).chat
     && !conversationCleared.match(action) && !conversationEmptied.match(action),
@@ -166,7 +167,7 @@ persistence.startListening({
     const { chat, contacts } = api.getState() as State;
 
     changedChats(before, chat).forEach((key) => {
-      if (contacts.list.some(contact => contact.id === key)) {
+      if (isSavedChat(contacts, key)) {
         const read = () => chatSnapshot((api.getState() as State).chat, key);
 
         if (isOurs(action)) {
@@ -179,13 +180,13 @@ persistence.startListening({
   },
 });
 
-// A file's content is saved on the device, unless it was deleted meanwhile (or isn't a contact's).
+// A file's content is saved on the device, unless it was deleted meanwhile (or its chat isn't saved).
 const saveFile = (chat: string, id: string, from: MessageAuthor, state: State) => {
   const blob = memoryFiles.get(memoryFileKey(chat, id));
   const file = messageById(state.chat.conversations[chat], id);
 
   if (!blob || file?.kind !== MessageKind.File || file.from !== from
-    || !state.contacts.list.some(contact => contact.id === chat)) {
+    || !isSavedChat(state.contacts, chat)) {
     return Promise.resolve();
   }
 
@@ -218,7 +219,7 @@ persistence.startListening({
 
     const { chat, contacts } = api.getState() as State;
 
-    if (chat.conversations[payload]?.length && contacts.list.some(contact => contact.id === payload)) {
+    if (chat.conversations[payload]?.length && isSavedChat(contacts, payload)) {
       historySaver.schedule(payload, () => chatSnapshot((api.getState() as State).chat, payload));
     }
   },

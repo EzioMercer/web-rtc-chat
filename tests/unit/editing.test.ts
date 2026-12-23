@@ -15,6 +15,7 @@ import {
   type TextMessage,
 } from '../../src/core/chat/types.ts';
 import { ControlType } from '../../src/core/webrtc/types.ts';
+import { ChatReach } from '../../src/store/contacts/ChatReach.ts';
 import { messageActions } from '../../src/features/chat/MessageList/messageActions.ts';
 import { MessageAction } from '../../src/features/chat/MessageMenu/MessageAction.ts';
 import {
@@ -120,11 +121,12 @@ describe('what can be edited', () => {
   });
 
   it('the menu offers Edit after Reply, and not where nothing can be sent (blocked)', () => {
-    expect(messageActions(text(), true).slice(0, 2)).toEqual([MessageAction.Reply, MessageAction.Edit]);
-    expect(messageActions(text({ pending: true }), true)).toContain(MessageAction.Edit);
-    expect(messageActions(text(), false)).not.toContain(MessageAction.Edit);
-    expect(messageActions(text({ from: MessageAuthor.Peer }), true)).not.toContain(MessageAction.Edit);
-    expect(messageActions(file({ caption: 'x', status: FileStatus.Failed }), true)).not.toContain(MessageAction.Edit);
+    expect(messageActions(text(), ChatReach.Everyone).slice(0, 2)).toEqual([MessageAction.Reply, MessageAction.Edit]);
+    expect(messageActions(text({ pending: true }), ChatReach.Everyone)).toContain(MessageAction.Edit);
+    expect(messageActions(text(), ChatReach.Closed)).not.toContain(MessageAction.Edit);
+    expect(messageActions(text({ from: MessageAuthor.Peer }), ChatReach.Everyone)).not.toContain(MessageAction.Edit);
+    expect(messageActions(file({ caption: 'x', status: FileStatus.Failed }), ChatReach.Everyone))
+      .not.toContain(MessageAction.Edit);
   });
 });
 

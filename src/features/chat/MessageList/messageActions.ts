@@ -5,11 +5,12 @@ import { textOf } from '../../../core/chat/textOf.ts';
 import { canForward } from '../../../core/chat/canForward.ts';
 import { canEdit } from '../../../core/chat/canEdit.ts';
 import { pinReach } from '../../../core/chat/pinReach.ts';
+import { ChatReach } from '../../../store/contacts/ChatReach.ts';
 
 // Pin, or Unpin once it is pinned here (see Pins), and Pin for everyone for one pinned on this device only. Pinning
-// goes only as far as pinReach allows, and only here for a blocked contact (`canSend`).
-const pinActions = (message: Message, pins: Pins | undefined, canSend: boolean): MessageAction[] => {
-  const reach = canSend ? pinReach(message) : Math.min(pinReach(message), PinReach.Me);
+// goes only as far as pinReach allows, and only here where nothing goes to the other side (see reachOf).
+const pinActions = (message: Message, pins: Pins | undefined, chat: ChatReach): MessageAction[] => {
+  const reach = chat === ChatReach.Everyone ? pinReach(message) : Math.min(pinReach(message), PinReach.Me);
   const shared = pins?.shared?.includes(message.id) ?? false;
 
   if (shared || pins?.mine?.includes(message.id)) {
@@ -28,7 +29,7 @@ const pinActions = (message: Message, pins: Pins | undefined, canSend: boolean):
 // ours from when it was chosen) opens and downloads first; voice and video messages play. A text, or a file's caption,
 // can be copied. It can be pinned (see pinActions). Any message can start a selection of several (Select), before what
 // holds it back, sends it again or deletes it.
-const allActions = (message: Message, pins: Pins | undefined, canSend: boolean): MessageAction[] => {
+const allActions = (message: Message, pins: Pins | undefined, chat: ChatReach): MessageAction[] => {
   const mine = message.from === MessageAuthor.Me;
   const file = message.kind === MessageKind.File ? message : null;
   const opens = file && !file.note && (mine || file.status === FileStatus.Done)
@@ -39,7 +40,7 @@ const allActions = (message: Message, pins: Pins | undefined, canSend: boolean):
   const copies = [
     ...forwards,
     ...(textOf(message) === undefined ? [] : [MessageAction.Copy]),
-    ...pinActions(message, pins, canSend),
+    ...pinActions(message, pins, chat),
     MessageAction.Select,
   ];
   // Then Reply, Edit, Forward, Copy text and Pin, where offered, and Select.
@@ -67,11 +68,11 @@ const allActions = (message: Message, pins: Pins | undefined, canSend: boolean):
   return [...first, MessageAction.Delete];
 };
 
-// Needs the other side: what can't be sent now (a blocked contact) offers it not.
-const NEEDS_THEM = new Set([MessageAction.Reply, MessageAction.Edit, MessageAction.SendAgain]);
+// Writes in the chat: one where nothing can be written now (a blocked contact's) offers it not.
+const WRITES = new Set([MessageAction.Reply, MessageAction.Edit, MessageAction.SendAgain]);
 
-export const messageActions = (message: Message, canSend: boolean, pins?: Pins): MessageAction[] => {
-  const actions = allActions(message, pins, canSend);
+export const messageActions = (message: Message, chat: ChatReach, pins?: Pins): MessageAction[] => {
+  const actions = allActions(message, pins, chat);
 
-  return canSend ? actions : actions.filter(action => !NEEDS_THEM.has(action));
+  return chat === ChatReach.Closed ? actions.filter(action => !WRITES.has(action)) : actions;
 };

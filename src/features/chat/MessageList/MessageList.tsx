@@ -16,7 +16,8 @@ import { Spinner } from '../../../ui/Spinner/Spinner.tsx';
 import { useChatPages } from './useChatPages.ts';
 import { useToday } from '../../../hooks/useToday.ts';
 import { canReply } from '../../../store/chat/canReply.ts';
-import { isBlocked } from '../../../store/contacts/isBlocked.ts';
+import { ChatReach } from '../../../store/contacts/ChatReach.ts';
+import { reachOf } from '../../../store/contacts/reachOf.ts';
 import {
   type DeletedMessage,
   type Message,
@@ -227,8 +228,9 @@ const content = (
 
 export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
   const dispatch = useAppDispatch();
-  // A blocked contact's chat can be read, but nothing in it answered or sent again.
-  const canSend = useAppSelector(state => !isBlocked(state.contacts, convKey));
+  // A blocked contact's chat can be read, but nothing in it answered or sent again; in Notes nothing is for everyone.
+  const reach = useAppSelector(state => reachOf(state.contacts, convKey));
+  const canWrite = reach !== ChatReach.Closed;
   const t = useT();
   const rtl = useRtl();
   const format = useFormat();
@@ -264,7 +266,7 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
   const doubled = useRef(-Infinity);
   const asked = messages.find(message => message.id === asking?.id);
   // Ticked only counts where it is offered: the message may have changed under the question.
-  const offersEveryone = asked !== undefined && deletesForEveryone(asked, canSend);
+  const offersEveryone = asked !== undefined && deletesForEveryone(asked, reach);
   const everyone = offersEveryone && (asking?.everyone ?? false);
   const passing = messages.find(message => message.id === forwarding);
   const peerName = usePeerName(convKey);
@@ -289,11 +291,11 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
   const menuFor = (id: string) => {
     const message = dispatch(findMessage(convKey, id));
 
-    return message ? { id, actions: messageActions(message, canSend, pins) } : null;
+    return message ? { id, actions: messageActions(message, reach, pins) } : null;
   };
 
-  // Whether we can react to a message now: not in a blocked contact's chat, nor while selecting.
-  const reactable = (message: Message) => canSend && !picking && canReact(message);
+  // Whether we can react to a message now: not in a blocked contact's chat or in Notes, nor while selecting.
+  const reactable = (message: Message) => reach === ChatReach.Everyone && !picking && canReact(message);
 
   const react = (id: string, emoji: string) => dispatch(reactToMessage(convKey, id, emoji));
 
@@ -384,18 +386,18 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
   // Pinning asks first only where it can be for everyone too; otherwise it is done at once, on this device.
   const pin = (id: string) => {
     const message = dispatch(findMessage(convKey, id));
-    const reach = message ? pinReach(message) : PinReach.None;
+    const farthest = message ? pinReach(message) : PinReach.None;
 
-    if (canSend && reach === PinReach.Everyone) {
+    if (reach === ChatReach.Everyone && farthest === PinReach.Everyone) {
       setPinAsking({ id, unpin: false, everyone: false });
-    } else if (reach !== PinReach.None) {
+    } else if (farthest !== PinReach.None) {
       dispatch(pinMessage(convKey, id, false));
     }
   };
 
   // Unpinning asks first only for a shared pin: it can go from theirs too.
   const unpin = (id: string) => {
-    if (canSend && pins?.shared?.includes(id)) {
+    if (reach === ChatReach.Everyone && pins?.shared?.includes(id)) {
       setPinAsking({ id, unpin: true, everyone: false });
     } else {
       dispatch(unpinMessage(convKey, id, false));
@@ -412,7 +414,7 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
     } else if (action === MessageAction.Edit && now && canEdit(now)) {
       dispatch(editStarted({ key: convKey, id, text: textOf(now) ?? '' }));
     } else if (action === MessageAction.DontSend && now
-      && messageActions(now, canSend).includes(MessageAction.DontSend)) {
+      && messageActions(now, reach).includes(MessageAction.DontSend)) {
       dispatch(deleteMessage(convKey, id));
     } else if (action === MessageAction.Delete || action === MessageAction.DontSend) {
       setAsking({ id, everyone: false, at: clock() });
@@ -574,14 +576,14 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
   const renderMessage = (message: ShownMessage) => {
     const original = message.replyTo === undefined ? undefined : byId.get(message.replyTo);
     const mine = message.from === MessageAuthor.Me;
-    const answerable = canSend && canReply(message) && !picking;
+    const answerable = canWrite && canReply(message) && !picking;
     const ticked = picked?.includes(message.id) ?? false;
     const swiped = swipe.swipe?.id === message.id ? swipe.swipe : null;
     const gone = flash?.id === message.id ? flash : null;
     // Gone to from a reply to some of its words: those stand out instead of the bubble, if they are still there.
     const lit = gone?.part && fitsPart(textOf(message), gone.part) ? gone.part : undefined;
     const place = metaPlace(message);
-    const meta = metaFor(message);
+    const meta = metaFor(message, reach);
     // The room for the time in the corner, at the end of the reactions when there are any, else of the words.
     const room = place === 'corner' && (
       <span className={styles.room} aria-hidden="true">
@@ -810,7 +812,7 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
           }}
           onCancel={() => setAsking(null)}
         >
-          {t(everyone ? 'chat.delete.textEveryone' : deleteQuestion(asked, asking?.at ?? 0))}
+          {t(everyone ? 'chat.delete.textEveryone' : deleteQuestion(asked, asking?.at ?? 0, reach))}
         </ConfirmDialog>
       )}
       {pinAsking && pinAsked && (

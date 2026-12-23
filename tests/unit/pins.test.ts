@@ -11,6 +11,7 @@ import {
 } from '../../src/core/chat/types.ts';
 import { keepPins } from '../../src/core/history/keepPins.ts';
 import { ControlType } from '../../src/core/webrtc/types.ts';
+import { ChatReach } from '../../src/store/contacts/ChatReach.ts';
 import { messageActions } from '../../src/features/chat/MessageList/messageActions.ts';
 import { MessageAction } from '../../src/features/chat/MessageMenu/MessageAction.ts';
 import { pinnedMessages } from '../../src/features/chat/PinBar/pinnedMessages.ts';
@@ -104,24 +105,28 @@ describe('the menu', () => {
     || action === MessageAction.Unpin || action === MessageAction.PinEveryone);
 
   it('offers Pin where it can be pinned, Unpin once it is, and Pin for everyone for one pinned here only', () => {
-    expect(pinning(messageActions(text('p.b'), true))).toEqual([MessageAction.Pin]);
-    expect(pinning(messageActions(text('a', { from: MessageAuthor.Me, pending: true }), true))).toEqual([]);
-    expect(pinning(messageActions(text('p.b'), true, { mine: ['p.b'] })))
+    expect(pinning(messageActions(text('p.b'), ChatReach.Everyone))).toEqual([MessageAction.Pin]);
+    expect(pinning(messageActions(text('a', { from: MessageAuthor.Me, pending: true }), ChatReach.Everyone)))
+      .toEqual([]);
+    expect(pinning(messageActions(text('p.b'), ChatReach.Everyone, { mine: ['p.b'] })))
       .toEqual([MessageAction.Unpin, MessageAction.PinEveryone]);
-    expect(pinning(messageActions(text('p.b'), true, { shared: ['p.b'] }))).toEqual([MessageAction.Unpin]);
-    expect(pinning(messageActions(text('p.b'), true, { mine: ['p.b'], shared: ['p.b'] })))
+    expect(pinning(messageActions(text('p.b'), ChatReach.Everyone, { shared: ['p.b'] })))
+      .toEqual([MessageAction.Unpin]);
+    expect(pinning(messageActions(text('p.b'), ChatReach.Everyone, { mine: ['p.b'], shared: ['p.b'] })))
       .toEqual([MessageAction.Unpin]);
   });
 
   it('only here for ours on its way and in a blocked chat; Unpin stays on one that went back to ↻', () => {
     const going = text('c', { from: MessageAuthor.Me, pending: true, sent: true, tried: true });
 
-    expect(pinning(messageActions(going, true, { mine: ['c'] }))).toEqual([MessageAction.Unpin]);
-    expect(pinning(messageActions(text('p.b'), false, { mine: ['p.b'] }))).toEqual([MessageAction.Unpin]);
-    expect(pinning(messageActions(text('p.b'), false))).toEqual([MessageAction.Pin]);
-    expect(pinning(messageActions(text('c', { from: MessageAuthor.Me, pending: true, tried: true }), true, {
-      mine: ['c'],
-    }))).toEqual([MessageAction.Unpin]);
+    expect(pinning(messageActions(going, ChatReach.Everyone, { mine: ['c'] }))).toEqual([MessageAction.Unpin]);
+    expect(pinning(messageActions(text('p.b'), ChatReach.Closed, { mine: ['p.b'] }))).toEqual([MessageAction.Unpin]);
+    expect(pinning(messageActions(text('p.b'), ChatReach.Closed))).toEqual([MessageAction.Pin]);
+    expect(pinning(messageActions(
+      text('c', { from: MessageAuthor.Me, pending: true, tried: true }),
+      ChatReach.Everyone,
+      { mine: ['c'] },
+    ))).toEqual([MessageAction.Unpin]);
   });
 });
 

@@ -19,9 +19,11 @@ type Props = {
   avatar?: ReactNode;
   // Extra buttons, e.g. the safety code.
   actions?: ReactNode;
+  // Without the call buttons (Notes).
+  noCalls?: boolean;
 };
 
-export const ChatHeader = ({ convKey, title, mood, subtitle, connected, avatar, actions }: Props) => {
+export const ChatHeader = ({ convKey, title, mood, subtitle, connected, avatar, actions, noCalls }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();
   const idle = useAppSelector(state => state.call.status === CallStatus.Idle);
@@ -42,18 +44,22 @@ export const ChatHeader = ({ convKey, title, mood, subtitle, connected, avatar, 
       </div>
       <div className={styles.actions}>
         {actions}
-        <IconButton
-          icon="phone"
-          label={t('chat.audioCall')}
-          disabled={disabled}
-          onClick={() => dispatch(startCall(convKey, false))}
-        />
-        <IconButton
-          icon="video"
-          label={t('chat.videoCall')}
-          disabled={disabled}
-          onClick={() => dispatch(startCall(convKey, true))}
-        />
+        {!noCalls && (
+          <>
+            <IconButton
+              icon="phone"
+              label={t('chat.audioCall')}
+              disabled={disabled}
+              onClick={() => dispatch(startCall(convKey, false))}
+            />
+            <IconButton
+              icon="video"
+              label={t('chat.videoCall')}
+              disabled={disabled}
+              onClick={() => dispatch(startCall(convKey, true))}
+            />
+          </>
+        )}
       </div>
     </div>
   );

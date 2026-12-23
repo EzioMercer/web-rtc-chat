@@ -1,3 +1,4 @@
+import { NOTES_KEY } from '../../../core/chat/config.ts';
 import { chatSnapshots } from '../../../core/history/chatSnapshots.ts';
 import { historySaver } from '../../../core/history/historySaver.ts';
 import { loadHistory } from '../../../core/history/loadHistory.ts';
@@ -44,8 +45,8 @@ export const loadSavedChats = (): AppThunk<Promise<void>> => async (dispatch, ge
     }
   });
 
-  const contacts = getState().contacts.list.map(contact => contact.id);
-  const history = await loadHistory(contacts).catch((err: unknown) => {
+  const chats = [NOTES_KEY, ...getState().contacts.list.map(contact => contact.id)];
+  const history = await loadHistory(chats).catch((err: unknown) => {
     // The app opens all the same, saving nothing about the chats this time (see historyState); every chat says so.
     console.error('Saved chats could not be loaded', err);
 
@@ -56,7 +57,7 @@ export const loadSavedChats = (): AppThunk<Promise<void>> => async (dispatch, ge
   historySaver.loaded(chatSnapshots(getState().chat));
 
   if (!history) {
-    contacts.forEach((chat) => {
+    chats.forEach((chat) => {
       warned.add(chat);
       dispatch(addNotice({ key: chat, notice: { key: 'notice.notLoaded' } }));
     });

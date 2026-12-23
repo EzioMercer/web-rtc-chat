@@ -4,6 +4,7 @@ import { marksForwarded } from '../../../core/chat/marksForwarded.ts';
 import { messageIndex } from '../../../core/chat/messageIndex.ts';
 import { type Message, MessageKind } from '../../../core/chat/types.ts';
 import { isBlocked } from '../../contacts/isBlocked.ts';
+import { isSavedChat } from '../../contacts/isSavedChat.ts';
 import { placeOf } from '../../chat/placeOf.ts';
 import type { AppThunk } from '../../store.ts';
 import { sendLocation } from '../location/sendLocation.ts';
@@ -17,11 +18,11 @@ type Choice = {
   note: string;
 };
 
-// Forwards messages `ids` of chat `from` to each contact in `to`, in their order in that chat (not the order they were
-// chosen in): each a new message of ours at the end of their chat, with the time it is sent and no reply link, going
-// like any other of ours. A live location goes as its last place, once. Each gets the mark when asked for and it is
-// theirs or was forwarded already (see marksForwarded). The note follows them all, once, as a text of its own.
-// Blocked contacts are left out, and so is what can't be forwarded.
+// Forwards messages `ids` of chat `from` to each chat in `to` (a contact's, or Notes), in their order in that chat (not
+// the order they were chosen in): each a new message of ours at the end of that chat, with the time it is sent and no
+// reply link, going like any other of ours. A live location goes as its last place, once. Each gets the mark when asked
+// for and it is theirs or was forwarded already (see marksForwarded). The note follows them all, once, as a text of its
+// own. Blocked contacts are left out, and so is what can't be forwarded.
 export const forwardMessages = (from: string, ids: string[], to: string[], { mark, note }: Choice): AppThunk<
   Promise<void>
 > => async (dispatch, getState) => {
@@ -39,7 +40,7 @@ export const forwardMessages = (from: string, ids: string[], to: string[], { mar
   for (const key of to) {
     const { contacts } = getState();
 
-    if (contacts.list.some(contact => contact.id === key) && !isBlocked(contacts, key)) {
+    if (isSavedChat(contacts, key) && !isBlocked(contacts, key)) {
       for (const message of messages) {
         const forwarding = { forwarded: mark && marksForwarded(message) };
 

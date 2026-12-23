@@ -2,7 +2,6 @@
 
 Only open items. Everything done is described in the README.
 
-- [ ] Notes: a chat with yourself.
 - [ ] Themes.
 - [ ] Settings per contact.
 - [ ] A setting "Let contacts delete my messages for everyone" (off: Delete for everyone stays on one's own messages

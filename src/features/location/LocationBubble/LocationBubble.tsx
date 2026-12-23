@@ -1,4 +1,5 @@
 import { useState, type MouseEvent } from 'react';
+import { NOTES_KEY } from '../../../core/chat/config.ts';
 import { LIVE_STALE_MS } from '../../../core/location/config.ts';
 import { geoUrl } from '../../../core/location/geoUrl.ts';
 import { googleMapsUrl } from '../../../core/location/googleMapsUrl.ts';
@@ -78,11 +79,11 @@ export const LocationBubble = ({ chat, location }: Props) => {
     }
   };
 
-  // When it was sent and, for ours, where it is.
+  // When it was sent and, for ours, where it is (in Notes it goes nowhere).
   const meta = (overlay: boolean) => (
     <MessageMeta
       at={location.at}
-      mark={mine
+      mark={mine && chat !== NOTES_KEY
         ? { pending: location.pending, sent: location.sent, tried: location.tried, seen: location.seen }
         : undefined}
       overlay={overlay}

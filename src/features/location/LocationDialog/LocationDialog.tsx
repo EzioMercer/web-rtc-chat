@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { NOTES_KEY } from '../../../core/chat/config.ts';
 import { LIVE_DURATIONS_MS } from '../../../core/location/config.ts';
 import { positionError } from '../../../core/location/positionError.ts';
 import { watchPlace } from '../../../core/location/watchPlace.ts';
@@ -43,7 +44,8 @@ const durationText = (value: number): TextRef => (
 // Finds where we are and sends it once, or, after "Share live location", live for the chosen time or until stopped.
 // The place is watched while the window is open, so it gets more accurate as it waits, and the newest one is sent.
 // On the real map, moving it by hand chooses another place to send once (its button brings us back). With the drawn
-// map not chosen yet, a line says a real one exists. With the real map, a place can also be found by its address.
+// map not chosen yet, a line says a real one exists. With the real map, a place can also be found by its address. In
+// Notes there is no one to share it live with.
 export const LocationDialog = ({ convKey, onClose }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();
@@ -208,7 +210,7 @@ export const LocationDialog = ({ convKey, onClose }: Props) => {
         </>
       )}
       <div className={styles.buttons}>
-        {!live && (
+        {!live && convKey !== NOTES_KEY && (
           <Button
             variant={ButtonVariant.Secondary}
             wide

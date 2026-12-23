@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { NOTES_KEY } from '../../../core/chat/config.ts';
 import { marksForwarded } from '../../../core/chat/marksForwarded.ts';
 import type { Message } from '../../../core/chat/types.ts';
 import { shownName } from '../../../core/contacts/shownName.ts';
@@ -13,6 +14,7 @@ import { Button } from '../../../ui/Button/Button.tsx';
 import { Checkbox } from '../../../ui/Checkbox/Checkbox.tsx';
 import { Dialog } from '../../../ui/Dialog/Dialog.tsx';
 import { TextField } from '../../../ui/TextField/TextField.tsx';
+import { plainText } from '../../../utils/plainText.ts';
 import { matchesContact } from '../../contacts/matchesContact.ts';
 import { MessageBox } from '../MessageBox/MessageBox.tsx';
 import styles from './ForwardDialog.module.css';
@@ -27,9 +29,9 @@ type Props = {
   onSent?: () => void;
 };
 
-// Where to forward messages: contacts ticked from A to Z (blocked ones left out), with a search, a note sent after
-// them, and whether they show as forwarded (offered when one would: theirs, or forwarded already). Sent to one contact,
-// their chat opens; to several, this one stays.
+// Where to forward messages: Notes first (not from Notes itself), then contacts from A to Z (blocked ones left out),
+// ticked, with a search, a note sent after them, and whether they show as forwarded (offered when one would: theirs, or
+// forwarded already). Sent to one chat, it opens; to several, this one stays.
 export const ForwardDialog = ({ convKey, messages, onClose, onSent }: Props) => {
   const t = useT();
   const dispatch = useAppDispatch();
@@ -45,6 +47,10 @@ export const ForwardDialog = ({ convKey, messages, onClose, onSent }: Props) => 
     .filter(contact => matchesContact(contact, query))
     .map(contact => ({ contact, name: contactName(contact, t) }))
     .sort((a, b) => collator.compare(a.name, b.name));
+
+  // Everywhere they can go, before the search.
+  const some = open.length > 0 || convKey !== NOTES_KEY;
+  const notesShown = convKey !== NOTES_KEY && plainText(t('notes.title')).includes(plainText(query.trim()));
 
   const toggle = (id: string, on: boolean) => {
     setChosen(current => (on ? [...current, id] : current.filter(other => other !== id)));
@@ -66,8 +72,8 @@ export const ForwardDialog = ({ convKey, messages, onClose, onSent }: Props) => 
 
   return (
     <Dialog title={t('forward.title')} onClose={onClose}>
-      {!open.length && <p className={styles.none}>{t('forward.noContacts')}</p>}
-      {open.length > 0 && (
+      {!some && <p className={styles.none}>{t('forward.noContacts')}</p>}
+      {some && (
         <>
           <TextField
             label={t('contactList.search')}
@@ -76,6 +82,19 @@ export const ForwardDialog = ({ convKey, messages, onClose, onSent }: Props) => 
             placeholder={t('contactList.searchPlaceholder')}
           />
           <ul className={styles.list}>
+            {notesShown && (
+              <li>
+                <label className={styles.row}>
+                  <input
+                    type="checkbox"
+                    checked={chosen.includes(NOTES_KEY)}
+                    onChange={e => toggle(NOTES_KEY, e.target.checked)}
+                  />
+                  <Avatar icon="bookmark" size={36} className={styles.avatar} />
+                  <span className={styles.name}>{t('notes.title')}</span>
+                </label>
+              </li>
+            )}
             {shown.map(({ contact, name }) => (
               <li key={contact.id}>
                 <label className={styles.row}>
@@ -90,7 +109,7 @@ export const ForwardDialog = ({ convKey, messages, onClose, onSent }: Props) => 
                 </label>
               </li>
             ))}
-            {!shown.length && <li className={styles.none}>{t('contactList.none')}</li>}
+            {!shown.length && !notesShown && <li className={styles.none}>{t('contactList.none')}</li>}
           </ul>
           <div className={styles.note}>
             <MessageBox

@@ -16,7 +16,7 @@ export const ArchivedRow = () => {
 
   return (
     <button
-      className={styles.archived}
+      className={styles.fixed}
       type="button"
       disabled={picking}
       aria-label={count > 0
@@ -24,8 +24,8 @@ export const ArchivedRow = () => {
         : dot ? t('contacts.archivedUnread') : t('contacts.archived')}
       onClick={() => dispatch(archiveShown(true))}
     >
-      <span className={styles.archivedIcon}><Icon name="archive" size={20} /></span>
-      <span className={styles.archivedName}>{t('contacts.archived')}</span>
+      <span className={styles.fixedIcon}><Icon name="archive" size={20} /></span>
+      <span className={styles.fixedName}>{t('contacts.archived')}</span>
       {(count > 0 || dot) && <span className={styles.unread} aria-hidden="true">{count || null}</span>}
     </button>
   );

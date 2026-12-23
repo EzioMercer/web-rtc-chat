@@ -8,6 +8,7 @@ import { requestPersistence } from '../../../core/storage/requestPersistence.ts'
 import { type ProtectionChoice, ProtectionMode } from '../../../core/identity/types.ts';
 import { busyStarted, failed, unlocked } from '../../app/appSlice.ts';
 import { messagesLoaded } from '../../chat/chatSlice.ts';
+import { isSavedChat } from '../../contacts/isSavedChat.ts';
 import type { AppThunk } from '../../store.ts';
 import { errorMessage } from './errorMessage.ts';
 
@@ -24,7 +25,7 @@ export const updateProtection = (choice: ProtectionChoice): AppThunk<Promise<boo
 
     const { contacts, chat, settings, profile } = getState();
     const chats = Object.fromEntries(Object.entries(chat.conversations)
-      .filter(([key]) => contacts.list.some(contact => contact.id === key)));
+      .filter(([key]) => isSavedChat(contacts, key)));
 
     if (choice.mode === ProtectionMode.Temporary) {
       for (const [key, loaded] of Object.entries(chats)) {

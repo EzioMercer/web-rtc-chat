@@ -22,7 +22,10 @@ export type BackupChat = {
 
 export type BackupInfo = {
   createdAt: number;
+  // The contacts' chats, each with a Contact record right after this one, in the same order.
   chats: BackupChat[];
+  // Notes (see NOTES_KEY), when they are in the backup: they have no contact.
+  notes?: Omit<BackupChat, 'id' | 'name'>;
   // Our profile, with the parts hidden from our contacts (checked by parseProfile when read).
   profile: ProfileState;
   // Whether contacts were told what we have seen (see SettingsState.tellSeen).
@@ -78,7 +81,7 @@ export type MapPieceRecord = {
   keep?: boolean;
 };
 
-// What to put into a backup, per chat.
+// What to put into a backup, per chat (a contact's, or Notes).
 export type ChatChoice = {
   id: string;
   media: boolean;

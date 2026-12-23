@@ -4,6 +4,7 @@ import { isSaving } from '../../../core/history/isSaving.ts';
 import { mergeRows, type PlacedMessage, type Stretch } from '../../../core/history/mergeRows.ts';
 import { positions } from '../../../core/history/positions.ts';
 import { messagesLoaded } from '../../chat/chatSlice.ts';
+import { isSavedChat } from '../../contacts/isSavedChat.ts';
 import type { AppThunk } from '../../store.ts';
 
 // Reads more of chat `key` from the saved data and puts it among its loaded messages (see mergeRows). It runs in the
@@ -14,7 +15,7 @@ export const readSaved = (
   key: string,
   read: (places: ReadonlyMap<string, number>) => Promise<Stretch[]>,
 ): AppThunk<Promise<void>> => (dispatch, getState) => historySaver.run(async () => {
-  if (!isSaving() || !historyState.loaded || !getState().contacts.list.some(contact => contact.id === key)) {
+  if (!isSaving() || !historyState.loaded || !isSavedChat(getState().contacts, key)) {
     return;
   }
 

@@ -13,6 +13,7 @@ import { ManualStatus } from '../../../store/manual/types.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { Rich } from '../../../ui/Rich/Rich.tsx';
 import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
+import { NotesRow } from '../NotesRow/NotesRow.tsx';
 import { ArchivedRow } from '../ArchivedRow/ArchivedRow.tsx';
 import { chatList } from '../../../store/contacts/chatList.ts';
 
@@ -57,6 +58,7 @@ export const ContactList = () => {
 
   return (
     <nav className={styles.list} aria-label={t('contacts.label')}>
+      <NotesRow />
       {(manualActive || selected === MANUAL_KEY) && (
         <button
           className={cx(styles.manual, selected === MANUAL_KEY && styles.selected)}

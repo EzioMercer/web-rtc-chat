@@ -131,9 +131,9 @@ const loadChat = async (chat: string, info: StoredChatInfo, places: Map<string, 
   return merged;
 };
 
-// Reads the saved chats of `contacts` (see loadChat; a message that can't be read is skipped). Must run once the
-// vault is unlocked and the saved data open. A temporary identity has none.
-export const loadHistory = async (contacts: string[]): Promise<ChatState> => {
+// Reads the saved chats `wanted` (each contact's and Notes, see loadChat; a message that can't be read is skipped) and
+// deletes any other. Must run once the vault is unlocked and the saved data open. A temporary identity has none.
+export const loadHistory = async (chats: string[]): Promise<ChatState> => {
   positions.clear();
   fileIndex.clear();
   historyState.loaded = false;
@@ -144,7 +144,7 @@ export const loadHistory = async (contacts: string[]): Promise<ChatState> => {
     return state;
   }
 
-  const wanted = new Set(contacts);
+  const wanted = new Set(chats);
   const strays: string[] = [];
   const infos = new Map((await data.chatInfo()).map(row => [row.chat, readInfo(row.data)]));
   const time = now();

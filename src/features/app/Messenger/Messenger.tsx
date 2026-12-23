@@ -12,10 +12,12 @@ import { revokeFiles } from '../../../store/thunks/chat/revokeFiles.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { store } from '../../../store/store.ts';
+import { NOTES_KEY } from '../../../core/chat/config.ts';
 import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
 import { CallBanner } from '../../calls/CallBanner/CallBanner.tsx';
 import { ChatPane } from '../../chat/ChatPane/ChatPane.tsx';
 import { EmptyPane } from '../EmptyPane/EmptyPane.tsx';
+import { NotesPane } from '../../notes/NotesPane/NotesPane.tsx';
 import { ManualPane } from '../../manual/ManualPane/ManualPane.tsx';
 import { ReceivedInviteDialog } from '../../contacts/ReceivedInviteDialog/ReceivedInviteDialog.tsx';
 import { RequestDialog } from '../../contacts/RequestDialog/RequestDialog.tsx';
@@ -102,6 +104,10 @@ export const Messenger = () => {
   const pane = () => {
     if (selected === MANUAL_KEY) {
       return <ManualPane />;
+    }
+
+    if (selected === NOTES_KEY) {
+      return <NotesPane />;
     }
 
     return selected ? <ChatPane key={selected} id={selected} /> : <EmptyPane hasContacts={hasContacts} />;

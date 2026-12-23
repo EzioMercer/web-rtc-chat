@@ -1,4 +1,5 @@
 import { nanoid } from '@reduxjs/toolkit';
+import { NOTES_KEY } from '../../../core/chat/config.ts';
 import { isMessageText } from '../../../core/chat/isMessageText.ts';
 import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
 import { sendKept } from '../../../core/webrtc/sendKept.ts';
@@ -15,7 +16,7 @@ import { forwardedField } from '../../../core/chat/forwardedField.ts';
 // Adds `text` to the conversation and sends it over the direct connection. It stays "pending" until the other
 // side confirms it; without a connection it goes out as soon as one opens (see sendPending). Returns whether it
 // was taken. It answers the message chosen for a reply, if any (see takeReply), unless it comes from the Forward
-// window (`forwarding`).
+// window (`forwarding`). In Notes nothing goes anywhere: it is there at once.
 export const sendMessage = (key: string, text: string, forwarding?: Forwarding): AppThunk<boolean> => (
   dispatch,
   getState,
@@ -34,6 +35,10 @@ export const sendMessage = (key: string, text: string, forwarding?: Forwarding):
   const mark = forwardedField(forwarding ?? {});
 
   dispatch(messageQueued({ key, id, text: trimmed, ...answer, ...mark }));
+
+  if (key === NOTES_KEY) {
+    return true;
+  }
 
   if (sendKept(key, { t: ControlType.Text, text: trimmed, id, ...replyField(answer), ...mark })) {
     dispatch(messagesSent({ key, ids: [id] }));

@@ -7,3 +7,7 @@ export const MAX_TEXT_CHARS = 16_384;
 // real edit needs (the words before and after a change are left out first). Past it, everything between the first and
 // the last change counts as replaced: right, only less exact for replies to some of its words.
 export const EDIT_COMPARE_LIMIT = 4_000_000;
+
+// Notes: the chat with yourself. It has a key of its own, as the manual connection has, and is no contact: it never
+// connects, nothing in it is ever sent, and what is added is there at once. Saved and backed up like any chat.
+export const NOTES_KEY = 'notes';

@@ -6,7 +6,8 @@ import { messageIndex } from '../../../core/chat/messageIndex.ts';
 import { type Message, MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
 import { useFormat } from '../../../hooks/useFormat.ts';
 import { useT } from '../../../hooks/useT.ts';
-import { isBlocked } from '../../../store/contacts/isBlocked.ts';
+import { ChatReach } from '../../../store/contacts/ChatReach.ts';
+import { reachOf } from '../../../store/contacts/reachOf.ts';
 import { ourName } from '../../../store/profile/ourName.ts';
 import { deleteMessages } from '../../../store/thunks/chat/deleteMessages.ts';
 import { pickEnded } from '../../../store/ui/uiSlice.ts';
@@ -37,7 +38,7 @@ export const PickBar = ({ convKey }: Props) => {
   const dispatch = useAppDispatch();
   const ids = useAppSelector(state => state.ui.picking?.ids);
   const list = useAppSelector(state => state.chat.conversations[convKey]);
-  const canSend = useAppSelector(state => !isBlocked(state.contacts, convKey));
+  const reach = useAppSelector(state => reachOf(state.contacts, convKey));
   const me = useAppSelector(state => ourName(state.profile)) || t('copy.me');
   const them = usePeerName(convKey);
   const [forwarding, setForwarding] = useState(false);
@@ -52,11 +53,12 @@ export const PickBar = ({ convKey }: Props) => {
   const count = picked.length;
   const forwards = count > 0 && picked.every(canForward);
   const copies = picked.some(message => message.from !== MessageAuthor.System);
-  const offersEveryone = canSend && count > 0
+  const offersEveryone = reach === ChatReach.Everyone && count > 0
     && picked.every(message => message.from === MessageAuthor.Me)
-    && picked.some(message => deletesForEveryone(message, canSend));
+    && picked.some(message => deletesForEveryone(message, reach));
   const everyone = offersEveryone && (asking?.everyone ?? false);
-  const live = asking !== null && picked.some(message => deleteQuestion(message, asking.at) === 'chat.delete.textLive');
+  const live = asking !== null
+    && picked.some(message => deleteQuestion(message, asking.at, reach) === 'chat.delete.textLive');
 
   const end = () => dispatch(pickEnded());
 
@@ -88,7 +90,7 @@ export const PickBar = ({ convKey }: Props) => {
   const remove = () => {
     const choices = picked.map(message => ({
       id: message.id,
-      everyone: everyone && deletesForEveryone(message, canSend),
+      everyone: everyone && deletesForEveryone(message, reach),
     }));
 
     setAsking(null);
@@ -97,8 +99,8 @@ export const PickBar = ({ convKey }: Props) => {
   };
 
   const question = () => {
-    if (count === 1) {
-      return t(everyone ? 'chat.delete.textEveryone' : deleteQuestion(picked[0], asking?.at ?? 0));
+    if (count === 1 || reach === ChatReach.Here) {
+      return t(everyone ? 'chat.delete.textEveryone' : deleteQuestion(picked[0], asking?.at ?? 0, reach));
     }
 
     return t(everyone ? 'chat.delete.textManyEveryone' : live ? 'chat.delete.textManyLive' : 'chat.delete.textMany');

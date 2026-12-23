@@ -1,4 +1,5 @@
 import { nanoid } from '@reduxjs/toolkit';
+import { NOTES_KEY } from '../../../core/chat/config.ts';
 import { packFile } from '../../../core/compression/packFile.ts';
 import { memoryFileKey } from '../../../core/history/memoryFileKey.ts';
 import { memoryFiles } from '../../../core/history/memoryFiles.ts';
@@ -28,7 +29,7 @@ type Extra = {
 // like texts (see sendPending); the manual connection can't come back, so there they are not sent. Through the TURN
 // relay only small files go out (counted zipped); a direct connection takes any size. The first one that goes
 // answers the message chosen for a reply, if any (see takeReply), and carries the caption (each file is a message
-// of its own).
+// of its own). In Notes they are only added, done at once.
 export const sendFiles = (key: string, files: File[], { note, caption }: Extra = {}): AppThunk<Promise<void>> => async (
   dispatch,
 ) => {
@@ -91,8 +92,9 @@ export const sendFiles = (key: string, files: File[], { note, caption }: Extra =
         size: file.size,
         mime: file.type,
         url: URL.createObjectURL(file),
-        transferred: 0,
-        status: FileStatus.Waiting,
+        ...(key === NOTES_KEY
+          ? { transferred: file.size, status: FileStatus.Done }
+          : { transferred: 0, status: FileStatus.Waiting }),
         ...stamp(),
         ...(note ? { note } : {}),
         ...(carries === undefined ? {} : { caption: carries }),
@@ -105,7 +107,7 @@ export const sendFiles = (key: string, files: File[], { note, caption }: Extra =
     }
   });
 
-  if (!open) {
+  if (!open && key !== NOTES_KEY) {
     void dispatch(connectContact(key));
   }
 };

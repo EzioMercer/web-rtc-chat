@@ -58,8 +58,8 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   menu, for a second tap: about half a second at first, then as long as your own double taps take (the slowest of
   the last 4, and half as much again, from a quarter of a second to one second). That is kept only until the page is
   reloaded. A reaction made while your contact is away reaches them once you're connected
-- ↪️ **Forward** a message, file, voice or video message or location to one or more contacts, with a note if you
-  like. It shows as "Forwarded" when someone else wrote it (untick Show as forwarded to send it as your own); it never
+- ↪️ **Forward** a message, file, voice or video message or location to one or more contacts or to your Notes, with a
+  note if you like. It shows as "Forwarded" when someone else wrote it (untick Show as forwarded to send it as your own); it never
   says who wrote it. A live location goes as its last place. A file isn't copied on your device, and isn't sent
   again to the contact who sent it to you
 - 🗑️ **Delete** a message, file or location: from your device only, or, with **Delete for everyone** ticked in its
@@ -72,6 +72,9 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   Back, Escape or X ends it
 - 🚫 **Block a contact** without deleting them: their messages and calls stop reaching you, you never look online to
   them, and they aren't told; unblock any time. Its question can also delete the chat, here or for everyone
+- 🔖 **Notes**: a chat with yourself, always the first row of the list. Write texts, add files, voice and video
+  messages or a place, forward messages there from any chat, and forward them on to a contact. Reply, edit, pin,
+  select and delete work as in any chat. Nothing in it is ever sent, and it can go into your backup
 - 👥 **Contacts**: everyone you added, archived and blocked ones too, from A to Z, with a search by name (yours
   for them or their own, accents and capitals don't matter) or phone number; a tap opens the chat
 - 💬 **Chats**: the list shows chats with messages, the newest message's chat on top (favourites as their own group

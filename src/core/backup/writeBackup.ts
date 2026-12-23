@@ -7,6 +7,7 @@ import { readFileChunk } from '../history/readFileChunk.ts';
 import { readChat } from '../history/readChat.ts';
 import { toStored } from '../history/toStored.ts';
 import { contactKeys } from '../identity/contactKeys.ts';
+import { NOTES_KEY } from '../chat/config.ts';
 import { vault } from '../identity/vault.ts';
 import type { Contact } from '../contacts/types.ts';
 import type { ProfileState } from '../profile/types.ts';
@@ -67,10 +68,11 @@ const ourKey = async (id: string) => {
   return b64;
 };
 
-// Writes a backup of the chosen chats to `sink`: an Info record, every chosen contact, then each chat's files
-// (if chosen) and its messages, and the saved map if chosen. Each content goes once, before the first file that
-// uses it, with the chats that use it; files go before their chat's messages so those can say when one was missing.
-// Text and text-like files are zipped before encryption. Reports progress as bytes done of `backupWork`.
+// Writes a backup of the chosen chats to `sink`: an Info record, every chosen contact (Notes have none, so the Info
+// says they are there), then each chat's files (if chosen) and its messages, and the saved map if chosen. Each content
+// goes once, before the first file that uses it, with the chats that use it; files go before their chat's messages so
+// those can say when one was missing. Text and text-like files are zipped before encryption. Reports progress as bytes
+// done of `backupWork`.
 export const writeBackup = async (
   sink: ByteSink,
   password: string,
@@ -79,7 +81,9 @@ export const writeBackup = async (
   signal: AbortSignal,
 ) => {
   const writer = await createBackupWriter(sink, password);
-  const chosen = source.choices.filter(({ id }) => source.contacts.some(contact => contact.id === id));
+  const people = source.choices.filter(({ id }) => source.contacts.some(contact => contact.id === id));
+  const notes = source.choices.find(({ id }) => id === NOTES_KEY);
+  const chosen = [...(notes ? [notes] : []), ...people];
   const map = source.map ? await mapStore.list() : null;
   const contents = new Map<string, Planned>();
   let done = 0;
@@ -133,19 +137,24 @@ export const writeBackup = async (
     }
   };
 
+  const inBackup = ({ id, media }: ChatChoice) => {
+    const scan = source.scans[id];
+
+    return {
+      messages: scan?.count ?? 0,
+      media,
+      mediaBytes: media ? (scan?.files ?? []).reduce((total, file) => total + file.size, 0) : 0,
+    };
+  };
+
   const info: BackupInfo = {
     createdAt: now(),
-    chats: chosen.map(({ id, media }) => {
-      const scan = source.scans[id];
-
-      return {
-        id,
-        name: shownName(source.contacts.find(contact => contact.id === id) ?? { name: '' }),
-        messages: scan?.count ?? 0,
-        media,
-        mediaBytes: media ? (scan?.files ?? []).reduce((total, file) => total + file.size, 0) : 0,
-      };
-    }),
+    chats: people.map(choice => ({
+      id: choice.id,
+      name: shownName(source.contacts.find(contact => contact.id === choice.id) ?? { name: '' }),
+      ...inBackup(choice),
+    })),
+    ...(notes ? { notes: inBackup(notes) } : {}),
     profile: source.profile,
     tellSeen: source.tellSeen,
     ...(map ? { map: Object.values(map.pieces).reduce((sum, piece) => sum + piece.size, 0) } : {}),
@@ -153,7 +162,7 @@ export const writeBackup = async (
 
   await writer.json(RecordType.Info, info);
 
-  for (const { id } of chosen) {
+  for (const { id } of people) {
     const contact = source.contacts.find(c => c.id === id) as Contact;
     const record: ContactRecord = { contact, key: await ourKey(id) };
 

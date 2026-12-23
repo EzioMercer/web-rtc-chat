@@ -1,4 +1,5 @@
 import { nanoid, type PayloadAction } from '@reduxjs/toolkit';
+import { NOTES_KEY } from '../../core/chat/config.ts';
 import { messageById } from '../../core/chat/messageById.ts';
 import { messageIndex } from '../../core/chat/messageIndex.ts';
 import { forwardedField } from '../../core/chat/forwardedField.ts';
@@ -73,6 +74,7 @@ export const messageReducers = {
       },
     }),
   },
+  // Ours, waiting to be confirmed; one in Notes waits for nothing.
   messageQueued: {
     reducer: (state: ChatState, { payload }: PayloadAction<Keyed<{ message: TextMessage }>>) => {
       pushMessage(state, payload.key, payload.message);
@@ -86,7 +88,7 @@ export const messageReducers = {
           from: MessageAuthor.Me,
           text,
           ...stamp(),
-          pending: true,
+          ...(key === NOTES_KEY ? {} : { pending: true }),
           ...answerOf({ replyTo, part, version }),
           ...forwardedField({ forwarded }),
         },

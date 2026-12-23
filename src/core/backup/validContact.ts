@@ -4,18 +4,20 @@ import { isEmoji } from '../emoji/isEmoji.ts';
 import { isName } from '../profile/isName.ts';
 import { isPhone } from '../profile/isPhone.ts';
 import { isPicture } from '../profile/isPicture.ts';
+import { NOTES_KEY } from '../chat/config.ts';
 import type { Contact } from '../contacts/types.ts';
 
 const isText = (value: unknown) => typeof value === 'string';
 
 const isId = (value: unknown): value is string => typeof value === 'string' && /^[\w-]{1,64}$/.test(value);
 
-// A contact from a backup has every field a contact needs, and an id that is safe to use in storage keys.
+// A contact from a backup has every field a contact needs, and an id that is safe to use in storage keys (never the key
+// of Notes).
 export const validContact = (contact: unknown): contact is Contact => {
   const c = contact as Partial<Contact> | null;
 
   return Boolean(c)
-    && isId(c?.id)
+    && isId(c?.id) && c.id !== NOTES_KEY
     && isText(c.name) && isText(c.safety) && isText(c.identity) && isText(c.myKey) && isText(c.sendSecret)
     && typeof c.favourite === 'boolean' && typeof c.blocked === 'boolean'
     && typeof c.archived === 'boolean' && typeof c.verified === 'boolean'

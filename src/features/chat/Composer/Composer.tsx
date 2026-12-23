@@ -14,6 +14,7 @@ import { sendFiles } from '../../../store/thunks/chat/sendFiles.ts';
 import { sendMessage } from '../../../store/thunks/chat/sendMessage.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
+import { NOTES_KEY } from '../../../core/chat/config.ts';
 import { fitsPart } from '../../../core/chat/fitsPart.ts';
 import { messageById } from '../../../core/chat/messageById.ts';
 import { textOf } from '../../../core/chat/textOf.ts';
@@ -87,7 +88,9 @@ export const Composer = ({ convKey, connected, ref }: Props) => {
   // A contact's messages, files and recordings wait while offline and go out when the connection opens (see
   // sendPending); the manual connection can't come back, so there nothing waits.
   const canType = connected || convKey !== MANUAL_KEY;
-  const offlineText = t(canType ? 'composer.offline' : 'composer.notConnected');
+  const placeholder = t(convKey === NOTES_KEY
+    ? 'notes.placeholder'
+    : connected ? 'composer.placeholder' : canType ? 'composer.offline' : 'composer.notConnected');
   // Like chat apps: the Send button while there's text, the record button otherwise. While editing, ✓ (greyed out
   // without words: a text can't be emptied).
   const showSend = edited !== undefined || (text.trim() !== '' && phase === RecordPhase.Idle);
@@ -206,7 +209,7 @@ export const Composer = ({ convKey, connected, ref }: Props) => {
           <MessageBox
             ref={inputRef}
             value={text}
-            placeholder={connected ? t('composer.placeholder') : offlineText}
+            placeholder={placeholder}
             disabled={!canType}
             onChange={setText}
             onSend={send}
