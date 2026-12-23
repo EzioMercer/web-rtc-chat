@@ -21,6 +21,9 @@ enum Press {
 // A press shorter than this is a tap (it switches between voice and video); holding longer starts recording.
 const HOLD_MS = 250;
 
+// With a mouse, a shorter one is a click: it starts recording without holding. Slow clicks are common, so it is longer.
+const CLICK_MS = 400;
+
 // While holding: slide this far towards the start of the line to throw the recording away, or this far up to lock it.
 export const CANCEL_PX = 110;
 export const LOCK_PX = 80;
@@ -34,6 +37,8 @@ type Live = {
   // Bumped whenever a recording starts or ends, so a slow start that is no longer wanted is thrown away.
   attempt: number;
   holdTimer: number;
+  // The press is a mouse's.
+  mouse: boolean;
   maxTimer: number;
   hintTimer: number;
   press: Press;
@@ -44,7 +49,8 @@ type Live = {
 // Voice and video messages, like popular chat apps: tap the button to switch between voice and video, hold it to
 // record, let go to send. While holding, slide left (right in a right-to-left language) to cancel or up to keep
 // recording without holding.
-// Works the same with a mouse; Escape cancels.
+// Nobody has to hold it: a click with a mouse, Enter or Space on it, and the paper clip's Voice message and Video
+// message (`start`) record until Send or Cancel. Escape cancels.
 export const useRecording = (convKey: string) => {
   const dispatch = useAppDispatch();
   // The slide to cancel goes towards the start of the line.
@@ -59,6 +65,7 @@ export const useRecording = (convKey: string) => {
     recorder: null,
     attempt: 0,
     holdTimer: 0,
+    mouse: false,
     maxTimer: 0,
     hintTimer: 0,
     press: Press.None,
@@ -100,6 +107,13 @@ export const useRecording = (convKey: string) => {
   const cancel = () => reset()?.cancel();
 
   const send = async () => {
+    const { phase: current, recorder: going } = live.current;
+
+    // Not held: a second press right after the first (a double-click) must not send what has only begun.
+    if (current === RecordPhase.Locked && (!going || performance.now() - going.startedAt < MIN_NOTE_MS)) {
+      return;
+    }
+
     const running = reset();
 
     if (!running) {
@@ -117,16 +131,16 @@ export const useRecording = (convKey: string) => {
     await dispatch(sendNote(convKey, running.video ? NoteType.Video : NoteType.Voice, recording));
   };
 
-  const begin = async () => {
+  // `held`: by a press that goes on; otherwise it records until Send or Cancel.
+  const begin = async (video: boolean, held: boolean) => {
     const state = live.current;
-    const video = mode === NoteType.Video;
 
     state.holdTimer = 0;
     state.attempt += 1;
 
     const attempt = state.attempt;
 
-    setPhase(RecordPhase.Starting);
+    setPhase(held ? RecordPhase.Starting : RecordPhase.Locked);
     showHint(null);
 
     // Through the TURN relay, stop (and send) just before the size limit.
@@ -165,6 +179,12 @@ export const useRecording = (convKey: string) => {
     }
   };
 
+  const start = (type: NoteType) => {
+    if (live.current.phase === RecordPhase.Idle) {
+      void begin(type === NoteType.Video, false);
+    }
+  };
+
   const toggleMode = () => {
     const next = mode === NoteType.Voice ? NoteType.Video : NoteType.Voice;
 
@@ -194,7 +214,11 @@ export const useRecording = (convKey: string) => {
     state.press = Press.Hold;
     state.startX = e.clientX;
     state.startY = e.clientY;
-    state.holdTimer = window.setTimeout(() => void begin(), HOLD_MS);
+    state.mouse = e.pointerType === 'mouse';
+    state.holdTimer = window.setTimeout(
+      () => void begin(mode === NoteType.Video, true),
+      state.mouse ? CLICK_MS : HOLD_MS,
+    );
   };
 
   const onPointerMove = (e: PointerEvent<HTMLButtonElement>) => {
@@ -227,7 +251,12 @@ export const useRecording = (convKey: string) => {
     if (state.holdTimer) {
       window.clearTimeout(state.holdTimer);
       state.holdTimer = 0;
-      toggleMode();
+
+      if (state.mouse) {
+        start(mode);
+      } else {
+        toggleMode();
+      }
     } else if (press === Press.Send && state.phase === RecordPhase.Locked) {
       void send();
     } else if (press === Press.Hold && state.phase === RecordPhase.Recording) {
@@ -250,7 +279,7 @@ export const useRecording = (convKey: string) => {
     }
   };
 
-  // Keyboard (Enter or Space): switches voice/video, or sends a locked recording. Holding needs a pointer.
+  // Keyboard (Enter or Space): starts recording, or sends it.
   const onClick = (e: MouseEvent<HTMLButtonElement>) => {
     if (e.detail !== 0) {
       return;
@@ -258,8 +287,8 @@ export const useRecording = (convKey: string) => {
 
     if (live.current.phase === RecordPhase.Locked) {
       void send();
-    } else if (live.current.phase === RecordPhase.Idle) {
-      toggleMode();
+    } else {
+      start(mode);
     }
   };
 
@@ -293,6 +322,7 @@ export const useRecording = (convKey: string) => {
     recorder,
     slide,
     hint,
+    start,
     cancel,
     buttonProps: {
       onPointerDown,

@@ -61,6 +61,7 @@
 }
 
 .none {
+  margin: 0;
   padding: var(--space-m);
   color: var(--text-soft);
   font-size: var(--font-s);

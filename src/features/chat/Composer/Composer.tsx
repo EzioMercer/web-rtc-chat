@@ -5,6 +5,7 @@ import {
   type KeyboardEvent,
   type Ref,
   useEffect,
+  useEffectEvent,
   useImperativeHandle,
   useRef,
   useState,
@@ -39,6 +40,9 @@ import { usePeerName } from '../usePeerName.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { MessageBox } from '../MessageBox/MessageBox.tsx';
 import { SendFilesDialog } from '../SendFilesDialog/SendFilesDialog.tsx';
+import { NoteType } from '../../../core/chat/types.ts';
+import { announce } from '../../../ui/Hidden/announce.ts';
+import { giveFocusBack } from '../../../utils/giveFocusBack.ts';
 
 // What the conversation asks of it: files dropped on the chat join those to send.
 export type ComposerHandle = {
@@ -85,6 +89,8 @@ export const Composer = ({ convKey, connected, ref }: Props) => {
   const inCall = useAppSelector(state => state.call.status !== CallStatus.Idle);
   const recording = useRecording(convKey);
   const { phase, recorder } = recording;
+  const recordRef = useRef<HTMLButtonElement>(null);
+  const locked = phase === RecordPhase.Locked;
   // A contact's messages, files and recordings wait while offline and go out when the connection opens (see
   // sendPending); the manual connection can't come back, so there nothing waits.
   const canType = connected || convKey !== MANUAL_KEY;
@@ -114,6 +120,29 @@ export const Composer = ({ convKey, connected, ref }: Props) => {
       input.setSelectionRange(input.value.length, input.value.length);
     }
   }, [editedId]);
+
+  // Recording without holding: the focus goes to Send, as the paper clip or the text field it was on is covered now.
+  // Afterwards it goes back to the field, unless Send turned back into the record button.
+  const recordingStarted = useEffectEvent(() => {
+    announce(t('record.started'));
+    recordRef.current?.focus({ preventScroll: true });
+  });
+
+  const recordingEnded = useEffectEvent(() => {
+    if (!recordRef.current) {
+      giveFocusBack(inputRef.current);
+    }
+  });
+
+  useEffect(() => {
+    if (!locked) {
+      return undefined;
+    }
+
+    recordingStarted();
+
+    return () => recordingEnded();
+  }, [locked]);
 
   // Files go with a new message: none while one is edited.
   const attach = (files: File[]) => {
@@ -197,25 +226,40 @@ export const Composer = ({ convKey, connected, ref }: Props) => {
       <form className={styles.row} onSubmit={submit}>
         <input ref={fileInputRef} type="file" multiple hidden onChange={pickFiles} />
         <div className={styles.field}>
-          {!edited && (
-            <AttachMenu
+          {/* Out of reach under the recording bar. */}
+          <div className={styles.covered} inert={locked}>
+            {!edited && (
+              <AttachMenu
+                disabled={!canType}
+                items={[
+                  { icon: 'file', label: t('attach.files'), onPick: () => fileInputRef.current?.click() },
+                  { icon: 'pin', label: t('attach.location'), onPick: () => setLocating(true) },
+                  {
+                    icon: 'mic',
+                    label: t('quote.voice'),
+                    disabled: inCall,
+                    onPick: () => recording.start(NoteType.Voice),
+                  },
+                  {
+                    icon: 'video',
+                    label: t('quote.video'),
+                    disabled: inCall,
+                    onPick: () => recording.start(NoteType.Video),
+                  },
+                ]}
+              />
+            )}
+            <MessageBox
+              ref={inputRef}
+              value={text}
+              placeholder={placeholder}
               disabled={!canType}
-              items={[
-                { icon: 'file', label: t('attach.files'), onPick: () => fileInputRef.current?.click() },
-                { icon: 'pin', label: t('attach.location'), onPick: () => setLocating(true) },
-              ]}
+              onChange={setText}
+              onSend={send}
+              onPaste={paste}
+              onKeyDown={keyDown}
             />
-          )}
-          <MessageBox
-            ref={inputRef}
-            value={text}
-            placeholder={placeholder}
-            disabled={!canType}
-            onChange={setText}
-            onSend={send}
-            onPaste={paste}
-            onKeyDown={keyDown}
-          />
+          </div>
           {phase !== RecordPhase.Idle && (
             <RecordingBar phase={phase} recorder={recorder} slideX={recording.slide.x} onCancel={recording.cancel} />
           )}
@@ -237,6 +281,7 @@ export const Composer = ({ convKey, connected, ref }: Props) => {
             )
           : (
               <RecordButton
+                ref={recordRef}
                 mode={recording.mode}
                 phase={phase}
                 recorder={recorder}

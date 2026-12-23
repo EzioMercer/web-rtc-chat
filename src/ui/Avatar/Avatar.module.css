@@ -20,6 +20,11 @@
   text-box: trim-both cap alphabetic;
 }
 
+/* Drawn, not written: a picture of the name beside it, never a part of the words of what it is in. */
+.letter::before {
+  content: attr(data-letter);
+}
+
 /* Rounded on its own, so a status dot drawn over the edge isn't cut off. */
 .picture {
   width: 100%;

@@ -8,6 +8,7 @@ import type { CountryOption } from '../../../core/profile/phone/types.ts';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import styles from './PhoneField.module.css';
 import { useT } from '../../../hooks/useT.ts';
+import { FieldNote } from '../FieldNote/FieldNote.tsx';
 
 type Props = {
   country: CountryOption | null;
@@ -17,6 +18,9 @@ type Props = {
   onCountry: (country: CountryCode) => void;
   // Opens the country list.
   onPickCountry: () => void;
+  // What is still missing, or why it can't be saved (see FieldNote).
+  missing?: string;
+  error?: string;
 };
 
 // The place in `text` just after its `count`th digit.
@@ -38,7 +42,7 @@ const afterDigits = (text: string, count: number) => {
 
 // A phone number: its country (a button that opens the list) and the rest, spaced as that country writes it while
 // typing. A number pasted with its "+" and code picks its country by itself.
-export const PhoneField = ({ country, digits, onDigits, onCountry, onPickCountry }: Props) => {
+export const PhoneField = ({ country, digits, onDigits, onCountry, onPickCountry, missing, error }: Props) => {
   const t = useT();
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -83,7 +87,9 @@ export const PhoneField = ({ country, digits, onDigits, onCountry, onPickCountry
         <button
           className={styles.country}
           type="button"
-          aria-label={country ? t('phone.country', { name: country.name }) : t('phone.chooseCountryButton')}
+          aria-label={country
+            ? `${t('phone.country', { name: country.name })} ${country.callingCode}`
+            : t('phone.chooseCountryButton')}
           onClick={onPickCountry}
         >
           {country
@@ -106,10 +112,13 @@ export const PhoneField = ({ country, digits, onDigits, onCountry, onPickCountry
           dir="ltr"
           autoComplete="tel-national"
           placeholder={t('phone.placeholder')}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={`${id}-note`}
           value={shown}
           onChange={change}
         />
       </div>
+      <FieldNote id={`${id}-note`} missing={missing} error={error} />
     </div>
   );
 };

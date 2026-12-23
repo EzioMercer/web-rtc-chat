@@ -16,6 +16,7 @@ import { useFullScreen } from '../../../hooks/useFullScreen.ts';
 import { echoGuardToggled } from '../../../store/call/callSlice.ts';
 import { cx } from '../../../utils/cx.ts';
 import { Avatar } from '../../../ui/Avatar/Avatar.tsx';
+import { Hidden } from '../../../ui/Hidden/Hidden.tsx';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
 import { CallStage } from '../CallStage/CallStage.tsx';
@@ -42,7 +43,7 @@ const MOVE_THROTTLE_MS = 300;
 export const CallPanel = () => {
   const dispatch = useAppDispatch();
   const t = useT();
-  const panelRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
   const { full, toggleFull } = useFullScreen(panelRef);
   const call = useAppSelector(state => state.call);
   const { status, video, mic, cam, remoteMic, remoteCam, remoteStreamVersion, key } = call;
@@ -61,14 +62,20 @@ export const CallPanel = () => {
 
   const [controlsShown, setControlsShown] = useState(true);
   const hideTimer = useRef(0);
+  const bottomRef = useRef<HTMLDivElement>(null);
   const movedAt = useRef(0);
 
   // Shows the buttons, and hides them again a little later (only full screen ever hides them). Any press on the
-  // buttons, including the one that enters full screen, calls this.
+  // buttons, including the one that enters full screen, calls this. They stay while the keyboard is on one of them:
+  // what has the focus must be seen.
   const showControls = () => {
     window.clearTimeout(hideTimer.current);
     setControlsShown(true);
-    hideTimer.current = window.setTimeout(() => setControlsShown(false), CONTROLS_HIDE_MS);
+    hideTimer.current = window.setTimeout(() => {
+      if (!bottomRef.current?.querySelector(':focus-visible')) {
+        setControlsShown(false);
+      }
+    }, CONTROLS_HIDE_MS);
   };
 
   useEffect(() => () => window.clearTimeout(hideTimer.current), []);
@@ -87,11 +94,15 @@ export const CallPanel = () => {
   const lossy = (stats?.audioLoss ?? 0) >= AUDIO_LOSS_WARNING;
 
   return (
-    <div
+    <section
       ref={panelRef}
+      aria-label={t('call.label')}
       // Always dark: videos look best on it.
       data-theme={darkLook(look)}
       className={cx(styles.panel, full && styles.full, hidden && styles.noCursor)}
+      // Any key shows the buttons (and what the focus is on) for a while; so does the focus coming in with Tab.
+      onKeyDown={showControls}
+      onFocus={showControls}
       // With a mouse, moving it shows the buttons (and the pointer) for a while.
       onPointerMove={(e) => {
         if (full && e.pointerType === 'mouse' && e.timeStamp - movedAt.current > MOVE_THROTTLE_MS) {
@@ -149,9 +160,17 @@ export const CallPanel = () => {
         )}
       </div>
 
-      <div className={cx(styles.bottom, hidden && styles.bottomHidden)} onPointerDown={showControls}>
+      <div
+        ref={bottomRef}
+        className={cx(styles.bottom, hidden && styles.bottomHidden)}
+        onPointerDown={showControls}
+        // Tab went on past them: they hide again.
+        onBlur={showControls}
+      >
         {stats && (
-          <span className={cx(styles.stats, (nothing || lossy) && styles.statsBad)} aria-label={t('call.traffic')}>
+          <span className={cx(styles.stats, (nothing || lossy) && styles.statsBad)}>
+            <Hidden>{t('call.traffic')}</Hidden>
+            {' '}
             {t('call.stats', { sent: { bytes: stats.sent }, received: { bytes: stats.received } })}
             {nothing && stats.sent > 0 && ` · ${t('call.nothingArriving')}`}
             {lossy && ` · ${t('call.audioLost', { percent: Math.round(stats.audioLoss * 100) })}`}
@@ -253,6 +272,6 @@ export const CallPanel = () => {
       </div>
       {/* Opens inside the full-screen element when in full screen (see Dialog). */}
       {echoPrompt === EchoPromptState.Open && <EchoPrompt />}
-    </div>
+    </section>
   );
 };

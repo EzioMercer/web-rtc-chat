@@ -127,8 +127,10 @@ const setRoute = (page, route) => app(page, async (name) => {
   });
 }, route);
 
+const recordButton = page => page.getByRole('button', { name: /^Record a (voice|video) message$/ });
+
 const holdRecord = async (page, ms, slide) => {
-  const box = await page.locator('button[aria-label*="hold to record"]').boundingBox();
+  const box = await recordButton(page).boundingBox();
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
 
@@ -143,25 +145,114 @@ const holdRecord = async (page, ms, slide) => {
   await page.mouse.up();
 };
 
-const testMessages = async (a, b) => {
-  const button = a.locator('button[aria-label*="hold to record"]');
+// A finger's quick tap.
+const tapRecord = page => recordButton(page).evaluate((button) => {
+  const finger = { bubbles: true, pointerId: 7, pointerType: 'touch', button: 0 };
 
-  await button.click();
-  check((await button.getAttribute('aria-label')).startsWith('Video'), 'a tap switches to video');
-  await button.click();
+  // Nothing to capture: no finger is really down.
+  button.setPointerCapture = () => undefined;
+  button.dispatchEvent(new PointerEvent('pointerdown', finger));
+  button.dispatchEvent(new PointerEvent('pointerup', finger));
+});
+
+const voiceCount = page => page.getByRole('button', { name: 'Play voice message' }).count();
+
+const waitForVoices = (page, count) => page.waitForFunction(
+  wanted => document.querySelectorAll('[aria-label="Play voice message"]').length === wanted,
+  count,
+  { timeout: 15000 },
+).then(() => true, () => false);
+
+const focusedName = page => page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+
+// Nobody has to hold the button: a click, the keyboard and the paper clip record until Send or Cancel.
+const testWithoutHolding = async (a, b) => {
+  const send = a.getByRole('button', { name: 'Send', exact: true });
+
+  const attach = async (item) => {
+    await a.getByRole('button', { name: 'Attach' }).click();
+    await a.getByRole('menuitem', { name: item }).click();
+  };
+
+  await recordButton(a).dblclick();
+  await a.waitForTimeout(300);
+  check(await send.isVisible(), 'a double-click starts it and doesn\'t send');
+  check(await focusedName(a) === 'Send', 'the focus is on Send');
+  await a.waitForTimeout(1200);
+  await send.click();
+  check(await waitForVoices(b, 1), 'a voice message recorded by a click arrives');
+
+  await recordButton(a).focus();
+  await a.keyboard.press('Enter');
+  await a.waitForTimeout(1500);
+  await a.keyboard.press('Tab');
+  check(
+    await a.evaluate(() => !document.activeElement?.closest('[inert]')
+      && document.activeElement?.tagName !== 'TEXTAREA'),
+    'what the bar covers is out of reach',
+  );
+  await a.keyboard.press('Escape');
+  await a.waitForTimeout(500);
+  check(await voiceCount(a) === 1 && await recordButton(a).isVisible(), 'Escape cancels one started by keyboard');
+
+  await recordButton(a).focus();
+  await a.keyboard.press('Enter');
+  await a.waitForTimeout(1500);
+  await a.keyboard.press('Enter');
+  check(await waitForVoices(b, 2), 'Enter starts it and sends it');
+
+  // With text written, too: it stays in the box.
+  await a.locator('form textarea').fill('Not sent yet');
+  await attach('Voice message');
+  await a.waitForTimeout(1500);
+  await send.click();
+  check(await waitForVoices(b, 3), 'the paper clip\'s Voice message arrives');
+  check(await a.locator('form textarea').inputValue() === 'Not sent yet', 'the text being written stays');
+  check(await a.evaluate(() => document.activeElement?.tagName) === 'TEXTAREA', 'the focus goes back to it');
+  await a.locator('form textarea').fill('');
+
+  await attach('Video message');
+  await a.waitForTimeout(2500);
+  await send.click();
+  await b.getByRole('button', { name: 'Play video message' }).waitFor({ timeout: 20000 });
+  check(true, 'the paper clip\'s Video message arrives');
+
+  // Its place by keyboard.
+  const place = b.getByRole('slider', { name: 'Position in the message' }).first();
+
+  const at = async () => (await place.getAttribute('aria-valuetext')).split(' / ');
+
+  await place.focus();
+  await b.keyboard.press('End');
+
+  const [end, whole] = await at();
+
+  await b.keyboard.press('Home');
+  check(end === whole && (await at())[0] === '0:00', `Home and End jump in a voice message (${end} of ${whole})`);
+};
+
+const testMessages = async (a, b) => {
+  await tapRecord(a);
+  check(await a.getByRole('button', { name: 'Record a video message' }).isVisible(), 'a tap switches to video');
+  await tapRecord(a);
+
+  await testWithoutHolding(a, b);
 
   await holdRecord(a, 2000);
-  await b.getByRole('button', { name: 'Play voice message' }).waitFor({ timeout: 15000 });
-  check(true, 'a held voice message arrives');
+  check(await waitForVoices(b, 4), 'a held voice message arrives');
 
   await holdRecord(a, 1200, { x: -140, y: 0 });
   await a.waitForTimeout(800);
-  check(await a.getByRole('button', { name: 'Play voice message' }).count() === 1, 'sliding left cancels');
+  check(await voiceCount(a) === 4, 'sliding left cancels');
 
-  await button.click();
+  await tapRecord(a);
   await a.waitForTimeout(2700);
   await holdRecord(a, 2500);
-  await b.getByRole('button', { name: 'Play video message' }).waitFor({ timeout: 20000 });
+  await b.waitForFunction(
+    () => document.querySelectorAll('[aria-label="Play video message"]').length === 2,
+    null,
+    { timeout: 20000 },
+  );
   await b.waitForTimeout(1500);
 
   const size = await b.evaluate(() => {
@@ -280,7 +371,7 @@ const makeEcho = b => app(b, async () => {
 const call = async (a, b) => {
   await a.getByRole('button', { name: 'Audio call' }).click();
   await b.getByRole('button', { name: 'Accept' }).click();
-  await a.getByRole('button', { name: 'Hang up' }).waitFor();
+  await a.getByRole('button', { name: 'End', exact: true }).waitFor();
 };
 
 const waitForPrompt = async (page, seconds) => {
@@ -313,7 +404,7 @@ const testEcho = async (a, b) => {
   await b.getByRole('button', { name: 'Turn echo guard off' }).click();
   await b.waitForTimeout(300);
   check((await echoState(b)).mic === true, 'turning the guard off opens the microphone');
-  await a.getByRole('button', { name: 'Hang up' }).click();
+  await a.getByRole('button', { name: 'End', exact: true }).click();
 };
 
 const A = await user('A', speechWav(1));

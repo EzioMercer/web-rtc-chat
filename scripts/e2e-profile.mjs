@@ -76,7 +76,7 @@ const saveInfo = async (page, digits, about) => {
   await field(page, 'Phone number').pressSequentially(digits);
   await field(page, 'Description').fill(about);
 
-  const note = page.locator('p', { hasText: /mobile number|country of your phone/ });
+  const note = page.locator('[aria-live]', { hasText: /mobile number|country of your phone/ });
 
   if (await note.isVisible()) {
     return await page.getByRole('button', { name: 'Save' }).isDisabled() ? await note.textContent() : 'Save is on';
@@ -121,7 +121,7 @@ const saveBirthday = async (page, day, month, year) => {
   await page.getByLabel('Month', { exact: true }).selectOption(month);
   await page.getByLabel('Year', { exact: true }).fill(year);
 
-  const note = page.locator('p', { hasText: /birthday|year|no such date|hasn't come/ });
+  const note = page.locator('[aria-live]', { hasText: /birthday|year|no such date|hasn't come/ });
 
   if (await note.isVisible()) {
     return await page.getByRole('button', { name: 'Save' }).isDisabled() ? await note.textContent() : 'Save is on';

@@ -36,7 +36,15 @@ export const LegalDialog = ({ onClose, onBack }: Props) => {
         </p>
       )}
       {/* The original keeps its own language and direction, so it is read out and laid out as English. */}
-      <div className={styles.text} lang={english ? ENGLISH : undefined} dir={english ? 'ltr' : undefined}>
+      <div
+        className={styles.text}
+        // Nothing in it to stop at, so it takes the focus itself: the keyboard scrolls what the focus is in.
+        tabIndex={0}
+        role="group"
+        aria-label={t('legal.title')}
+        lang={english ? ENGLISH : undefined}
+        dir={english ? 'ltr' : undefined}
+      >
         {LEGAL.map(section => (
           <section key={section.title} className={styles.section}>
             <h3>{text(section.title)}</h3>

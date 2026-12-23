@@ -20,6 +20,10 @@
   min-width: 0;
 }
 
+.covered {
+  display: contents;
+}
+
 .send {
   min-height: var(--size-tap);
   background: var(--fill-accent);

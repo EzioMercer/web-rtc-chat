@@ -1,0 +1,4 @@
+/* Nothing said: no room taken, no gap either. */
+.status:empty {
+  position: absolute;
+}

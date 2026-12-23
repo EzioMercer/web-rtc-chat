@@ -8,6 +8,7 @@ import styles from '../backup.module.css';
 import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
 import { TextFieldType } from '../../../ui/TextField/TextFieldType.ts';
 import { useT } from '../../../hooks/useT.ts';
+import { AutoComplete } from '../../../ui/TextField/AutoComplete.ts';
 
 type Props = {
   password: string;
@@ -35,6 +36,7 @@ export const NewPasswordFields = ({ password, repeat, onChange }: Props) => {
         label={t('password.label')}
         type={visible ? TextFieldType.Text : TextFieldType.Password}
         value={password}
+        autoComplete={AutoComplete.NewPassword}
         onChange={value => onChange(value, repeat)}
         hint={weak
           ? <span className={styles.warn}>{t('password.weak')}</span>
@@ -52,6 +54,7 @@ export const NewPasswordFields = ({ password, repeat, onChange }: Props) => {
         label={t('password.repeat')}
         type={visible ? TextFieldType.Text : TextFieldType.Password}
         value={repeat}
+        autoComplete={AutoComplete.NewPassword}
         onChange={value => onChange(password, value)}
         hint={mismatch ? <span className={styles.warn}>{t('password.differ')}</span> : undefined}
       />

@@ -29,8 +29,10 @@ export const ReplyQuote = ({ message, peerName, part, earlier, oneLine, onOpen }
     <>
       <span className={styles.author}>
         {message.from === MessageAuthor.Me ? t('quote.you') : peerName}
+        {earlier && ' '}
         {earlier && <span className={styles.earlier}>{t('quote.earlier')}</span>}
       </span>
+      {' '}
       {part
         ? <span className={oneLine ? styles.preview : styles.part} dir="auto">{part.text}</span>
         : <span className={styles.preview}>{quotePreview(t, message)}</span>}

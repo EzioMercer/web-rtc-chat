@@ -181,8 +181,8 @@ const sendText = (page, text) => run(page, thunk('chat/sendMessage', 'sendMessag
 const row = (page, label) => page.locator(`nav [aria-label="${label}"]`);
 
 // The chats shown, top to bottom, with the groups' titles.
-const shown = page => page.evaluate(() => [...document.querySelectorAll('nav h3, nav [aria-label]')]
-  .map(el => (el.tagName === 'H3' ? `# ${el.textContent}` : el.getAttribute('aria-label')))
+const shown = page => page.evaluate(() => [...document.querySelectorAll('nav h2, nav [aria-label]')]
+  .map(el => (el.tagName === 'H2' ? `# ${el.textContent}` : el.getAttribute('aria-label')))
   .filter(label => !label.startsWith('Options for')));
 
 const bar = page => page.getByText(/^\d+ selected$/);

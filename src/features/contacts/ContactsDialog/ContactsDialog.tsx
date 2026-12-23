@@ -11,6 +11,7 @@ import { TextField } from '../../../ui/TextField/TextField.tsx';
 import { useT } from '../../../hooks/useT.ts';
 import { matchesContact } from '../matchesContact.ts';
 import styles from './ContactsDialog.module.css';
+import { Status } from '../../../ui/Status/Status.tsx';
 
 type Props = {
   onClose: () => void;
@@ -53,7 +54,6 @@ export const ContactsDialog = ({ onClose }: Props) => {
                 <button
                   className={styles.row}
                   type="button"
-                  aria-label={contact.blocked ? t('contact.blockedName', { name }) : name}
                   onClick={() => open(contact.id)}
                 >
                   <Avatar picture={contact.picture} name={shownName(contact)} size={36} />
@@ -62,20 +62,20 @@ export const ContactsDialog = ({ onClose }: Props) => {
                     {contact.mood && <span className={styles.mood}>{contact.mood}</span>}
                   </span>
                   {contact.archived && (
-                    <span className={styles.archived} title={t('contacts.archived')}>
+                    <span className={styles.archived} role="img" title={t('contacts.archived')}>
                       <Icon name="archive" size={16} />
                     </span>
                   )}
                   {contact.blocked && (
-                    <span className={styles.blocked} title={t('contact.blocked')}>
+                    <span className={styles.blocked} role="img" title={t('contact.blocked')}>
                       <Icon name="block" size={16} />
                     </span>
                   )}
                 </button>
               </li>
             ))}
-            {!shown.length && <li className={styles.none}>{t('contactList.none')}</li>}
           </ul>
+          <Status className={styles.none}>{!shown.length && t('contactList.none')}</Status>
         </>
       )}
     </Dialog>

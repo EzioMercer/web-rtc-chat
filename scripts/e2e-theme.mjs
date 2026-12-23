@@ -196,8 +196,8 @@ const run = async (type) => {
       store.dispatch(connected([]));
       store.dispatch(callStarted({ key: 'manual', video: true, status: 1 }));
     });
-    await page.getByRole('button', { name: 'Hang up' }).waitFor();
-    check(await page.getByRole('button', { name: 'Hang up' }).evaluate(button => (
+    await page.getByRole('button', { name: 'End', exact: true }).waitFor();
+    check(await page.getByRole('button', { name: 'End', exact: true }).evaluate(button => (
       button.closest('[data-theme]').dataset.theme)) === 'dark', 'a call is dark in the light theme');
     await shot(page, `${name}-call`);
     await page.reload();

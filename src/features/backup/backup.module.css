@@ -19,12 +19,6 @@
   color: var(--text-warn);
 }
 
-.error {
-  margin: 0;
-  color: var(--text-danger);
-  font-size: var(--font-s);
-}
-
 .notice {
   margin: 0;
   padding: var(--space-m) var(--space-l);

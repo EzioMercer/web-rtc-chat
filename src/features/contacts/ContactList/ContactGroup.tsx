@@ -18,7 +18,7 @@ export const ContactGroup = ({ title, contacts }: Props) => {
 
   return (
     <div className={styles.group}>
-      {title && <h3 className={styles.title}>{title}</h3>}
+      {title && <h2 className={styles.title}>{title}</h2>}
       {contacts.map(contact => <ContactRow key={contact.id} contact={contact} selected={selected === contact.id} />)}
     </div>
   );

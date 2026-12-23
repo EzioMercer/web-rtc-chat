@@ -18,6 +18,7 @@ import { plainText } from '../../../utils/plainText.ts';
 import { matchesContact } from '../../contacts/matchesContact.ts';
 import { MessageBox } from '../MessageBox/MessageBox.tsx';
 import styles from './ForwardDialog.module.css';
+import { Status } from '../../../ui/Status/Status.tsx';
 
 type Props = {
   // The chat the messages are in.
@@ -109,8 +110,8 @@ export const ForwardDialog = ({ convKey, messages, onClose, onSent }: Props) => 
                 </label>
               </li>
             ))}
-            {!shown.length && !notesShown && <li className={styles.none}>{t('contactList.none')}</li>}
           </ul>
+          <Status className={styles.none}>{!shown.length && !notesShown && t('contactList.none')}</Status>
           <div className={styles.note}>
             <MessageBox
               value={note}

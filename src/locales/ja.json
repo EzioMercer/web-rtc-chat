@@ -365,6 +365,18 @@
   "call.bannerActive": "{name} さんと通話中",
   "call.bannerIncomingManual": "手動接続から着信",
   "call.bannerActiveManual": "手動接続で通話中",
+  "call.label": "通話",
+  "call.small": "小さいビデオ",
+  "call.keysSwap": "Enter で入れ替え、矢印キーで移動",
+  "call.keysMove": "矢印キーで移動",
+  "announce.message": "{name}：{text}",
+  "announce.more": {
+    "other": "{name} さんから新着メッセージ {count} 件"
+  },
+  "record.clickVoice": "ボイスメッセージを録音",
+  "record.clickVideo": "ビデオメッセージを録画",
+  "record.started": "録音中",
+  "voice.position": "メッセージの再生位置",
   "call.someone": "連絡先",
   "call.open": "開く",
   "sidebar.markAllRead": "すべて既読にする",

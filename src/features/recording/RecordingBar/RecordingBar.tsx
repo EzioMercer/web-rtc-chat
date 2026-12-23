@@ -30,7 +30,7 @@ export const RecordingBar = ({ phase, recorder, slideX, onCancel }: Props) => {
     <div className={styles.bar}>
       {locked && <IconButton icon="trash" label={t('record.delete')} onClick={onCancel} />}
       <span className={cx(styles.dot, recorder && styles.live)} aria-hidden="true" />
-      <span className={styles.time} aria-label={t('record.time')}>{format.duration(elapsed)}</span>
+      <span className={styles.time} role="timer" aria-label={t('record.time')}>{format.duration(elapsed)}</span>
       {!locked && (
         <span
           className={styles.slide}

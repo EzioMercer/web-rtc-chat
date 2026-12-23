@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import styles from './CopyButton.module.css';
 import { useT } from '../../hooks/useT.ts';
+import { announce } from '../Hidden/announce.ts';
 
 const COPIED_MS = 1500;
 
@@ -25,6 +26,7 @@ export const CopyButton = ({ text }: Props) => {
   const copy = async () => {
     await navigator.clipboard.writeText(text);
     setCopied(true);
+    announce(t('common.copied'));
   };
 
   return (

@@ -106,7 +106,7 @@ const testAudioCall = async (a, b) => {
 
   await a.getByRole('button', { name: 'Audio call' }).click();
   await b.getByRole('button', { name: 'Accept', exact: true }).click();
-  await a.getByRole('button', { name: 'Hang up' }).waitFor();
+  await a.getByRole('button', { name: 'End', exact: true }).waitFor();
   await a.waitForTimeout(2000);
 
   check(!(await videoPlays(a, false)) && !(await videoPlays(b, false)), 'audio call: no video on either side');
@@ -133,14 +133,14 @@ const testAudioCall = async (a, b) => {
   await a.getByRole('button', { name: 'Turn camera on' }).click();
   check(await waitFor('their video', 10, () => videoPlays(b, false)), 'a camera turned off comes back on');
 
-  await a.getByRole('button', { name: 'Hang up' }).click();
-  await b.getByRole('button', { name: 'Hang up' }).waitFor({ state: 'detached' });
+  await a.getByRole('button', { name: 'End', exact: true }).click();
+  await b.getByRole('button', { name: 'End', exact: true }).waitFor({ state: 'detached' });
 };
 
 const testAudioAnswer = async (a, b) => {
   await a.getByRole('button', { name: 'Video call' }).click();
   await b.getByRole('button', { name: 'Accept with audio only' }).click();
-  await a.getByRole('button', { name: 'Hang up' }).waitFor();
+  await a.getByRole('button', { name: 'End', exact: true }).waitFor();
   await a.waitForTimeout(2000);
 
   check(!(await videoPlays(a, false)), 'answered with audio only: the caller sees no video from them');
@@ -155,7 +155,7 @@ const testAudioAnswer = async (a, b) => {
 };
 
 const testSwitch = async (a, b) => {
-  const button = a.getByRole('button', { name: 'Switch camera' });
+  const button = a.getByRole('button', { name: 'Flip', exact: true });
 
   check(await waitFor('switch button', 5, async () => await button.count() === 1), 'two cameras: switching is offered');
 
@@ -182,6 +182,51 @@ const testSwitch = async (a, b) => {
   check(await button.count() === 0, 'no switching while the camera is off');
   await a.getByRole('button', { name: 'Turn camera on' }).click();
   check(await waitFor('their video', 10, () => videoPlays(b, false)), 'camera back on');
+};
+
+// A video call without a mouse: the small picture, and full screen's buttons, which hide by themselves.
+const testKeys = async (page) => {
+  const small = page.getByRole('button', { name: 'Small video' });
+
+  const box = () => small.boundingBox();
+
+  // Whether our own picture is the small one.
+  const oursSmall = () => small.locator('video').evaluate(video => video.muted);
+
+  const focused = () => small.evaluate(element => element === document.activeElement);
+
+  const before = await box();
+
+  await small.focus();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowUp');
+
+  const moved = await box();
+
+  check(moved.x < before.x && moved.y < before.y, 'the arrow keys move the small picture');
+
+  const was = await oursSmall();
+
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(100);
+  check(await oursSmall() !== was && await focused(), 'Enter swaps the two, the focus stays on the small one');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(100);
+  check(await oursSmall() === was && await focused(), 'and back');
+
+  const shown = () => page.getByRole('button', { name: 'End', exact: true })
+    .evaluate(button => getComputedStyle(button.parentElement.parentElement).opacity === '1');
+
+  await page.getByRole('button', { name: 'Full screen' }).focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Exit full screen' }).waitFor();
+  await page.waitForTimeout(3500);
+  check(await shown(), 'full screen: the buttons stay while the keyboard is on one');
+  await small.focus();
+  check(await waitFor('buttons hidden', 5, async () => !(await shown())), 'they hide once it isn\'t');
+  await page.keyboard.press('ArrowRight');
+  check(await waitFor('buttons shown', 2, shown), 'any key shows them again');
+  await page.getByRole('button', { name: 'Exit full screen' }).click();
 };
 
 const testRoute = async (a, b) => {
@@ -211,6 +256,7 @@ try {
   await testAudioAnswer(A.page, B.page);
   await testSwitch(A.page, B.page);
   await testSwitch(B.page, A.page);
+  await testKeys(A.page);
 } catch (err) {
   fail(`crashed: ${err.stack ?? err}`);
 } finally {

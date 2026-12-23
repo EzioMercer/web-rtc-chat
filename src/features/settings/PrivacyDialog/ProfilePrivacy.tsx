@@ -47,10 +47,8 @@ export const ProfilePrivacy = () => {
                 { value: 1, label: t('privacy.nobody') },
               ]}
               value={isHidden({ hidden }, opened.part) ? 1 : 0}
-              onChange={(value) => {
-                void dispatch(setHidden(opened.part, value === 1));
-                setOpen(null);
-              }}
+              onChange={value => void dispatch(setHidden(opened.part, value === 1))}
+              onPress={() => setOpen(null)}
             />
           </section>
         </Dialog>

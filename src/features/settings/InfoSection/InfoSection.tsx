@@ -21,6 +21,8 @@ import { checkPhoneField } from './checkPhoneField.ts';
 import styles from './InfoSection.module.css';
 import { useT } from '../../../hooks/useT.ts';
 import { useToday } from '../../../hooks/useToday.ts';
+import { Status } from '../../../ui/Status/Status.tsx';
+import { AutoComplete } from '../../../ui/TextField/AutoComplete.ts';
 
 // A saved birthday as the form shows it: day, month and year as text, '' where there is none.
 const splitBirthday = (birthday: string) => {
@@ -128,12 +130,14 @@ export const InfoSection = ({ busy }: Props) => {
           label={t('info.firstName')}
           value={firstName}
           maxLength={MAX_NAME_CHARS}
+          autoComplete={AutoComplete.FirstName}
           onChange={value => edit(() => setFirstName(value))}
         />
         <TextField
           label={t('info.lastName')}
           value={lastName}
           maxLength={MAX_NAME_CHARS}
+          autoComplete={AutoComplete.LastName}
           onChange={value => edit(() => setLastName(value))}
         />
         <MoodField mood={mood} onChange={value => edit(() => setMood(value))} />
@@ -145,9 +149,9 @@ export const InfoSection = ({ busy }: Props) => {
         onDigits={value => edit(() => setDigits(value))}
         onCountry={value => edit(() => setCountry(value))}
         onPickCountry={() => setPicking(true)}
+        missing={'missing' in phone ? t(phone.missing) : undefined}
+        error={'error' in phone ? t(phone.error) : undefined}
       />
-      {'missing' in phone && <p>{t(phone.missing)}</p>}
-      {'error' in phone && <p className={settingsStyles.warn}>{t(phone.error)}</p>}
       <div className={styles.field}>
         <label className={styles.label} htmlFor={aboutId}>{t('info.description')}</label>
         <textarea
@@ -169,11 +173,10 @@ export const InfoSection = ({ busy }: Props) => {
         onDay={value => edit(() => setDay(value))}
         onMonth={value => edit(() => setMonth(value))}
         onYear={value => edit(() => setYear(value))}
+        missing={'missing' in birthday ? t(birthday.missing) : undefined}
+        error={'error' in birthday ? t(birthday.error) : undefined}
       />
-      {'missing' in birthday && <p>{t(birthday.missing)}</p>}
-      {'error' in birthday && <p className={settingsStyles.warn}>{t(birthday.error)}</p>}
-
-      {done && !changed && <p>{t('info.saved')}</p>}
+      <Status>{done && !changed && t('info.saved')}</Status>
       <div className={settingsStyles.buttons}>
         <Button disabled={!ready} onClick={() => void save()}>{t('info.save')}</Button>
       </div>

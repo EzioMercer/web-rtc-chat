@@ -10,6 +10,8 @@ import { ButtonType } from '../../../ui/Button/ButtonType.ts';
 import { TextFieldType } from '../../../ui/TextField/TextFieldType.ts';
 import { useT } from '../../../hooks/useT.ts';
 import type { TextRef } from '../../../core/i18n/types.ts';
+import { ErrorText } from '../../../ui/ErrorText/ErrorText.tsx';
+import { AutoComplete } from '../../../ui/TextField/AutoComplete.ts';
 
 type Props = {
   onConfirmed: () => void;
@@ -50,10 +52,12 @@ export const ConfirmIdentity = ({ onConfirmed }: Props) => {
           type={TextFieldType.Password}
           value={passphrase}
           autoFocus
+          autoComplete={AutoComplete.CurrentPassword}
+          error={error && t(error)}
           onChange={setPassphrase}
         />
       )}
-      {error && <p className={styles.error}>{t(error)}</p>}
+      {error && !withPassphrase && <ErrorText>{t(error)}</ErrorText>}
       <Button type={ButtonType.Submit} wide disabled={busy || (withPassphrase && !passphrase)}>
         {t(withPassphrase ? 'confirmId.confirm' : 'confirmId.withPasskey')}
       </Button>

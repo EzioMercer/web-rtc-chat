@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import styles from './QrScanner.module.css';
 import { useT } from '../../hooks/useT.ts';
 import { loadQrDecoder } from './loadQrDecoder.ts';
+import { ErrorText } from '../ErrorText/ErrorText.tsx';
 
 type Props = {
   onResult: (text: string) => void;
@@ -73,6 +74,6 @@ export const QrScanner = ({ onResult }: Props) => {
   }, [onResult]);
 
   return error
-    ? <p className={styles.error}>{t('qr.cameraError')}</p>
+    ? <ErrorText>{t('qr.cameraError')}</ErrorText>
     : <video ref={videoRef} className={styles.video} autoPlay playsInline muted />;
 };

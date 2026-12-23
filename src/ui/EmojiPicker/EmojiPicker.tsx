@@ -18,6 +18,7 @@ import { Spinner } from '../Spinner/Spinner.tsx';
 import { TextField } from '../TextField/TextField.tsx';
 import { EmojiButton } from './EmojiButton.tsx';
 import styles from './EmojiPicker.module.css';
+import { Status } from '../Status/Status.tsx';
 
 type Props = {
   onPick: (emoji: string) => void;
@@ -172,7 +173,7 @@ export const EmojiPicker = ({ onPick }: Props) => {
             ))}
           </div>
         )}
-        {found && !found.length && <p className={styles.note}>{t('emojiPicker.nothing')}</p>}
+        <Status className={styles.note}>{found && !found.length && t('emojiPicker.nothing')}</Status>
         {groups && !found && GROUPS.map(({ group, name }) => (
           <section
             key={group}

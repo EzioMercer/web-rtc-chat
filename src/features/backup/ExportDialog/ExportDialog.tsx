@@ -26,6 +26,7 @@ import { Rich } from '../../../ui/Rich/Rich.tsx';
 import type { TextRef } from '../../../core/i18n/types.ts';
 import { useFormat } from '../../../hooks/useFormat.ts';
 import { contactName } from '../../../store/contacts/contactName.ts';
+import { ErrorText } from '../../../ui/ErrorText/ErrorText.tsx';
 
 type Props = {
   onClose: () => void;
@@ -175,6 +176,7 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
       <>
         <p className={styles.text}>{t('export.intro')}</p>
         <SegmentedControl
+          label={t('export.title')}
           options={[{ value: 0, label: t('export.textOnly') }, { value: 1, label: t('export.textMedia') }]}
           value={media ? 1 : 0}
           wide
@@ -205,6 +207,7 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
                     </Checkbox>
                   </span>
                   <SegmentedControl
+                    label={name}
                     options={[{ value: 0, label: t('export.text') }, { value: 1, label: t('export.media') }]}
                     value={choice.media ? 1 : 0}
                     onChange={value => setChoice(id, { media: value === 1 })}
@@ -236,7 +239,7 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
             parts={{ bold: <b>{t('export.offlineBold')}</b> }}
           />
         </p>
-        {result && <p className={styles.error}>{t(result)}</p>}
+        {result && <ErrorText>{t(result)}</ErrorText>}
         <Button
           wide
           disabled={busy || !estimate || !chosen.length || !password || password !== repeat}

@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useId, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { BACKUP_SPEED } from '../../../core/backup/BACKUP_SPEED.ts';
 import { openBackup } from '../../../core/backup/openBackup.ts';
 import { readBackupPreview } from '../../../core/backup/readBackupPreview.ts';
@@ -29,6 +29,8 @@ import { useT } from '../../../hooks/useT.ts';
 import { Rich } from '../../../ui/Rich/Rich.tsx';
 import type { PlainKey, TextRef } from '../../../core/i18n/types.ts';
 import { shownName } from '../../../core/contacts/shownName.ts';
+import { ErrorText } from '../../../ui/ErrorText/ErrorText.tsx';
+import { AutoComplete } from '../../../ui/TextField/AutoComplete.ts';
 
 type Props = {
   // On the setup screen: the backup becomes a new identity, protected as chosen here.
@@ -76,6 +78,7 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
   const inCall = useAppSelector(state => state.call.status !== CallStatus.Idle);
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
+  const questionId = useId();
   const [password, setPassword] = useState('');
   const [preview, setPreview] = useState<Preview | null>(null);
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
@@ -239,10 +242,12 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
               type={TextFieldType.Password}
               value={password}
               autoFocus
+              autoComplete={AutoComplete.CurrentPassword}
+              error={error && t(error)}
               onChange={setPassword}
             />
           )}
-          {error && <p className={styles.error}>{t(error)}</p>}
+          {error && !file && <ErrorText>{t(error)}</ErrorText>}
           {file && (
             <Button type={ButtonType.Submit} wide disabled={busy || !password}>
               {t(busy ? 'import.opening' : 'import.open')}
@@ -286,7 +291,7 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
         )}
         {clashes.length > 0 && (
           <div className={styles.question}>
-            <p>
+            <p id={questionId}>
               {clashes.length === 1
                 ? t('import.clashOne', { name: clashes[0].chat.name })
                 : t('import.clashMany', { count: clashes.length })}
@@ -295,11 +300,20 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
               <Checkbox checked={sameForAll} onChange={setSameForAll}>{t('import.sameForAll')}</Checkbox>
             )}
             {oneAnswer
-              ? <SegmentedControl options={clashOptions} value={allAnswer} wide onChange={setAllAnswer} />
+              ? (
+                  <SegmentedControl
+                    labelledBy={questionId}
+                    options={clashOptions}
+                    value={allAnswer}
+                    wide
+                    onChange={setAllAnswer}
+                  />
+                )
               : clashes.map(({ chat }) => (
                   <div key={chat.id} className={styles.chat}>
                     <span className={styles.chatName}>{chat.name}</span>
                     <SegmentedControl
+                      label={chat.name}
                       options={clashOptions}
                       value={answerFor(chat.id)}
                       onChange={value => setAnswers(current => ({ ...current, [chat.id]: value }))}
@@ -335,7 +349,7 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
             )
           : (
               <>
-                {error && <p className={styles.error}>{t(error)}</p>}
+                {error && <ErrorText>{t(error)}</ErrorText>}
                 <Button wide disabled={busy || !included.length} onClick={() => askRestore(null)}>
                   {t('import.restore')}
                 </Button>

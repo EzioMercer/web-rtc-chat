@@ -41,7 +41,7 @@ export const LanguageRow = (props: Props) => {
         <span className={styles.names}>
           <span lang={lang}>{name}</span>
           {nameHere && <span className={styles.nameHere}>{nameHere}</span>}
-          {failed && <span className={styles.failed}>{t('language.failed')}</span>}
+          {failed && <span className={styles.failed} role="alert">{t('language.failed')}</span>}
         </span>
         {loading && <Spinner label={t('language.downloading')} />}
         {!loading && current && <Icon name="check" />}

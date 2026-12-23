@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useAnnouncements } from '../useAnnouncements.ts';
 import { useBackToList } from '../useBackToList.ts';
 import { useBackFromPick } from '../useBackFromPick.ts';
 import { useBackFromArchive } from '../useBackFromArchive.ts';
@@ -38,6 +39,7 @@ export const Messenger = () => {
   useBackFromArchive();
   useBackFromPick();
   useCallSounds();
+  useAnnouncements();
 
   useEffect(() => {
     // An invite link pasted into the address bar while the app is open.

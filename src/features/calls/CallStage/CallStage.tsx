@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { cx } from '../../../utils/cx.ts';
 import { MediaVideo } from '../../../ui/MediaVideo/MediaVideo.tsx';
 import styles from './CallStage.module.css';
 import { usePip } from './usePip.ts';
 import { useT } from '../../../hooks/useT.ts';
+import { Hidden } from '../../../ui/Hidden/Hidden.tsx';
 
 type Props = {
   remoteStream: MediaStream | null;
@@ -46,7 +47,26 @@ export const CallStage = (props: Props) => {
   const [shapes, setShapes] = useState({ remote: 16 / 9, local: 4 / 3 });
   const [stage, setStage] = useState({ w: 0, h: 0 });
   const remoteRef = useRef<HTMLDivElement>(null);
-  const pip = usePip(() => setSwapped(value => !value), bottomInset);
+  const localRef = useRef<HTMLDivElement>(null);
+  const keysId = useId();
+  // Swapping needs both pictures.
+  const canSwap = showRemote && showLocal;
+  const localBig = swapped && canSwap;
+
+  // By keyboard, the focus stays on the small one, which is the other one now.
+  const swap = () => {
+    if (!canSwap) {
+      return;
+    }
+
+    setSwapped(!localBig);
+
+    if (document.activeElement === remoteRef.current || document.activeElement === localRef.current) {
+      window.setTimeout(() => (localBig ? localRef : remoteRef).current?.focus());
+    }
+  };
+
+  const pip = usePip(swap, bottomInset);
 
   // The stage's size (it changes in full screen, or when the phone is turned).
   useEffect(() => {
@@ -63,19 +83,26 @@ export const CallStage = (props: Props) => {
     return () => observer.disconnect();
   }, []);
 
-  // Swapping needs both pictures.
-  const localBig = swapped && showRemote && showLocal;
-
   // The small picture keeps its video's own shape, so the whole frame is visible.
   const small = (shape: number): CSSProperties => ({ ...pip.style, ...pipSize(shape, stage.w, stage.h) });
 
+  const smallProps = {
+    ...pip.handlers,
+    'tabIndex': 0,
+    'role': canSwap ? 'button' : 'group',
+    'aria-label': t('call.small'),
+    'aria-describedby': keysId,
+    'title': t(canSwap ? 'call.dragSwap' : 'call.drag'),
+  };
+
   return (
     <>
+      <Hidden id={keysId}>{t(canSwap ? 'call.keysSwap' : 'call.keysMove')}</Hidden>
       <div
         ref={remoteRef}
         className={cx(styles.frame, !showRemote && styles.hidden, localBig ? styles.small : styles.big)}
         style={localBig ? small(shapes.remote) : undefined}
-        {...(localBig ? pip.handlers : {})}
+        {...(localBig ? smallProps : {})}
       >
         <MediaVideo
           stream={remoteStream}
@@ -86,10 +113,10 @@ export const CallStage = (props: Props) => {
       </div>
       {showLocal && (
         <div
+          ref={localRef}
           className={cx(styles.frame, localBig ? styles.big : styles.small)}
           style={localBig ? undefined : small(shapes.local)}
-          title={t(showRemote ? 'call.dragSwap' : 'call.drag')}
-          {...(localBig ? {} : pip.handlers)}
+          {...(localBig ? {} : smallProps)}
         >
           <MediaVideo
             stream={localStream}

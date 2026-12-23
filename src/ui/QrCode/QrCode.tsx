@@ -17,5 +17,5 @@ export const QrCode = ({ text }: Props) => {
     }
   }, [text]);
 
-  return <canvas ref={canvasRef} className={styles.qr} aria-label={t('qr.label')} />;
+  return <canvas ref={canvasRef} className={styles.qr} role="img" aria-label={t('qr.label')} />;
 };

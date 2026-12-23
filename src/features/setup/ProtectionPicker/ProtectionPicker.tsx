@@ -14,6 +14,8 @@ import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
 import { TextFieldType } from '../../../ui/TextField/TextFieldType.ts';
 import { useT } from '../../../hooks/useT.ts';
 import type { TextRef } from '../../../core/i18n/types.ts';
+import { ErrorText } from '../../../ui/ErrorText/ErrorText.tsx';
+import { AutoComplete } from '../../../ui/TextField/AutoComplete.ts';
 
 type Props = {
   submitLabel: string;
@@ -79,6 +81,7 @@ export const ProtectionPicker = ({ submitLabel, busy, error, current, onSubmit }
           label={t('protection.passphrase.label')}
           type={visible ? TextFieldType.Text : TextFieldType.Password}
           value={passphrase}
+          autoComplete={AutoComplete.NewPassword}
           onChange={setPassphrase}
           hint={weak
             ? <span className={styles.warn}>{t('protection.passphrase.weak')}</span>
@@ -98,7 +101,7 @@ export const ProtectionPicker = ({ submitLabel, busy, error, current, onSubmit }
 
       <p className={styles.note}>{t('protection.note')}</p>
 
-      {error && <p className={styles.error}>{t(error)}</p>}
+      {error && <ErrorText>{t(error)}</ErrorText>}
 
       <Button
         type={ButtonType.Submit}

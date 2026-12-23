@@ -547,7 +547,7 @@ const run = async (typeB, nameB) => {
     await waitFor('A waits', 30, async () => (await find(a.page, m => m.name === 'big-in.bin'))?.status === 3),
     'deleting a file while it arrives stops it on their side',
   );
-  check(!(await b.page.getByText('big-in.bin').count()), 'and it is gone here');
+  check(!(await b.page.locator('[data-id]').getByText('big-in.bin').count()), 'and it is gone here');
   await sendPendingIn(a.page);
   check(
     await waitFor('A done', 10, async () => (await find(a.page, m => m.name === 'big-in.bin'))?.status === 1),
@@ -572,7 +572,7 @@ const run = async (typeB, nameB) => {
     await waitFor('B drops it', 30, async () => !(await find(b.page, m => m.name === 'big-out.bin'))),
     'Don\'t send takes it away on their side',
   );
-  check(!(await b.page.getByText('big-out.bin').count()), 'nothing of it is shown there');
+  check(!(await b.page.locator('[data-id]').getByText('big-out.bin').count()), 'nothing of it is shown there');
   check(!(await find(a.page, m => m.name === 'big-out.bin')), 'and it is gone for the sender');
 
   // Their live location: deleted, its next moves don't bring it back.

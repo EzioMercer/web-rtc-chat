@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent, type PointerEvent } from 'react';
+import { useEffect, type MouseEvent, type PointerEvent, type RefObject } from 'react';
 import type { Recorder } from '../../../core/media/startRecorder.ts';
 import { type MediaNote, NoteType } from '../../../core/chat/types.ts';
 import { cx } from '../../../utils/cx.ts';
@@ -7,6 +7,7 @@ import styles from './RecordButton.module.css';
 import { RecordPhase } from '../RecordPhase.ts';
 import { useT } from '../../../hooks/useT.ts';
 import type { PlainKey } from '../../../core/i18n/types.ts';
+import { useHasKeyboard } from '../../../hooks/useHasKeyboard.ts';
 
 type Handlers = {
   onPointerDown: (e: PointerEvent<HTMLButtonElement>) => void;
@@ -25,13 +26,15 @@ type Props = {
   hint: PlainKey | null;
   disabled: boolean;
   handlers: Handlers;
+  ref: RefObject<HTMLButtonElement | null>;
 };
 
 // The microphone/camera button next to the message field (see useRecording). While held it grows under the finger
 // and follows it; locked, it becomes the Send button.
-export const RecordButton = ({ mode, phase, recorder, slide, hint, disabled, handlers }: Props) => {
+export const RecordButton = ({ mode, phase, recorder, slide, hint, disabled, handlers, ref: buttonRef }: Props) => {
   const t = useT();
-  const buttonRef = useRef<HTMLButtonElement>(null);
+  // With a mouse a click records; on a phone the button is held, and a tap switches.
+  const clicks = useHasKeyboard();
   const held = phase === RecordPhase.Starting || phase === RecordPhase.Recording;
   const locked = phase === RecordPhase.Locked;
 
@@ -56,9 +59,12 @@ export const RecordButton = ({ mode, phase, recorder, slide, hint, disabled, han
       cancelAnimationFrame(frame);
       button.style.removeProperty('--level');
     };
-  }, [recorder]);
+  }, [recorder, buttonRef]);
 
-  const label = t(locked ? 'record.send' : (mode === NoteType.Video ? 'record.videoButton' : 'record.voiceButton'));
+  const idle = clicks
+    ? { [NoteType.Voice]: 'record.clickVoice', [NoteType.Video]: 'record.clickVideo' } as const
+    : { [NoteType.Voice]: 'record.voiceButton', [NoteType.Video]: 'record.videoButton' } as const;
+  const label = t(locked ? 'record.send' : idle[mode]);
 
   return (
     <span className={styles.wrap}>

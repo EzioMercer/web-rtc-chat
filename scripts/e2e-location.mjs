@@ -229,7 +229,10 @@ const drawn = async (label, engine, device) => {
 
     await a.page.getByRole('button', { name: 'Attach' }).click();
     await shot(a.page, `${label}-menu`);
-    check(await a.page.getByRole('menuitem').count() === 2, `${label}: files and one location item`);
+    check(
+      await a.page.getByRole('menuitem').filter({ hasText: /location/i }).count() === 1,
+      `${label}: one location item`,
+    );
     await a.page.getByRole('menuitem', { name: 'Location', exact: true }).click();
     await a.page.getByText('Accurate to').waitFor({ timeout: 15000 });
     check(true, `${label}: share window finds the place`);

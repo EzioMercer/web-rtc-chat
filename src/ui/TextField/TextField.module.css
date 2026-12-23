@@ -33,3 +33,8 @@
   font-size: var(--font-s);
   color: var(--text-soft);
 }
+
+/* Nothing said: no room taken, no gap either. */
+.hint:empty {
+  position: absolute;
+}

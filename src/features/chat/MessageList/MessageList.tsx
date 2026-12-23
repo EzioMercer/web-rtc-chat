@@ -61,6 +61,7 @@ import { ForwardDialog } from '../ForwardDialog/ForwardDialog.tsx';
 import { openFile } from '../openFile.ts';
 import { MessageAction } from '../MessageMenu/MessageAction.ts';
 import { MessageMenu } from '../MessageMenu/MessageMenu.tsx';
+import { quotePreview } from '../ReplyQuote/quotePreview.ts';
 import { ReplyQuote } from '../ReplyQuote/ReplyQuote.tsx';
 import { usePeerName } from '../usePeerName.ts';
 import { deleteQuestion } from './deleteQuestion.ts';
@@ -296,6 +297,14 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
     }
 
     return message.from === MessageAuthor.Me ? t('quote.you') : peerName;
+  };
+
+  // A message in a line: "You: Meet tomorrow at 5".
+  const inShort = (message: ShownMessage) => {
+    const name = authorOf(message);
+    const text = quotePreview(t, message);
+
+    return name ? t('announce.message', { name, text }) : text;
   };
 
   const startReply = (id: string) => {
@@ -666,7 +675,8 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
             // Read as who wrote it, then everything in the bubble: words, reactions, when, and how far it got.
             role={picking ? 'checkbox' : 'article'}
             aria-checked={picking ? ticked : undefined}
-            aria-labelledby={`${nameId}-by ${nameId}`}
+            aria-labelledby={picking ? undefined : `${nameId}-by ${nameId}`}
+            aria-label={picking ? inShort(message) : undefined}
             className={cx(
               styles.msg,
               styles[message.from],
@@ -708,6 +718,8 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
             <Hidden id={`${nameId}-by`}>{authorOf(message)}</Hidden>
             <div
               id={nameId}
+              // While selecting, the whole message is one box to tick: nothing in it can be used.
+              inert={picking}
               className={cx(
                 styles.bubble,
                 bare(message) ? styles.bare : mine && styles.mine,

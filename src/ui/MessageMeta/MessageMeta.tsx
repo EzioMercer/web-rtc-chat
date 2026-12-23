@@ -32,11 +32,14 @@ export const MessageMeta = ({ at, editedAt, mark, overlay, className }: Props) =
   return (
     <span className={cx(styles.meta, overlay && styles.overlay, className)}>
       <time dateTime={new Date(at).toISOString()}>{format.time(at)}</time>
+      {/* The spaces keep the words apart where only the text is read: a screen reader, a copy. */}
+      {editedAt !== undefined && ' '}
       {editedAt !== undefined && (
         <time className={styles.edited} dateTime={new Date(editedAt).toISOString()}>
           {t('chat.edited', { time: editedWhen })}
         </time>
       )}
+      {mark && ' '}
       {mark && <DeliveryMark {...mark} />}
     </span>
   );

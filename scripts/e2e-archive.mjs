@@ -371,7 +371,10 @@ const flow = async (type, name) => {
       await waitFor('ringing', 15, async () => (await state(a.page)).call === 'Incoming'),
       'a call from them still rings',
     );
-    check(await a.page.getByText('Incoming call from Peer').count() === 1, 'with the banner, as for any chat not open');
+    check(
+      await a.page.getByRole('region', { name: 'Call' }).getByText('Incoming call from Peer').isVisible(),
+      'with the banner, as for any chat not open',
+    );
     await shot(a.page, `${name}-9-call`);
     await a.page.getByRole('button', { name: /Incoming call from Peer/ }).click();
     await a.page.getByRole('button', { name: 'Decline' }).first().click();

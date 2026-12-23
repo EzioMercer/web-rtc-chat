@@ -8,6 +8,7 @@ import { Dialog } from '../../../ui/Dialog/Dialog.tsx';
 import { TextField } from '../../../ui/TextField/TextField.tsx';
 import styles from './CountryDialog.module.css';
 import { useT } from '../../../hooks/useT.ts';
+import { Status } from '../../../ui/Status/Status.tsx';
 
 type Props = {
   options: CountryOption[];
@@ -53,8 +54,8 @@ export const CountryDialog = ({ options, current, onChoose, onClose }: Props) =>
             </button>
           </li>
         ))}
-        {!shown.length && <li className={styles.none}>{t('country.none')}</li>}
       </ul>
+      <Status className={styles.none}>{!shown.length && t('country.none')}</Status>
     </Dialog>
   );
 };

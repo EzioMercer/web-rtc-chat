@@ -159,7 +159,7 @@ const testMove = async (a, b) => {
 
   check(await waitFor('old closed', 45, bothIn(a, b, null)), 'the move ends after the hold time');
   check(await inApp(a, () => window.oldPeer.connectionState === 'closed'), 'the old connection is closed');
-  check(await a.getByRole('button', { name: 'Hang up' }).count() === 1, 'the call is still on');
+  check(await a.getByRole('button', { name: 'End', exact: true }).count() === 1, 'the call is still on');
 };
 
 const testBack = async (a, b) => {
@@ -208,7 +208,7 @@ try {
   note('connected');
   await A.page.getByRole('button', { name: 'Video call' }).click();
   await B.page.getByRole('button', { name: 'Accept', exact: true }).click();
-  await A.page.getByRole('button', { name: 'Hang up' }).waitFor();
+  await A.page.getByRole('button', { name: 'End', exact: true }).waitFor();
   await A.page.waitForTimeout(3000);
   check(await videoPlays(A.page) && await videoPlays(B.page), 'the call runs');
   await testMove(A.page, B.page);

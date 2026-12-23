@@ -365,7 +365,7 @@ const flow = async (type, name) => {
   check(await a.page.getByTitle('Blocked').count() === 1, 'with the blocked icon');
   await shot(a.page, `${name}-3-blocked`);
 
-  await a.page.getByText('Hello back').click({ button: 'right' });
+  await a.page.getByText('Hello back', { exact: true }).click({ button: 'right' });
   check(await a.page.getByRole('menuitem', { name: 'Delete', exact: true }).count() === 1, 'a message\'s menu opens');
   check(await a.page.getByRole('menuitem', { name: 'Reply' }).count() === 0, 'but offers no Reply');
   await a.page.keyboard.press('Escape');

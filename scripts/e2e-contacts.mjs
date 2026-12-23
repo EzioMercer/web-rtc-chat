@@ -93,7 +93,7 @@ const run = async (type) => {
   check(`everyone, A to Z: ${all.join(', ')}`, all.join() === 'anna,Bob,Carl,Émile Zola,Zoë');
   check('the mood after the name', await dialog.getByText('🎨').isVisible());
   check('archived marked', await dialog.getByRole('button', { name: 'Bob' }).getByTitle('Archived').count() === 1);
-  check('blocked marked', await dialog.getByRole('button', { name: 'Carl, blocked' }).count() === 1);
+  check('blocked marked', await dialog.getByRole('button', { name: 'Carl Blocked' }).count() === 1);
   await shot(page, `${type.name()}-list`);
 
   const finds = async (query, expected) => {

@@ -13,6 +13,8 @@ import { ButtonType } from '../../../ui/Button/ButtonType.ts';
 import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
 import { TextFieldType } from '../../../ui/TextField/TextFieldType.ts';
 import { useT } from '../../../hooks/useT.ts';
+import { ErrorText } from '../../../ui/ErrorText/ErrorText.tsx';
+import { AutoComplete } from '../../../ui/TextField/AutoComplete.ts';
 
 export const UnlockScreen = () => {
   const dispatch = useAppDispatch();
@@ -52,42 +54,46 @@ export const UnlockScreen = () => {
   };
 
   return (
-    <form className={styles.screen} onSubmit={submit}>
-      <span className={styles.icon}><Icon name="lock" size={32} /></span>
-      <h1 className={styles.title}>{t('unlock.title')}</h1>
-      {lockedMode === ProtectionMode.Passphrase && (
-        <TextField
-          label={t('unlock.passphrase')}
-          type={TextFieldType.Password}
-          value={passphrase}
-          autoFocus
-          onChange={setPassphrase}
-        />
-      )}
-      {error && <p className={styles.error}>{t(error)}</p>}
-      <Button
-        type={ButtonType.Submit}
-        wide
-        disabled={busy || (lockedMode === ProtectionMode.Passphrase && !passphrase)}
-      >
-        {busy
-          ? t('unlock.unlocking')
-          : t(lockedMode === ProtectionMode.Passkey ? 'unlock.withPasskey' : 'unlock.unlock')}
-      </Button>
-      <Button variant={ButtonVariant.Ghost} onClick={() => setResetting(true)}>
-        {t('unlock.startOver')}
-      </Button>
-      {resetting && (
-        <ConfirmDialog
-          title={t('unlock.startOver.title')}
-          confirmLabel={t('unlock.startOver.confirm')}
-          danger
-          onConfirm={() => void resetApp()}
-          onCancel={() => setResetting(false)}
+    <main>
+      <form className={styles.screen} onSubmit={submit}>
+        <span className={styles.icon}><Icon name="lock" size={32} /></span>
+        <h1 className={styles.title}>{t('unlock.title')}</h1>
+        {lockedMode === ProtectionMode.Passphrase && (
+          <TextField
+            label={t('unlock.passphrase')}
+            type={TextFieldType.Password}
+            value={passphrase}
+            autoFocus
+            autoComplete={AutoComplete.CurrentPassword}
+            error={error && t(error)}
+            onChange={setPassphrase}
+          />
+        )}
+        {error && lockedMode !== ProtectionMode.Passphrase && <ErrorText>{t(error)}</ErrorText>}
+        <Button
+          type={ButtonType.Submit}
+          wide
+          disabled={busy || (lockedMode === ProtectionMode.Passphrase && !passphrase)}
         >
-          {t('unlock.startOver.text')}
-        </ConfirmDialog>
-      )}
-    </form>
+          {busy
+            ? t('unlock.unlocking')
+            : t(lockedMode === ProtectionMode.Passkey ? 'unlock.withPasskey' : 'unlock.unlock')}
+        </Button>
+        <Button variant={ButtonVariant.Ghost} onClick={() => setResetting(true)}>
+          {t('unlock.startOver')}
+        </Button>
+        {resetting && (
+          <ConfirmDialog
+            title={t('unlock.startOver.title')}
+            confirmLabel={t('unlock.startOver.confirm')}
+            danger
+            onConfirm={() => void resetApp()}
+            onCancel={() => setResetting(false)}
+          >
+            {t('unlock.startOver.text')}
+          </ConfirmDialog>
+        )}
+      </form>
+    </main>
   );
 };

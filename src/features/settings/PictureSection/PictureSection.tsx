@@ -65,7 +65,7 @@ export const PictureSection = ({ busy, onBusy }: Props) => {
           )}
         </div>
       </div>
-      {error && <p className={settingsStyles.warn}>{t(error)}</p>}
+      {error && <p className={settingsStyles.warn} role="alert">{t(error)}</p>}
       <input ref={inputRef} type="file" accept="image/*" hidden onChange={pick} />
     </section>
   );

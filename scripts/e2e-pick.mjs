@@ -194,7 +194,11 @@ const pair = async (typeB, nameB) => {
     page.once('download', () => {
       downloaded = true;
     });
-    await bubble(page, notes).getByText('notes.txt').click();
+
+    const name = await bubble(page, notes).getByText('notes.txt').boundingBox();
+
+    // By its place on the screen: nothing in the bubble takes a click itself now.
+    await page.mouse.click(name.x + name.width / 2, name.y + name.height / 2);
     await pause(500);
     check(await counter(page, 2).isVisible(), 'a click on a file ticks it');
     check(a.context.pages().length === tabs && !downloaded, 'and doesn\'t open or download it');

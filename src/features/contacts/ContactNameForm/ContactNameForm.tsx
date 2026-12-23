@@ -9,6 +9,7 @@ import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
 import { useT } from '../../../hooks/useT.ts';
 import type { TextRef } from '../../../core/i18n/types.ts';
 import { contactName } from '../../../store/contacts/contactName.ts';
+import { ErrorText } from '../../../ui/ErrorText/ErrorText.tsx';
 
 type Props = {
   submitLabel: string;
@@ -63,7 +64,7 @@ export const ContactNameForm = ({ submitLabel, busy, error, children, onSubmit, 
           />
         </div>
       )}
-      {error && <p className={styles.error}>{t(error)}</p>}
+      {error && <ErrorText>{t(error)}</ErrorText>}
       <Button type={ButtonType.Submit} disabled={busy}>
         {busy ? t('common.pleaseWait') : submitLabel}
       </Button>

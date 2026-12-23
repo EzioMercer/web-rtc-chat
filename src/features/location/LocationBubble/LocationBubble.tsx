@@ -22,6 +22,7 @@ import styles from './LocationBubble.module.css';
 import { useT } from '../../../hooks/useT.ts';
 import { shownName } from '../../../core/contacts/shownName.ts';
 import { ourName } from '../../../store/profile/ourName.ts';
+import { Hidden } from '../../../ui/Hidden/Hidden.tsx';
 
 type Props = {
   chat: string;
@@ -105,9 +106,9 @@ export const LocationBubble = ({ chat, location }: Props) => {
         href={googleMapsUrl(location)}
         target="_blank"
         rel="noreferrer noopener"
-        aria-label={t('location.open')}
         onClick={open}
       >
+        <Hidden>{`${t(live ? 'quote.liveLocation' : 'quote.location')}, ${t('location.open')}`}</Hidden>
         <span className={styles.frame}>
           <LocationMap
             // Their ids carry a prefix on our side (see peerMessageId): without it both sides draw the same streets.

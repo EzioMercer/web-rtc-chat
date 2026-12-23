@@ -19,7 +19,7 @@ type Props = {
   children?: ReactNode;
 };
 
-// A round picture of a person.
+// A round picture of a person. Nothing for screen readers: the name always stands next to it.
 export const Avatar = ({ picture, name, icon = 'user', size, className, children }: Props) => {
   const letter = name?.trim().charAt(0).toUpperCase();
 
@@ -30,7 +30,7 @@ export const Avatar = ({ picture, name, icon = 'user', size, className, children
     >
       {picture && <img className={styles.picture} src={picture} alt="" draggable={false} />}
       {!picture && (letter
-        ? <span className={styles.letter}>{letter}</span>
+        ? <span className={styles.letter} data-letter={letter} aria-hidden="true" />
         : <Icon name={icon} size={Math.round(size / 2)} />)}
       {children}
     </span>

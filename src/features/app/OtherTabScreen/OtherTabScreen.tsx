@@ -7,10 +7,10 @@ export const OtherTabScreen = () => {
   const t = useT();
 
   return (
-    <section className={styles.screen}>
+    <main className={styles.screen}>
       <span className={styles.icon}><Icon name="lock" size={32} /></span>
       <h1 className={styles.title}>{t('otherTab.title')}</h1>
       <p className={styles.text}>{t('otherTab.text')}</p>
-    </section>
+    </main>
   );
 };

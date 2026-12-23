@@ -26,10 +26,12 @@ export const CallBanner = () => {
     : t(incoming ? 'call.bannerIncoming' : 'call.bannerActive', { name });
 
   return (
-    <button className={styles.banner} type="button" onClick={() => dispatch(selectConversation(key))}>
-      {text}
-      {' · '}
-      <b>{t('call.open')}</b>
-    </button>
+    <section className={styles.place} aria-label={t('call.label')}>
+      <button className={styles.banner} type="button" onClick={() => dispatch(selectConversation(key))}>
+        {text}
+        {' · '}
+        <b>{t('call.open')}</b>
+      </button>
+    </section>
   );
 };

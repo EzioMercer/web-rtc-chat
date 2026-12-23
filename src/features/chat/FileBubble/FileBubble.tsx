@@ -58,11 +58,11 @@ export const FileBubble = ({ chat, file: message }: Props) => {
     }
 
     if (mime.startsWith('video/')) {
-      return <video className={styles.media} src={url} controls playsInline onClick={keepTap} />;
+      return <video className={styles.media} src={url} aria-label={name} controls playsInline onClick={keepTap} />;
     }
 
     if (mime.startsWith('audio/')) {
-      return <audio className={styles.audio} src={url} controls onClick={keepTap} />;
+      return <audio className={styles.audio} src={url} aria-label={name} controls onClick={keepTap} />;
     }
 
     return null;
@@ -114,7 +114,14 @@ export const FileBubble = ({ chat, file: message }: Props) => {
         </span>
       </div>
       {status === FileStatus.Transferring && (
-        <div className={styles.progress}>
+        <div
+          className={styles.progress}
+          role="progressbar"
+          aria-label={name}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={percent}
+        >
           <div className={styles.bar} style={{ width: `${percent}%` }} />
         </div>
       )}

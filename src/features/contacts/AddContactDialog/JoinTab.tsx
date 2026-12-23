@@ -46,11 +46,11 @@ export const JoinTab = ({ onOpened }: Props) => {
           label={t('join.paste')}
           value={link}
           placeholder={t('join.placeholder')}
+          error={error && t(error)}
           onChange={setLink}
         />
         <Button type={ButtonType.Submit} disabled={!link.trim()}>{t('join.open')}</Button>
       </form>
-      {error && <p className={styles.error}>{t(error)}</p>}
     </>
   );
 };

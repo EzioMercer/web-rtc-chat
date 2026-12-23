@@ -3,7 +3,6 @@ import { submitPeerCode } from '../../../store/thunks/manual/submitPeerCode.ts';
 import { startOver } from '../../../store/thunks/manual/startOver.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
-import { cx } from '../../../utils/cx.ts';
 import { getAction } from '../getAction.ts';
 import { getHint } from '../getHint.ts';
 import { CodeField } from '../../../ui/CodeField/CodeField.tsx';
@@ -15,6 +14,8 @@ import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { Rich } from '../../../ui/Rich/Rich.tsx';
 import type { PlainKey } from '../../../core/i18n/types.ts';
+import { ErrorText } from '../../../ui/ErrorText/ErrorText.tsx';
+import { Status } from '../../../ui/Status/Status.tsx';
 
 const PLACEHOLDERS: Record<ManualRole, PlainKey | null> = {
   [ManualRole.None]: 'manual.placeholder.none',
@@ -79,7 +80,7 @@ export const ManualSetup = () => {
         action={<CopyButton text={myCode} />}
       />
 
-      <p className={cx(styles.hint, error && styles.error)}>{error ? t(error) : hint && t(hint)}</p>
+      {error ? <ErrorText>{t(error)}</ErrorText> : <Status className={styles.hint}>{hint && t(hint)}</Status>}
 
       {started && (
         <Button variant={ButtonVariant.Ghost} onClick={() => dispatch(startOver())}>{t('manual.startOver')}</Button>

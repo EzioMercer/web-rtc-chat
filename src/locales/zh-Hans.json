@@ -365,6 +365,18 @@
   "call.bannerActive": "正在与 {name} 通话",
   "call.bannerIncomingManual": "来自手动连接的来电",
   "call.bannerActiveManual": "正在通过手动连接通话",
+  "call.label": "通话",
+  "call.small": "小视频窗口",
+  "call.keysSwap": "按 Enter 互换两个视频，按方向键移动此视频",
+  "call.keysMove": "按方向键移动",
+  "announce.message": "{name}：{text}",
+  "announce.more": {
+    "other": "{name} 发来 {count} 条新消息"
+  },
+  "record.clickVoice": "录制语音消息",
+  "record.clickVideo": "录制视频消息",
+  "record.started": "正在录制",
+  "voice.position": "消息播放位置",
   "call.someone": "一位联系人",
   "call.open": "打开",
   "sidebar.markAllRead": "全部标为已读",

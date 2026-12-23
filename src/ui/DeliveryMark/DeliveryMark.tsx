@@ -52,6 +52,7 @@ export const DeliveryMark = ({ pending, sent, tried, seen, className }: Props) =
   return (
     <span
       className={cx(styles.mark, read && styles.read, className)}
+      role="img"
       title={label}
       aria-label={label}
     >

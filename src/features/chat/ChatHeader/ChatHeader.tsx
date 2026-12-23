@@ -37,10 +37,10 @@ export const ChatHeader = ({ convKey, title, mood, subtitle, connected, avatar, 
       {avatar && <span className={styles.avatar}>{avatar}</span>}
       <div className={styles.titles}>
         <span className={styles.titleRow}>
-          <span className={styles.title}>{title}</span>
+          <h2 className={styles.title}>{title}</h2>
           {mood && <span className={styles.mood}>{mood}</span>}
         </span>
-        <span className={styles.subtitle}>{subtitle}</span>
+        <span className={styles.subtitle} role="status">{subtitle}</span>
       </div>
       <div className={styles.actions}>
         {actions}

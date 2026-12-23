@@ -1,6 +1,10 @@
 /* A bar over the list and the chat, not on top of them: it would hide the chat's name and buttons. */
-.banner {
+.place {
   grid-column: 1 / -1;
+}
+
+.banner {
+  width: 100%;
   min-height: var(--size-tap);
   padding: var(--space-s) var(--space-xl);
   border: none;

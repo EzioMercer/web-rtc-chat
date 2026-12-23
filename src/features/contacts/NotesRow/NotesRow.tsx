@@ -20,6 +20,7 @@ export const NotesRow = () => {
       className={cx(styles.fixed, selected && styles.selected)}
       type="button"
       disabled={picking}
+      aria-current={selected || undefined}
       onClick={() => dispatch(selectConversation(NOTES_KEY))}
     >
       <span className={styles.fixedIcon}><Icon name="bookmark" size={20} /></span>

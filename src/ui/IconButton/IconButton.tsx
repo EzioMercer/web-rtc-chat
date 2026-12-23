@@ -55,7 +55,9 @@ export const IconButton = ({
       className={cx(styles.button, styles.captioned)}
       type="button"
       title={label}
-      aria-label={label}
+      // Someone who speaks to their device says the word they see: it is the name, with what it does read after it,
+      // unless the label has the word in it already.
+      aria-label={label.toLowerCase().includes(caption.toLowerCase()) ? label : caption}
       {...menu}
       disabled={disabled}
       onClick={onClick}

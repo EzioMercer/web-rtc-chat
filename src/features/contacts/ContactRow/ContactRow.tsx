@@ -1,10 +1,11 @@
-import { useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import { useId, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import type { Contact } from '../../../core/contacts/types.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { cx } from '../../../utils/cx.ts';
 import { ContactMenu } from '../ContactMenu/ContactMenu.tsx';
 import { Avatar } from '../../../ui/Avatar/Avatar.tsx';
+import { Hidden } from '../../../ui/Hidden/Hidden.tsx';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { SessionStatus } from '../../../store/sessions/types.ts';
 import { useUnread } from '../useUnread.ts';
@@ -45,6 +46,7 @@ export const ContactRow = ({ contact, selected }: Props) => {
   const hold = useRef<{ timer: number; x: number; y: number } | null>(null);
   const held = useRef(false);
   const more = useRef<HTMLButtonElement>(null);
+  const marksId = useId();
 
   const name = contactName(contact, t);
 
@@ -101,6 +103,14 @@ export const ContactRow = ({ contact, selected }: Props) => {
     return dot ? t('contact.unread', { name }) : contact.blocked ? t('contact.blockedName', { name }) : name;
   };
 
+  // What the dot and the icons show, for screen readers.
+  const marks = [
+    status === SessionStatus.Connected && t('status.online'),
+    status === SessionStatus.Connecting && t('connect.connecting'),
+    contact.favourite && t('contact.isFavourite'),
+    contact.verified && t('contact.verified'),
+  ].filter(Boolean).join(', ');
+
   return (
     // The row holds two buttons side by side (open the chat, and its menu), never one inside the other.
     <div
@@ -118,6 +128,8 @@ export const ContactRow = ({ contact, selected }: Props) => {
         role={picking ? 'checkbox' : undefined}
         aria-checked={picking ? ticked : undefined}
         aria-label={label()}
+        aria-describedby={marks ? marksId : undefined}
+        aria-current={(selected && !picking) || undefined}
         onClick={click}
       >
         <Avatar picture={contact.picture} name={shownName(contact)} size={40}>
@@ -147,6 +159,7 @@ export const ContactRow = ({ contact, selected }: Props) => {
           </span>
         )}
       </button>
+      {marks && <Hidden id={marksId}>{marks}</Hidden>}
       {!picking && (
         <button
           ref={more}

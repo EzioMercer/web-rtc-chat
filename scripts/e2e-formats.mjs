@@ -244,7 +244,7 @@ const run = async (type, name) => {
       gaps: [],
     }));
   });
-  await page.getByText('last year').waitFor();
+  await page.getByText('last year', { exact: true }).waitFor();
 
   const chat = () => page.evaluate(() => ({
     days: [...document.querySelectorAll('div')].filter(d => d.className.includes('day')).map(d => d.textContent),
@@ -270,7 +270,7 @@ const run = async (type, name) => {
     }, code);
     await page.waitForFunction(language => document.documentElement.lang === language, code);
     check(
-      await page.getByText('last year').evaluate((text) => {
+      await page.getByText('last year', { exact: true }).evaluate((text) => {
         // Where its first and last letters are drawn: "l" left of "r".
         const range = document.createRange();
 
@@ -362,7 +362,7 @@ const run = async (type, name) => {
 
   // Kept after a reload.
   await page.reload();
-  await page.getByText('last year').waitFor({ state: 'detached' }).catch(() => undefined);
+  await page.getByText('last year', { exact: true }).waitFor({ state: 'detached' }).catch(() => undefined);
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: /^Formats/ }).click();
   same(

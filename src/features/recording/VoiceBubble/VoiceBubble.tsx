@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { playOne } from '../../../core/media/playOne.ts';
 import { type FileMessage, FileStatus } from '../../../core/chat/types.ts';
 import { cx } from '../../../utils/cx.ts';
@@ -14,7 +14,10 @@ type Props = {
 // Bars shown when the sender's app sent no waveform.
 const FLAT = Array.from({ length: 40 }, () => 4);
 
-// A voice message: play button, waveform (tap it to jump), and the time.
+// How far an arrow key jumps in the message: this many seconds, less in a short one.
+const JUMP_SECONDS = 5;
+
+// A voice message: play button, waveform (tap it to jump; by keyboard, the arrow keys, Home and End), and the time.
 export const VoiceBubble = ({ file }: Props) => {
   const t = useT();
   const format = useFormat();
@@ -62,18 +65,36 @@ export const VoiceBubble = ({ file }: Props) => {
     }
   };
 
-  const seek = (e: PointerEvent<HTMLDivElement>) => {
+  const seek = (seconds: number) => {
     const audio = audioRef.current;
 
-    if (!audio || !duration) {
-      return;
+    if (audio && duration) {
+      audio.currentTime = Math.min(duration, Math.max(0, seconds));
+      setPosition(audio.currentTime);
     }
+  };
 
+  const seekTo = (e: PointerEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    const fraction = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
 
-    audio.currentTime = fraction * duration;
-    setPosition(audio.currentTime);
+    seek(((e.clientX - rect.left) / rect.width) * duration);
+  };
+
+  const seekBy = (e: KeyboardEvent) => {
+    const step = Math.min(JUMP_SECONDS, duration / 10);
+    const to = {
+      ArrowRight: position + step,
+      ArrowUp: position + step,
+      ArrowLeft: position - step,
+      ArrowDown: position - step,
+      Home: 0,
+      End: duration,
+    }[e.key];
+
+    if (to !== undefined) {
+      e.preventDefault();
+      seek(to);
+    }
   };
 
   const meta = () => {
@@ -116,7 +137,19 @@ export const VoiceBubble = ({ file }: Props) => {
         </svg>
       </button>
       <div className={styles.body}>
-        <div className={styles.wave} aria-hidden="true" onPointerDown={seek}>
+        <div
+          className={styles.wave}
+          role="slider"
+          tabIndex={url ? 0 : -1}
+          aria-label={t('voice.position')}
+          aria-disabled={!url}
+          aria-valuemin={0}
+          aria-valuemax={Math.round(duration)}
+          aria-valuenow={Math.round(position)}
+          aria-valuetext={`${format.duration(position * 1000)} / ${format.duration(duration * 1000)}`}
+          onPointerDown={seekTo}
+          onKeyDown={seekBy}
+        >
           {bars.map((level, i) => (
             <span
               // The bars never change order, so their place is their key.

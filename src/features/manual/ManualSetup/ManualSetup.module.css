@@ -46,7 +46,3 @@
   font-size: var(--font-s);
   color: var(--text-soft);
 }
-
-.error {
-  color: var(--text-danger);
-}

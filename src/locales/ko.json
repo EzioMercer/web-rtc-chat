@@ -365,6 +365,18 @@
   "call.bannerActive": "{name} 님과 통화 중",
   "call.bannerIncomingManual": "수동 연결에서 온 전화",
   "call.bannerActiveManual": "수동 연결로 통화 중",
+  "call.label": "통화",
+  "call.small": "작은 동영상",
+  "call.keysSwap": "Enter로 두 동영상을 바꾸고, 화살표 키로 이 동영상을 옮깁니다",
+  "call.keysMove": "화살표 키로 옮깁니다",
+  "announce.message": "{name}: {text}",
+  "announce.more": {
+    "other": "{name} 님의 새 메시지 {count}개"
+  },
+  "record.clickVoice": "음성 메시지 녹음",
+  "record.clickVideo": "동영상 메시지 녹화",
+  "record.started": "녹음 중",
+  "voice.position": "메시지 재생 위치",
   "call.someone": "연락처",
   "call.open": "열기",
   "sidebar.markAllRead": "모두 읽음으로 표시",

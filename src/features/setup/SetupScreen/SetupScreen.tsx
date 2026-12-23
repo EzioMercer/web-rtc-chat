@@ -23,7 +23,7 @@ export const SetupScreen = () => {
   const [choosingLanguage, setChoosingLanguage] = useState(false);
 
   return (
-    <section className={styles.screen}>
+    <main className={styles.screen}>
       {/* First, for someone who can't read the language shown. */}
       <button
         className={styles.language}
@@ -64,6 +64,6 @@ export const SetupScreen = () => {
       </button>
       {legal && <LegalDialog onClose={() => setLegal(false)} />}
       {restoring && <ImportDialog fresh onClose={() => setRestoring(false)} />}
-    </section>
+    </main>
   );
 };

@@ -26,6 +26,7 @@ import { useT } from '../../../hooks/useT.ts';
 import type { PlainKey, TextRef } from '../../../core/i18n/types.ts';
 import { contactName } from '../../../store/contacts/contactName.ts';
 import { ourName } from '../../../store/profile/ourName.ts';
+import { ErrorText } from '../../../ui/ErrorText/ErrorText.tsx';
 
 type Props = {
   convKey: string;
@@ -202,10 +203,17 @@ export const LocationDialog = ({ convKey, onClose }: Props) => {
       {!picked && point?.accuracy !== undefined && (
         <p className={styles.place}>{t('location.accuracy', { meters: Math.round(point.accuracy) })}</p>
       )}
-      {error && !picked && <p className={styles.error}>{t(error)}</p>}
+      {error && !picked && <ErrorText>{t(error)}</ErrorText>}
       {live && (
         <>
-          <SegmentedControl options={durations} value={duration} wide byText onChange={setDuration} />
+          <SegmentedControl
+            label={t('location.shareLive')}
+            options={durations}
+            value={duration}
+            wide
+            byText
+            onChange={setDuration}
+          />
           <p className={styles.note}>{liveNote()}</p>
         </>
       )}

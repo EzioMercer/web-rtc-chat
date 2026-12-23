@@ -63,6 +63,10 @@ export const ContactList = () => {
         <button
           className={cx(styles.manual, selected === MANUAL_KEY && styles.selected)}
           type="button"
+          aria-label={manualUnread > 0
+            ? t('contact.unreadCount', { name: t('contacts.manual'), count: manualUnread })
+            : undefined}
+          aria-current={selected === MANUAL_KEY || undefined}
           onClick={() => dispatch(selectConversation(MANUAL_KEY))}
         >
           <Icon name="link" />

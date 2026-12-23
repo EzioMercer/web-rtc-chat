@@ -41,7 +41,12 @@ export const Reactions = ({ reactions, onReact }: Props) => {
   }
 
   return (
-    <span className={styles.reactions} role="group" aria-label={t('reactions.label')}>
+    <span
+      className={styles.reactions}
+      role="group"
+      // With the emojis: a message is read with this name in it, not with what is inside.
+      aria-label={`${t('reactions.label')} ${chips.map(({ emoji }) => emoji).join(' ')}`}
+    >
       {chips.map(chip => (
         <button
           key={chip.emoji}

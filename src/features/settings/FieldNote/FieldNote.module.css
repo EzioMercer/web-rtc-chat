@@ -1,0 +1,13 @@
+.note {
+  font-size: var(--font-s);
+  color: var(--text-soft);
+}
+
+.error {
+  color: var(--text-warn);
+}
+
+/* Nothing said: no room taken, no gap either. */
+.note:empty {
+  position: absolute;
+}
