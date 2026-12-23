@@ -94,6 +94,14 @@ describe('themes', () => {
   it.each(LOOKS)('%s: marks, edges and the focus stand out', (look) => {
     expect(tooLow(look, GRAPHICS, GRAPHIC)).toEqual([]);
   });
+
+  it.each(LOOKS.filter(higher))('%s: lines show what is chosen and where a part ends', (look) => {
+    expect(themeColor(look)('line-selected')).toBe('2px');
+    expect(tooLow(look, [
+      ['stroke-accent', surfaces(['panel', 'selected'])],
+      ['stroke-soft', surfaces(['app', 'panel', 'chat', 'field', 'raised'])],
+    ], AAA)).toEqual([]);
+  });
 });
 
 describe('a forced palette (forced.css)', () => {
@@ -111,7 +119,7 @@ describe('a forced palette (forced.css)', () => {
   it('uses only the system\'s colours, words on a fill always the pair made for it', () => {
     const system = ['Canvas', 'CanvasText', 'Field', 'Highlight', 'HighlightText', 'Mark', 'GrayText', 'transparent'];
 
-    expect(names.filter(({ value }) => !system.includes(value))).toEqual([]);
+    expect(names.filter(({ name, value }) => !name.startsWith('--line-') && !system.includes(value))).toEqual([]);
     expect(names.filter(({ name }) => name.endsWith('on-fill')).map(({ value }) => value))
       .toEqual(['HighlightText', 'HighlightText']);
   });
@@ -152,6 +160,22 @@ describe('the components\' styles', () => {
   it('use the themes\' names, never a colour of their own or a core one', () => {
     expect(files.length).toBeGreaterThan(50);
     expect(breaking(/#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(|\b(white|black)\b(?!-)|var\(--(gray|navy|violet|blue|green|amber|red)-/i)).toEqual([]);
+  });
+
+  // With higher contrast that shade is 1.6 to 1 at most.
+  it('never show what is chosen by its shade alone: a line comes with it', () => {
+    const rules = files.flatMap(file => [...readFileSync(new URL(file, src), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .map(([, selector, body]) => ({ file, selector: selector.trim(), body })));
+    const shaded = rules.filter(({ body }) => /background: var\(--surface-selected\)/.test(body));
+
+    const lined = ({ file, selector }: { file: string; selector: string }) => rules.some(rule => rule.file === file
+      && rule.selector.split(/,\s*/)[0] === selector.split(/,\s*/)[0]
+      && /(box-shadow|border-color):[^;]*var\(--stroke-accent\)/.test(rule.body));
+
+    expect(shaded.length).toBeGreaterThan(4);
+    expect(shaded.filter(rule => !lined(rule)).map(({ file, selector }) => `${file}: ${selector}`)).toEqual([]);
   });
 
   it('use the sizes\' names for text and corners', () => {

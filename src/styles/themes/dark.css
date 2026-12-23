@@ -48,6 +48,9 @@
   --stroke-accent: var(--blue-50);
   --stroke-focus: var(--blue-50);
 
+  /* The line around what is chosen in a list (the open chat): its shade is enough here. */
+  --line-selected: 0px;
+
   --shadow-s: none;
   --shadow-m: 0 3px 10px rgb(0 0 0 / 0.4);
   --shadow-l: 0 12px 34px rgb(0 0 0 / 0.5);

@@ -42,12 +42,15 @@
 
   /* Lines: between things, around a field, a button, a menu or window, beside what is chosen, and where the
      keyboard is. */
-  --stroke-soft: var(--gray-60);
+  --stroke-soft: var(--gray-20);
   --stroke-control: var(--gray-20);
   --stroke-button: var(--gray-20);
   --stroke-raised: var(--gray-20);
   --stroke-accent: var(--blue-40);
   --stroke-focus: var(--amber-40);
+
+  /* The line around what is chosen in a list (the open chat): a shade alone is too weak here. */
+  --line-selected: 2px;
 
   --shadow-s: none;
   --shadow-m: none;

@@ -31,15 +31,10 @@
 }
 
 .current {
-  background: var(--surface-selected);
-  box-shadow: inset 3px 0 0 var(--stroke-accent);
-}
+  --focus-offset: calc(-2px - 2 * var(--line-selected));
 
-@media (forced-colors: active) {
-  .current:not(:focus-visible) {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
-  }
+  background: var(--surface-selected);
+  box-shadow: inset 3px 0 0 var(--stroke-accent), inset 0 0 0 var(--line-selected) var(--stroke-accent);
 }
 
 .flag {

@@ -29,6 +29,12 @@
   cursor: pointer;
 }
 
+/* Room for the keyboard's outline past the last icon, taken from the space before the menu's button, so nothing moves. */
+.open:has(~ .more) {
+  margin-inline-end: calc(var(--space-s) * -1);
+  padding-inline-end: var(--space-s);
+}
+
 .row:hover {
   background: var(--surface-hover);
 }
@@ -43,12 +49,15 @@
   background: color-mix(in srgb, var(--fill-accent) 24%, transparent);
 }
 
-@media (forced-colors: active) {
-  .selected,
-  .ticked {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
-  }
+/* A line around it, in the themes that have one; the keyboard's own is drawn inside it, so both are seen. */
+.selected,
+.ticked {
+  box-shadow: inset 0 0 0 var(--line-selected) var(--stroke-accent);
+}
+
+.selected .open,
+.ticked .open {
+  --focus-offset: calc(-2px - 2 * var(--line-selected));
 }
 
 .dot {

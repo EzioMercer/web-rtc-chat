@@ -52,6 +52,7 @@
     --stroke-accent: Highlight;
     --stroke-focus: Highlight;
     --stroke-forced: CanvasText;
+    --line-selected: 2px;
 
     --theirs-surface: Canvas;
     --theirs-soft: Canvas;
