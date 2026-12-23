@@ -1,0 +1,93 @@
+/* The core colours, from the lightest (0) to the darkest (110), each step as light as the same step of the other
+   colours (made in OKLCH). Only the themes use them: everything else uses the themes' names, which say what a colour
+   is for (see themes/). */
+:root {
+  /* Slightly blue greys. */
+  --gray-0: #ffffff;
+  --gray-5: #f9fafd;
+  --gray-10: #f2f4f9;
+  --gray-15: #eceef5;
+  --gray-20: #e3e6ef;
+  --gray-30: #d5d9e4;
+  --gray-40: #b8bdcc;
+  --gray-45: #a4acc1;
+  --gray-50: #8d95ab;
+  --gray-55: #7e869c;
+  --gray-60: #6c748a;
+  --gray-65: #5c647a;
+  --gray-70: #4d556a;
+  --gray-80: #394055;
+  --gray-85: #282f45;
+  --gray-90: #1e2436;
+  --gray-95: #151b2c;
+  --gray-100: #101525;
+  --gray-105: #0b0f1d;
+  --gray-110: #000000;
+
+  /* Muted blue: quiet coloured surfaces. */
+  --navy-20: #eaeffa;
+  --navy-30: #d5def3;
+  --navy-40: #b6c4e6;
+  --navy-50: #8a9dce;
+  --navy-60: #6578ad;
+  --navy-70: #485b91;
+  --navy-80: #32447b;
+  --navy-85: #2a3862;
+  --navy-90: #242f4d;
+  --navy-100: #182343;
+
+  --violet-20: #f2effc;
+
+  /* The app's own blue. */
+  --blue-10: #f8fafe;
+  --blue-20: #eff3fe;
+  --blue-30: #dfe8fe;
+  --blue-40: #c2d4ff;
+  --blue-50: #95b1fe;
+  --blue-60: #6c91fe;
+  --blue-65: #4e72f1;
+  --blue-70: #3f60de;
+  --blue-75: #3350cd;
+  --blue-80: #2943ba;
+  --blue-90: #1a2c90;
+  --blue-100: #0d195d;
+
+  --green-10: #f3fdf6;
+  --green-20: #e3faeb;
+  --green-30: #c7f5d9;
+  --green-40: #9ee8bc;
+  --green-50: #61cd94;
+  --green-60: #2db275;
+  --green-65: #01975e;
+  --green-70: #058452;
+  --green-75: #007346;
+  --green-80: #00653d;
+  --green-90: #00482a;
+  --green-100: #002d18;
+
+  --amber-10: #fff9f2;
+  --amber-20: #fff1e0;
+  --amber-30: #ffe3be;
+  --amber-40: #fbcb89;
+  --amber-50: #e6a744;
+  --amber-60: #ca8907;
+  --amber-65: #a97206;
+  --amber-70: #956300;
+  --amber-75: #825600;
+  --amber-80: #724b01;
+  --amber-90: #523500;
+  --amber-100: #341f00;
+
+  --red-10: #fef9f8;
+  --red-20: #ffefee;
+  --red-30: #fee0de;
+  --red-40: #ffc3c0;
+  --red-50: #ff8f8d;
+  --red-60: #f95a5f;
+  --red-65: #db3c46;
+  --red-70: #c72536;
+  --red-75: #b50528;
+  --red-80: #a00021;
+  --red-90: #750015;
+  --red-100: #4b0009;
+}

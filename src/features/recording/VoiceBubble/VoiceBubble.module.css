@@ -1,7 +1,7 @@
 .voice {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-m);
   width: 240px;
   max-width: 100%;
 }
@@ -16,8 +16,8 @@
   padding: 0 0 0 1px;
   border: none;
   border-radius: 50%;
-  background: rgb(255 255 255 / 0.92);
-  color: #1a2342;
+  background: var(--fill-accent);
+  color: var(--text-on-fill);
   cursor: pointer;
 }
 
@@ -29,7 +29,7 @@
 .body {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-3xs);
   flex: 1;
   min-width: 0;
 }
@@ -39,7 +39,7 @@
   direction: ltr;
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--space-3xs);
   height: 28px;
   cursor: pointer;
   touch-action: manipulation;
@@ -50,19 +50,20 @@
   min-width: 2px;
   border-radius: 1px;
   background: currentColor;
-  opacity: 0.4;
+  opacity: 0.55;
 }
 
 .played {
+  background: var(--text-accent);
   opacity: 1;
 }
 
 .meta {
-  font-size: 12px;
-  opacity: 0.75;
+  color: var(--text-soft);
+  font-size: var(--font-xs);
   font-variant-numeric: tabular-nums;
 }
 
 .failed {
-  color: var(--error);
+  color: var(--text-danger);
 }

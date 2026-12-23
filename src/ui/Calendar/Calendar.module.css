@@ -1,7 +1,7 @@
 .calendar {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-s);
 }
 
 .head {
@@ -12,11 +12,11 @@
 
 /* The month's or year's name: a button that opens the view above it. */
 .title {
-  padding: 6px 12px;
+  padding: var(--space-xs) var(--space-l);
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: none;
-  color: var(--text);
+  color: var(--text-main);
   font: inherit;
   font-weight: 600;
 }
@@ -26,7 +26,7 @@ button.title {
 }
 
 button.title:hover {
-  background: var(--theirs);
+  background: var(--surface-hover);
 }
 
 /* Where an arrow would be in the years' view: the title stays in the middle. */
@@ -37,14 +37,14 @@ button.title:hover {
 .grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
+  gap: var(--space-2xs);
   text-align: center;
 }
 
 /* Months and years: three to a row. */
 .wide {
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  gap: var(--space-s);
 }
 
 /* While what can be chosen is being found, nothing can be chosen yet. */
@@ -53,18 +53,18 @@ button.title:hover {
 }
 
 .weekday {
-  padding: 4px 0;
-  color: var(--muted);
-  font-size: 12px;
+  padding: var(--space-2xs) 0;
+  color: var(--text-soft);
+  font-size: var(--font-xs);
 }
 
 .cell {
   min-width: 0;
-  padding: 10px 4px;
+  padding: var(--space-m) var(--space-2xs);
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: none;
-  color: var(--muted);
+  color: var(--text-soft);
   font: inherit;
   opacity: 0.45;
 }
@@ -80,22 +80,21 @@ button.title:hover {
 
 /* A day, month or year with messages. */
 .open {
-  color: var(--text);
+  color: var(--text-main);
   font-weight: 600;
   opacity: 1;
   cursor: pointer;
 }
 
 .open:hover {
-  background: var(--theirs);
+  background: var(--surface-hover);
 }
 
 .selected {
-  background: var(--accent);
-  color: #fff;
+  background: var(--fill-accent);
+  color: var(--text-on-fill);
 }
 
 .selected.open:hover {
-  background: var(--accent);
-  opacity: 0.85;
+  background: var(--fill-accent-hover);
 }

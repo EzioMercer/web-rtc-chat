@@ -4,7 +4,28 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <meta name="description" content="Private chat, calls and file sharing directly between two browsers. No account, no server in the middle, nothing stored.">
-  <meta name="theme-color" content="#0b1020">
+  <!-- The phone browser's own bars; the app keeps them in its theme's colour (see showLook). -->
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#151b2c" media="(prefers-color-scheme: dark)">
+  <script>
+    // The theme before the first paint, so the page never flashes in the other one: the one chosen (see early.ts and
+    // saveTheme), or the device's. The same rule as src/core/theme/lookFor.ts.
+    (() => {
+      let saved = '';
+
+      try {
+        saved = localStorage.getItem('web-rtc-chat:theme') ?? '';
+      } catch {
+        // No storage allowed: as the device is set.
+      }
+
+      const [theme, contrast] = saved.split(',');
+      const dark = theme === '2' || (theme !== '1' && matchMedia('(prefers-color-scheme: dark)').matches);
+      const more = contrast === '1' || (contrast !== '2' && matchMedia('(prefers-contrast: more)').matches);
+
+      document.documentElement.dataset.theme = (dark ? 'dark' : 'light') + (more ? '-contrast' : '');
+    })();
+  </script>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">

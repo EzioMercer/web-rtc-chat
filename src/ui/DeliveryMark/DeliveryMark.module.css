@@ -1,16 +1,10 @@
 .mark {
   display: inline-flex;
   align-items: center;
-  font-size: 11px;
   white-space: nowrap;
 }
 
-.pending {
-  opacity: 0.75;
-}
-
-
 /* Seen by them: green, which stands out on our blue bubble and on the dark pill over a picture alike. */
 .read {
-  color: var(--ok);
+  color: var(--text-ok);
 }

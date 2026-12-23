@@ -1,14 +1,14 @@
 .bar {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: var(--layer-bar);
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding-inline-start: 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--field);
+  gap: var(--space-m);
+  padding-inline-start: var(--space-l);
+  border: 1px solid var(--stroke-control);
+  border-radius: var(--radius-xl);
+  background: var(--surface-field);
   user-select: none;
   -webkit-user-select: none;
 }
@@ -16,7 +16,7 @@
 .bar > button {
   width: 36px;
   height: 36px;
-  margin-inline-start: -8px;
+  margin-inline-start: calc(var(--space-s) * -1);
 }
 
 .dot {
@@ -24,11 +24,11 @@
   height: 10px;
   flex: none;
   border-radius: 50%;
-  background: var(--muted);
+  background: var(--text-soft);
 }
 
 .live {
-  background: var(--error);
+  background: var(--text-danger);
   animation: blink 1s ease-in-out infinite alternate;
 }
 
@@ -46,9 +46,9 @@
 .slide {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-2xs);
   margin: 0 auto;
-  color: var(--muted);
-  font-size: 14px;
+  color: var(--text-soft);
+  font-size: var(--font-m);
   white-space: nowrap;
 }

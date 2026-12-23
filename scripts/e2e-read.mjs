@@ -208,8 +208,8 @@ const reload = async (page) => {
   await waitFor('the chat loaded', 10, async () => (await state(page)).messages.length > 0);
 };
 
-// The app's green for "read" (see DeliveryMark).
-const GREEN = 'rgb(61, 220, 151)';
+// The app's green for "read" (see DeliveryMark): --mine-text-ok, the same in every theme.
+const GREEN = 'rgb(158, 232, 188)';
 
 const pair = async (typeB, nameB) => {
   section(`Chromium with ${nameB}`);

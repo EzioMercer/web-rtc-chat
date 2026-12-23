@@ -1,55 +1,55 @@
 .form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-l);
 }
 
 .text {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--font-m);
 }
 
 .muted {
   margin: 0;
-  font-size: 13px;
-  color: var(--muted);
+  font-size: var(--font-s);
+  color: var(--text-soft);
 }
 
 .warn {
-  color: var(--warn);
+  color: var(--text-warn);
 }
 
 .error {
   margin: 0;
-  color: var(--error);
-  font-size: 13px;
+  color: var(--text-danger);
+  font-size: var(--font-s);
 }
 
 .notice {
   margin: 0;
-  padding: 10px 12px;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background: var(--field);
-  font-size: 13px;
-  color: var(--muted);
+  padding: var(--space-m) var(--space-l);
+  border-radius: var(--radius-m);
+  border: 1px solid var(--stroke-soft);
+  background: var(--surface-soft);
+  font-size: var(--font-s);
+  color: var(--text-soft);
 }
 
 .notice b {
-  color: var(--text);
+  color: var(--text-main);
 }
 
 .sizes {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 4px 12px;
+  gap: var(--space-2xs) var(--space-l);
   margin: 0;
-  font-size: 13px;
-  color: var(--muted);
+  font-size: var(--font-s);
+  color: var(--text-soft);
 }
 
 .sizes dt {
-  color: var(--text);
+  color: var(--text-main);
 }
 
 .sizes dd {
@@ -61,17 +61,17 @@
 .chats {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border: 1px solid var(--stroke-soft);
+  border-radius: var(--radius-m);
 }
 
 .chat {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--border);
+  gap: var(--space-2xs) var(--space-m);
+  padding: var(--space-s) var(--space-l);
+  border-bottom: 1px solid var(--stroke-soft);
 }
 
 .chat:last-child {
@@ -86,23 +86,23 @@
 .chatSize {
   min-width: 64px;
   text-align: end;
-  font-size: 13px;
-  color: var(--muted);
+  font-size: var(--font-s);
+  color: var(--text-soft);
   font-variant-numeric: tabular-nums;
 }
 
 .question {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  gap: var(--space-s);
+  padding: var(--space-m) var(--space-l);
+  border: 1px solid var(--stroke-soft);
+  border-radius: var(--radius-m);
 }
 
 .question p {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--font-m);
 }
 
 .file {

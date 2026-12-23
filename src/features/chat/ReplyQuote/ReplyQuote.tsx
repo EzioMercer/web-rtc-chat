@@ -16,8 +16,6 @@ type Props = {
   earlier?: boolean;
   // In the reply bar: the words answered on one line too, as the message field needs the room.
   oneLine?: boolean;
-  // Drawn on our own bubble's colour.
-  onMine?: boolean;
   // Inside a bubble: a tap shows the message answered. In the reply bar there is nothing to tap.
   onOpen?: () => void;
 };
@@ -25,7 +23,7 @@ type Props = {
 // Who wrote the message answered and what it says, in one line each. Words of it answered get a quote mark in the
 // corner, so a reply to some of a message's words is told apart from a reply to all of it, and in a bubble up to three
 // lines.
-export const ReplyQuote = ({ message, peerName, part, earlier, oneLine, onMine, onOpen }: Props) => {
+export const ReplyQuote = ({ message, peerName, part, earlier, oneLine, onOpen }: Props) => {
   const t = useT();
   const body = (
     <>
@@ -43,7 +41,7 @@ export const ReplyQuote = ({ message, peerName, part, earlier, oneLine, onMine, 
       )}
     </>
   );
-  const className = cx(styles.quote, part && styles.withPart, onMine && styles.onMine);
+  const className = cx(styles.quote, part && styles.withPart);
 
   if (!onOpen) {
     return <div className={className}>{body}</div>;

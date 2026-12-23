@@ -1,0 +1,53 @@
+/* Everything but colours: the same in every theme. */
+:root {
+  /* Corners. A box inside another with padding: calc(the outer corner - the padding), so both curves run side by
+     side. */
+  --radius-xs: 4px;
+  --radius-s: 8px;
+  --radius-m: 12px;
+  --radius-l: 18px;
+  --radius-xl: 24px;
+  --radius-full: 999px;
+
+  /* Room inside and between boxes. */
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 6px;
+  --space-s: 8px;
+  --space-m: 10px;
+  --space-l: 12px;
+  --space-xl: 16px;
+  --space-2xl: 20px;
+  --space-3xl: 24px;
+  --space-4xl: 32px;
+  --space-5xl: 64px;
+
+  /* Text, in rem: it follows the browser's own text size. In a browser left as it is: 11, 12, 13, 14, 15 (what the app
+     is written in), 17, 20 and 26 px. */
+  --font-2xs: 0.6875rem;
+  --font-xs: 0.75rem;
+  --font-s: 0.8125rem;
+  --font-m: 0.875rem;
+  --font-l: 0.9375rem;
+  --font-xl: 1.0625rem;
+  --font-2xl: 1.25rem;
+  --font-3xl: 1.625rem;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* An emoji on its own: beside words, to tap, to choose, to compare. */
+  --emoji-s: 1rem;
+  --emoji-m: 1.25rem;
+  --emoji-l: 1.625rem;
+  --emoji-xl: 2rem;
+
+  /* How long a change takes: a colour, and something that moves. */
+  --motion-fast: 0.15s;
+  --motion-slow: 0.25s;
+
+  /* What lies over what, inside a pane (a window, being the browser's own, is over all of it). */
+  --layer-raised: 1;
+  --layer-bar: 2;
+  --layer-menu: 3;
+  --layer-banner: 5;
+  --layer-full: 20;
+}

@@ -1,9 +1,9 @@
 .section {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--border);
+  gap: var(--space-s);
+  padding-bottom: var(--space-l);
+  border-bottom: 1px solid var(--stroke-soft);
 }
 
 .section:last-child {
@@ -13,13 +13,13 @@
 
 .section h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--font-m);
 }
 
 .section p {
   margin: 0;
-  font-size: 13px;
-  color: var(--muted);
+  font-size: var(--font-s);
+  color: var(--text-soft);
 }
 
 /* A title with its control; the control goes under it when both don't fit (long words in some languages). */
@@ -28,32 +28,32 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-l);
 }
 
 .section p.warn {
-  color: var(--warn);
+  color: var(--text-warn);
 }
 
 .buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-s);
 }
 
 .loadError {
   margin: 0;
-  font-size: 13px;
-  color: var(--warn);
+  font-size: var(--font-s);
+  color: var(--text-warn);
 }
 
 /* Rows that belong together; the space between groups is wider than between rows. */
 .group {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-l);
 }
 
 .group + .group {
-  margin-top: 12px;
+  margin-top: var(--space-l);
 }

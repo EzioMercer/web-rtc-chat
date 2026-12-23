@@ -191,6 +191,11 @@ export default tseslint.config(
     },
   },
   {
+    // Only for what the first paint needs, before any other code (see early.ts).
+    files: ['src/core/storage/early.ts'],
+    rules: { 'no-restricted-globals': banGlobals(['localStorage']) },
+  },
+  {
     // SQLite's worker downloads SQLite's own code from the site that serves the app.
     files: ['src/core/storage/sqliteWorker.ts'],
     rules: {

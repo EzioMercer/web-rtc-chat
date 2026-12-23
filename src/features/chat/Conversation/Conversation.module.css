@@ -9,13 +9,13 @@
 .dropZone {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: var(--layer-raised);
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px dashed var(--accent);
-  background: rgb(11 16 32 / 0.85);
-  color: var(--accent);
+  border: 2px dashed var(--stroke-accent);
+  background: var(--surface-cover);
+  color: var(--text-accent);
   font-weight: 600;
   pointer-events: none;
 }

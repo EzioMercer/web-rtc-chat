@@ -2,8 +2,8 @@
   position: relative;
   overflow: hidden;
   aspect-ratio: 300 / 160;
-  border-radius: 10px;
-  background: #222c52;
+  border-radius: var(--radius-m);
+  background: var(--map-street);
   isolation: isolate;
 }
 
@@ -14,36 +14,36 @@
 }
 
 .street {
-  fill: #2b3766;
+  fill: var(--map-street);
 }
 
 .block {
-  fill: #1a2244;
+  fill: var(--map-block);
 }
 
 .alt {
-  fill: #1e2750;
+  fill: var(--map-block-other);
 }
 
 .park {
-  fill: #1d3f3c;
+  fill: var(--map-park);
 }
 
 .water {
   fill: none;
-  stroke: #173a6b;
+  stroke: var(--map-water);
   stroke-width: 30;
 }
 
 .roadEdge {
   fill: none;
-  stroke: #1a2244;
+  stroke: var(--map-road-edge);
   stroke-width: 9;
 }
 
 .road {
   fill: none;
-  stroke: #4b5c9c;
+  stroke: var(--map-road);
   stroke-width: 6;
 }
 
@@ -51,12 +51,12 @@
 .vignette {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at center, transparent 45%, rgb(8 12 28 / 0.55));
+  background: radial-gradient(ellipse at center, transparent 45%, var(--map-shade));
   pointer-events: none;
 }
 
 .faded {
-  filter: grayscale(1) brightness(0.8);
+  filter: grayscale(1) brightness(0.9);
 }
 
 /* A classic map pin: its point stands on the middle of the map. */
@@ -66,7 +66,7 @@
   top: 50%;
   display: flex;
   transform: translate(-50%, -100%);
-  filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.55));
+  filter: drop-shadow(0 3px 3px var(--media-shade));
 }
 
 .pin::after {
@@ -77,19 +77,19 @@
   width: 14px;
   height: 5px;
   border-radius: 50%;
-  background: rgb(0 0 0 / 0.45);
+  background: var(--media-shade);
   transform: translateX(-50%);
   z-index: -1;
 }
 
 .pinBody {
-  fill: #ff5a5f;
-  stroke: #ffffff;
+  fill: var(--map-pin);
+  stroke: var(--media-text);
   stroke-width: 2;
 }
 
 .pinDot {
-  fill: #ffffff;
+  fill: var(--media-text);
 }
 
 /* A live location: the person's picture in a green ring, with a pulse spreading out while it runs. */
@@ -104,21 +104,21 @@
   height: 42px;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: var(--ok);
-  box-shadow: 0 3px 10px rgb(0 0 0 / 0.5);
+  background: var(--media-live);
+  box-shadow: 0 3px 10px var(--media-shade);
 }
 
 .face {
-  border: 2px solid #ffffff;
-  background: var(--accent-fill);
-  color: #ffffff;
+  border: 2px solid var(--media-text);
+  background: var(--fill-accent);
+  color: var(--text-on-fill);
 }
 
 .pulse {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: var(--ok);
+  background: var(--media-live);
   opacity: 0;
   z-index: -1;
 }
@@ -132,7 +132,7 @@
 }
 
 .faded .livePin {
-  background: var(--muted);
+  background: var(--media-ended);
 }
 
 @keyframes pulse {

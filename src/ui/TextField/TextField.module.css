@@ -1,36 +1,36 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-xs);
 }
 
 .label {
-  font-size: 13px;
+  font-size: var(--font-s);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-soft);
 }
 
 .row {
   display: flex;
-  gap: 8px;
+  gap: var(--space-s);
 }
 
 .input {
   flex: 1;
   min-width: 0;
-  background: var(--field);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 10px 12px;
+  background: var(--surface-field);
+  border: 1px solid var(--stroke-control);
+  border-radius: var(--radius-m);
+  padding: var(--space-m) var(--space-l);
   outline: none;
-  transition: border-color 0.15s;
+  transition: border-color var(--motion-fast);
 }
 
 .input:focus {
-  border-color: var(--accent);
+  border-color: var(--stroke-focus);
 }
 
 .hint {
-  font-size: 13px;
-  color: var(--muted);
+  font-size: var(--font-s);
+  color: var(--text-soft);
 }

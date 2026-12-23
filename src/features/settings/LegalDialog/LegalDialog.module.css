@@ -1,16 +1,16 @@
 .section {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  font-size: 13px;
+  gap: var(--space-s);
+  font-size: var(--font-s);
   line-height: 1.5;
-  color: var(--muted);
+  color: var(--text-soft);
 }
 
 .section h3 {
   margin: 0;
-  font-size: 14px;
-  color: var(--text);
+  font-size: var(--font-m);
+  color: var(--text-main);
 }
 
 .section p,
@@ -19,7 +19,7 @@
 }
 
 .section ul {
-  padding-inline-start: 18px;
+  padding-inline-start: var(--space-xl);
 }
 
 .text {
@@ -28,18 +28,18 @@
 
 .translated {
   margin: 0;
-  padding: 10px 12px;
-  border-radius: var(--radius);
-  background: var(--field);
-  font-size: 13px;
-  color: var(--muted);
+  padding: var(--space-m) var(--space-l);
+  border-radius: var(--radius-m);
+  background: var(--surface-soft);
+  font-size: var(--font-s);
+  color: var(--text-soft);
 }
 
 .toggle {
   padding: 0;
   border: none;
   background: none;
-  color: var(--accent);
+  color: var(--text-accent);
   font: inherit;
   text-decoration: underline;
   cursor: pointer;

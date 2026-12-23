@@ -2,10 +2,11 @@
 .bar {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding-block: 8px;
-  padding-inline: 8px;
-  border-bottom: 1px solid var(--border);
+  gap: var(--space-2xs);
+  padding-block: var(--space-s);
+  padding-inline: var(--space-s);
+  background: var(--surface-panel);
+  border-bottom: 1px solid var(--stroke-soft);
   min-height: 59px;
 }
 
@@ -20,5 +21,5 @@
 
 .actions {
   display: flex;
-  gap: 4px;
+  gap: var(--space-2xs);
 }

@@ -4,6 +4,7 @@ import { readChat } from '../../../core/history/readChat.ts';
 import { keepFilesInMemory } from '../../../core/history/keepFilesInMemory.ts';
 import { saveAllChats } from '../../../core/history/saveAllChats.ts';
 import { changeProtection } from '../../../core/identity/changeProtection.ts';
+import { saveTheme } from '../../../core/theme/saveTheme.ts';
 import { requestPersistence } from '../../../core/storage/requestPersistence.ts';
 import { type ProtectionChoice, ProtectionMode } from '../../../core/identity/types.ts';
 import { busyStarted, failed, unlocked } from '../../app/appSlice.ts';
@@ -47,6 +48,7 @@ export const updateProtection = (choice: ProtectionChoice): AppThunk<Promise<boo
       Object.entries(chats).forEach(([key, messages]) => dispatch(messagesLoaded({ key, messages, gaps: [] })));
     } else if (startsSaving) {
       await saveAllChats(chats, chat);
+      saveTheme(getState().theme);
       void requestPersistence();
     }
   } catch (err) {

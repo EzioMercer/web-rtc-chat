@@ -1,20 +1,20 @@
 .box {
   flex: 1;
   min-width: 0;
-  background: var(--field);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 10px 12px;
+  background: var(--surface-field);
+  border: 1px solid var(--stroke-control);
+  border-radius: var(--radius-xl);
+  padding: var(--space-m) var(--space-xl);
   outline: none;
   /* One line to start; the component sets the height as the text grows, up to about six lines. */
-  max-height: calc(6lh + 22px);
+  max-height: calc(6lh + 2 * var(--space-m) + 2px);
   overflow-y: auto;
   resize: none;
-  transition: border-color 0.15s;
+  transition: border-color var(--motion-fast);
 }
 
 .box:focus {
-  border-color: var(--accent);
+  border-color: var(--stroke-focus);
 }
 
 .box:disabled {

@@ -21,6 +21,7 @@ import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
 import { CallStage } from '../CallStage/CallStage.tsx';
 import { EchoPrompt } from '../EchoPrompt/EchoPrompt.tsx';
 import styles from './CallPanel.module.css';
+import { darkLook } from '../../../core/theme/darkLook.ts';
 import { CallStatus, EchoPromptState } from '../../../store/call/types.ts';
 import { IconButtonVariant } from '../../../ui/IconButton/IconButtonVariant.ts';
 import { useT } from '../../../hooks/useT.ts';
@@ -47,6 +48,7 @@ export const CallPanel = () => {
   const { status, video, mic, cam, remoteMic, remoteCam, remoteStreamVersion, key } = call;
   const { screen, remoteScreen, echoGuard, echoPrompt, rearCamera, localStreamVersion } = call;
   const contact = useAppSelector(state => state.contacts.list.find(c => c.id === key));
+  const look = useAppSelector(state => state.theme.look);
   const streams = useCallStreams(key, screen);
   const stats = useCallStats(key, status === CallStatus.Active);
 
@@ -87,6 +89,8 @@ export const CallPanel = () => {
   return (
     <div
       ref={panelRef}
+      // Always dark: videos look best on it.
+      data-theme={darkLook(look)}
       className={cx(styles.panel, full && styles.full, hidden && styles.noCursor)}
       // With a mouse, moving it shows the buttons (and the pointer) for a while.
       onPointerMove={(e) => {

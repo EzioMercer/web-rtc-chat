@@ -6,6 +6,7 @@ import type { Contact } from '../contacts/types.ts';
 import type { ProfileState } from '../profile/types.ts';
 import type { SettingsState } from '../settings/types.ts';
 import { data } from '../storage/data.ts';
+import { early } from '../storage/early.ts';
 import { kv } from '../storage/kv.ts';
 import { contactKeys } from './contactKeys.ts';
 import { keyForChoice } from './keyForChoice.ts';
@@ -37,6 +38,7 @@ export const changeProtection = async (
     vault.mode = choice.mode;
     vault.meta = null;
     vault.wrapKey = null;
+    early.theme.write(null);
     await kv.clear();
     await data.wipe();
 

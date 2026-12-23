@@ -196,7 +196,7 @@ const content = (
   // Their own direction: an English message in an Arabic app still reads left to right, its "!" at the end. Made anew
   // when the page's direction turns: Chrome would keep drawing it the old way.
   const words = (text: string) => (
-    <MessageText key={rtl ? 'rtl' : 'ltr'} text={text} mine={message.from === MessageAuthor.Me} lit={lit} />
+    <MessageText key={rtl ? 'rtl' : 'ltr'} text={text} lit={lit} />
   );
 
   switch (message.kind) {
@@ -641,8 +641,6 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
               styles[message.from],
               tappable(message) ? styles.tappable : styles.holdable,
               fileCard(message) && styles.tappable,
-              bare(message) && styles.bare,
-              message.kind === MessageKind.Location && styles.card,
               gone && !lit && styles.flash,
               swiped && styles.swiping,
             )}
@@ -673,35 +671,42 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
                 ? contextMenu(e, message.id)
                 : holdMenu(e, message.id))}
           >
-            {original && (
-              <ReplyQuote
-                message={original}
-                peerName={peerName}
-                part={message.part}
-                earlier={!message.part && (message.version ?? 0) < editedOf(original)}
-                onMine={mine && !bare(message)}
-                onOpen={() => pages.goTo(original.id, message.part)}
-              />
-            )}
-            {message.forwarded && (
-              <div className={styles.forwarded}>
-                <Icon name="forward" size={14} />
-                {t('chat.forwarded')}
-              </div>
-            )}
-            {content(t, convKey, message, rtl, !reactions && room, lit)}
-            {reactions && (
-              <div className={cx(styles.reactionLine, bare(message) && styles.bareReactions)}>
-                {reactions}
-                {room}
-              </div>
-            )}
-            {place === 'corner' && <MessageMeta {...meta} className={styles.corner} />}
-            {place === 'line' && (
-              <div className={styles.metaLine}>
-                <MessageMeta {...meta} overlay={bare(message)} />
-              </div>
-            )}
+            <div
+              className={cx(
+                styles.bubble,
+                bare(message) ? styles.bare : mine && styles.mine,
+                message.kind === MessageKind.Location && styles.card,
+              )}
+            >
+              {original && (
+                <ReplyQuote
+                  message={original}
+                  peerName={peerName}
+                  part={message.part}
+                  earlier={!message.part && (message.version ?? 0) < editedOf(original)}
+                  onOpen={() => pages.goTo(original.id, message.part)}
+                />
+              )}
+              {message.forwarded && (
+                <div className={styles.forwarded}>
+                  <Icon name="forward" size={14} />
+                  {t('chat.forwarded')}
+                </div>
+              )}
+              {content(t, convKey, message, rtl, !reactions && room, lit)}
+              {reactions && (
+                <div className={cx(styles.reactionLine, bare(message) && styles.bareReactions)}>
+                  {reactions}
+                  {room}
+                </div>
+              )}
+              {place === 'corner' && <MessageMeta {...meta} className={styles.corner} />}
+              {place === 'line' && (
+                <div className={styles.metaLine}>
+                  <MessageMeta {...meta} overlay={bare(message)} />
+                </div>
+              )}
+            </div>
             {answerable && (
             // With a mouse: shows beside the bubble while the pointer is over it.
               <button
@@ -737,6 +742,7 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
                 onReact={emoji => react(message.id, emoji)}
                 onMoreReactions={() => setChoosing(message.id)}
                 onClose={() => setMenu(null)}
+                onEarlyTap={e => menuTap(e, message.id)}
                 onAction={action => act(message.id, action)}
               />
             )}

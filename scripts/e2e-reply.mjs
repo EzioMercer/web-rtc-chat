@@ -252,7 +252,7 @@ const typeAndSend = async (page, text) => {
 };
 
 // The quote at the top of a bubble (a button of the bubble's own, unlike the reply button beside it).
-const quote = (page, id) => bubble(page, id).locator(':scope > button:not([aria-label="Reply"])');
+const quote = (page, id) => bubble(page, id).locator(':scope > [class*="bubble"] > button');
 
 // The quote's who and what, or null.
 const quoteOf = async (page, id) => {

@@ -10,6 +10,7 @@ import { persistence } from './persistence.ts';
 import { profileReducer } from './profile/profileSlice.ts';
 import { sessionsReducer } from './sessions/sessionsSlice.ts';
 import { settingsReducer } from './settings/settingsSlice.ts';
+import { themeReducer } from './theme/themeSlice.ts';
 import { uiReducer } from './ui/uiSlice.ts';
 
 export const store = configureStore({
@@ -23,6 +24,7 @@ export const store = configureStore({
     invites: invitesReducer,
     ui: uiReducer,
     settings: settingsReducer,
+    theme: themeReducer,
     profile: profileReducer,
     backup: backupReducer,
   },

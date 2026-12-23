@@ -1,7 +1,7 @@
 .files {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-s);
   max-height: min(40vh, 320px);
   margin: 0;
   padding: 0;
@@ -12,7 +12,7 @@
 .file {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-l);
   min-width: 0;
 }
 
@@ -21,20 +21,20 @@
   flex-shrink: 0;
   width: 48px;
   height: 48px;
-  border-radius: 8px;
+  border-radius: var(--radius-s);
 }
 
 .thumb {
   object-fit: cover;
-  background: #000;
+  background: var(--media-back);
 }
 
 .icon {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--field);
-  color: var(--muted);
+  background: var(--surface-soft);
+  color: var(--text-soft);
 }
 
 .about {
@@ -49,8 +49,8 @@
 }
 
 .size {
-  color: var(--muted);
-  font-size: 13px;
+  color: var(--text-soft);
+  font-size: var(--font-s);
 }
 
 .caption {

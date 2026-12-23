@@ -1,6 +1,6 @@
 import { type MouseEvent, useState } from 'react';
 import { useFileUrl } from '../../../hooks/useFileUrl.ts';
-import { type FileMessage, MessageAuthor, NoteType, FileStatus } from '../../../core/chat/types.ts';
+import { type FileMessage, NoteType, FileStatus } from '../../../core/chat/types.ts';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { VideoNoteBubble } from '../../recording/VideoNoteBubble/VideoNoteBubble.tsx';
 import { VoiceBubble } from '../../recording/VoiceBubble/VoiceBubble.tsx';
@@ -92,7 +92,7 @@ export const FileBubble = ({ chat, file: message }: Props) => {
           : <span className={styles.open}>{label}</span>}
         {shownName !== name && (
           <span className={styles.more}>
-            <ShowMore mine={from === MessageAuthor.Me} onShow={() => setWholeName(true)} />
+            <ShowMore onShow={() => setWholeName(true)} />
           </span>
         )}
         <span className={styles.meta}>

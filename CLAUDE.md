@@ -39,7 +39,8 @@ src/
                             My contacts or Nobody, chosen in a small window; SeenSection: Tell contacts when I read
                             their messages; FilesSection), ProtectionDialog (Change
                             protection, Lock now), ChatsDialog (StorageSection, Back up, Restore, Delete everything),
-                            CallsDialog (Echo guard), ConnectionsDialog (relays, Connect manually), MapsDialog (drawn or real map, the saved map's size and Clear), FormatsDialog (time, date, digits: choices named by what they write, Custom's
+                            CallsDialog (Echo guard), ConnectionsDialog (relays, Connect manually), ThemeDialog (light or dark, higher
+                            contrast: each Automatic or chosen), MapsDialog (drawn or real map, the saved map's size and Clear), FormatsDialog (time, date, digits: choices named by what they write, Custom's
                             PatternField: only pattern letters and separators, typed or tapped; the week's first day:
                             a Select, Automatic or any day) -> ProfileDialog
                             (loaded when opened: PictureSection, InfoSection with first and last name, the mood's
@@ -113,7 +114,7 @@ src/
                             with a line saying why: no WebGL, offline before anything was saved), RealMap (loaded
                             when needed, loadRealMap: MapLibre with mapEngine's mappiece:// and mapfile:// read from
                             the saved map, mapStyle.json made by scripts/make-map-style.mjs with colour names that
-                            mapColors fills, light or dark by the device's mode (useDarkDevice), keepScreenOneDate,
+                            mapColors fills, a palette for each theme, by `state.theme.look`), keepScreenOneDate,
                             prefetch, MapDot)
   core/       Engine code with no React and no Redux in it: it never imports store/, features/, ui/ or hooks/
               (lint enforces it; store/ never imports features/, ui/ or hooks/ either). Types shared by the store and
@@ -184,8 +185,12 @@ src/
                             formatPattern, withoutYear), formatLocale (the device's region when it speaks the app's
                             language), firstWeekday (Intl's week info, Monday where an older Firefox lacks it; Formats can choose another), Intl's words
                             through intlFallback where the browser lacks them
-                storage/    the ONLY folder allowed to touch browser storage (lint enforces it). kv.ts: what is needed
-                            before unlock (meta, deviceKey, languages, dbkey, store: which engine). data.ts: everything
+                theme/      the theme chosen (ThemeChoice, ContrastChoice) and the one shown (Look: the names in
+                            styles/themes): lookFor, watchDevice (the device's own setting), showLook (puts it on the
+                            page), darkLook, readTheme / saveTheme
+                storage/    the ONLY folder allowed to touch browser storage (lint enforces it). early.ts: the theme, the
+                            one thing in localStorage, as index.html's script reads it before the first paint. kv.ts:
+                            what is needed before unlock (meta, deviceKey, languages, dbkey, store: which engine). data.ts: everything
                             else, behind one interface (engineTypes: fixed reads, Change lists written all or nothing;
                             messages, each chat's waiting list, files' rows, values, the map)
                             with two engines: sqliteEngine (sqliteWorker: encrypted SQLite in OPFS, the only importer
@@ -242,7 +247,7 @@ src/
                             location is sent), liveWatches
                 sound/      ringtone (Web Audio, paused when nothing rings: see the comment there)
   store/      Redux: one folder per slice (app, contacts, sessions, chat, call, invites, manual, ui, settings,
-              profile, backup), thunks/<area>/ for everything with side effects (thunks/pin/: pinMessage,
+              profile, backup, theme), thunks/<area>/ for everything with side effects (thunks/pin/: pinMessage,
               unpinMessage, receivePin, sendPinChange; thunks/reaction/: reactToMessage, receiveReaction,
               sendReaction; thunks/seen/: seeMessages, markChatsRead, tellSince, sendSeen, receiveSeen), persistence.ts saves
               contacts, settings,
@@ -260,10 +265,15 @@ src/
               (also src/core/i18n/ownNames.ts): run it after adding a language; never edit them by hand. emoji/:
               each language's emoji words (see core/emoji), downloaded with the emoji grid, kept with the language.
   hooks/      Generic hooks (useT, useFormat, useRtl, useElapsed, useFullScreen, useToday,
-              useDarkDevice, useHasKeyboard). Feature hooks live in their feature.
+              useHasKeyboard). Feature hooks live in their feature.
   utils/      Generic helpers (cx, capitalize, startOfDay, periodStart and periodAfter (a day, month or year:
               Period), formatLastConnected, hasKeyboard, trackWindowHeight, plainText (letters
               without case or accents, for searches)).
+  styles/     The app's look (global.css brings all of it in): colors.css (the core colours, gray-0 … red-100: only the
+              themes use them), themes/ (one file per theme: the same list of names in each, by what they are for:
+              surface-…, text-…, fill-…, stroke-…, theirs-… and mine-… for the bubbles, map-…), sizes.css (corners,
+              space, text, motion, layers: the same in every theme), media.css (what lies on a photo, a video or a map),
+              choices.css (circles and tick boxes, drawn here: Safari's own can't be seen on a dark page).
   vendor/     Code from others kept as released: sqlite3mc (SQLite3 Multiple Ciphers' WebAssembly build, fetched and
               checked by scripts/get-sqlite.mjs; its README says the version and how to update).
 ```
@@ -617,6 +627,19 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   WebAuthn PRF, a language's Intl data), its check and fallback live in one `ui/` component or one `core/` or
   `utils/` helper, never spread across pages.
 
+## Themes
+
+- `<html data-theme>` (`Look`: light, dark, light-contrast, dark-contrast) picks the theme: `index.html`'s small script
+  before the first paint, then `startTheme` / `chooseTheme` (`store/thunks/theme`), which follow the device while a
+  choice is Automatic. A part of the page can have a theme of its own by the same attribute (calls are always dark:
+  `darkLook`).
+- A component's CSS uses only the names of a theme, `sizes.css` and `media.css`: never a colour, a core colour, or a
+  test for dark mode. A new colour is a new name in all four themes (`tests/unit/themes.test.ts` checks that they have
+  the same names, that nothing else is used, and the contrast of every pair of text and surface: add new pairs there).
+- Our bubble gives the ordinary names other values (`.mine` in MessageList: `--text-soft` is `--mine-text-soft` in it),
+  so what is drawn in a bubble needn't know whose it is.
+- A theme is only a list of names, so custom ones need no change in any component.
+
 ## Code style (lint enforces most of it: run `npx eslint .` and `npx tsc --noEmit`)
 
 - Arrow functions only, one exported function or component per file, named like the file.
@@ -673,7 +696,9 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   reducers, what is told and when, telling off and on again, saving), the emoji grid (the list and its words,
   `searchEmoji`, `drawableEmojis`), the profile's hidden parts
   (`shownProfile`, `parseProfile`, `restoredProfile`), Notes (`isSavedChat`, `reachOf`, the menu and marks, what is added
-  done at once, forwarding in and out, never a connection). Run it before and after a
+  done at once, forwarding in and out, never a connection), the themes (the same names in each, only names used in the
+  CSS, contrast at least 4.5 for text, 7 with higher contrast, 3 for icons and edges, the real map's labels too) and
+  which one is shown (`lookFor`, `index.html`'s script). Run it before and after a
   change; when a change of behaviour is meant, change the test with it. Commits and the deploy run it too.
 - `scripts/e2e-media.mjs`: two browsers connect by hand-copied codes and test voice/video messages, the TURN
   limit, zipped files and echo detection with the guard. It imports the app's modules in the page, so it needs the dev server:
@@ -761,6 +786,10 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   and WebKit; pass a folder to get screenshots. `scripts/check-locales.mjs` (in `npm run build`): every language file
   against `en.json`. `scripts/make-intl-words.mjs`: finds, in Chromium, Firefox and WebKit, the languages whose Intl
   data a browser lacks, and writes CLDR's words (from Node's Intl) into their files.
+- `scripts/e2e-theme.mjs` (same dev server): in Chromium, Firefox and WebKit, the device's theme and contrast followed
+  from the first paint and as they change, Settings → Theme shown at once and kept after a reload (no other theme
+  painted first), whatever the device; Automatic again, Delete everything and a temporary identity leaving nothing
+  saved; a call always dark; pass a folder to get screenshots.
 - `scripts/e2e-formats.mjs` (same dev server): in Chromium, Firefox and WebKit, patterns, a month next to a day,
   each choice, the device's region, digits, sizes, day labels, Azerbaijani's words where Chrome lacks them; then the
   Formats window, a custom pattern, a chat following a change at once, kept after a reload, countries named in the

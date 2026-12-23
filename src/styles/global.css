@@ -1,26 +1,15 @@
-:root {
-  --bg: #0b1020;
-  --bg-glow: #1c2650;
-  --card: #141a2e;
-  --field: #0e1426;
-  --border: #263052;
-  --text: #e8ecf8;
-  --muted: #8a94b3;
-  --accent: #6d8cff;
-  /* Buttons and badges: dark enough for white text (contrast 4.7). */
-  --accent-fill: #4a68e8;
-  --accent-text: #ffffff;
-  --ok: #3ddc97;
-  --warn: #f5b342;
-  --error: #ff7a7a;
-  --danger: #d1343a;
-  --success: #2fb37a;
-  --mine: #3554d1;
-  --theirs: #222b48;
-  --radius: 10px;
-  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-  color-scheme: dark;
-}
+@import './colors.css';
+@import './media.css';
+@import './sizes.css';
+@import './themes/light.css';
+@import './themes/dark.css';
+@import './themes/light-contrast.css';
+@import './themes/dark-contrast.css';
+@import './choices.css';
+
+/* The theme is an attribute of <html> (see showLook): its file gives every name a colour, and everything here and in
+   the components uses only those names. Any other element can have the attribute too: it and what is in it then keep
+   that theme (a call is always dark). */
 
 *,
 *::before,
@@ -36,9 +25,12 @@ html {
 
 body {
   margin: 0;
-  background: var(--bg) radial-gradient(1200px 600px at 50% -200px, var(--bg-glow), var(--bg)) no-repeat;
-  color: var(--text);
-  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background:
+    var(--surface-app)
+    radial-gradient(1200px 600px at 50% -200px, var(--surface-glow), var(--surface-app))
+    no-repeat;
+  color: var(--text-main);
+  font: var(--font-l)/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 button,
@@ -46,4 +38,9 @@ input,
 textarea {
   font: inherit;
   color: inherit;
+}
+
+::placeholder {
+  color: var(--text-soft);
+  opacity: 1;
 }

@@ -501,7 +501,7 @@ const drawn = async (label, engine, device, locale = 'en-US') => {
     const clear = await a.page.evaluate(() => {
       const message = document.querySelector('[data-id="one"]');
       const chip = message.querySelector('[role="group"] button').getBoundingClientRect();
-      const time = [...message.children].at(-1).getBoundingClientRect();
+      const time = message.querySelector('[class*="corner"]').getBoundingClientRect();
 
       return chip.right <= time.left || chip.left >= time.right || chip.bottom <= time.top;
     });

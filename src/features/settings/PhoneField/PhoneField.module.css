@@ -1,59 +1,59 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-xs);
 }
 
 .label {
-  font-size: 13px;
+  font-size: var(--font-s);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-soft);
 }
 
 .row {
   display: flex;
-  gap: 8px;
+  gap: var(--space-s);
 }
 
 .country {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 8px;
-  padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--field);
-  color: var(--text);
+  gap: var(--space-s);
+  padding: 0 var(--space-m);
+  border: 1px solid var(--stroke-control);
+  border-radius: var(--radius-m);
+  background: var(--surface-field);
+  color: var(--text-main);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  transition: border-color 0.15s;
+  transition: border-color var(--motion-fast);
 }
 
 .country:hover,
 .country:focus-visible {
-  border-color: var(--accent);
+  border-color: var(--stroke-focus);
 }
 
 .flag {
   width: 24px;
   height: 16px;
-  border-radius: 2px;
+  border-radius: var(--radius-full);
   object-fit: cover;
 }
 
 .input {
   flex: 1;
   min-width: 0;
-  background: var(--field);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 10px 12px;
+  background: var(--surface-field);
+  border: 1px solid var(--stroke-control);
+  border-radius: var(--radius-m);
+  padding: var(--space-m) var(--space-l);
   outline: none;
   font-variant-numeric: tabular-nums;
-  transition: border-color 0.15s;
+  transition: border-color var(--motion-fast);
 }
 
 .input:focus {
-  border-color: var(--accent);
+  border-color: var(--stroke-focus);
 }

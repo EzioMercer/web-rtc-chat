@@ -2,14 +2,14 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-2xs);
   padding-block: 0;
-  padding-inline: 0 6px;
-  border-radius: var(--radius);
+  padding-inline: 0 var(--space-xs);
+  border-radius: var(--radius-m);
   cursor: pointer;
   user-select: none;
   -webkit-touch-callout: none;
-  transition: background 0.1s;
+  transition: background var(--motion-fast);
 }
 
 .open {
@@ -17,11 +17,11 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding-block: 8px;
-  padding-inline: 12px 0;
+  gap: var(--space-m);
+  padding-block: var(--space-s);
+  padding-inline: var(--space-l) 0;
   border: none;
-  border-radius: var(--radius);
+  border-radius: var(--radius-m);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -30,21 +30,17 @@
 }
 
 .row:hover {
-  background: rgb(255 255 255 / 0.04);
+  background: var(--surface-hover);
 }
 
 .selected,
 .selected:hover {
-  background: var(--theirs);
+  background: var(--surface-selected);
 }
 
 .ticked,
 .ticked:hover {
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-}
-
-.avatar {
-  background: var(--mine);
+  background: color-mix(in srgb, var(--fill-accent) 24%, transparent);
 }
 
 .dot {
@@ -53,17 +49,16 @@
   bottom: -1px;
   width: 12px;
   height: 12px;
-  border: 2px solid var(--card);
+  border: 2px solid var(--surface-panel);
   border-radius: 50%;
-  background: transparent;
 }
 
 .connected {
-  background: var(--ok);
+  background: var(--fill-online);
 }
 
 .connecting {
-  background: var(--warn);
+  background: var(--fill-waiting);
 }
 
 /* The name with their mood after it: a long name is cut, never the mood. */
@@ -72,7 +67,7 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-xs);
 }
 
 .name {
@@ -89,17 +84,17 @@
 
 .blocked {
   display: inline-flex;
-  color: var(--danger);
+  color: var(--text-danger);
 }
 
 .star {
   display: inline-flex;
-  color: var(--warn);
+  color: var(--text-warn);
 }
 
 .verified {
   display: inline-flex;
-  color: var(--ok);
+  color: var(--text-ok);
 }
 
 /* A circle for a dot or one digit, growing into a pill for more. */
@@ -111,27 +106,27 @@
   box-sizing: border-box;
   min-width: 22px;
   height: 22px;
-  padding: 0 7px;
-  border-radius: 11px;
-  background: var(--accent-fill);
-  color: var(--accent-text);
-  font-size: 12px;
+  padding: 0 var(--space-s);
+  border-radius: var(--radius-full);
+  background: var(--fill-accent);
+  color: var(--text-on-fill);
+  font-size: var(--font-xs);
   font-weight: 700;
   text-align: center;
 }
 
 .more {
   display: inline-flex;
-  padding: 6px;
+  padding: var(--space-xs);
   border: none;
   border-radius: 50%;
   background: transparent;
-  color: var(--muted);
+  color: var(--text-soft);
   cursor: pointer;
 }
 
 .more:hover {
-  color: var(--text);
+  color: var(--text-main);
 }
 
 /* While chats are selected, in place of the menu's button: empty, or filled with a check when ticked. */
@@ -143,13 +138,13 @@
   box-sizing: border-box;
   width: 22px;
   height: 22px;
-  margin-inline: 7px;
-  border: 2px solid var(--muted);
+  margin-inline: var(--space-s);
+  border: 2px solid var(--stroke-control);
   border-radius: 50%;
-  color: var(--accent-text);
+  color: var(--text-on-fill);
 }
 
 .ticked .tick {
-  border-color: var(--accent-fill);
-  background: var(--accent-fill);
+  border-color: var(--fill-accent);
+  background: var(--fill-accent);
 }

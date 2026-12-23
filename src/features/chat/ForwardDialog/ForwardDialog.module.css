@@ -12,30 +12,16 @@
 .row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 10px;
-  border-radius: var(--radius);
-  color: var(--text);
+  gap: var(--space-l);
+  padding: var(--space-s) var(--space-m);
+  border-radius: var(--radius-m);
+  color: var(--text-main);
   cursor: pointer;
 }
 
 .row:hover,
 .row:has(:focus-visible) {
-  background: var(--theirs);
-}
-
-.row input {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--accent-fill);
-  cursor: pointer;
-}
-
-.avatar {
-  flex-shrink: 0;
-  background: var(--mine);
+  background: var(--surface-hover);
 }
 
 /* A long name is cut, never the mood after it. */
@@ -58,7 +44,7 @@
 
 .none {
   margin: 0;
-  padding: 10px;
-  color: var(--muted);
-  font-size: 13px;
+  padding: var(--space-m);
+  color: var(--text-soft);
+  font-size: var(--font-s);
 }

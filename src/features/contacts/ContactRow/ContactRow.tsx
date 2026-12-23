@@ -119,8 +119,8 @@ export const ContactRow = ({ contact, selected }: Props) => {
         aria-label={label()}
         onClick={click}
       >
-        <Avatar picture={contact.picture} name={shownName(contact)} size={40} className={styles.avatar}>
-          <span className={cx(styles.dot, DOT_CLASSES[status])} />
+        <Avatar picture={contact.picture} name={shownName(contact)} size={40}>
+          {DOT_CLASSES[status] && <span className={cx(styles.dot, DOT_CLASSES[status])} />}
         </Avatar>
         <span className={styles.title}>
           <span className={styles.name}>{name}</span>

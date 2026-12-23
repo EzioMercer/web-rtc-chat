@@ -1,11 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { type MouseEvent, useEffect, useRef } from 'react';
 import { cx } from '../../../utils/cx.ts';
 import { MessageAction } from './MessageAction.ts';
 import styles from './MessageMenu.module.css';
 import { useT } from '../../../hooks/useT.ts';
 import type { PlainKey } from '../../../core/i18n/types.ts';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
-import { QUICK_REACTIONS } from '../config.ts';
+import { MENU_SETTLE_MS, QUICK_REACTIONS } from '../config.ts';
 
 type Props = {
   // What it offers, in order; Copy copies `text`.
@@ -19,6 +19,8 @@ type Props = {
   onReact: (emoji: string) => void;
   onMoreReactions: () => void;
   onClose: () => void;
+  // A tap that was meant for the message (see MENU_SETTLE_MS).
+  onEarlyTap: (e: MouseEvent) => void;
   // Any action but Copy, which the menu does itself.
   onAction: (action: MessageAction) => void;
 };
@@ -41,12 +43,25 @@ const LABELS: Record<MessageAction, PlainKey> = {
 
 // Actions for one message, opened by tapping it (beside the file, for files; holding it, for voice and video
 // messages and locations), with the quick reactions above them: ours stands out, and choosing it again takes it away.
-export const MessageMenu = ({ actions, text, mine, reaction, onReact, onMoreReactions, onClose, onAction }: Props) => {
+export const MessageMenu = ({
+  actions,
+  text,
+  mine,
+  reaction,
+  onReact,
+  onMoreReactions,
+  onClose,
+  onEarlyTap,
+  onAction,
+}: Props) => {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
+  const openedAt = useRef(0);
+  const early = useRef(false);
 
   // Keep it in view when the message is at the bottom of the list.
   useEffect(() => {
+    openedAt.current = performance.now();
     ref.current?.scrollIntoView({ block: 'nearest' });
   }, []);
 
@@ -88,6 +103,17 @@ export const MessageMenu = ({ actions, text, mine, reaction, onReact, onMoreReac
       ref={ref}
       className={cx(styles.menu, mine ? styles.right : styles.left)}
       role="menu"
+      onPointerDownCapture={(e) => {
+        early.current = e.pointerType === 'touch' && e.timeStamp - openedAt.current < MENU_SETTLE_MS;
+      }}
+      onClickCapture={(e) => {
+        if (early.current) {
+          early.current = false;
+          e.preventDefault();
+          e.stopPropagation();
+          onEarlyTap(e);
+        }
+      }}
       onClick={e => e.stopPropagation()}
     >
       {reaction !== null && (

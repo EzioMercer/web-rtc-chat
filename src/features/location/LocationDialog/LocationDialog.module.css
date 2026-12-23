@@ -4,32 +4,32 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgb(10 14 30 / 0.6);
-  color: var(--text);
+  background: var(--media-cover);
+  color: var(--media-text);
   font-weight: 600;
 }
 
 .place {
   margin: 0;
-  color: var(--muted);
-  font-size: 13px;
+  color: var(--text-soft);
+  font-size: var(--font-s);
 }
 
 .error {
   margin: 0;
-  color: var(--error);
+  color: var(--text-danger);
 }
 
 .note {
   margin: 0;
-  color: var(--muted);
-  font-size: 13px;
+  color: var(--text-soft);
+  font-size: var(--font-s);
 }
 
 .buttons {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-s);
 }
 
 .frame {
@@ -43,11 +43,11 @@
   inset: auto 0 40px;
   margin: 0 auto;
   width: fit-content;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: rgb(0 0 0 / 0.65);
-  color: #ffffff;
-  font-size: 13px;
+  padding: var(--space-2xs) var(--space-l);
+  border-radius: var(--radius-full);
+  background: var(--media-cover);
+  color: var(--media-text);
+  font-size: var(--font-s);
   pointer-events: none;
 }
 
@@ -56,17 +56,17 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-s);
   margin: 0;
-  color: var(--muted);
-  font-size: 13px;
+  color: var(--text-soft);
+  font-size: var(--font-s);
 }
 
 .link {
   padding: 0;
   border: none;
   background: none;
-  color: var(--accent);
+  color: var(--text-accent);
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
@@ -75,10 +75,10 @@
 .hide {
   display: inline-flex;
   flex: none;
-  padding: 4px;
+  padding: var(--space-2xs);
   border: none;
   border-radius: 50%;
   background: none;
-  color: var(--muted);
+  color: var(--text-soft);
   cursor: pointer;
 }

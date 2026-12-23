@@ -1,0 +1,12 @@
+import type { Look } from './types.ts';
+
+// Puts a theme on the page: its colours, and the phone browser's own bars around it in the colour of the app's top bar.
+export const showLook = (look: Look) => {
+  const page = document.documentElement;
+
+  page.dataset.theme = look;
+
+  const bar = getComputedStyle(page).getPropertyValue('--surface-panel').trim();
+
+  document.querySelectorAll('meta[name="theme-color"]').forEach(meta => meta.setAttribute('content', bar));
+};

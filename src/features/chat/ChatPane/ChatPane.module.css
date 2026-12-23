@@ -1,10 +1,10 @@
 .bar {
-  padding: 8px 16px;
+  padding: var(--space-s) var(--space-xl);
   border: none;
-  border-bottom: 1px solid var(--border);
-  background: rgb(245 179 66 / 0.1);
-  color: var(--warn);
-  font-size: 13px;
+  border-bottom: 1px solid var(--stroke-soft);
+  background: var(--surface-warn);
+  color: var(--text-warn);
+  font-size: var(--font-s);
   text-align: start;
   cursor: pointer;
 }
@@ -13,38 +13,39 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 8px 16px;
-  border-bottom: 1px solid var(--border);
-  font-size: 13px;
-  color: var(--muted);
+  gap: var(--space-l);
+  padding: var(--space-s) var(--space-xl);
+  border-bottom: 1px solid var(--stroke-soft);
+  background: var(--surface-panel);
+  font-size: var(--font-s);
+  color: var(--text-soft);
 }
 
 .retry {
   flex-shrink: 0;
   border: none;
   background: transparent;
-  color: var(--accent);
+  color: var(--text-accent);
   font-weight: 600;
   cursor: pointer;
 }
 
 .buttons {
   display: flex;
-  gap: 12px;
+  gap: var(--space-l);
   flex-shrink: 0;
 }
 
 .log {
   max-height: 180px;
   margin: 0;
-  padding: 8px 16px;
+  padding: var(--space-s) var(--space-xl);
   overflow: auto;
-  border-bottom: 1px solid var(--border);
-  background: var(--field);
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 11px;
+  border-bottom: 1px solid var(--stroke-soft);
+  background: var(--surface-soft);
+  color: var(--text-soft);
+  font-family: var(--font-mono);
+  font-size: var(--font-2xs);
   white-space: pre-wrap;
 }
 
@@ -54,10 +55,11 @@
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 4px 12px;
-  padding: 14px 16px;
-  border-top: 1px solid var(--border);
-  color: var(--muted);
-  font-size: 14px;
+  gap: var(--space-2xs) var(--space-l);
+  padding: var(--space-l) var(--space-xl);
+  border-top: 1px solid var(--stroke-soft);
+  background: var(--surface-panel);
+  color: var(--text-soft);
+  font-size: var(--font-m);
   text-align: center;
 }

@@ -5,8 +5,8 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: var(--theirs);
-  color: var(--text);
+  background: var(--fill-avatar);
+  color: var(--text-on-avatar);
   font-weight: 700;
   line-height: 1;
 }

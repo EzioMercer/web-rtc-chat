@@ -3,10 +3,11 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  padding: 16px;
-  background: #070b16;
-  border-bottom: 1px solid var(--border);
+  gap: var(--space-l);
+  padding: var(--space-xl);
+  background: var(--surface-app);
+  color: var(--text-main);
+  border-bottom: 1px solid var(--stroke-soft);
 }
 
 /* Full screen, or (where the browser can't, e.g. iPhone) filling the window. The video fills it all, and the
@@ -14,7 +15,7 @@
 .full {
   position: fixed;
   inset: 0;
-  z-index: 20;
+  z-index: var(--layer-full);
   padding: 0;
   border-bottom: none;
 }
@@ -31,14 +32,14 @@
 .stageTap {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: var(--layer-raised);
 }
 
 .bottom {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-l);
 }
 
 .full .bottom {
@@ -46,10 +47,10 @@
   inset-inline-end: 0;
   bottom: 0;
   inset-inline-start: 0;
-  z-index: 3;
-  padding: 32px 16px calc(20px + env(safe-area-inset-bottom));
-  background: linear-gradient(transparent, rgb(0 0 0 / 0.6));
-  transition: opacity 0.25s;
+  z-index: var(--layer-menu);
+  padding: var(--space-4xl) var(--space-xl) calc(var(--space-2xl) + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--media-cover) 40%);
+  transition: opacity var(--motion-slow);
 }
 
 .noCursor {
@@ -66,9 +67,9 @@
   width: 100%;
   aspect-ratio: 16 / 9;
   max-height: 45vh;
-  border-radius: 12px;
+  border-radius: var(--radius-m);
   overflow: hidden;
-  background: #000;
+  background: var(--media-back);
 }
 
 .audioStage {
@@ -84,24 +85,24 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  color: var(--muted);
-  font-size: 13px;
+  gap: var(--space-s);
+  color: var(--text-soft);
+  font-size: var(--font-s);
 }
 
 .badge {
   position: absolute;
-  z-index: 2;
+  z-index: var(--layer-bar);
   top: 10px;
   left: 50%;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgb(0 0 0 / 0.6);
-  color: var(--text);
-  font-size: 12px;
+  gap: var(--space-xs);
+  padding: var(--space-2xs) var(--space-m);
+  border-radius: var(--radius-full);
+  background: var(--media-cover);
+  color: var(--media-text);
+  font-size: var(--font-xs);
   transform: translateX(-50%);
 }
 
@@ -125,16 +126,16 @@
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  gap: 2px;
+  gap: var(--space-3xs);
   width: 100%;
 }
 
 .stats {
   align-self: center;
-  font-size: 12px;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-soft);
 }
 
 .statsBad {
-  color: var(--warn);
+  color: var(--text-warn);
 }

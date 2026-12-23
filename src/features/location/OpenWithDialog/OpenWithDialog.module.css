@@ -1,19 +1,19 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  margin: -8px -10px 0;
+  gap: var(--space-3xs);
+  margin: calc(var(--space-s) * -1) calc(var(--space-m) * -1) 0;
 }
 
 .app {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 10px;
+  gap: var(--space-l);
+  padding: var(--space-m);
   border: none;
-  border-radius: var(--radius);
+  border-radius: var(--radius-m);
   background: transparent;
-  color: var(--text);
+  color: var(--text-main);
   font: inherit;
   font-weight: 500;
   text-align: start;
@@ -23,7 +23,7 @@
 
 .app:hover,
 .app:focus-visible {
-  background: var(--theirs);
+  background: var(--surface-hover);
   outline: none;
 }
 
@@ -34,7 +34,7 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: var(--theirs);
-  color: var(--accent);
+  background: var(--surface-soft);
+  color: var(--text-accent);
 }
 

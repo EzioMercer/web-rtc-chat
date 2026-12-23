@@ -1,62 +1,58 @@
 .choices {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-m);
   margin: 0;
   padding: 0;
   border: none;
 }
 
 .choices legend {
-  margin-bottom: 6px;
+  margin-bottom: var(--space-xs);
   padding: 0;
-  font-size: 14px;
+  font-size: var(--font-m);
   font-weight: 700;
 }
 
 .choice {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--space-m);
   cursor: pointer;
 }
 
 .choice input {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin: 2px 0 0;
-  accent-color: var(--accent-fill);
+  margin: var(--space-3xs) 0 0;
 }
 
 .title {
   display: block;
-  font-size: 15px;
+  font-size: var(--font-l);
 }
 
 .text {
   display: block;
-  margin-top: 2px;
-  font-size: 13px;
-  color: var(--muted);
+  margin-top: var(--space-3xs);
+  font-size: var(--font-s);
+  color: var(--text-soft);
 }
 
 .note {
   margin: 0;
-  font-size: 13px;
-  color: var(--muted);
+  font-size: var(--font-s);
+  color: var(--text-soft);
 }
 
 .saved {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
+  gap: var(--space-s);
+  padding-top: var(--space-l);
+  border-top: 1px solid var(--stroke-soft);
 }
 
 .saved p {
   margin: 0;
-  font-size: 13px;
-  color: var(--muted);
+  font-size: var(--font-s);
+  color: var(--text-soft);
 }

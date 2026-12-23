@@ -1,6 +1,6 @@
 .wrap {
   position: relative;
-  z-index: 2;
+  z-index: var(--layer-bar);
   display: inline-flex;
   flex-shrink: 0;
 }
@@ -14,14 +14,14 @@
   border: none;
   border-radius: 50%;
   background: transparent;
-  color: var(--accent);
+  color: var(--text-accent);
   cursor: pointer;
   /* Holding and sliding must not scroll the page, select text or open the phone's menu. */
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-  transition: transform 0.15s, background 0.15s;
+  transition: transform var(--motion-fast), background var(--motion-fast);
 }
 
 .button:disabled {
@@ -31,14 +31,14 @@
 
 .held,
 .locked {
-  background: var(--accent-fill);
-  color: var(--accent-text);
+  background: var(--fill-accent);
+  color: var(--text-on-fill);
 }
 
 .held {
   /* It follows the finger, so no delay. */
-  transition: background 0.15s;
-  box-shadow: 0 0 0 calc(var(--level, 0) * 14px) rgb(109 140 255 / 0.35);
+  transition: background var(--motion-fast);
+  box-shadow: 0 0 0 calc(var(--level, 0) * 14px) color-mix(in srgb, var(--fill-accent) 35%, transparent);
 }
 
 .lock {
@@ -47,26 +47,26 @@
   left: 50%;
   margin-left: -17px;
   width: 34px;
-  padding: 8px 0;
+  padding: var(--space-s) 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  border-radius: 17px;
-  border: 1px solid var(--border);
-  background: var(--card);
-  color: var(--muted);
+  gap: var(--space-3xs);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--stroke-soft);
+  background: var(--surface-panel);
+  color: var(--text-soft);
 }
 
 .hint {
   position: absolute;
   bottom: calc(100% + 10px);
   inset-inline-end: 0;
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--card);
-  font-size: 13px;
+  padding: var(--space-xs) var(--space-m);
+  border: 1px solid var(--stroke-soft);
+  border-radius: var(--radius-s);
+  background: var(--surface-panel);
+  font-size: var(--font-s);
   white-space: nowrap;
   pointer-events: none;
 }

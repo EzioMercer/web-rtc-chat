@@ -1,7 +1,7 @@
 .frame {
   position: absolute;
   overflow: hidden;
-  background: #000;
+  background: var(--media-back);
 }
 
 .big {
@@ -9,9 +9,9 @@
 }
 
 .small {
-  z-index: 2;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  z-index: var(--layer-bar);
+  border: 1px solid var(--stroke-soft);
+  border-radius: var(--radius-s);
   cursor: grab;
   touch-action: none;
 }

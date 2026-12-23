@@ -1,11 +1,11 @@
 .overlay {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: var(--layer-raised);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgb(11 16 32 / 0.8);
+  background: var(--surface-cover);
   pointer-events: none;
 }
 
@@ -20,7 +20,7 @@
   height: 100%;
   border-radius: 50%;
   object-fit: cover;
-  background: #000;
+  background: var(--media-back);
   /* Like a mirror, the same as the recording. */
   transform: scaleX(-1);
 }
@@ -35,7 +35,7 @@
 
 .progress {
   fill: none;
-  stroke: var(--accent);
+  stroke: var(--stroke-accent);
   stroke-width: 2;
   stroke-linecap: round;
   stroke-dasharray: 100;

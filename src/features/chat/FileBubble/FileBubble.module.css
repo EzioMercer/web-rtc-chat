@@ -1,7 +1,7 @@
 .file {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-xs);
   min-width: 200px;
 }
 
@@ -17,8 +17,8 @@
   display: block;
   max-width: 100%;
   max-height: 320px;
-  border-radius: 8px;
-  background: #000;
+  border-radius: var(--radius-s);
+  background: var(--media-back);
 }
 
 .audio {
@@ -37,7 +37,7 @@
   display: flex;
   align-self: flex-start;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-m);
   min-width: 0;
   max-width: 100%;
   padding: 0;
@@ -74,29 +74,29 @@ button.open {
 
 /* Show more lines up with the name, past the icon. */
 .more {
-  padding-inline-start: 32px;
+  padding-inline-start: var(--space-4xl);
 }
 
 /* Under the name, beside the icon. */
 .meta {
-  padding-inline-start: 32px;
-  font-size: 12px;
-  opacity: 0.75;
+  padding-inline-start: var(--space-4xl);
+  color: var(--text-soft);
+  font-size: var(--font-xs);
 }
 
 .progress {
   height: 4px;
-  border-radius: 2px;
-  background: rgb(255 255 255 / 0.15);
+  border-radius: var(--radius-full);
+  background: var(--fill-track);
   overflow: hidden;
 }
 
 .bar {
   height: 100%;
   background: currentColor;
-  transition: width 0.2s;
+  transition: width var(--motion-slow);
 }
 
 .failed {
-  color: var(--error);
+  color: var(--text-danger);
 }

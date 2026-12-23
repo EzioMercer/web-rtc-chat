@@ -11,32 +11,32 @@
 .option {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-l);
   width: 100%;
-  padding: 9px 10px;
+  padding: var(--space-m) var(--space-m);
   border: none;
-  border-radius: var(--radius);
+  border-radius: var(--radius-m);
   background: transparent;
-  color: var(--text);
+  color: var(--text-main);
   text-align: start;
   cursor: pointer;
 }
 
 .option:hover,
 .option:focus-visible {
-  background: var(--theirs);
+  background: var(--surface-hover);
 }
 
 .current {
-  background: var(--theirs);
-  box-shadow: inset 3px 0 0 var(--accent);
+  background: var(--surface-selected);
+  box-shadow: inset 3px 0 0 var(--stroke-accent);
 }
 
 .flag {
   width: 27px;
   height: 18px;
   flex-shrink: 0;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   object-fit: cover;
 }
 
@@ -46,12 +46,12 @@
 }
 
 .code {
-  color: var(--muted);
+  color: var(--text-soft);
   font-variant-numeric: tabular-nums;
 }
 
 .none {
-  padding: 10px;
-  color: var(--muted);
-  font-size: 13px;
+  padding: var(--space-m);
+  color: var(--text-soft);
+  font-size: var(--font-s);
 }

@@ -2,7 +2,7 @@
    middle, above the field (and the reply bar), clear of the phone's own menu, which shows by the selection. */
 .dock {
   position: relative;
-  z-index: 3;
+  z-index: var(--layer-menu);
   height: 0;
 }
 
@@ -12,17 +12,17 @@
   left: 50%;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-s);
   width: max-content;
   max-width: calc(100% - 24px);
-  padding: 10px 18px;
+  padding: var(--space-m) var(--space-xl);
   border: none;
-  border-radius: 999px;
-  background: var(--accent-fill);
-  color: var(--accent-text);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.55);
+  border-radius: var(--radius-full);
+  background: var(--fill-accent);
+  color: var(--text-on-fill);
+  box-shadow: var(--shadow-l);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--font-l);
   font-weight: 600;
   text-align: center;
   cursor: pointer;

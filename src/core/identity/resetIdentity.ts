@@ -1,4 +1,5 @@
 import { data } from '../storage/data.ts';
+import { early } from '../storage/early.ts';
 import { kv } from '../storage/kv.ts';
 import { vault } from './vault.ts';
 
@@ -7,6 +8,7 @@ import { vault } from './vault.ts';
 export const resetIdentity = async () => {
   vault.meta = null;
   vault.vaultKey = null;
+  early.theme.write(null);
   await kv.clear();
   await data.wipe();
 };

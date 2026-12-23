@@ -2,33 +2,33 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border-inline-end: 1px solid var(--border);
-  background: var(--card);
+  border-inline-end: 1px solid var(--stroke-soft);
+  background: var(--surface-panel);
 }
 
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-block: 8px;
-  padding-inline: 16px 8px;
+  padding-block: var(--space-s);
+  padding-inline: var(--space-xl) var(--space-s);
   min-height: 59px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--stroke-soft);
 }
 
 .title {
   margin: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 19px;
+  gap: var(--space-m);
+  font-size: var(--font-2xl);
 }
 
 .actions {
   display: flex;
-  gap: 4px;
+  gap: var(--space-2xs);
 }
 
 .add {
-  padding: 12px 8px 4px;
+  padding: var(--space-l) var(--space-s) var(--space-2xs);
 }

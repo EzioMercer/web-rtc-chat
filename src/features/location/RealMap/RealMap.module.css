@@ -4,8 +4,8 @@
   height: 100%;
   min-height: 240px;
   overflow: hidden;
-  border-radius: 12px;
-  background: var(--theirs);
+  border-radius: var(--radius-m);
+  background: var(--surface-soft);
 }
 
 .holder {
@@ -21,11 +21,11 @@
   left: 8px;
   width: fit-content;
   margin: 0 auto;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgb(0 0 0 / 0.65);
-  color: #ffffff;
-  font-size: 12px;
+  padding: var(--space-2xs) var(--space-m);
+  border-radius: var(--radius-full);
+  background: var(--media-cover);
+  color: var(--media-text);
+  font-size: var(--font-xs);
   text-align: center;
   pointer-events: none;
 }
@@ -39,10 +39,10 @@
   display: flex;
   flex-direction: column;
   max-width: calc(100% - 70px);
-  color: #3c4043;
-  font-size: 10px;
+  color: var(--map-text);
+  font-size: var(--font-2xs);
   line-height: 1.35;
-  text-shadow: 0 0 2px #ffffff, 0 0 2px #ffffff, 0 0 3px #ffffff;
+  text-shadow: 0 0 2px var(--map-halo), 0 0 2px var(--map-halo), 0 0 3px var(--map-halo);
   pointer-events: none;
 }
 
@@ -57,7 +57,7 @@
 .names {
   display: flex;
   flex-wrap: wrap;
-  column-gap: 4px;
+  column-gap: var(--space-2xs);
 }
 
 .back {
@@ -65,7 +65,7 @@
   inset-inline-end: 8px;
   bottom: 8px;
   border-radius: 50%;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+  box-shadow: var(--shadow-m);
 }
 
 /* Choosing a place: the pin stays in the middle while the map moves under it. */
@@ -80,19 +80,11 @@
   transform: translate(-50%, -100%);
 }
 
-/* The map follows the device's dark mode (mapColors), and so does the text over it. */
-@media (prefers-color-scheme: dark) {
-  .credit {
-    color: #d3d9e2;
-    text-shadow: 0 0 2px #141a26, 0 0 2px #141a26, 0 0 3px #141a26;
-  }
-}
-
 /* A classic map pin: its point stands on the place (in the chooser, on the middle of the map). */
 .pin {
   position: relative;
   display: flex;
-  filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.55));
+  filter: drop-shadow(0 3px 3px var(--media-shade));
 }
 
 .pin::after {
@@ -103,19 +95,19 @@
   width: 14px;
   height: 5px;
   border-radius: 50%;
-  background: rgb(0 0 0 / 0.45);
+  background: var(--media-shade);
   transform: translateX(-50%);
   z-index: -1;
 }
 
 .pinBody {
-  fill: #ff5a5f;
-  stroke: #ffffff;
+  fill: var(--map-pin);
+  stroke: var(--media-text);
   stroke-width: 2;
 }
 
 .pinDot {
-  fill: #ffffff;
+  fill: var(--media-text);
 }
 
 /* A live location: the person's picture in a green ring, with a pulse spreading out while it runs. */
@@ -127,21 +119,21 @@
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: var(--ok);
-  box-shadow: 0 3px 10px rgb(0 0 0 / 0.5);
+  background: var(--media-live);
+  box-shadow: 0 3px 10px var(--media-shade);
 }
 
 .face {
-  border: 2px solid #ffffff;
-  background: var(--accent-fill);
-  color: #ffffff;
+  border: 2px solid var(--media-text);
+  background: var(--fill-accent);
+  color: var(--media-text);
 }
 
 .pulse {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: var(--ok);
+  background: var(--media-live);
   opacity: 0;
   z-index: -1;
 }
@@ -155,7 +147,7 @@
 }
 
 .ended {
-  background: var(--muted);
+  background: var(--media-ended);
   filter: grayscale(1);
 }
 
@@ -184,8 +176,8 @@
   display: block;
   width: 18px;
   height: 18px;
-  border: 3px solid #ffffff;
+  border: 3px solid var(--media-text);
   border-radius: 50%;
-  background: #3b82f6;
-  box-shadow: 0 1px 6px rgb(0 0 0 / 0.45);
+  background: var(--map-here);
+  box-shadow: 0 1px 6px var(--media-shade);
 }

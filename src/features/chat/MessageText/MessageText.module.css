@@ -15,32 +15,16 @@
 .lit {
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   background: transparent;
   color: inherit;
   animation: lit 1.5s ease-out;
 }
 
-.litMine {
-  animation-name: litMine;
-}
-
 @keyframes lit {
   0%,
   40% {
-    background: rgb(109 140 255 / 0.55);
-  }
-
-  100% {
-    background: transparent;
-  }
-}
-
-/* The accent doesn't stand out on our own (blue) bubbles. */
-@keyframes litMine {
-  0%,
-  40% {
-    background: rgb(255 255 255 / 0.35);
+    background: var(--fill-lit);
   }
 
   100% {

@@ -6,10 +6,10 @@
   max-width: none;
   max-height: none;
   margin: 0;
-  padding: 16px;
+  padding: var(--space-xl);
   border: none;
   background: transparent;
-  color: var(--text);
+  color: var(--text-main);
   outline: none;
 }
 
@@ -20,25 +20,25 @@
 }
 
 .dialog::backdrop {
-  background: rgb(5 8 18 / 0.7);
+  background: var(--surface-backdrop);
 }
 
 .card {
   width: min(460px, 100%);
-  max-height: calc(100dvh - 32px);
+  max-height: calc(100dvh - 2 * var(--space-xl));
   display: flex;
   flex-direction: column;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  box-shadow: 0 20px 60px rgb(0 0 0 / 0.5);
+  background: var(--surface-panel);
+  border: 1px solid var(--stroke-raised);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-l);
 }
 
 /* Opening: the card fades and grows in. Browsers without @starting-style (Firefox before 129) just show it. A
    window that replaces another doesn't animate, and nothing animates on closing (the window is gone at once). */
 @media (prefers-reduced-motion: no-preference) {
   .card {
-    transition: opacity 0.15s ease-out, scale 0.15s ease-out;
+    transition: opacity var(--motion-fast) ease-out, scale var(--motion-fast) ease-out;
   }
 
   @starting-style {
@@ -58,42 +58,42 @@
   align-items: center;
   justify-content: space-between;
   min-height: 58px;
-  padding-block: 12px;
-  padding-inline: 20px 8px;
-  border-bottom: 1px solid var(--border);
+  padding-block: var(--space-l);
+  padding-inline: var(--space-2xl) var(--space-s);
+  border-bottom: 1px solid var(--stroke-soft);
 }
 
 /* The back button sits where the padding was, its arrow lined up under the body's left edge. */
 .withBack {
-  gap: 4px;
-  padding-inline-start: 10px;
+  gap: var(--space-2xs);
+  padding-inline-start: var(--space-m);
 }
 
 .title {
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: 17px;
+  font-size: var(--font-xl);
 }
 
 .headerButton {
   display: inline-flex;
-  padding: 8px;
+  padding: var(--space-s);
   border: none;
   border-radius: 50%;
   background: transparent;
-  color: var(--muted);
+  color: var(--text-soft);
   cursor: pointer;
 }
 
 .headerButton:hover {
-  color: var(--text);
+  color: var(--text-main);
 }
 
 .body {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 20px;
+  gap: var(--space-l);
+  padding: var(--space-2xl);
   overflow-y: auto;
 }

@@ -1,11 +1,11 @@
 .control {
   display: inline-flex;
   flex: none;
-  padding: 3px;
-  gap: 2px;
-  border-radius: var(--radius);
-  background: var(--field);
-  border: 1px solid var(--border);
+  padding: var(--space-3xs);
+  gap: var(--space-3xs);
+  border-radius: var(--radius-m);
+  background: var(--surface-soft);
+  border: 1px solid var(--stroke-soft);
 }
 
 .wide {
@@ -14,7 +14,7 @@
 
 .wide .segment {
   flex: 1;
-  padding: 8px;
+  padding: var(--space-s);
 }
 
 .wide.byText .segment {
@@ -22,27 +22,27 @@
 }
 
 .segment {
-  padding: 5px 14px;
+  padding: var(--space-2xs) var(--space-l);
   border: none;
-  border-radius: 7px;
+  border-radius: var(--radius-s);
   background: transparent;
-  color: var(--muted);
-  font-size: 14px;
+  color: var(--text-soft);
+  font-size: var(--font-m);
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition: background var(--motion-fast), color var(--motion-fast);
 }
 
 .segment:not(.selected):hover {
-  color: var(--text);
+  color: var(--text-main);
 }
 
 .selected {
-  background: var(--accent-fill);
-  color: var(--accent-text);
+  background: var(--fill-accent);
+  color: var(--text-on-fill);
 }
 
 .segment:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--stroke-focus);
   outline-offset: 1px;
 }

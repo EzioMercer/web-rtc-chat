@@ -8,7 +8,6 @@ import { MapStatus } from '../../../core/map/MapStatus.ts';
 import { mapStore } from '../../../core/map/mapStore.ts';
 import { mapWorld } from '../../../core/map/mapWorld.ts';
 import { worldValues } from '../../../core/map/worldValues.ts';
-import { useDarkDevice } from '../../../hooks/useDarkDevice.ts';
 import { useFormat } from '../../../hooks/useFormat.ts';
 import { useT } from '../../../hooks/useT.ts';
 import type { GeoPoint } from '../../../core/chat/types.ts';
@@ -97,7 +96,7 @@ export const RealMap = ({ places, follow = false, onChoose, goTo }: Props) => {
   const t = useT();
   const format = useFormat();
   const language = useAppSelector(state => state.app.language);
-  const dark = useDarkDevice();
+  const look = useAppSelector(state => state.theme.look);
   const holder = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const shown = useRef(new Map<string, Shown>());
@@ -132,7 +131,7 @@ export const RealMap = ({ places, follow = false, onChoose, goTo }: Props) => {
     const start = places[0] as MapPlace | undefined;
     const map = new mapEngine.Map({
       container,
-      style: localStyle(language, dark ? mapColors.dark : mapColors.light),
+      style: localStyle(language, mapColors[look]),
       center: start ? [start.lng, start.lat] : [0, 20],
       zoom: start ? STREET_VIEW_ZOOM : 1,
       maxZoom: 19,
@@ -186,13 +185,13 @@ export const RealMap = ({ places, follow = false, onChoose, goTo }: Props) => {
         id: ACCURACY,
         type: 'fill',
         source: ACCURACY,
-        paint: { 'fill-color': '#3b82f6', 'fill-opacity': 0.15 },
+        paint: { 'fill-color': mapColors[look].here, 'fill-opacity': 0.15 },
       });
       map.addLayer({
         id: `${ACCURACY}-edge`,
         type: 'line',
         source: ACCURACY,
-        paint: { 'line-color': '#3b82f6', 'line-opacity': 0.5, 'line-width': 1.5 },
+        paint: { 'line-color': mapColors[look].here, 'line-opacity': 0.5, 'line-width': 1.5 },
       });
       setReady(true);
     });
@@ -306,25 +305,27 @@ export const RealMap = ({ places, follow = false, onChoose, goTo }: Props) => {
     prefetchAround(point.lat, point.lng);
   }, [goTo]);
 
-  // The device switched between light and dark: the same map, recoloured.
-  const shownDark = useRef(dark);
+  // Another theme: the same map, recoloured.
+  const shownLook = useRef(look);
 
   useEffect(() => {
     const map = mapRef.current;
 
-    if (!map || !ready || shownDark.current === dark) {
+    if (!map || !ready || shownLook.current === look) {
       return;
     }
 
-    shownDark.current = dark;
-    localStyle(language, dark ? mapColors.dark : mapColors.light).layers.forEach((layer) => {
+    shownLook.current = look;
+    localStyle(language, mapColors[look]).layers.forEach((layer) => {
       Object.entries(layer.paint ?? {}).forEach(([key, value]) => {
         if (key.endsWith('-color')) {
           map.setPaintProperty(layer.id, key as keyof AllPaintProperties, value);
         }
       });
     });
-  }, [dark, ready, language]);
+    map.setPaintProperty(ACCURACY, 'fill-color', mapColors[look].here);
+    map.setPaintProperty(`${ACCURACY}-edge`, 'line-color', mapColors[look].here);
+  }, [look, ready, language]);
 
   // A circle around each place found only roughly.
   useEffect(() => {

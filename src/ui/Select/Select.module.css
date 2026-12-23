@@ -9,34 +9,34 @@
 .select {
   flex: 1;
   min-width: 0;
-  padding-block: 10px;
-  padding-inline: 12px 34px;
+  padding-block: var(--space-m);
+  padding-inline: var(--space-l) 34px;
   /* Browsers give lists a smaller font of their own; ours match the other fields. */
   font: inherit;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--field);
-  color: var(--text);
+  border: 1px solid var(--stroke-control);
+  border-radius: var(--radius-m);
+  background: var(--surface-field);
+  color: var(--text-main);
   outline: none;
   appearance: none;
   cursor: pointer;
   font-variant-numeric: tabular-nums;
-  transition: border-color 0.15s;
+  transition: border-color var(--motion-fast);
 }
 
 .select:hover,
 .select:focus {
-  border-color: var(--accent);
+  border-color: var(--stroke-focus);
 }
 
 .empty {
-  color: var(--muted);
+  color: var(--text-soft);
 }
 
 /* The list's own colours in the dark theme (some browsers draw it white otherwise). */
 .select option {
-  background: var(--field);
-  color: var(--text);
+  background: var(--surface-field);
+  color: var(--text-main);
 }
 
 .chevron {

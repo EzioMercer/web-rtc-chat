@@ -11,13 +11,13 @@
 .row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-l);
   width: 100%;
-  padding: 8px 10px;
+  padding: var(--space-s) var(--space-m);
   border: none;
-  border-radius: var(--radius);
+  border-radius: var(--radius-m);
   background: transparent;
-  color: var(--text);
+  color: var(--text-main);
   font: inherit;
   text-align: start;
   cursor: pointer;
@@ -25,12 +25,7 @@
 
 .row:hover,
 .row:focus-visible {
-  background: var(--theirs);
-}
-
-.avatar {
-  flex-shrink: 0;
-  background: var(--mine);
+  background: var(--surface-hover);
 }
 
 /* The name with their mood after it: a long name is cut, never the mood. */
@@ -39,7 +34,7 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-xs);
 }
 
 .name {
@@ -56,17 +51,17 @@
 
 .archived {
   display: inline-flex;
-  color: var(--muted);
+  color: var(--text-soft);
 }
 
 .blocked {
   display: inline-flex;
-  color: var(--danger);
+  color: var(--text-danger);
 }
 
 .none {
   margin: 0;
-  padding: 10px;
-  color: var(--muted);
-  font-size: 13px;
+  padding: var(--space-m);
+  color: var(--text-soft);
+  font-size: var(--font-s);
 }

@@ -7,8 +7,6 @@ import styles from './MessageText.module.css';
 
 type Props = {
   text: string;
-  // On our own bubble, whose colour the accent doesn't stand out on.
-  mine: boolean;
   // Words of it a reply's quote went to, standing out for a moment: they are there (see fitsPart).
   lit?: ReplyPart;
 };
@@ -20,7 +18,7 @@ const mightBeLong = (text: string) => text.length > LONG_TEXT_LINES * MIN_LINE_C
 // A chat text in its own direction. A long one shows its first LONG_TEXT_LINES lines and Show more, which shows the
 // rest in place; whether it was opened isn't kept. `data-text` marks the words alone, for choosing some of them to
 // answer (see selectedWords).
-export const MessageText = ({ text, mine, lit }: Props) => {
+export const MessageText = ({ text, lit }: Props) => {
   const ref = useRef<HTMLSpanElement>(null);
   const litRef = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
@@ -79,7 +77,7 @@ export const MessageText = ({ text, mine, lit }: Props) => {
           ? (
               <>
                 {text.slice(0, lit.at)}
-                <mark ref={litRef} className={cx(styles.lit, mine && styles.litMine)}>
+                <mark ref={litRef} className={styles.lit}>
                   {text.slice(lit.at, lit.at + lit.text.length)}
                 </mark>
                 {text.slice(lit.at + lit.text.length)}
@@ -87,7 +85,7 @@ export const MessageText = ({ text, mine, lit }: Props) => {
             )
           : text}
       </span>
-      {cut && <ShowMore mine={mine} onShow={() => setOpen(true)} />}
+      {cut && <ShowMore onShow={() => setOpen(true)} />}
     </>
   );
 };

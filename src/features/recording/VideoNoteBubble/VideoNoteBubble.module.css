@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-2xs);
 }
 
 .circle {
@@ -15,8 +15,8 @@
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: var(--theirs);
-  color: var(--text);
+  background: var(--surface-soft);
+  color: var(--text-main);
   cursor: pointer;
 }
 
@@ -29,12 +29,12 @@
   height: 100%;
   border-radius: 50%;
   object-fit: cover;
-  background: #000;
+  background: var(--media-back);
 }
 
 .waiting {
   font-variant-numeric: tabular-nums;
-  color: var(--muted);
+  color: var(--text-soft);
 }
 
 .ring {
@@ -46,7 +46,7 @@
 
 .progress {
   fill: none;
-  stroke: #fff;
+  stroke: var(--media-text);
   stroke-width: 3;
   stroke-linecap: round;
   stroke-dasharray: 100;
@@ -57,19 +57,19 @@
   bottom: 10%;
   left: 50%;
   display: inline-flex;
-  padding: 4px;
+  padding: var(--space-2xs);
   border-radius: 50%;
-  background: rgb(0 0 0 / 0.5);
-  color: #fff;
+  background: var(--media-cover);
+  color: var(--media-text);
   transform: translateX(-50%);
 }
 
 .meta {
-  font-size: 12px;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-soft);
   font-variant-numeric: tabular-nums;
 }
 
 .failed {
-  color: var(--error);
+  color: var(--text-danger);
 }

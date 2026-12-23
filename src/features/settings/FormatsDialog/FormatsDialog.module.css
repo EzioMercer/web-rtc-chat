@@ -1,7 +1,7 @@
 .choices {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-3xs);
   margin: 0;
   padding: 0;
   border: none;
@@ -9,96 +9,88 @@
 
 .choices legend,
 .heading {
-  margin-bottom: 6px;
+  margin-bottom: var(--space-xs);
   padding: 0;
-  font-size: 14px;
+  font-size: var(--font-m);
   font-weight: 700;
 }
 
 .choice {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-m);
   min-height: 40px;
-  font-size: 15px;
+  font-size: var(--font-l);
   cursor: pointer;
-}
-
-.choice input {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--accent-fill);
 }
 
 .pattern {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-m);
   padding-inline-start: 28px;
 }
 
 .error {
-  color: var(--error);
+  color: var(--text-danger);
 }
 
 .pieces {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 6px;
+  gap: var(--space-xs);
 }
 
 .piece,
 .separator {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-s);
   min-width: 0;
   min-height: 36px;
-  padding: 4px 10px;
-  font-size: 13px;
+  padding: var(--space-2xs) var(--space-m);
+  font-size: var(--font-s);
   text-align: start;
-  background: var(--field);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  background: var(--surface-field);
+  border: 1px solid var(--stroke-control);
+  border-radius: var(--radius-m);
   cursor: pointer;
 }
 
 .piece:hover,
 .separator:hover {
-  border-color: var(--accent);
+  border-color: var(--stroke-focus);
 }
 
 .letters {
   flex: none;
   min-width: 40px;
-  font-family: var(--mono);
-  color: var(--accent);
+  font-family: var(--font-mono);
+  color: var(--text-accent);
 }
 
 .sample {
   overflow: hidden;
-  color: var(--muted);
+  color: var(--text-soft);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .separators {
   display: flex;
-  gap: 6px;
+  gap: var(--space-xs);
 }
 
 .separator {
   flex: 1;
   justify-content: center;
   max-width: 64px;
-  font-family: var(--mono);
-  font-size: 15px;
+  font-family: var(--font-mono);
+  font-size: var(--font-l);
 }
 
 .note {
   margin: 0;
-  font-size: 13px;
-  color: var(--muted);
+  font-size: var(--font-s);
+  color: var(--text-soft);
 }

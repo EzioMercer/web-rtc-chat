@@ -3,24 +3,24 @@
 .reactions {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 6px;
+  gap: var(--space-2xs);
+  margin-top: var(--space-xs);
   vertical-align: middle;
 }
 
-/* Darker than the bubble, ours lighter with an edge: both read on our blue bubbles and on theirs. */
+/* Set apart from the bubble by its shade; ours also by an edge. */
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-2xs);
   min-height: 26px;
-  padding: 0 8px;
-  border: 1px solid transparent;
-  border-radius: 13px;
-  background: rgb(0 0 0 / 0.22);
-  color: var(--text);
+  padding: 0 var(--space-s);
+  border: 1px solid var(--stroke-soft);
+  border-radius: var(--radius-full);
+  background: var(--surface-soft);
+  color: var(--text-main);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--font-s);
   line-height: 1;
   cursor: pointer;
 }
@@ -30,17 +30,17 @@
 }
 
 .mine {
-  border-color: rgb(255 255 255 / 0.55);
-  background: rgb(255 255 255 / 0.2);
+  border-color: var(--stroke-accent);
+  background: var(--surface-selected);
 }
 
 .chip:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--stroke-focus);
   outline-offset: 1px;
 }
 
 .emoji {
-  font-size: 16px;
+  font-size: var(--emoji-s);
 }
 
 .count {

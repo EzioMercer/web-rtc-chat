@@ -1,10 +1,11 @@
 .bar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding-block: 4px;
-  padding-inline: 16px;
-  border-bottom: 1px solid var(--border);
+  gap: var(--space-s);
+  padding-block: var(--space-2xs);
+  padding-inline: var(--space-xl);
+  background: var(--surface-panel);
+  border-bottom: 1px solid var(--stroke-soft);
 }
 
 /* A window on the strip of lines, one per pin: PIN_MARKS lines high at most (--shown of them, filling it), the strip
@@ -30,8 +31,8 @@
   flex: none;
   width: 3px;
   height: var(--line);
-  border-radius: 2px;
-  background: var(--accent);
+  border-radius: var(--radius-full);
+  background: var(--stroke-accent);
   opacity: 0.35;
 }
 
@@ -41,11 +42,11 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .strip {
-    transition: transform 250ms ease;
+    transition: transform var(--motion-slow) ease;
   }
 
   .strip > span {
-    transition: opacity 250ms ease;
+    transition: opacity var(--motion-slow) ease;
   }
 }
 
@@ -54,7 +55,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  padding: 4px 0;
+  padding: var(--space-2xs) 0;
   border: none;
   background: none;
   color: inherit;
@@ -64,14 +65,14 @@
 }
 
 .title {
-  color: var(--accent);
-  font-size: 13px;
+  color: var(--text-accent);
+  font-size: var(--font-s);
   font-weight: 600;
 }
 
 .preview {
   overflow: hidden;
-  font-size: 14px;
+  font-size: var(--font-m);
   white-space: nowrap;
   text-overflow: ellipsis;
 }

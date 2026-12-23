@@ -2,7 +2,7 @@
 
 Only open items. Everything done is described in the README.
 
-- [ ] Themes.
+- [ ] Custom themes: colours chosen by the user (a theme is one list of names, see `src/styles/themes`).
 - [ ] Settings per contact.
 - [ ] A setting "Let contacts delete my messages for everyone" (off: Delete for everyone stays on one's own messages
   only). It needs our choice sent to them (so their question offers it only when it works) and checked on our device

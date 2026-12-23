@@ -2,7 +2,7 @@
 .card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-s);
   width: 290px;
   max-width: 100%;
 }
@@ -10,19 +10,19 @@
 .open {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-s);
   color: inherit;
   text-decoration: none;
 }
 
-/* Corners follow the bubble's: its radius (14px) less its padding (4px), so both curves run side by side. Where the
-   map meets the bubble's tail corner (4px), that leaves none. The map is clipped to this shape. */
+/* Corners follow the bubble's: its corner less its padding, so both curves run side by side. Where the map meets the
+   bubble's tail corner, that leaves none. The map is clipped to this shape. */
 .frame {
   position: relative;
   display: block;
   overflow: hidden;
-  border-radius: 10px;
-  transition: filter 0.15s;
+  border-radius: calc(var(--radius-l) - var(--space-2xs));
+  transition: filter var(--motion-fast);
 }
 
 .tailRight .frame {
@@ -34,13 +34,13 @@
 }
 
 .open:hover .frame {
-  filter: brightness(1.12);
+  filter: brightness(0.94);
 }
 
 .open:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--stroke-focus);
   outline-offset: 2px;
-  border-radius: 10px;
+  border-radius: var(--radius-m);
 }
 
 /* A live one is framed in green while it runs, so it can't be taken for a one-time place. Drawn on the map's own
@@ -49,7 +49,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  border: 2px solid var(--ok);
+  border: 2px solid var(--media-live);
   border-radius: inherit;
   pointer-events: none;
 }
@@ -60,19 +60,19 @@
   inset-inline-start: 10px;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgb(10 14 30 / 0.75);
-  color: var(--muted);
-  font-size: 11px;
+  gap: var(--space-2xs);
+  padding: var(--space-3xs) var(--space-s);
+  border-radius: var(--radius-full);
+  background: var(--media-cover);
+  color: var(--media-text);
+  font-size: var(--font-2xs);
   font-weight: 700;
   letter-spacing: 0.06em;
 }
 
 .on {
-  background: var(--ok);
-  color: #06261a;
+  background: var(--media-live);
+  color: var(--media-on-live);
 }
 
 .dot {
@@ -87,11 +87,11 @@
   position: absolute;
   top: 10px;
   inset-inline-end: 10px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgb(10 14 30 / 0.75);
-  color: #ffffff;
-  font-size: 11px;
+  padding: var(--space-3xs) var(--space-s);
+  border-radius: var(--radius-full);
+  background: var(--media-cover);
+  color: var(--media-text);
+  font-size: var(--font-2xs);
   font-weight: 600;
 }
 
@@ -104,33 +104,33 @@
   inset-inline-start: 10px;
   height: 4px;
   overflow: hidden;
-  border-radius: 999px;
-  background: rgb(10 14 30 / 0.6);
+  border-radius: var(--radius-full);
+  background: var(--media-cover);
 }
 
 .bar {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #ffffff;
+  background: var(--media-text);
   transition: width 1s linear;
 }
 
 .info {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 6px 2px;
+  gap: var(--space-s);
+  padding: 0 var(--space-xs) var(--space-3xs);
 }
 
 .meta {
   flex: 1;
-  font-size: 13px;
-  opacity: 0.8;
+  color: var(--text-soft);
+  font-size: var(--font-s);
 }
 
 .stale {
-  color: var(--warn);
+  color: var(--text-warn);
 }
 
 /* A one-time place has no line under the map, so its time and mark sit on the map's corner. */
@@ -143,19 +143,19 @@
 
 .stop {
   min-height: 36px;
-  padding: 7px 12px;
+  padding: var(--space-s) var(--space-l);
   border: none;
-  border-radius: 8px;
-  background: rgb(255 255 255 / 0.12);
-  color: #ffc2c2;
+  border-radius: var(--radius-s);
+  background: var(--surface-soft);
+  color: var(--text-danger);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--font-s);
   font-weight: 600;
   cursor: pointer;
 }
 
 .stop:hover {
-  background: rgb(255 255 255 / 0.2);
+  background: var(--surface-hover);
 }
 
 @keyframes blink {

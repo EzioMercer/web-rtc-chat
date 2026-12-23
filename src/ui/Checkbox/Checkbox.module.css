@@ -1,18 +1,9 @@
 .checkbox {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-m);
   min-height: 32px;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.checkbox input {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--accent-fill);
+  font-size: var(--font-m);
   cursor: pointer;
 }
 
@@ -22,10 +13,6 @@
 
 /* Off: the label fades with the box. */
 .checkbox:has(input:disabled) {
-  color: var(--muted);
-  cursor: default;
-}
-
-.checkbox input:disabled {
+  color: var(--text-soft);
   cursor: default;
 }

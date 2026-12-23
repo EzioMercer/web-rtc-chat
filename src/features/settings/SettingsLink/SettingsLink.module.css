@@ -3,38 +3,38 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-l);
   width: 100%;
-  padding: 4px 0 14px;
+  padding: var(--space-2xs) 0 var(--space-l);
   border: none;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--stroke-soft);
   background: transparent;
-  color: var(--muted);
+  color: var(--text-soft);
   text-align: start;
   cursor: pointer;
 }
 
 .title {
-  font-size: 14px;
+  font-size: var(--font-m);
   font-weight: 700;
-  color: var(--text);
+  color: var(--text-main);
 }
 
 .row:hover,
 .row:focus-visible {
-  color: var(--accent);
+  color: var(--text-accent);
 }
 
 .end {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-xs);
   min-width: 0;
 }
 
 .value {
   overflow: hidden;
-  font-size: 14px;
+  font-size: var(--font-m);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

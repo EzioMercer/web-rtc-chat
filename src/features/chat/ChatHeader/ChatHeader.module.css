@@ -1,16 +1,17 @@
 .header {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding-block: 8px;
-  padding-inline: 16px 8px;
-  border-bottom: 1px solid var(--border);
+  gap: var(--space-2xs);
+  padding-block: var(--space-s);
+  padding-inline: var(--space-xl) var(--space-s);
+  background: var(--surface-panel);
+  border-bottom: 1px solid var(--stroke-soft);
   min-height: 59px;
 }
 
 .back {
   display: none;
-  margin-inline-start: -10px;
+  margin-inline-start: calc(var(--space-m) * -1);
 }
 
 @media (max-width: 720px) {
@@ -21,7 +22,7 @@
 
 .avatar {
   display: inline-flex;
-  margin-inline-end: 6px;
+  margin-inline-end: var(--space-xs);
 }
 
 .titles {
@@ -35,7 +36,7 @@
 .titleRow {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-xs);
   min-width: 0;
 }
 
@@ -53,11 +54,11 @@
 }
 
 .subtitle {
-  font-size: 12px;
-  color: var(--muted);
+  font-size: var(--font-xs);
+  color: var(--text-soft);
 }
 
 .actions {
   display: flex;
-  gap: 2px;
+  gap: var(--space-3xs);
 }

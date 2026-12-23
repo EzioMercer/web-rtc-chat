@@ -3,49 +3,48 @@
   flex-direction: column;
   min-width: 0;
   max-width: 100%;
-  padding: 4px 8px;
-  border-inline-start: 3px solid var(--accent);
-  border-radius: 6px;
-  background: rgb(255 255 255 / 0.08);
+  padding: var(--space-2xs) var(--space-s);
+  border-inline-start: 3px solid var(--stroke-accent);
+  border-radius: var(--radius-s);
+  background: var(--surface-soft);
   text-align: start;
-  font-size: 13px;
+  font-size: var(--font-s);
   line-height: 1.35;
 }
 
 .button {
   width: 100%;
-  margin: 0 0 6px;
+  margin: 0 0 var(--space-xs);
   border-top: none;
   border-inline-end: none;
   border-bottom: none;
   color: inherit;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--font-s);
   cursor: pointer;
 }
 
 .button:hover {
-  background: rgb(255 255 255 / 0.14);
+  background: var(--surface-hover);
 }
 
 .author {
-  color: var(--accent);
+  color: var(--text-accent);
   font-weight: 600;
 }
 
 /* Answered before an edit: said after who wrote it, quieter. */
 .earlier {
-  margin-inline-start: 6px;
+  color: var(--text-soft);
+  margin-inline-start: var(--space-xs);
   font-weight: 400;
   font-style: italic;
-  opacity: 0.8;
 }
 
 .preview {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  opacity: 0.85;
 }
 
 /* Some of the message's words answered: room for the quote mark in the corner. */
@@ -61,7 +60,6 @@
   -webkit-line-clamp: 3;
   overflow: hidden;
   overflow-wrap: anywhere;
-  opacity: 0.85;
 }
 
 .mark {
@@ -69,14 +67,5 @@
   top: 5px;
   inset-inline-end: 7px;
   display: inline-flex;
-  opacity: 0.55;
-}
-
-/* The accent doesn't stand out on our own (blue) bubbles. */
-.onMine {
-  border-inline-start-color: rgb(255 255 255 / 0.85);
-}
-
-.onMine .author {
-  color: #ffffff;
+  color: var(--text-soft);
 }

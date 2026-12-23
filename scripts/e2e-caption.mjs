@@ -428,7 +428,7 @@ const drawn = async (label, type, device) => {
         range.selectNodeContents(words);
 
         const last = [...range.getClientRects()].at(-1);
-        const corner = el.querySelector(':scope > [class*="corner"]').getBoundingClientRect();
+        const corner = el.querySelector(':scope > [class*="bubble"] > [class*="corner"]').getBoundingClientRect();
 
         return last.bottom <= corner.top + 1 || last.right <= corner.left || last.left >= corner.right;
       }));

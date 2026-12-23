@@ -90,7 +90,7 @@ export const ForwardDialog = ({ convKey, messages, onClose, onSent }: Props) => 
                     checked={chosen.includes(NOTES_KEY)}
                     onChange={e => toggle(NOTES_KEY, e.target.checked)}
                   />
-                  <Avatar icon="bookmark" size={36} className={styles.avatar} />
+                  <Avatar icon="bookmark" size={36} />
                   <span className={styles.name}>{t('notes.title')}</span>
                 </label>
               </li>
@@ -103,7 +103,7 @@ export const ForwardDialog = ({ convKey, messages, onClose, onSent }: Props) => 
                     checked={chosen.includes(contact.id)}
                     onChange={e => toggle(contact.id, e.target.checked)}
                   />
-                  <Avatar picture={contact.picture} name={shownName(contact)} size={36} className={styles.avatar} />
+                  <Avatar picture={contact.picture} name={shownName(contact)} size={36} />
                   <span className={styles.name}>{name}</span>
                   {contact.mood && <span className={styles.mood}>{contact.mood}</span>}
                 </label>

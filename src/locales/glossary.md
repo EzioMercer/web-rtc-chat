@@ -52,6 +52,8 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | Read (the mark: they have seen it) | Прочитано | Прочитано | Przeczytano | Gelesen | Lu | Leído | Lido | Letto |
 | read marks (the setting) | Отметки о прочтении | Позначки про прочитання | Oznaczenia przeczytania | Lesebestätigungen | Confirmations de lecture | Confirmaciones de lectura | Confirmações de leitura | Conferme di lettura |
 | Notes (the chat with yourself) | Заметки | Нотатки | Notatki | Notizen | Notes | Notas | Notas | Note |
+| theme (light or dark) | тема | тема | motyw | Design | thème | tema | tema | tema |
+| higher contrast | повышенная контрастность | підвищена контрастність | większy kontrast | höherer Kontrast | contraste élevé | mayor contraste | maior contraste | contrasto elevato |
 
 | English | tr | az | ja | ko | zh-Hans | hi | bn | ar |
 |---|---|---|---|---|---|---|---|---|
@@ -99,3 +101,5 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | Read (the mark: they have seen it) | Okundu | Oxundu | 既読 | 읽음 | 已读 | पढ़ा गया | পড়া হয়েছে | تمت القراءة |
 | read marks (the setting) | Okundu işaretleri | Oxundu işarələri | 既読表示 | 읽음 표시 | 已读标记 | पढ़े जाने के निशान | পড়ার চিহ্ন | علامات القراءة |
 | Notes (the chat with yourself) | Notlar | Qeydlər | メモ | 메모 | 笔记 | नोट्स | নোট | الملاحظات |
+| theme (light or dark) | tema | tema | テーマ | 테마 | 主题 | थीम | থিম | المظهر |
+| higher contrast | yüksek kontrast | yüksək kontrast | コントラストを上げる | 고대비 | 更高对比度 | ज़्यादा कंट्रास्ट | বেশি কনট্রাস্ট | تباين أعلى |

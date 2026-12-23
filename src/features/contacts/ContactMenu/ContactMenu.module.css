@@ -2,30 +2,30 @@
   position: absolute;
   top: calc(100% - 6px);
   inset-inline-end: 6px;
-  z-index: 3;
+  z-index: var(--layer-menu);
   display: flex;
   flex-direction: column;
   min-width: 190px;
-  padding: 6px;
-  background: var(--field);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: 0 12px 30px rgb(0 0 0 / 0.5);
+  padding: var(--space-xs);
+  background: var(--surface-raised);
+  border: 1px solid var(--stroke-raised);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-l);
 }
 
 .item {
-  padding: 9px 12px;
+  padding: var(--space-m) var(--space-l);
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-s);
   background: transparent;
   text-align: start;
   cursor: pointer;
 }
 
 .item:hover {
-  background: var(--theirs);
+  background: var(--surface-hover);
 }
 
 .danger {
-  color: var(--error);
+  color: var(--text-danger);
 }

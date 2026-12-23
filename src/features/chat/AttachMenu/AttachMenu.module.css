@@ -7,27 +7,27 @@
   position: absolute;
   bottom: calc(100% + 10px);
   inset-inline-start: 0;
-  z-index: 3;
+  z-index: var(--layer-menu);
   display: flex;
   flex-direction: column;
   min-width: 200px;
-  padding: 6px;
-  background: var(--field);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: 0 12px 30px rgb(0 0 0 / 0.5);
+  padding: var(--space-xs);
+  background: var(--surface-raised);
+  border: 1px solid var(--stroke-raised);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-l);
 }
 
 .item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding-block: 9px;
-  padding-inline: 8px 12px;
+  gap: var(--space-l);
+  padding-block: var(--space-m);
+  padding-inline: var(--space-s) var(--space-l);
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-s);
   background: transparent;
-  color: var(--text);
+  color: var(--text-main);
   font: inherit;
   text-align: start;
   white-space: nowrap;
@@ -36,7 +36,7 @@
 
 .item:not(:disabled):hover,
 .item:focus-visible {
-  background: var(--theirs);
+  background: var(--surface-hover);
   outline: none;
 }
 
@@ -47,5 +47,5 @@
 
 .icon {
   display: inline-flex;
-  color: var(--accent);
+  color: var(--text-accent);
 }

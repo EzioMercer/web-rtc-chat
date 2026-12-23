@@ -56,7 +56,7 @@ export const ContactsDialog = ({ onClose }: Props) => {
                   aria-label={contact.blocked ? t('contact.blockedName', { name }) : name}
                   onClick={() => open(contact.id)}
                 >
-                  <Avatar picture={contact.picture} name={shownName(contact)} size={36} className={styles.avatar} />
+                  <Avatar picture={contact.picture} name={shownName(contact)} size={36} />
                   <span className={styles.title}>
                     <span className={styles.name}>{name}</span>
                     {contact.mood && <span className={styles.mood}>{contact.mood}</span>}

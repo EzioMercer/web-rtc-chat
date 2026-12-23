@@ -1,0 +1,93 @@
+/* Light with higher contrast: every text at least 7 to 1 (WCAG AAA), and lines instead of shades. */
+[data-theme='light-contrast'] {
+  color-scheme: light;
+
+  /* What things lie on. */
+  --surface-app: var(--gray-0);
+  --surface-glow: var(--gray-0);
+  --surface-panel: var(--gray-0);
+  --surface-chat: var(--gray-0);
+  --surface-chat-end: var(--gray-0);
+  --surface-field: var(--gray-0);
+  --surface-raised: var(--gray-0);
+  --surface-soft: var(--gray-0);
+  --surface-hover: var(--blue-20);
+  --surface-selected: var(--blue-30);
+  --surface-warn: var(--gray-0);
+  --surface-cover: color-mix(in srgb, var(--gray-0) 92%, transparent);
+  --surface-backdrop: color-mix(in srgb, var(--gray-110) 60%, transparent);
+
+  /* Words and icons on them. */
+  --text-main: var(--gray-110);
+  --text-soft: var(--gray-85);
+  --text-accent: var(--blue-90);
+  --text-danger: var(--red-90);
+  --text-warn: var(--amber-90);
+  --text-ok: var(--green-90);
+
+  /* Filled buttons and badges, and what is on them. */
+  --fill-accent: var(--blue-90);
+  --fill-accent-hover: var(--blue-100);
+  --fill-danger: var(--red-90);
+  --fill-danger-hover: var(--red-100);
+  --fill-success: var(--green-90);
+  --fill-success-hover: var(--green-100);
+  --fill-avatar: var(--blue-90);
+  --fill-track: var(--gray-30);
+  --fill-online: var(--green-80);
+  --fill-waiting: var(--amber-80);
+  --fill-lit: var(--amber-40);
+  --text-on-fill: var(--gray-0);
+  --text-on-avatar: var(--gray-0);
+
+  /* Lines: between things, around a field, a button, a menu or window, beside what is chosen, and where the
+     keyboard is. */
+  --stroke-soft: var(--gray-60);
+  --stroke-control: var(--gray-95);
+  --stroke-button: var(--gray-95);
+  --stroke-raised: var(--gray-95);
+  --stroke-accent: var(--blue-90);
+  --stroke-focus: var(--gray-110);
+
+  --shadow-s: none;
+  --shadow-m: none;
+  --shadow-l: none;
+
+  /* Their bubbles; the words in them are the ones above. */
+  --theirs-surface: var(--gray-0);
+  --theirs-soft: var(--gray-10);
+  --theirs-stroke: var(--gray-85);
+
+  /* Our bubbles, with colours of their own (see MessageList). */
+  --mine-surface: var(--blue-90);
+  --mine-soft: var(--blue-100);
+  --mine-hover: var(--gray-110);
+  --mine-selected: var(--gray-110);
+  --mine-stroke: var(--blue-90);
+  --mine-stroke-accent: var(--gray-0);
+  --mine-control: var(--gray-0);
+  --mine-text: var(--gray-0);
+  --mine-text-soft: var(--gray-0);
+  --mine-text-accent: var(--gray-0);
+  --mine-text-danger: var(--red-30);
+  --mine-text-warn: var(--amber-30);
+  --mine-text-ok: var(--green-40);
+  --mine-fill: var(--gray-0);
+  --mine-text-on-fill: var(--blue-90);
+  --mine-track: var(--blue-100);
+  --mine-lit: var(--gray-110);
+
+  /* The drawn map, and the small text over the real one (its own colours: mapColors). */
+  --map-street: var(--gray-30);
+  --map-block: var(--gray-0);
+  --map-block-other: var(--gray-10);
+  --map-park: var(--green-30);
+  --map-water: var(--blue-40);
+  --map-road: var(--gray-0);
+  --map-road-edge: var(--gray-60);
+  --map-shade: transparent;
+  --map-pin: var(--red-80);
+  --map-here: var(--blue-80);
+  --map-text: var(--gray-110);
+  --map-halo: var(--gray-0);
+}

@@ -1,38 +1,38 @@
 .muted {
   margin: 0;
-  font-size: 13px;
-  color: var(--muted);
+  font-size: var(--font-s);
+  color: var(--text-soft);
 }
 
 .muted b {
-  color: var(--text);
+  color: var(--text-main);
 }
 
 .linkRow {
   display: flex;
-  gap: 8px;
+  gap: var(--space-s);
   align-items: center;
 }
 
 .link {
   flex: 1;
   min-width: 0;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--field);
-  font-family: var(--mono);
-  font-size: 12px;
+  padding: var(--space-s) var(--space-m);
+  border: 1px solid var(--stroke-control);
+  border-radius: var(--radius-m);
+  background: var(--surface-field);
+  font-family: var(--font-mono);
+  font-size: var(--font-xs);
 }
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-m);
 }
 
 .error {
   margin: 0;
-  color: var(--error);
-  font-size: 13px;
+  color: var(--text-danger);
+  font-size: var(--font-s);
 }

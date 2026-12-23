@@ -1,23 +1,24 @@
 .meta {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  font-size: 11px;
+  gap: var(--space-2xs);
+  color: var(--text-soft);
+  font-size: var(--font-2xs);
   line-height: 16px;
   white-space: nowrap;
-  opacity: 0.75;
 }
 
 .overlay {
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: rgb(10 14 30 / 0.7);
-  color: #ffffff;
-  opacity: 1;
+  --text-ok: var(--media-read);
+
+  padding: 1px var(--space-s);
+  border-radius: var(--radius-full);
+  background: var(--media-cover);
+  color: var(--media-text);
 }
 
 /* Set apart from the time it was written. */
 .edited::before {
   content: '·';
-  margin-inline-end: 3px;
+  margin-inline-end: var(--space-3xs);
 }

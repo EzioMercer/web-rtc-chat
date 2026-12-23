@@ -1,0 +1,21 @@
+/* Over or around a picture, a video or a map, which look the same whatever the theme: so do these. */
+:root {
+  /* A dark see-through box, and the words and lines on it. */
+  --media-cover: rgb(10 14 30 / 0.78);
+  --media-text: #fff;
+  --media-read: #9ee8bc;
+
+  /* Behind a video. */
+  --media-back: #000;
+
+  /* A live location, on the drawn and the real map. */
+  --media-live: #61cd94;
+  --media-on-live: #002d18;
+  --media-ended: #8d95ab;
+
+  /* Under a pin, and around what stands on a map. */
+  --media-shade: rgb(0 0 0 / 0.45);
+
+  /* Behind a QR code: cameras read black on white best. */
+  --media-code: #fff;
+}

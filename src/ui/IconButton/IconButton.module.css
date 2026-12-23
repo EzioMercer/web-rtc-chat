@@ -2,11 +2,6 @@
   flex-shrink: 0;
   border: none;
   cursor: pointer;
-  transition: opacity 0.15s, background 0.15s;
-}
-
-.button:not(:disabled):hover {
-  opacity: 0.85;
 }
 
 .button:disabled {
@@ -22,7 +17,14 @@
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  transition: background 0.15s;
+  background: var(--back);
+  transition: background var(--motion-fast);
+}
+
+/* The circle itself, or the one in a button with a word. */
+.button:enabled:hover.circle,
+.button:enabled:hover .circle {
+  background: var(--back-hover);
 }
 
 /* The circle with its word under it, as one button. In a row they share the width evenly (up to 72px each), so
@@ -32,7 +34,7 @@
   flex: 1 1 0;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-xs);
   min-width: 46px;
   max-width: 72px;
   padding: 0;
@@ -43,35 +45,47 @@
 
 .caption {
   max-width: 100%;
-  color: var(--muted);
-  font-size: 12px;
+  color: var(--text-soft);
+  font-size: var(--font-xs);
   line-height: 1.2;
   text-align: center;
   overflow-wrap: anywhere;
   hyphens: auto;
 }
 
+/* Each look: the circle's colour (--back), and with a mouse over it. */
 .plain {
-  background: transparent;
-  color: var(--accent);
+  --back: transparent;
+  --back-hover: var(--surface-hover);
+
+  color: var(--text-accent);
 }
 
 .neutral {
-  background: var(--theirs);
-  color: var(--text);
+  --back: var(--surface-soft);
+  --back-hover: var(--surface-selected);
+
+  color: var(--text-main);
 }
 
+/* Turned off: the other way round, so it stands out. */
 .off {
-  background: var(--text);
-  color: var(--bg);
+  --back: var(--text-main);
+  --back-hover: var(--text-soft);
+
+  color: var(--surface-app);
 }
 
 .danger {
-  background: var(--danger);
-  color: #fff;
+  --back: var(--fill-danger);
+  --back-hover: var(--fill-danger-hover);
+
+  color: var(--text-on-fill);
 }
 
 .success {
-  background: var(--success);
-  color: #fff;
+  --back: var(--fill-success);
+  --back-hover: var(--fill-success-hover);
+
+  color: var(--text-on-fill);
 }

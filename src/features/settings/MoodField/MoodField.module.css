@@ -1,13 +1,13 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-xs);
 }
 
 .label {
-  font-size: 13px;
+  font-size: var(--font-s);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-soft);
 }
 
 /* Square, as tall as the name fields: one emoji, drawn a little bigger than text, or a smiling face when none. */
@@ -19,24 +19,24 @@
   width: 48px;
   height: 44px;
   padding: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--field);
-  color: var(--muted);
-  font-size: 22px;
+  border: 1px solid var(--stroke-control);
+  border-radius: var(--radius-m);
+  background: var(--surface-field);
+  color: var(--text-soft);
+  font-size: var(--emoji-m);
   line-height: 1;
   cursor: pointer;
-  transition: border-color 0.15s;
+  transition: border-color var(--motion-fast);
 }
 
 .box:hover,
 .box:focus-visible {
-  border-color: var(--accent);
+  border-color: var(--stroke-focus);
   outline: none;
 }
 
 .remove {
   display: flex;
   justify-content: flex-end;
-  margin-top: 12px;
+  margin-top: var(--space-l);
 }
