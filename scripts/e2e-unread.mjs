@@ -376,7 +376,7 @@ const unread = async (type, name) => {
   check(await markAll.count() === 1, 'with unread chats, Mark all as read shows');
 
   if (SHOTS) {
-    await a.page.locator('aside').screenshot({ path: `${SHOTS}/mark-all-${name}.png` });
+    await a.page.locator('[class*="_sidebar_"]').screenshot({ path: `${SHOTS}/mark-all-${name}.png` });
   }
 
   await markAll.click();

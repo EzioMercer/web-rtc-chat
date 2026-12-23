@@ -1,8 +1,14 @@
-// Everything by keyboard and for screen readers, in Chromium, Firefox and WebKit: the messages (one Tab stop, arrows,
-// their menu, their own links and buttons), the menus (arrows, letters, Escape, the focus given back), the emoji grid
-// and the calendar. It reaches into the app's modules, which only the dev server serves:
+// Everything by keyboard and for screen readers, in Chromium, Firefox and WebKit:
+// - keyboard: the messages (one Tab stop, arrows, their menu, their own links and buttons), the menus (arrows, letters,
+//   Escape, the focus given back), the emoji grid and the calendar;
+// - spoken: what is said by itself (messages, the app's notes, calls), what the list and the fields say, errors with
+//   their fields;
+// - screens: every screen checked by axe (WCAG 2.2 A and AA, best practices) and its colours in all four themes, at
+//   AAA in the two with higher contrast.
+// It reaches into the app's modules, which only the dev server serves:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-a11y.mjs [folder for screenshots]
-// ONLY=keyboard runs one part; ENGINE=chromium (or firefox, webkit) runs in one browser.
+// ONLY=keyboard (or spoken, screens) runs one part; ENGINE=chromium (or firefox, webkit) runs in one browser.
+import axe from 'axe-core';
 import { chromium, devices, firefox, webkit } from 'playwright';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
@@ -96,6 +102,7 @@ const seed = async (page) => {
     file({ id: 'p.file', from: 'peer', name: 'plan.pdf', caption: 'The plan' });
     file({ id: 'p.voice', from: 'peer', name: 'v.webm', mime: 'audio/webm', note: { type: 0, duration: 5000,
       wave: [1, 9, 20, 9] } });
+    file({ id: 'p.round', from: 'peer', name: 'r.webm', mime: 'video/webm', note: { type: 1, duration: 5000 } });
     does(chat.peerLocationReceived({
       key,
       message: { kind: 2, id: 'p.place', from: 'peer', lat: 40.4, lng: 49.8, at },
@@ -356,6 +363,325 @@ const phone = async (type, name) => {
   await browser.close();
 };
 
+// Keeps what live places on the page say, with how: "polite: Anna: Hello".
+const listen = page => page.evaluate(() => {
+  window.said = [];
+
+  new MutationObserver((changes) => {
+    changes.forEach(({ target }) => {
+      const place = (target.nodeType === 1 ? target : target.parentElement)?.closest('[aria-live], [role="alert"]');
+      const text = place?.textContent.trim();
+
+      if (text) {
+        window.said.push(`${place.getAttribute('aria-live') ?? 'alert'}: ${text}`);
+      }
+    });
+  }).observe(document.body, { childList: true, characterData: true, subtree: true });
+});
+
+const says = async (page, wanted, what) => {
+  const heard = () => page.evaluate(() => window.said);
+
+  await waitFor(what, 4, async () => (await heard()).includes(wanted));
+  check((await heard()).includes(wanted), `${what} (${JSON.stringify((await heard()).slice(-4))})`);
+  await page.evaluate(() => {
+    window.said = [];
+  });
+};
+
+const call = (page, source) => run(page, `
+  const call = await import('/web-rtc-chat/src/store/call/callSlice.ts');
+  ${source}
+`);
+
+const spoken = async (type) => {
+  section(`Spoken: ${type.name()}`);
+
+  const { browser, page } = await open(type);
+
+  await seed(page);
+  await pause(800);
+  await listen(page);
+
+  // Messages, by the open chat (Anna's) or another one.
+  await run(page, `does(chat.peerTextReceived({ key: 'anna', id: 'p.new', text: 'See you there' }));`);
+  await says(page, 'polite: Anna: See you there', 'a message in the open chat: who and what');
+  await run(page, `does(chat.peerTextReceived({ key: 'bob', id: 'p.b1', text: 'Secret' }));`);
+  await says(page, 'polite: New message from Bob', 'one in another chat: only from whom');
+  await run(page, `for (const n of [2, 3]) {
+    does(chat.peerTextReceived({ key: 'bob', id: 'p.b' + n, text: 'Secret' }));
+  }`);
+  await says(page, 'polite: 2 new messages from Bob', 'two at once: how many');
+  await run(page, `does(chat.messageQueued({ key: 'anna', id: 'ours', text: 'Ours' }));`);
+  await run(page, `does(chat.addNotice({ key: 'anna', notice: { key: 'notice.callEnded' } }));`);
+  await says(page, 'polite: Call ended.', 'the app\'s note');
+  await pause(600);
+  check(!await page.evaluate(() => window.said.some(text => text.includes('Ours'))), 'ours isn\'t said');
+
+  await call(page, 'does(call.callStarted({ key: \'bob\', status: 2, video: false, echoGuard: false }));');
+  await says(page, 'assertive: Incoming call from Bob', 'an incoming call, at once');
+  await call(page, 'does(call.callActive());');
+  await says(page, 'polite: In a call with Bob', 'a call answered');
+  await call(page, 'does(call.callEnded());');
+
+  // The chat list.
+  const anna = page.locator('nav').getByRole('button', { name: 'Anna', exact: true });
+
+  check(await anna.getAttribute('aria-current') === 'true', 'the open chat is marked in the list');
+
+  const marks = await anna.evaluate(button => (
+    document.getElementById(button.getAttribute('aria-describedby'))?.textContent));
+
+  check(marks === 'Favourite, Verified', `what its icons say (${marks})`);
+  check(
+    await page.getByRole('article', { name: /^You Meet tomorrow at 5 .*😂.*Delivered$/ }).count() === 1,
+    'a message: who, what, reactions, delivered',
+  );
+  check(
+    await page.getByRole('link', { name: /^Location, Open in a maps app/ }).count() === 1,
+    'a location says what it is',
+  );
+
+  // A field and its error.
+  await page.getByRole('button', { name: 'Add contact' }).click();
+  await page.getByRole('tab', { name: 'I have an invite' }).click();
+  check(
+    await page.getByRole('tabpanel', { name: 'I have an invite' }).count() === 1,
+    'the tab\'s panel is named by it',
+  );
+
+  const link = page.getByRole('dialog').getByRole('textbox');
+
+  await link.fill('not a link');
+  await page.keyboard.press('Enter');
+  await waitFor('the error', 3, async () => await link.getAttribute('aria-invalid') === 'true');
+
+  const why = await link.evaluate(input => input.getAttribute('aria-describedby').split(' ')
+    .map(id => document.getElementById(id)).find(element => element?.getAttribute('role') === 'alert')?.textContent);
+
+  check(Boolean(why), `a wrong link: its field says why (${why})`);
+  await page.keyboard.press('Escape');
+
+  // Nothing found, said by a place that was there before.
+  await page.getByRole('button', { name: 'Contacts', exact: true }).click();
+  await page.getByRole('dialog').getByRole('textbox').fill('zzzz');
+  check(
+    await waitFor('nothing found', 3, () => page.getByRole('dialog').getByRole('status').getByText(/\w/).isVisible()),
+    'a search that finds nothing says so',
+  );
+  await browser.close();
+};
+
+const LOOKS = [
+  { name: 'light', theme: 1, contrast: 2 },
+  { name: 'dark', theme: 2, contrast: 2 },
+  { name: 'light, higher contrast', theme: 1, contrast: 1 },
+  { name: 'dark, higher contrast', theme: 2, contrast: 1 },
+];
+
+// Shown at once: nothing half-way between two colours.
+const showLook = (page, { theme, contrast }) => run(page, `
+  const { chooseTheme } = await import('/web-rtc-chat/src/store/thunks/theme/chooseTheme.ts');
+
+  does(chooseTheme({ theme: a.theme, contrast: a.contrast, animations: 2 }));
+`, { theme, contrast });
+
+const violations = (page, options) => page.evaluate(async ({ source, how }) => {
+  if (!window.axe) {
+    new Function(source)();
+  }
+
+  const { violations: found } = await window.axe.run(document, { resultTypes: ['violations'], ...how });
+
+  return found.map(({ id, nodes }) => `${id}: ${nodes.slice(0, 3).map(node => node.html.slice(0, 90)).join(' | ')}`);
+}, { source: axe.source, how: options });
+
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
+
+// One screen: everything in the light theme, the colours in all four.
+const scan = async (page, name) => {
+  await pause(250);
+
+  for (const look of LOOKS) {
+    await showLook(page, look);
+
+    const more = look.contrast === 1;
+    const found = await violations(page, look === LOOKS[0]
+      ? { runOnly: TAGS }
+      : { runOnly: { type: 'rule', values: [more ? 'color-contrast-enhanced' : 'color-contrast'] } });
+
+    check(!found.length, `${name}, ${look.name}: ${found.join('; ') || 'nothing found'}`);
+  }
+
+  await shot(page, `screen-${name.replace(/\W+/g, '-')}`);
+};
+
+const closeAll = async (page) => {
+  for (let i = 0; i < 5 && await page.locator('dialog[open], [role="menu"]').count(); i += 1) {
+    await page.keyboard.press('Escape');
+    await pause(150);
+  }
+};
+
+const SETTINGS = [
+  'Profile info',
+  'Privacy',
+  'Appearance',
+  'Protection',
+  'Chats and backup',
+  'Calls',
+  'Connections',
+  'Language',
+  'Formats',
+  'Maps',
+  'Legal',
+];
+
+const setupScreens = async (type) => {
+  const browser = await type.launch();
+  const page = await (await newContext(browser, { viewport: { width: 1100, height: 820 } })).newPage();
+
+  page.setDefaultTimeout(10000);
+  await page.goto(URL, { timeout: 60000 });
+  await page.getByText('Passphrase', { exact: true }).click();
+  await scan(page, 'Setup');
+  await page.getByRole('button', { name: /^Language/ }).click();
+  await scan(page, 'Language');
+  await closeAll(page);
+  await page.getByRole('button', { name: /backup/i }).click();
+  await scan(page, 'Restore a backup');
+  await closeAll(page);
+
+  // The unlock screen, with a wrong passphrase.
+  await page.getByLabel('Passphrase', { exact: true }).last().fill('one two three four five');
+  await page.getByRole('button', { name: 'Create my identity' }).click();
+  await page.getByRole('button', { name: 'Settings' }).waitFor({ timeout: 30000 });
+  await scan(page, 'No contacts yet');
+  await page.reload();
+  await page.getByLabel('Passphrase').fill('wrong');
+  await page.keyboard.press('Enter');
+  await waitFor('the error', 30, async () => await page.getByRole('alert').count() === 1);
+  await scan(page, 'Unlock, a wrong passphrase');
+  check(
+    await page.getByLabel('Passphrase').getAttribute('autocomplete') === 'current-password',
+    'a password manager may fill it in',
+  );
+  await browser.close();
+};
+
+const windowScreens = async (type) => {
+  const { browser, page } = await open(type);
+
+  await seed(page);
+  await run(page, `
+    does(chat.unreadArrived({ key: 'bob', id: 'p.bob' }));
+    does(ui.conversationSelected(null));
+  `);
+  await scan(page, 'The chat list');
+  // As a phone shows it: the list alone.
+  await page.setViewportSize({ width: 390, height: 820 });
+  await scan(page, 'The chat list alone');
+  await page.setViewportSize({ width: 1100, height: 820 });
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await scan(page, 'Settings');
+
+  for (const name of SETTINGS) {
+    await closeAll(page);
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await page.getByRole('dialog').getByRole('button', { name }).first().click();
+    await scan(page, `Settings, ${name}`);
+  }
+
+  await closeAll(page);
+  await page.getByRole('button', { name: 'Contacts', exact: true }).click();
+  await scan(page, 'Contacts');
+  await closeAll(page);
+  await page.getByRole('button', { name: 'Add contact' }).click();
+  await scan(page, 'Add contact');
+  await page.getByRole('tab').nth(1).click();
+  await scan(page, 'Add contact, a link');
+  await closeAll(page);
+  await browser.close();
+};
+
+const chatScreens = async (type) => {
+  const { browser, page } = await open(type);
+
+  const menu = id => page.locator(`[data-id="${id}"] [data-text]`).click({ button: 'right' });
+
+  const pick = async (id, item) => {
+    await menu(id);
+    await page.getByRole('menuitem', { name: item, exact: true }).click();
+  };
+
+  await seed(page);
+  await scan(page, 'Chat');
+  await menu('p.two');
+  await scan(page, 'Message menu');
+  await page.getByRole('menuitem', { name: 'More reactions' }).click();
+  await page.getByRole('button', { name: 'grinning face', exact: true }).waitFor();
+  await scan(page, 'Emoji grid');
+  await closeAll(page);
+  await pick('p.two', 'Reply');
+  await scan(page, 'Reply bar');
+  await page.keyboard.press('Escape');
+  await pick('one', 'Edit');
+  await scan(page, 'Edit bar');
+  await page.keyboard.press('Escape');
+  await pick('p.two', 'Forward');
+  await scan(page, 'Forward');
+  await closeAll(page);
+  await pick('one', 'Delete');
+  await scan(page, 'Delete');
+  await closeAll(page);
+  await page.getByRole('button', { name: 'Today', exact: true }).click();
+  await scan(page, 'Calendar');
+  await closeAll(page);
+  await page.getByRole('button', { name: 'Attach' }).click();
+  await scan(page, 'Paper clip');
+  await closeAll(page);
+  await pick('p.two', 'Select');
+  await scan(page, 'Selecting messages');
+  check(
+    await page.getByRole('checkbox', { name: 'Anna: I will bring the map', exact: true }).isChecked(),
+    'while selecting, each message is a box to tick, named by who and what',
+  );
+  await page.keyboard.press('Escape');
+  await page.locator('nav').getByRole('button', { name: 'Options for Bob' }).click();
+  await scan(page, 'Chat menu');
+  await closeAll(page);
+  await page.locator('nav').getByRole('button', { name: 'Notes' }).click();
+  await scan(page, 'Notes');
+  await browser.close();
+};
+
+const callScreens = async (type) => {
+  const { browser, page } = await open(type);
+
+  const start = status => call(page, `does(call.callStarted({
+    key: 'anna', status: ${status}, video: true, echoGuard: false,
+  }));`);
+
+  await seed(page);
+  await start(2);
+  await scan(page, 'Incoming call');
+  await start(1);
+  await scan(page, 'Outgoing call');
+  await call(page, 'does(call.callActive());');
+  await scan(page, 'Video call');
+  await run(page, 'does(ui.conversationSelected(\'bob\'));');
+  await scan(page, 'A call elsewhere');
+  await browser.close();
+};
+
+const screens = async (type) => {
+  section(`Screens: ${type.name()}`);
+  await attempt(() => setupScreens(type));
+  await attempt(() => windowScreens(type));
+  await attempt(() => chatScreens(type));
+  await attempt(() => callScreens(type));
+};
+
 const only = process.env.ONLY;
 const engines = process.env.ENGINE ? [ENGINES[process.env.ENGINE]] : [chromium, firefox, webkit];
 
@@ -375,6 +701,18 @@ if (!only || only === 'keyboard') {
   if (!process.env.ENGINE) {
     await attempt(() => phone(webkit, 'iPhone 13'));
     await attempt(() => phone(chromium, 'Pixel 7'));
+  }
+}
+
+if (!only || only === 'spoken') {
+  for (const type of engines) {
+    await attempt(() => spoken(type));
+  }
+}
+
+if (!only || only === 'screens') {
+  for (const type of engines) {
+    await screens(type);
   }
 }
 

@@ -17,6 +17,7 @@ import { UpdateNotice } from '../UpdateNotice/UpdateNotice.tsx';
 import { ClockNotice } from '../ClockNotice/ClockNotice.tsx';
 import styles from './Sidebar.module.css';
 import { useT } from '../../../hooks/useT.ts';
+import { cx } from '../../../utils/cx.ts';
 
 enum SidebarDialog {
   Add,
@@ -24,7 +25,13 @@ enum SidebarDialog {
   Settings,
 }
 
-export const Sidebar = () => {
+type Props = {
+  className: string;
+  // It is the page's main part now, for screen readers; otherwise it is beside it.
+  main: boolean;
+};
+
+export const Sidebar = ({ className, main }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();
   const [dialog, setDialog] = useState<SidebarDialog | null>(null);
@@ -32,7 +39,7 @@ export const Sidebar = () => {
   const picking = useAppSelector(state => state.ui.chatPicking !== null);
 
   return (
-    <aside className={styles.sidebar}>
+    <div className={cx(styles.sidebar, className)} role={main ? 'main' : 'complementary'}>
       {picking && <ChatPickBar />}
       {!picking && (
         <div className={styles.header}>
@@ -70,6 +77,6 @@ export const Sidebar = () => {
       {dialog === SidebarDialog.Add && <AddContactDialog onClose={() => setDialog(null)} />}
       {dialog === SidebarDialog.Contacts && <ContactsDialog onClose={() => setDialog(null)} />}
       {dialog === SidebarDialog.Settings && <SettingsDialog onClose={() => setDialog(null)} />}
-    </aside>
+    </div>
   );
 };

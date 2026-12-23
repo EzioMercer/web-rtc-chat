@@ -215,7 +215,7 @@ const run = async (type) => {
     // them.
     await page.getByRole('button', { name: 'Close' }).click();
     await page.getByRole('button', { name: 'Notes', exact: true }).click();
-    await page.locator('main input[type="file"]').first().setInputFiles({
+    await page.locator('[class*="_pane_"] input[type="file"]').first().setInputFiles({
       name: 'moving.gif',
       mimeType: 'image/gif',
       buffer: GIF,
@@ -229,11 +229,11 @@ const run = async (type) => {
     await files.getByRole('button', { name: 'Send' }).click();
     await files.waitFor({ state: 'detached' });
 
-    const still = page.locator('main canvas');
-    const moving = page.locator('main img');
+    const still = page.locator('[class*="_pane_"] canvas');
+    const moving = page.locator('[class*="_pane_"] img');
 
     await still.waitFor();
-    await page.waitForFunction(() => document.querySelector('main canvas')?.width > 0);
+    await page.waitForFunction(() => document.querySelector('[class*="_pane_"] canvas')?.width > 0);
     check(await still.count() === 1 && await moving.count() === 0, 'a GIF stands still, its first frame drawn');
     await page.emulateMedia({ colorScheme: 'dark', contrast: 'more', reducedMotion: 'no-preference' });
     await moving.waitFor();

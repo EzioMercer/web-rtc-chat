@@ -17,11 +17,10 @@
   border-radius: 50%;
   background: var(--surface-soft);
   color: var(--text-main);
-  cursor: pointer;
 }
 
-.circle:disabled {
-  cursor: default;
+.ready {
+  cursor: pointer;
 }
 
 .video {
@@ -33,6 +32,8 @@
 }
 
 .waiting {
+  outline: 1px solid var(--stroke-forced);
+  outline-offset: -1px;
   font-variant-numeric: tabular-nums;
   color: var(--text-soft);
 }

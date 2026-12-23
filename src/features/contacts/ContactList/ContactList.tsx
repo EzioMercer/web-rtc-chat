@@ -71,6 +71,7 @@ export const ContactList = () => {
         >
           <Icon name="link" />
           <span>{t('contacts.manual')}</span>
+          {' '}
           {manualUnread > 0 && <span className={styles.unread}>{manualUnread}</span>}
         </button>
       )}

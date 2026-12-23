@@ -16,8 +16,13 @@ src/
                 closeButton={false} when its own buttons have Cancel; onBack for a window that replaces another:
                 ← returns, X closes both; a popup over another window gets only X), ConfirmDialog (a yes/no
                 question, with an `option` under it such as a checkbox: never the browser's confirm/alert/prompt),
-                TextField, Select (the browser's own list, drawn like our fields), CodeField, CopyButton,
-                SegmentedControl (radio or tabs), Checkbox, EmojiPicker (every emoji in Unicode's groups and order, only those this device draws
+                TextField (its `error` said with it; `autoComplete`: AutoComplete, so password managers know a field),
+                Select (the browser's own list, drawn like our fields), CodeField, CopyButton,
+                SegmentedControl (radio or tabs; as tabs, `panel` is what they show: role="tabpanel", tabId), Checkbox,
+                Menu and MenuItem (every small menu, in a popover: the focus goes in, arrows, Home, End and letters move
+                it, Escape gives it back; placeMenu), Hidden (words only for screen readers) with announce (said now,
+                wherever the focus is), Status (a line that comes and goes, "Nothing found", said when it does),
+                ErrorText (what went wrong, said at once), EmojiPicker (every emoji in Unicode's groups and order, only those this device draws
                 (drawableEmojis), tabs that jump to a group and follow the scroll, a search by their words in the
                 app's language and English, an emoji put in the search picked at once; loaded when opened),
                 MediaVideo (plays a MediaStream), QrCode, QrScanner, Logo, Avatar (a picture, letter or icon),
@@ -30,7 +35,8 @@ src/
                 chosen), Notice (a small box under the chat list, with buttons if any: the update notice, and
                 the clock notice, which stays until the device clock is fixed)
   features/   Screens, one folder per feature, with the hooks and helpers only that feature uses.
-                app/        Messenger (main layout), Sidebar, EmptyPane, UpdateNotice, ClockNotice (the device clock far
+                app/        Messenger (main layout), useAnnouncements (new messages, the app's notes and calls said
+                            to screen readers: arrivedSince), Sidebar, EmptyPane, UpdateNotice, ClockNotice (the device clock far
                             from the world's: clockOffText), OtherTabScreen, the back gesture's hooks (useBackToList,
                             useBackFromArchive, useBackFromPick: selected messages or chats, its pop kept from the
                             others)
@@ -96,7 +102,8 @@ src/
                             selected: selectedWords reads the selection, trimPart; kept from pointerdown, as a phone's
                             tap can clear the selection before the click; words under it, as on the newest message's
                             last line, move up above it, the list making room at its end while it shows), config.ts
-                recording/  voice and round video messages: useRecording (tap/hold/slide logic), RecordButton,
+                recording/  voice and round video messages: useRecording (tap/hold/slide logic; without holding, a
+                            mouse's click, Enter or the paper clip's items: it runs until Send), RecordButton,
                             RecordingBar, VideoNotePreview, VoiceBubble, VideoNoteBubble
                 calls/      CallPanel (controls), CallStage (videos), CallBanner, EchoPrompt, useEchoGuard,
                             useEchoDetector, useCallStats, useCallSounds, useCallStreams (the live streams, read as an
@@ -266,10 +273,10 @@ src/
               (also src/core/i18n/ownNames.ts): run it after adding a language; never edit them by hand. emoji/:
               each language's emoji words (see core/emoji), downloaded with the emoji grid, kept with the language.
   hooks/      Generic hooks (useT, useFormat, useRtl, useElapsed, useFullScreen, useToday,
-              useHasKeyboard). Feature hooks live in their feature.
+              useHasKeyboard, useRoving (many buttons as one Tab stop, arrows between them)). Feature hooks live in their feature.
   utils/      Generic helpers (cx, rem, capitalize, startOfDay, periodStart and periodAfter (a day, month or year:
-              Period), formatLastConnected, hasKeyboard, trackWindowHeight, plainText (letters
-              without case or accents, for searches)).
+              Period), formatLastConnected, hasKeyboard, trackWindowHeight, nextByArrow, giveFocusBack, plainText
+              (letters without case or accents, for searches)).
   styles/     The app's look (global.css brings all of it in): colors.css (the core colours, gray-0 … red-100: only the
               themes use them), themes/ (one file per theme: the same list of names in each, by what they are for:
               surface-…, text-…, fill-…, stroke-…, theirs-… and mine-… for the bubbles, map-…), sizes.css (corners,
@@ -656,6 +663,17 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   one.
 - What can be tapped is at least `--size-tap` (44 px) both ways, or gets it with an `::after` around it.
 - Never `outline: none`: `focus.css` draws the outline; `--focus-offset: -2px` where a scrolling list would cut it.
+- Everything works by keyboard. A menu is `ui/Menu`; many buttons together are one Tab stop (`useRoving`); the messages
+  are one too (`useMessageKeys`, `setTabStops`: the message, then its own links and buttons, up and down between
+  them). On a phone messages take no focus: a tap would close the text field's keyboard. What a hold, a drag or a swipe
+  does has a button too. After something with the focus goes away, `giveFocusBack`.
+- Everything has a name. One seen on a button is in its name (IconButton's caption), so it can be spoken; a picture of
+  something named beside it says nothing (Avatar). The open chat is the page's main part (`role="main"`), the list
+  without one (on a phone, only one of them shows). `aria-label` only on what has a role, else `Hidden`. A message is an
+  `article` named by who wrote it and its bubble; while selecting, a `checkbox` with nothing in it to use (`inert`).
+- What changes by itself is said: `announce`, `Status`, `ErrorText`, never a live region made together with its words.
+  A field's error goes to the field (`TextField`'s `error`, `FieldNote`), so it is read with it.
+- Axe finds nothing on any screen (`scripts/e2e-a11y.mjs`): add a new screen there.
 
 ## Code style (lint enforces most of it: run `npx eslint .` and `npx tsc --noEmit`)
 
@@ -716,9 +734,11 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   done at once, forwarding in and out, never a connection), the themes (the same names in each, only names used in the
   CSS, contrast at least 4.5 for text, 7 with higher contrast, 3 for icons and edges, the real map's labels too) and
   which one is shown (`lookFor`, `motionFor`, `index.html`'s script), animations all
-  stopping when off. Run it before and after a
+  stopping when off, where arrows go (`nextByArrow`) and menus open (`placeMenu`), which messages are said
+  (`arrivedSince`). Run it before and after a
   change; when a change of behaviour is meant, change the test with it. Commits and the deploy run it too.
-- `scripts/e2e-media.mjs`: two browsers connect by hand-copied codes and test voice/video messages, the TURN
+- `scripts/e2e-media.mjs`: two browsers connect by hand-copied codes and test voice/video messages (held, by a click, by
+  keyboard, from the paper clip), the TURN
   limit, zipped files and echo detection with the guard. It imports the app's modules in the page, so it needs the dev server:
   `VITE_TURN_URL= npx vite --port 5173 --strictPort &` then `node scripts/e2e-media.mjs`.
 - `scripts/e2e-backup.mjs` (same dev server): saved chats, backups and restores in Chromium, Firefox and WebKit
@@ -729,9 +749,14 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   own, confirmed once and only when saved (not while the save goes on, nor when it fails: then sent again, there
   once), five different changes lost on the way going again in one batch with one answer, two messages deleted
   together in one, our own text saved at once.
+- `scripts/e2e-a11y.mjs` (same dev server): in Chromium, Firefox and WebKit: by keyboard the messages, menus, emoji grid
+  and calendar, and where the focus is after each; what is said by itself (messages, notes, calls), the chat list's and
+  messages' names, a field's error; every screen checked by axe-core (WCAG 2.2 A and AA, best practices), its colours in
+  all four themes (AAA with higher contrast); a phone's messages taking no focus; `ONLY=keyboard`, `spoken` or `screens`
+  runs one part, `ENGINE=chromium` (or firefox, webkit) one browser; pass a folder to get screenshots.
 - `scripts/e2e-camera.mjs` (same dev server): an audio call with each camera turned on and off; a video call
   answered with audio only, then the camera turned on;
-  switching between two (fake) cameras; the route shown from the other side's word about its end of the path.
+  switching between two (fake) cameras; the small picture moved and swapped, and full screen, by keyboard; the route shown from the other side's word about its end of the path.
 - `scripts/e2e-move.mjs` (same dev server): a call moves to a new connection, goes back when it breaks, and stays when
   the test fails.
 - `scripts/e2e-profile.mjs` (same dev server): in Chromium, Firefox and WebKit pictures made, moods checked (one

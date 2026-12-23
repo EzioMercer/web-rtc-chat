@@ -10,7 +10,7 @@
 }
 
 /* Under the bar of a call elsewhere (CallBanner), if there is one. */
-.layout > aside,
+.layout > .side,
 .pane {
   grid-row: 2;
 }
@@ -37,12 +37,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .layout[data-open="true"] > aside,
+  .layout[data-open="true"] > .side,
   .layout[data-open="false"] > .pane {
     display: none;
   }
 
-  .layout > aside {
+  .layout > .side {
     border-inline-end: none;
   }
 }

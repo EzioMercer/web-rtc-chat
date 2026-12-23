@@ -148,6 +148,8 @@ export const ContactRow = ({ contact, selected }: Props) => {
         {contact.verified && (
           <span className={styles.verified} title={t('contact.verified')}><Icon name="shieldCheck" size={16} /></span>
         )}
+        {/* A word of its own, not the end of the one before. */}
+        {' '}
         {unread && (
           <span className={styles.unread} aria-hidden="true">
             {count || null}

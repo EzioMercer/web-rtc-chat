@@ -6,6 +6,7 @@ import styles from './VideoNoteBubble.module.css';
 import { useT } from '../../../hooks/useT.ts';
 import { fileErrorText } from '../../chat/fileErrorText.ts';
 import { useFormat } from '../../../hooks/useFormat.ts';
+import { cx } from '../../../utils/cx.ts';
 
 type Props = {
   file: FileMessage;
@@ -118,15 +119,14 @@ export const VideoNoteBubble = ({ file }: Props) => {
 
   return (
     <div className={styles.note}>
-      <button
-        className={styles.circle}
-        type="button"
-        disabled={!url}
-        aria-label={t(active && playing ? 'videoNote.pause' : 'videoNote.play')}
-        onClick={tap}
-      >
-        {url
-          ? (
+      {url
+        ? (
+            <button
+              className={cx(styles.circle, styles.ready)}
+              type="button"
+              aria-label={t(active && playing ? 'videoNote.pause' : 'videoNote.play')}
+              onClick={tap}
+            >
               <video
                 ref={videoRef}
                 className={styles.video}
@@ -139,31 +139,32 @@ export const VideoNoteBubble = ({ file }: Props) => {
                 onPause={() => setPlaying(false)}
                 onEnded={ended}
               />
-            )
-          : (
-              <span className={styles.waiting}>
-                {percent}
-                %
-              </span>
-            )}
-        {active && duration > 0 && (
-          <svg className={styles.ring} viewBox="0 0 100 100" aria-hidden="true">
-            <circle
-              className={styles.progress}
-              cx="50"
-              cy="50"
-              r="48.5"
-              pathLength={100}
-              style={{ strokeDashoffset: 100 - Math.min(1, position / duration) * 100 }}
-            />
-          </svg>
-        )}
-        {url && !active && (
-          <span className={styles.muted} aria-hidden="true">
-            <Icon name="volumeOff" size={14} />
-          </span>
-        )}
-      </button>
+              {active && duration > 0 && (
+                <svg className={styles.ring} viewBox="0 0 100 100" aria-hidden="true">
+                  <circle
+                    className={styles.progress}
+                    cx="50"
+                    cy="50"
+                    r="48.5"
+                    pathLength={100}
+                    style={{ strokeDashoffset: 100 - Math.min(1, position / duration) * 100 }}
+                  />
+                </svg>
+              )}
+              {!active && (
+                <span className={styles.muted} aria-hidden="true">
+                  <Icon name="volumeOff" size={14} />
+                </span>
+              )}
+            </button>
+          )
+        : (
+            // Nothing to play yet, or ever: what it is, not a button.
+            <span className={cx(styles.circle, styles.waiting)} role="img" aria-label={t('quote.video')}>
+              {percent}
+              %
+            </span>
+          )}
       <span className={styles.meta}>{meta()}</span>
     </div>
   );

@@ -26,6 +26,8 @@ export const ArchivedRow = () => {
     >
       <span className={styles.fixedIcon}><Icon name="archive" size={20} /></span>
       <span className={styles.fixedName}>{t('contacts.archived')}</span>
+      {/* A word of its own, not the end of the one before. */}
+      {' '}
       {(count > 0 || dot) && <span className={styles.unread} aria-hidden="true">{count || null}</span>}
     </button>
   );

@@ -12,7 +12,8 @@ Live: https://eziomercer.github.io/web-rtc-chat/
 - 💬 **Private chat**, straight from your browser to theirs. A long message shows its first lines and Show more
 - 📞 **Audio and video calls**, with front and back camera; turn your camera on in an audio call too
 - 🖥️ **Screen sharing**
-- 🎙️ **Voice and round video messages**: hold to record, let go to send
+- 🎙️ **Voice and round video messages**: hold the microphone to record, let go to send. Without holding: a click on it
+  with a mouse, or Voice message and Video message under the paper clip, then Send
 - 📎 **Files of any size**: photos, videos, documents. A tap on the file opens it: photos, videos, sound and PDFs
   in a new tab, anything else is downloaded (a received web page or SVG picture never runs inside the app). A tap
   beside it, on the bubble, opens its menu: Open, Download, Reply, Forward, Delete. A very long file name is
@@ -119,6 +120,10 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   **higher contrast** version with stronger text and clear lines around everything. The maps follow the theme too
 - 🧘 **Animations** can be turned off, also in moving pictures (GIFs stay still until you open them); by default as your
   device asks
+- ♿ **For everyone**: everything works by keyboard alone (arrows move between messages, in menus, the emojis and the
+  calendar; Enter opens a message's menu) and is named for screen readers, which also say new messages and calls as
+  they come. Text has at least the contrast WCAG AA asks for (AAA with higher contrast), and follows the text size set
+  in your browser
 - 🕒 **Your formats**: times, dates and digits as your device writes them, or 24/12 hours, the date's order, Arabic
   or Bengali digits, even your own pattern (like `EEEE, D. MMMM YYYY`), and the week's first day; names always in
   the app's language

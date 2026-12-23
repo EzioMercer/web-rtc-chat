@@ -118,8 +118,9 @@ export const Messenger = () => {
   return (
     <div className={styles.layout} data-open={Boolean(selected)}>
       <CallBanner />
-      <Sidebar />
-      <main className={styles.pane}>{pane()}</main>
+      {/* With no chat open, the list is the page's main part (on a phone, all of it). */}
+      <Sidebar className={styles.side} main={!selected} />
+      <div className={styles.pane} role={selected ? 'main' : 'complementary'}>{pane()}</div>
       <ReceivedInviteDialog />
       <RequestDialog />
     </div>
