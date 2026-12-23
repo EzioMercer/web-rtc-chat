@@ -40,7 +40,7 @@ src/
                             their messages; FilesSection), ProtectionDialog (Change
                             protection, Lock now), ChatsDialog (StorageSection, Back up, Restore, Delete everything),
                             CallsDialog (Echo guard), ConnectionsDialog (relays, Connect manually), ThemeDialog (light or dark, higher
-                            contrast: each Automatic or chosen), MapsDialog (drawn or real map, the saved map's size and Clear), FormatsDialog (time, date, digits: choices named by what they write, Custom's
+                            contrast: each System or chosen), MapsDialog (drawn or real map, the saved map's size and Clear), FormatsDialog (time, date, digits: choices named by what they write, Custom's
                             PatternField: only pattern letters and separators, typed or tapped; the week's first day:
                             a Select, Automatic or any day) -> ProfileDialog
                             (loaded when opened: PictureSection, InfoSection with first and last name, the mood's
@@ -631,7 +631,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 
 - `<html data-theme>` (`Look`: light, dark, light-contrast, dark-contrast) picks the theme: `index.html`'s small script
   before the first paint, then `startTheme` / `chooseTheme` (`store/thunks/theme`), which follow the device while a
-  choice is Automatic. A part of the page can have a theme of its own by the same attribute (calls are always dark:
+  choice is System. A part of the page can have a theme of its own by the same attribute (calls are always dark:
   `darkLook`).
 - A component's CSS uses only the names of a theme, `sizes.css` and `media.css`: never a colour, a core colour, or a
   test for dark mode. A new colour is a new name in all four themes (`tests/unit/themes.test.ts` checks that they have
@@ -788,7 +788,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   data a browser lacks, and writes CLDR's words (from Node's Intl) into their files.
 - `scripts/e2e-theme.mjs` (same dev server): in Chromium, Firefox and WebKit, the device's theme and contrast followed
   from the first paint and as they change, Settings → Theme shown at once and kept after a reload (no other theme
-  painted first), whatever the device; Automatic again, Delete everything and a temporary identity leaving nothing
+  painted first), whatever the device; System again, Delete everything and a temporary identity leaving nothing
   saved; a call always dark; pass a folder to get screenshots.
 - `scripts/e2e-formats.mjs` (same dev server): in Chromium, Firefox and WebKit, patterns, a month next to a day,
   each choice, the device's region, digits, sizes, day labels, Azerbaijani's words where Chrome lacks them; then the

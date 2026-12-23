@@ -10,8 +10,8 @@ import { ContrastChoice, Look, ThemeChoice } from '../../src/core/theme/types.ts
 
 vi.mock('../../src/core/history/isSaving.ts', () => ({ isSaving: vi.fn(() => true) }));
 
-const THEMES = [ThemeChoice.Auto, ThemeChoice.Light, ThemeChoice.Dark];
-const CONTRASTS = [ContrastChoice.Auto, ContrastChoice.On, ContrastChoice.Off];
+const THEMES = [ThemeChoice.System, ThemeChoice.Light, ThemeChoice.Dark];
+const CONTRASTS = [ContrastChoice.System, ContrastChoice.On, ContrastChoice.Off];
 
 // The browser's storage, as a map.
 const storage = () => {
@@ -52,9 +52,9 @@ describe('the theme shown', () => {
   it('follows the device, or the choice', () => {
     const device = { dark: true, contrast: false };
 
-    expect(lookFor({ theme: ThemeChoice.Auto, contrast: ContrastChoice.Auto }, device)).toBe(Look.Dark);
-    expect(lookFor({ theme: ThemeChoice.Light, contrast: ContrastChoice.Auto }, device)).toBe(Look.Light);
-    expect(lookFor({ theme: ThemeChoice.Auto, contrast: ContrastChoice.On }, device)).toBe(Look.DarkContrast);
+    expect(lookFor({ theme: ThemeChoice.System, contrast: ContrastChoice.System }, device)).toBe(Look.Dark);
+    expect(lookFor({ theme: ThemeChoice.Light, contrast: ContrastChoice.System }, device)).toBe(Look.Light);
+    expect(lookFor({ theme: ThemeChoice.System, contrast: ContrastChoice.On }, device)).toBe(Look.DarkContrast);
     expect(lookFor({ theme: ThemeChoice.Light, contrast: ContrastChoice.Off }, { dark: true, contrast: true }))
       .toBe(Look.Light);
   });
@@ -77,7 +77,7 @@ describe('the theme shown', () => {
   });
 
   it('follows the device when nothing, or nothing sensible, is saved, or storage is blocked', () => {
-    const auto = { theme: ThemeChoice.Auto, contrast: ContrastChoice.Auto };
+    const auto = { theme: ThemeChoice.System, contrast: ContrastChoice.System };
 
     for (const value of [null, '', 'x', '9,9', '-1', '1.5,Auto', 'Auto,On']) {
       const localStorage = { ...storage(), getItem: () => value };
@@ -90,7 +90,7 @@ describe('the theme shown', () => {
     vi.stubGlobal('localStorage', blocked);
     expect(readTheme()).toEqual(auto);
     expect(firstPaint(blocked, false, true)).toBe(Look.LightContrast);
-    expect(() => saveTheme({ theme: ThemeChoice.Dark, contrast: ContrastChoice.Auto })).not.toThrow();
+    expect(() => saveTheme({ theme: ThemeChoice.Dark, contrast: ContrastChoice.System })).not.toThrow();
   });
 
   it('keeps nothing while it follows the device in both', () => {
@@ -99,7 +99,7 @@ describe('the theme shown', () => {
     vi.stubGlobal('localStorage', localStorage);
     saveTheme({ theme: ThemeChoice.Dark, contrast: ContrastChoice.On });
     expect(localStorage.saved.size).toBe(1);
-    saveTheme({ theme: ThemeChoice.Auto, contrast: ContrastChoice.Auto });
+    saveTheme({ theme: ThemeChoice.System, contrast: ContrastChoice.System });
     expect(localStorage.saved.size).toBe(0);
   });
 

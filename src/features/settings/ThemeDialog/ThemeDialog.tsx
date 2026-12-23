@@ -12,10 +12,10 @@ type Props = {
   onClose: () => void;
 };
 
-const THEMES = [ThemeChoice.Auto, ThemeChoice.Light, ThemeChoice.Dark];
+const THEMES = [ThemeChoice.System, ThemeChoice.Light, ThemeChoice.Dark];
 
 const CONTRASTS = [
-  { value: ContrastChoice.Auto, title: 'theme.auto' },
+  { value: ContrastChoice.System, title: 'theme.system' },
   { value: ContrastChoice.On, title: 'theme.contrastOn' },
   { value: ContrastChoice.Off, title: 'theme.contrastOff' },
 ] as const;
@@ -58,7 +58,7 @@ export const ThemeDialog = ({ onBack, onClose }: Props) => {
         ))}
         <p id="contrast-text" className={styles.note}>{t('theme.contrastText')}</p>
       </fieldset>
-      <p className={styles.note}>{t('theme.autoText')}</p>
+      <p className={styles.note}>{t('theme.systemText')}</p>
     </Dialog>
   );
 };

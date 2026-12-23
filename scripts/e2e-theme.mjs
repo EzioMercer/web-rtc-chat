@@ -1,6 +1,6 @@
 // The themes, in Chromium, Firefox and WebKit: the device's (light or dark, higher contrast) followed from the first
 // paint and as it changes; Settings, Theme: light or dark and higher contrast chosen, shown at once, kept after a
-// reload with no other theme painted first, whatever the device; Automatic again leaving nothing saved; a call always
+// reload with no other theme painted first, whatever the device; System again leaving nothing saved; a call always
 // dark; Delete everything and a temporary identity leaving nothing. It reaches into the app's modules, which only the
 // dev server serves, so run it against that:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-theme.mjs [screenshot folder]
@@ -119,8 +119,8 @@ const run = async (type) => {
 
     const { colours, contrast } = await openTheme(page);
 
-    check(await colours.getByLabel('Automatic').isChecked(), 'Automatic at first');
-    check(await contrast.getByLabel('Automatic').isChecked(), 'the contrast too');
+    check(await colours.getByLabel('System').isChecked(), 'System at first');
+    check(await contrast.getByLabel('System').isChecked(), 'the contrast too');
     check(await saved(page) === null, 'nothing saved until something is chosen');
     await colours.getByLabel('Dark').check();
     await is(page, 'dark', 'Dark chosen on a light device');
@@ -168,9 +168,9 @@ const run = async (type) => {
 
     const last = await openTheme(page);
 
-    await last.colours.getByLabel('Automatic').check();
-    await last.contrast.getByLabel('Automatic').check();
-    await is(page, 'dark-contrast', 'Automatic again: as the device is');
+    await last.colours.getByLabel('System').check();
+    await last.contrast.getByLabel('System').check();
+    await is(page, 'dark-contrast', 'System again: as the device is');
     check(await saved(page) === null, 'and nothing left saved');
 
     // Delete everything: the next identity starts as the device is set.
