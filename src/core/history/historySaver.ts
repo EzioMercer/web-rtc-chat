@@ -15,7 +15,7 @@ const EMPTY: ChatSnapshot = {
   waiting: [],
   unread: undefined,
   pins: undefined,
-  seen: undefined,
+  telling: undefined,
   gaps: [],
 };
 
@@ -53,7 +53,7 @@ const save = (chat: string, read: Read) => enqueue(async () => {
 
   if (!isSaving()
     || (now.messages === before.messages && now.waiting === before.waiting && now.unread === before.unread
-      && now.pins === before.pins && now.seen === before.seen)) {
+      && now.pins === before.pins && now.telling === before.telling)) {
     return true;
   }
 

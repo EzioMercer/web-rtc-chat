@@ -9,6 +9,7 @@ import { receivePeerText } from '../chat/receivePeerText.ts';
 import { receiveLocation } from '../location/receiveLocation.ts';
 import { receiveLocationStop } from '../location/receiveLocationStop.ts';
 import { receivePin } from '../pin/receivePin.ts';
+import { receiveSeen } from '../seen/receiveSeen.ts';
 import { receiveReaction } from '../reaction/receiveReaction.ts';
 
 // Makes one change of a batch of theirs in chat `key`. A copy of one made already changes nothing.
@@ -33,6 +34,8 @@ export const receiveChange = (key: string, signal: KeptSignal): AppThunk<Promise
       return dispatch(receivePin(key, signal));
     case ControlType.React:
       return dispatch(receiveReaction(key, signal));
+    case ControlType.Seen:
+      return dispatch(receiveSeen(key, signal));
     case ControlType.ChatDelete:
       return dispatch(receiveChatDelete(key, signal));
   }

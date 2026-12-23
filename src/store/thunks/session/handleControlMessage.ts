@@ -5,7 +5,6 @@ import { receiveLocationMove } from '../location/receiveLocationMove.ts';
 import { receiveRotate } from '../contact/receiveRotate.ts';
 import { receiveMove } from '../move/receiveMove.ts';
 import { receiveProfile } from '../profile/receiveProfile.ts';
-import { receiveSeen } from '../seen/receiveSeen.ts';
 import { batchConfirmed } from './batchConfirmed.ts';
 import { peerQueue } from './peerQueue.ts';
 import { receiveBatch } from './receiveBatch.ts';
@@ -69,9 +68,6 @@ export const handleControlMessage = (session: Session, data: unknown, dispatch: 
       break;
     case ControlType.LocationMove:
       void peerQueue.add(key, () => dispatch(receiveLocationMove(key, message)));
-      break;
-    case ControlType.Seen:
-      void peerQueue.add(key, () => dispatch(receiveSeen(key, message)));
       break;
   }
 };

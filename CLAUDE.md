@@ -36,7 +36,8 @@ src/
                 setup/      SetupScreen, UnlockScreen, ProtectionPicker
                 settings/   SettingsDialog (rows in groups, each opening its own window), SettingsLink (such a row:
                             its title, what is set now), PrivacyDialog (ProfilePrivacy: each part of our profile seen by
-                            My contacts or Nobody, chosen in a small window; FilesSection), ProtectionDialog (Change
+                            My contacts or Nobody, chosen in a small window; SeenSection: Tell contacts when I read
+                            their messages; FilesSection), ProtectionDialog (Change
                             protection, Lock now), ChatsDialog (StorageSection, Back up, Restore, Delete everything),
                             CallsDialog (Echo guard), ConnectionsDialog (relays, Connect manually), MapsDialog (drawn or real map, the saved map's size and Clear), FormatsDialog (time, date, digits: choices named by what they write, Custom's
                             PatternField: only pattern letters and separators, typed or tapped; the week's first day:
@@ -121,7 +122,7 @@ src/
                             isMessageText
                             (what may be a text or a caption), textOf (a text's words or a file's caption), needsCare,
                             pinReach (how far a message can be pinned), canReact (what can get our reaction),
-                            waitingOf, seenUpTo (whether one of ours is within their read mark), messageIndex and
+                            waitingOf, messageIndex and
                             messageById (the one way to find a message by id), peerMessageId,
                             parseReplyTo, parsePart and fitsPart (a reply's part: its words exactly there, not all of
                             it); edits: canEdit, editedOf, makeEdit (what changed, word by word: EditChange), applyEdit,
@@ -240,7 +241,7 @@ src/
   store/      Redux: one folder per slice (app, contacts, sessions, chat, call, invites, manual, ui, settings,
               profile, backup), thunks/<area>/ for everything with side effects (thunks/pin/: pinMessage,
               unpinMessage, receivePin, sendPinChange; thunks/reaction/: reactToMessage, receiveReaction,
-              sendReaction; thunks/seen/: seeMessages, markChatsRead, tellSeen, receiveSeen), persistence.ts saves
+              sendReaction; thunks/seen/: seeMessages, markChatsRead, tellSince, sendSeen, receiveSeen), persistence.ts saves
               contacts, settings,
               chats, files and what is unread as they change. chat/: chatSlice.ts joins messageReducers,
               editReducers, locationReducers, fileReducers, unreadReducers (with seeUpTo), seenReducers, pinReducers (changePins, forgetPin) and reactionReducers, with the helpers they share (track,
@@ -281,7 +282,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   stays, so code that reads `session.peer` follows). The old connection stays idle for a while to go back to
   (`moveBack`). `wirePeer` handles both connections' events: only `session.peer` acts on the session.
 - **Batches** (`BatchSignal`, `KeptSignal`): everything that changes the chat on their side (texts, locations and
-  their stops, files' offers and withdrawals, edits, deletes, pins, reactions, Delete chat) goes over the `control`
+  their stops, files' offers and withdrawals, edits, deletes, pins, reactions, read marks, Delete chat) goes over the `control`
   data channel in numbered batches, never alone: `sendKept` puts it in the session's `outbox`, and `sendBatches` sends
   the outbox once the running code is done, so what is sent in one go (`sendPending`, `deleteMessages`) is one batch
   and a single text waits for nothing; more than `MAX_BATCH_BYTES` goes in several (`splitBatches`). They make every
@@ -499,15 +500,16 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   (a new one at the end of the newest stretch scrolls the list to it: useChatPages). Opening (`selectConversation`) takes only the dot away (`chatOpened`); it and coming back to the tab
   (`seeConversation`) put the "Unread messages" line (`ui.unreadLine`, not saved) above `from`. Mark as read takes a
   list (`markChatsRead`, `chatsRead`): one chat from its menu, every unread one from the sidebar (`markAllChatsRead`).
-- **Read marks** (`ChatState.seen`, `Seen`, `store/thunks/seen`): per chat, `mine` (the newest of their messages we
-  have seen, moved by `seeUpTo` with `from`) and `theirs` (`SeenPoint`: the newest of ours they have seen, with its
-  `at`). When `mine` moves (`seeMessages`, `markChatsRead`) and on every connection open (`sessionOpened`), `tellSeen`
-  sends it (`ControlType.Seen`, the id in their terms: `toTheirId`); never acked, as the next one or the next
-  connection says it again; nothing to a blocked contact. `receiveSeen` (through `peerQueue`, the message loaded
-  first) sets `theirs` (`peerSaw`: only ours, not a marker, never backwards). Ours up to it (`seenUpTo`: by `at`, the
-  list's order where it ties) show a green ✓✓ once delivered (`metaFor`). Saved in the chat's record
-  (`StoredChatInfo.seen`, `keepSeen`), not in backups (their device says it again on connecting); Delete chat clears
-  both; a settled unsure time moves `theirs.at` with its message. A message's `at` is
+- **Read marks** (`SeenMark`, `ChatState.telling`, `store/thunks/seen`): each message on its own, never "up to here".
+  Theirs seen here (`seeUpTo`, as `from` moves) go on the chat's `telling` list with `messagesSeen` / `chatsRead`'s
+  `tell`, sent at once (`tellSince`) and by `sendPending` until confirmed (`ControlType.Seen`, a kept signal: ids in
+  their terms, at most `MAX_SEEN_IDS` in one); nothing to a blocked contact until unblocked. It alone never makes the
+  app connect. `receiveSeen` (the messages loaded first) marks ours `seen` (`peerSaw`: not a marker), a green ✓✓ once
+  delivered (`metaFor`). `settings.tellSeen` (Settings → Privacy, `SeenSection`, on by default) off: `tell` is false,
+  so what is seen meanwhile is never on the list and never told, and turning it off empties the lists
+  (`tellSeenChosen` in `chatSlice`); nothing says that it is off, and theirs still shows. `telling` is saved in the
+  chat's record, not in backups; `seen` with its message, so also in backups; so is the setting (`BackupInfo.tellSeen`:
+  a restore only ever turns it off). Delete chat clears both. A message's `at` is
   ms since 1970 (UTC), shown in the device's time zone; the list puts each day's messages in a group with its label
   (`listMarks`, `formatDay`, `useToday`), which sticks at the top only while its day is in view.
 - **Echo guard:** the side that hears its own voice back (`useEchoDetector`) sends `echo`; the other side is asked
@@ -517,7 +519,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   encrypted with the vault key (`core/identity`, through `core/storage/data.ts`; SQLite's file under its own key
   sealed with the vault key): the contacts, our key for each contact, device settings, the profile, the map and the
   chats (`core/history`: messages, files, what is unread). Temporary identities
-  and the manual connection save nothing. Settings are per device: never synced, never in backups.
+  and the manual connection save nothing. Settings are per device: never synced, never in backups, but for
+  `tellSeen` (see Read marks).
 - **Vault key:** `vault.vaultKey` is a random data key; `StoredMeta.dataKey` keeps it encrypted with the passkey,
   passphrase or device key. Changing protection only re-encrypts that (`changeProtection`).
 - **Saved chats** (`core/history`): `persistence.ts` schedules a save of each chat whose messages, waiting list or
@@ -652,8 +655,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   `stampWithZone`, `pickToggled`), the chat list's order (`newestAt`, `chatList`), what selected chats offer
   (`contactActions`) and selecting them (`chatPickToggled`, one selection at a time), pins (`pinReach`, the menu, the
   reducers, `pinnedMessages`, `parseControl` and the confirmations, `keepPins`), reactions (`isEmoji`, `canReact`,
-  `parseControl`, the reducers and confirmations, `needsCare`, backups), read marks (`parseControl`, `seenUpTo`, the
-  reducers, what is told and when, saving), the emoji grid (the list and its words,
+  `parseControl`, the reducers and confirmations, `needsCare`, backups), read marks (`parseControl`, the
+  reducers, what is told and when, telling off and on again, saving), the emoji grid (the list and its words,
   `searchEmoji`, `drawableEmojis`), the profile's hidden parts
   (`shownProfile`, `parseProfile`, `restoredProfile`). Run it before and after a
   change; when a change of behaviour is meant, change the test with it. Commits and the deploy run it too.
@@ -712,8 +715,9 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - `scripts/e2e-read.mjs` (same dev server): read marks between Chromium and Chromium and WebKit: ✓✓ while their chat
   is closed or their tab hidden, green once they see it (opened, shown again), only what was on their screen read
   (the rest once scrolled to), one coming while they read older ones brought into view, Mark as read telling, one read
-  while blocked told when the connection opens, an older mark ignored, after a reload on both sides; then the marks
-  on a computer, an iPhone, an Android phone and in Arabic; pass a folder to get screenshots.
+  while blocked told when the connection opens, telling turned off in Settings (read there, never told, also not once
+  on again; theirs still shown), after a reload on both sides, a backup keeping the marks and the setting; then the
+  marks on a computer, an iPhone, an Android phone and in Arabic; pass a folder to get screenshots.
 - `scripts/e2e-unread.mjs` (same dev server): unread counts, the line, a hidden tab, a message that waited (at the
   end, the first unread), Mark as
   read / unread, a reload, Chromium with Chromium and with WebKit; then the day labels with a set clock and time zone,

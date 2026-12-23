@@ -132,12 +132,12 @@ export const messageReducers = {
 
       if (message.kind === MessageKind.Text || message.kind === MessageKind.Location) {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const { sent, unsure, ...rest } = message;
+        const { sent, seen, unsure, ...rest } = message;
 
         pushMessage(state, key, { ...rest, ...payload.stamp, pending: true });
       } else if (message.kind === MessageKind.File) {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const { error, unsure, ...rest } = message;
+        const { error, seen, unsure, ...rest } = message;
 
         pushMessage(state, key, { ...rest, ...payload.stamp, status: FileStatus.Waiting, transferred: 0 });
       }

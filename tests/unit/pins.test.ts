@@ -42,7 +42,7 @@ const pinDelivered = (id: string, on: boolean) => changesDelivered({
   signals: [{ t: on ? ControlType.Pin : ControlType.Unpin, id: toTheirId(id) }],
 });
 
-const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {}, seen: {} });
+const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {}, telling: {} });
 
 const run = (state: ChatState, ...actions: Parameters<typeof chatReducer>[1][]) => actions.reduce(chatReducer, state);
 

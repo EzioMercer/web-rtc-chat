@@ -44,6 +44,7 @@ export type BackupSource = {
   pins: Record<string, Pins>;
   // What our contacts see of us.
   profile: ProfileState;
+  tellSeen: boolean;
   // The saved map goes in too.
   map?: boolean;
 };
@@ -146,6 +147,7 @@ export const writeBackup = async (
       };
     }),
     profile: source.profile,
+    tellSeen: source.tellSeen,
     ...(map ? { map: Object.values(map.pieces).reduce((sum, piece) => sum + piece.size, 0) } : {}),
   };
 

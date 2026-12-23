@@ -15,7 +15,6 @@ import { reconnectAttempts } from '../contact/reconnectAttempts.ts';
 import { startRotation } from '../contact/startRotation.ts';
 import { offerProfile } from '../profile/offerProfile.ts';
 import { sendPending } from '../chat/sendPending.ts';
-import { tellSeen } from '../seen/tellSeen.ts';
 import { checkRoute } from './checkRoute.ts';
 import { markersAfterOpen } from './markersAfterOpen.ts';
 import { watchPaths } from './watchPaths.ts';
@@ -55,8 +54,6 @@ export const sessionOpened = (session: Session): AppThunk<Promise<void>> => asyn
   ice?.addEventListener('selectedcandidatepairchange', () => void dispatch(checkRoute(session)));
   dispatch(watchPaths());
 
-  // How far we have seen theirs, again: one told while the connection was down, or lost with it, goes now.
-  dispatch(tellSeen(session.key));
   dispatch(markersAfterOpen(session));
   dispatch(noteConnected(session.key));
 

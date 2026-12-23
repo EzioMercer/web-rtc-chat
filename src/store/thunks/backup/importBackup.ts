@@ -10,6 +10,7 @@ import { keepScreenOn } from '../../../utils/keepScreenOn.ts';
 import { backupEnded, backupStarted } from '../../backup/backupSlice.ts';
 import { historyLoaded } from '../../chat/chatSlice.ts';
 import { contactsLoaded } from '../../contacts/contactsSlice.ts';
+import { tellSeenChosen } from '../../settings/settingsSlice.ts';
 import { profileRestored } from '../../profile/profileSlice.ts';
 import type { AppThunk } from '../../store.ts';
 import { errorMessage } from '../app/errorMessage.ts';
@@ -111,11 +112,16 @@ export const importBackup = (
         unread: keep(chat.unread),
         waiting: { ...keep(chat.waiting), ...result.waiting },
         pins: { ...keep(chat.pins), ...result.pins },
-        // Not in backups: their device tells us again when it connects.
-        seen: keep(chat.seen),
+        // Not in backups, like the changes of pins still to send: a restored chat sends nothing old.
+        telling: keep(chat.telling),
         // Kept only in memory: whole.
         gaps: {},
       }));
+    }
+
+    // Off in the backup: off here too. A restore never turns it on.
+    if (!result.tellSeen) {
+      dispatch(tellSeenChosen(false));
     }
 
     dispatch(settleTimes());

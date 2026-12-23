@@ -40,7 +40,7 @@ import { messageDelivered } from './helpers/messageDelivered.ts';
 const NOW = 1_800_000_000_000;
 const K = 'c1';
 
-const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {}, seen: {} });
+const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {}, telling: {} });
 
 const run = (state: ChatState, ...actions: Parameters<typeof chatReducer>[1][]) => actions.reduce(chatReducer, state);
 
@@ -304,7 +304,7 @@ describe('unread', () => {
     state = run(state, chatOpened(K));
     expect(state.unread[K]).toEqual({ from: 'p.1' });
 
-    state = run(state, markedUnread(K), chatsRead([K]));
+    state = run(state, markedUnread(K), chatsRead({ keys: [K], tell: true }));
     expect(state.unread[K]).toBeUndefined();
   });
 });
@@ -471,7 +471,7 @@ describe('whole chats', () => {
       waiting: { [K]: ['a'] },
       gaps: { [K]: ['a'] },
       pins: { [K]: { mine: ['a'] } },
-      seen: { [K]: { mine: 'p.x', theirs: { id: 'a', at: NOW } } },
+      telling: { [K]: ['p.x'] },
     }));
 
     expect(messages(state)).toEqual(loaded);

@@ -2,7 +2,6 @@
 
 Only open items. Everything done is described in the README.
 
-- [ ] Not telling a contact that we read their messages, one way only: they can still tell us.
 - [ ] Notes: a chat with yourself.
 - [ ] Themes.
 - [ ] Settings per contact.

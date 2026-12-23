@@ -3,11 +3,16 @@
 // turns "Read" (green) once it has been on their screen: their chat opened, their tab shown again. Messages below
 // their screen stay unread there and "Delivered" here until scrolled to; one that comes while they read older ones
 // brings the list to it. Mark as read tells too; one read while nothing could be told goes when the connection opens
-// (a blocked contact is told nothing); the marks are kept after a reload on both sides. Chromium with Chromium, then
+// (a blocked contact is told nothing). With "Tell contacts when I read their messages" off in Settings, what is read is
+// never told, also not once it is on again or after a reload, while theirs still shows. The marks are kept after a
+// reload on both sides, and a backup keeps them and the setting. Chromium with Chromium, then
 // Chromium with WebKit (Firefox can't connect to another browser in the cloud container). Then the marks drawn on a
 // computer, an iPhone, an Android phone and in Arabic, with screenshots if a folder is given. It reaches into the
 // app's modules, which only the dev server serves:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-read.mjs [folder]
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { chromium, devices, webkit } from 'playwright';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
@@ -133,7 +138,8 @@ const state = page => page.evaluate(async () => {
     messages: chat.conversations.manual ?? [],
     unread: chat.unread.manual,
     count: unreadCount(chat.conversations.manual, chat.unread.manual?.from),
-    seen: chat.seen.manual,
+    telling: chat.telling.manual ?? [],
+    tellSeen: store.getState().settings.tellSeen,
   };
 });
 
@@ -177,6 +183,18 @@ const scrollTo = (page, where) => page.locator('[data-id]').first().evaluate((bu
 
 const row = page => page.locator('nav[aria-label="Contacts"] button[aria-label^="Peer"]');
 
+const TELL = 'Tell contacts when I read their messages';
+
+// Sets that box in Settings, Privacy, and leaves the window open.
+const setTelling = async (page, on) => {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Privacy', exact: true }).click();
+  await page.getByText(TELL, { exact: true }).click();
+  check(await page.getByRole('checkbox', { name: TELL }).isChecked() === on, `the box is ${on ? 'on' : 'off'}`);
+};
+
+const closeSettings = page => page.getByRole('button', { name: 'Close', exact: true }).click();
+
 const flush = page => page.evaluate(async () => {
   const { historySaver } = await import('/web-rtc-chat/src/core/history/historySaver.ts');
 
@@ -219,8 +237,11 @@ const pair = async (typeB, nameB) => {
     await row(b.page).click();
     check(await waitFor('read', 5, async () => await markOf(a.page, 'one') === 'Read'), 'read once they open the chat');
     check(await markColour(a.page, 'one') === GREEN, 'drawn green');
-    check((await state(b.page)).seen?.mine === (await byText(b.page, 'one')).id, 'their mark is on it');
-    check((await state(a.page)).seen?.theirs?.id === (await byText(a.page, 'one')).id, 'ours is on it');
+    check((await byText(a.page, 'one')).seen === true, 'the message itself is marked');
+    check(
+      await waitFor('confirmed', 5, async () => !(await state(b.page)).telling.length),
+      'and nothing is left to tell once it is confirmed',
+    );
 
     // Their tab hidden: delivered; shown again: read.
     await setHidden(b.page, true);
@@ -297,20 +318,39 @@ const pair = async (typeB, nameB) => {
     await pause(1000);
     check(await markOf(a.page, 'four') === 'Delivered', 'a blocked contact is told nothing');
     await dispatchIn(b.page, 'store/contacts/contactsSlice.ts', 'blockedSet', [{ id: KEY, blocked: false }]);
-    await dispatchIn(b.page, 'store/thunks/seen/tellSeen.ts', 'tellSeen', [KEY]);
+    await dispatchIn(b.page, 'store/thunks/chat/sendPending.ts', 'sendPending', [KEY]);
     check(
       await waitFor('read', 5, async () => await markOf(a.page, 'four') === 'Read'),
       'what was read meanwhile is told when the connection opens',
     );
 
-    // A copy of an older mark changes nothing.
-    await a.page.evaluate(async (id) => {
-      const { store } = await import('/web-rtc-chat/src/store/store.ts');
-      const { receiveSeen } = await import('/web-rtc-chat/src/store/thunks/seen/receiveSeen.ts');
+    // Turned off in Settings: read there, never told.
+    await setTelling(b.page, false);
+    await shot(b.page, `pair-${nameB}-3-privacy`);
+    await closeSettings(b.page);
+    await toB(a, b, 'five');
+    await row(b.page).click();
+    check(await waitFor('seen', 5, async () => (await state(b.page)).count === 0), 'off: read on their side');
+    await pause(1000);
+    check(await markOf(a.page, 'five') === 'Delivered', 'but not told');
+    check(await markOf(a.page, 'four') === 'Read', 'what was told before stays read');
 
-      await store.dispatch(receiveSeen('manual', { t: 23, id }));
-    }, (await byText(a.page, 'one')).id);
-    check(await markOf(a.page, 'four') === 'Read', 'an older copy doesn\'t move the mark back');
+    // We still see what the other side tells us.
+    await sendText(b.page, 'from B');
+    await waitFor('A gets it', 10, async () => Boolean(await byText(a.page, 'from B')));
+    check(
+      await waitFor('read', 5, async () => await markOf(b.page, 'from B') === 'Read'),
+      'and they still see when we read theirs',
+    );
+
+    // On again: only what is read from now on.
+    await setTelling(b.page, true);
+    await closeSettings(b.page);
+    await toB(a, b, 'six');
+    check(await waitFor('read', 5, async () => await markOf(a.page, 'six') === 'Read'), 'on again: read is told');
+    await dispatchIn(b.page, 'store/thunks/chat/sendPending.ts', 'sendPending', [KEY]);
+    await pause(1000);
+    check(await markOf(a.page, 'five') === 'Delivered', 'but never what was read while it was off');
 
     // After a reload, on both sides.
     await reload(a.page);
@@ -318,9 +358,22 @@ const pair = async (typeB, nameB) => {
     await dispatchIn(a.page, 'store/manual/manualSlice.ts', 'connected', [[]]);
     await select(a.page, KEY);
     await a.page.locator(`[data-id="${(await byText(a.page, 'four')).id}"]`).waitFor();
-    check(await markOf(a.page, 'four') === 'Read' && await markOf(a.page, 'one') === 'Read', 'kept after a reload');
+    check(await markOf(a.page, 'four') === 'Read' && await markOf(a.page, 'six') === 'Read', 'kept after a reload');
+    check(await markOf(a.page, 'five') === 'Delivered', 'and the one not told is still only delivered');
+
+    // The setting, and what is still to be told, are kept there.
+    await dispatchIn(b.page, 'store/chat/chatSlice.ts', 'peerTextReceived', [{ key: KEY, id: 'p.late', text: 'late' }]);
+    await dispatchIn(b.page, 'store/chat/chatSlice.ts', 'unreadArrived', [{ key: KEY, id: 'p.late' }]);
+    await dispatchIn(b.page, 'store/chat/chatSlice.ts', 'messagesSeen', [{ key: KEY, id: 'p.late', tell: true }]);
     await reload(b.page);
-    check((await state(b.page)).seen?.mine === (await byText(b.page, 'four')).id, 'theirs kept too');
+    check((await state(b.page)).telling.join() === 'p.late', 'what is still to be told is kept after a reload');
+    await setTelling(b.page, false);
+    check((await state(b.page)).telling.length === 0, 'turning it off drops it');
+    await reload(b.page);
+
+    const off = await state(b.page);
+
+    check(!off.tellSeen && !off.telling.length, 'both kept after a reload');
   } finally {
     await a.browser.close();
     await b.browser.close();
@@ -364,7 +417,7 @@ const drawn = async (label, engine, device, locale = 'en-US') => {
     await ours('five', texts[4]);
     await chatAction(a.page, 'messageQueued', { key: KEY, id: 'six', text: texts[5] });
     await chatAction(a.page, 'messagesSent', { key: KEY, ids: ['six'] });
-    await chatAction(a.page, 'peerSaw', { key: KEY, id: 'four' });
+    await chatAction(a.page, 'peerSaw', { key: KEY, ids: ['two', 'four'] });
     await dispatchIn(a.page, 'store/manual/manualSlice.ts', 'connected', [[]]);
     await select(a.page, KEY);
     await a.page.locator('[data-id="six"]').waitFor();
@@ -388,8 +441,65 @@ const drawn = async (label, engine, device, locale = 'en-US') => {
   }
 };
 
+// A backup made with telling off, restored on the setup screen of another browser: off there too, with the marks.
+const backup = async () => {
+  section('Backup');
+
+  const a = await user(chromium, 'A');
+  const b = await user(chromium, 'B');
+
+  try {
+    await createIdentity(a.page);
+    await pretendContact(a.page);
+
+    for (const id of ['one', 'two']) {
+      await chatAction(a.page, 'messageQueued', { key: KEY, id, text: id });
+      await chatAction(a.page, 'changesDelivered', { key: KEY, signals: [{ t: 0, id }] });
+    }
+
+    await chatAction(a.page, 'peerSaw', { key: KEY, ids: ['one'] });
+    await setTelling(a.page, false);
+    await a.page.getByRole('button', { name: 'Back', exact: true }).click();
+    await a.page.getByRole('button', { name: 'Chats and backup' }).click();
+    await a.page.getByRole('button', { name: 'Back up' }).click();
+    await a.page.getByRole('radio', { name: 'Text only' }).click();
+    await a.page.getByLabel('Backup password').fill('read password');
+    await a.page.getByLabel('Repeat the password').fill('read password');
+    await a.page.waitForFunction(() => ![...document.querySelectorAll('button')]
+      .find(button => button.textContent === 'Make backup')?.disabled);
+
+    const [download] = await Promise.all([
+      a.page.waitForEvent('download', { timeout: 60000 }),
+      a.page.getByRole('button', { name: 'Make backup' }).click(),
+    ]);
+    const path = join(mkdtempSync(join(tmpdir(), 'read-')), 'read.p2pchat');
+
+    await download.saveAs(path);
+    await b.page.getByRole('button', { name: 'Restore from a backup file' }).click();
+
+    const restore = b.page.getByRole('dialog', { name: 'Restore a backup' });
+
+    await restore.locator('input[type=file]').setInputFiles(path);
+    await restore.getByLabel('Backup password').fill('read password');
+    await restore.getByRole('button', { name: 'Open' }).click();
+    await restore.getByRole('checkbox').first().waitFor({ timeout: 30000 });
+    await restore.getByText('No protection', { exact: true }).click();
+    await restore.getByRole('button', { name: 'Restore', exact: true }).click();
+    await restore.getByRole('button', { name: 'Done' }).waitFor({ timeout: 60000 });
+    await waitFor('restored', 10, async () => (await state(b.page)).messages.length === 2);
+    check((await byText(b.page, 'one')).seen === true && !(await byText(b.page, 'two')).seen, 'the marks come back');
+    check(!(await state(b.page)).tellSeen, 'telling is off there too');
+    await reload(b.page);
+    check(!(await state(b.page)).tellSeen, 'also after a reload');
+  } finally {
+    await a.browser.close();
+    await b.browser.close();
+  }
+};
+
 await pair(chromium, 'Chromium');
 await pair(webkit, 'WebKit');
+await backup();
 await drawn('computer', chromium, { width: 1000, height: 700 });
 await drawn('iphone', webkit, devices['iPhone 13']);
 await drawn('android', chromium, devices['Pixel 7']);

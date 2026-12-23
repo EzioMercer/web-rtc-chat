@@ -28,13 +28,6 @@ export const timesSettledReducer = (
     message.at = at;
     delete message.unsure;
 
-    // The mark of how far they have seen ours keeps the time of the message it names (see SeenPoint).
-    const point = state.seen[payload.key]?.theirs;
-
-    if (point?.id === id) {
-      point.at = at;
-    }
-
     if (message.kind === MessageKind.Location) {
       Object.assign(message, {
         liveUntil: shift(message.liveUntil, by),

@@ -45,7 +45,7 @@ const editDelivered = (v: number) => changesDelivered({
   signals: [{ t: ControlType.Edit, id: 'm', v, changes: [] }],
 });
 
-const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {}, seen: {} });
+const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {}, telling: {} });
 
 const run = (state: ChatState, ...actions: Parameters<typeof chatReducer>[1][]) => actions.reduce(chatReducer, state);
 

@@ -25,6 +25,8 @@ export type BackupInfo = {
   chats: BackupChat[];
   // Our profile, with the parts hidden from our contacts (checked by parseProfile when read).
   profile: ProfileState;
+  // Whether contacts were told what we have seen (see SettingsState.tellSeen).
+  tellSeen: boolean;
   // The saved map's size, when it is in the backup.
   map?: number;
 };

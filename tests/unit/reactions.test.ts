@@ -41,7 +41,7 @@ const reactionDelivered = (id: string, e: string) => changesDelivered({
   signals: [{ t: ControlType.React, id: toTheirId(id), e }],
 });
 
-const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {}, seen: {} });
+const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {}, telling: {} });
 
 const run = (state: ChatState, ...actions: Parameters<typeof chatReducer>[1][]) => actions.reduce(chatReducer, state);
 

@@ -20,7 +20,7 @@ const chat = (...ids: string[]): ChatSnapshot => ({
   waiting: [],
   unread: undefined,
   pins: undefined,
-  seen: undefined,
+  telling: undefined,
   gaps: [],
 });
 

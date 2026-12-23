@@ -107,6 +107,18 @@ const delivered = (state: ChatState, key: string, signal: KeptSignal) => {
 
       break;
     }
+    case ControlType.Seen: {
+      const told = new Set(signal.ids.map(toTheirId));
+      const left = state.telling[key]?.filter(id => !told.has(id));
+
+      if (left?.length) {
+        state.telling[key] = left;
+      } else {
+        delete state.telling[key];
+      }
+
+      break;
+    }
     // A file has a confirmation of its own, and a whole chat's is handled with the contact (see batchConfirmed).
     default:
       break;
@@ -114,7 +126,7 @@ const delivered = (state: ChatState, key: string, signal: KeptSignal) => {
 };
 
 // They confirmed a batch of ours (see BatchSignal): each change it carried stops going, as it was when it went. The
-// ids of pins and reactions are in their terms (see toTheirId).
+// ids of pins, reactions and seen messages are in their terms (see toTheirId).
 export const changesDeliveredReducer = (
   state: ChatState,
   { payload }: PayloadAction<Keyed<{ signals: KeptSignal[] }>>,

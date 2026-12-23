@@ -8,7 +8,7 @@ import { isEmoji } from '../emoji/isEmoji.ts';
 import { isPicture } from '../profile/isPicture.ts';
 import { isProfileInfo } from '../profile/isProfileInfo.ts';
 import { isSecret } from '../signaling/isSecret.ts';
-import { MAX_CONTROL_CHARS, MAX_FILE_NAME_CHARS, MAX_MIME_CHARS } from './config.ts';
+import { MAX_CONTROL_CHARS, MAX_FILE_NAME_CHARS, MAX_MIME_CHARS, MAX_SEEN_IDS } from './config.ts';
 import { parseNote } from './parseNote.ts';
 import { TrackKind } from './TrackKind.ts';
 import { type ControlMessage, type KeptSignal, CallAction, ControlType, MoveStep } from './types.ts';
@@ -301,6 +301,11 @@ const kept = (fields: unknown): KeptSignal | null => {
 
       return id === undefined || !isReaction(fields.e) ? null : { t: ControlType.React, id, e: fields.e };
     }
+    case ControlType.Seen:
+      return Array.isArray(fields.ids) && fields.ids.length > 0 && fields.ids.length <= MAX_SEEN_IDS
+        && fields.ids.every(isId)
+        ? { t: ControlType.Seen, ids: fields.ids }
+        : null;
     case ControlType.ChatDelete:
       return isId(fields.id) ? { t: ControlType.ChatDelete, id: fields.id } : null;
     default:
@@ -363,8 +368,6 @@ export const parseControl = (data: unknown): ControlMessage | null => {
       return isPeerId(fields.id) && validPoint(fields)
         ? { t: ControlType.LocationMove, id: fields.id, ...place(fields) }
         : null;
-    case ControlType.Seen:
-      return isId(fields.id) ? { t: ControlType.Seen, id: fields.id } : null;
     default:
       return null;
   }

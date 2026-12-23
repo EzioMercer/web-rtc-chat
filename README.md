@@ -198,7 +198,7 @@ the build follows.
    - **Sending while they're offline:** a message, location, file or recording waits (◷) and goes by itself when
      you are both online (✓ sent, ✓✓ saved on their device, a green ✓✓ they saw it), however long that takes: there
      is no server to hold it, so it goes the next time both apps are open. Everything that waited (texts, edits,
-     deletes, pins, reactions) goes together, and their app confirms it only once it is saved there. If the connection
+     deletes, pins, reactions, what you read) goes together, and their app confirms it only once it is saved there. If the connection
      breaks before ✓✓, it shows ↻ and goes again; a file starts over. When the device is back online, the app connects to everyone it has something waiting for. A file
      that couldn't be sent (gone from the device, or too big for the relay) offers **Send again**, which puts it at
      the end of the chat.
@@ -236,9 +236,11 @@ the build follows.
      app in view: opening a chat with many unread messages starts at the first, and the ones below are read as you
      scroll to them. The count is their messages from there on, and opening the chat starts at an "Unread messages" line above it. A chat's menu marks it as read
      without opening it, or as unread (a dot, until you open it); the button beside Settings marks every chat as read.
-   - **Read:** your contact's app tells yours up to which of your messages they have seen (by the rule above, or
-     Mark as read), and yours turn a green ✓✓ up to there. It goes when that changes and again each time you connect,
-     so a chat read while you were apart shows as read once you connect again. A blocked contact is told nothing.
+   - **Read:** your contact's app tells yours which of your messages they have seen (by the rule above, or Mark as
+     read), and those turn a green ✓✓. What was read while you were apart is told the next time you connect. A blocked
+     contact is told nothing. **Tell contacts when I read their messages** (Settings → Privacy, on by default) turns
+     your side off: what you read meanwhile is never told, even once it is on again. Your contacts aren't told that it
+     is off, and you still see when they read yours. A backup keeps this choice.
    - **Last connected:** under a contact's name the chat shows "online" while you're connected, otherwise when you
      were last connected to them: the time today, "yesterday", the number of days within a week, then weeks, months
      and years, counted by the calendar. It is what your device saw, saved only there (renewed every 5 minutes while
@@ -366,9 +368,9 @@ says the map is drawn, with a link to the real one.
 - **A pin is only an id.** Pinning for everyone sends the id of the message and whether it is pinned or unpinned,
   nothing else; your own pins are never sent. Each device keeps its own list of the shared pins, so the two can differ
   (an unpin for you only, or two changes crossing on the way).
-- **Reading sends one id.** When you have seen their messages, your app sends your contact the id of the newest one
-  you have seen, nothing else: not when, nor for how long. Their device keeps it with the chat; it isn't in backups,
-  as their app tells it again when you connect. A blocked contact is told nothing.
+- **Reading sends only ids.** When you have seen their messages, your app sends your contact the ids of those,
+  nothing else: not when, nor for how long. Your device keeps the ids only until theirs confirms them; theirs keeps
+  the mark with each message. Settings → Privacy turns it off. A blocked contact is told nothing.
 - **A reaction is only an emoji.** Reacting sends the id of the message and your emoji (or none, once taken away),
   nothing else. Your device keeps your reaction and theirs with the message, and both go when it is deleted.
 - **Forwarding says nothing about who wrote it.** A forwarded message is a new message of yours: only the word
@@ -405,8 +407,9 @@ Settings → Chats and backup → Back up writes a `.p2pchat` file with your con
 them, your own profile and your chats (with their pins and reactions). Restore there (or "Restore from a backup file" on the first screen) brings them back, on this device or another one.
 
 - **You choose what goes in:** text only or with media, for all chats or each chat on its own, and chats to leave
-  out; and the saved map (off unless you tick it). The dialog shows the size and time for each choice. Settings are
-  never in a backup: they belong to the device.
+  out; and the saved map (off unless you tick it). The dialog shows the size and time for each choice. Settings
+  aren't in a backup, as they belong to the device, but for one: if you don't tell contacts when you read their
+  messages, a restore keeps it so.
 - **Each file once.** A file held by several messages, in one chat or many, is in the backup once. A restore saves it
   once too, in whichever storage the device uses (SQLite or IndexedDB), and keeps a file the device already has
   only once.

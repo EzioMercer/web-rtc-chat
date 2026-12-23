@@ -1,53 +1,54 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { messageById } from '../../src/core/chat/messageById.ts';
-import { seenUpTo } from '../../src/core/chat/seenUpTo.ts';
-import { type ChatState, type Message, MessageAuthor, MessageKind } from '../../src/core/chat/types.ts';
+import type { ChatState, Message } from '../../src/core/chat/types.ts';
 import { chatSnapshot } from '../../src/core/history/chatSnapshot.ts';
-import { parseControl } from '../../src/core/webrtc/parseControl.ts';
-import { sendControl } from '../../src/core/webrtc/sendControl.ts';
+import { chatInfoData } from '../../src/core/history/chatInfoData.ts';
+import { MAX_SEEN_IDS } from '../../src/core/webrtc/config.ts';
+import { sendKept } from '../../src/core/webrtc/sendKept.ts';
 import { ControlType } from '../../src/core/webrtc/types.ts';
 import {
   addNotice,
+  changesDelivered,
   chatOpened,
   chatReducer,
   chatsRead,
   conversationEmptied,
   markedUnread,
   messageDeleted,
+  messageMovedToEnd,
   messageQueued,
   messagesSeen,
   peerSaw,
   peerTextReceived,
-  timesSettled,
   unreadArrived,
 } from '../../src/store/chat/chatSlice.ts';
 import { unreadCount } from '../../src/store/chat/unreadCount.ts';
 import { markChatsRead } from '../../src/store/thunks/seen/markChatsRead.ts';
 import { receiveSeen } from '../../src/store/thunks/seen/receiveSeen.ts';
 import { seeMessages } from '../../src/store/thunks/seen/seeMessages.ts';
-import { tellSeen } from '../../src/store/thunks/seen/tellSeen.ts';
+import { tellSeenChosen } from '../../src/store/settings/settingsSlice.ts';
+import { sendPending } from '../../src/store/thunks/chat/sendPending.ts';
 import { messageDelivered } from './helpers/messageDelivered.ts';
+import { parseKept } from './helpers/parseKept.ts';
 
 const NOW = 1_800_000_000_000;
 const K = 'c1';
 
 // The world's time is known in these tests (see the time tests for times stamped while it isn't).
 vi.mock('../../src/core/time/stamp.ts', () => ({ stamp: () => ({ at: Date.now() }) }));
-vi.mock('../../src/core/webrtc/sendControl.ts', () => ({ sendControl: vi.fn(() => true) }));
+vi.mock('../../src/core/webrtc/sendKept.ts', () => ({ sendKept: vi.fn(() => true) }));
 
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
-  vi.mocked(sendControl).mockClear();
+  vi.mocked(sendKept).mockClear();
 });
 
 afterEach(() => {
   vi.useRealTimers();
 });
 
-const parse = (value: unknown) => parseControl(JSON.stringify(value));
-
-const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {}, seen: {} });
+const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {}, telling: {} });
 
 const run = (state: ChatState, ...actions: Parameters<typeof chatReducer>[1][]) => actions.reduce(chatReducer, state);
 
@@ -69,13 +70,17 @@ const ours = (state: ChatState, id: string) => {
   return run(state, messageQueued({ key: K, id, text: id }), messageDelivered({ key: K, id }));
 };
 
-// The store's dispatch and state, enough for the thunks here: a blocked contact or not.
-const store = (chat: ChatState, blocked = false) => {
-  const state = { chat, contacts: { list: [{ id: K, blocked }] } };
+// The store's dispatch and state, enough for the thunks here: a blocked contact or not, telling or not.
+const store = (chat: ChatState, { blocked = false, tellSeen = true } = {}) => {
+  const state = { chat, contacts: { list: [{ id: K, blocked }] }, settings: { tellSeen } };
 
   const dispatch = (action: unknown): unknown => {
     if (typeof action === 'function') {
       return (action as (...args: unknown[]) => unknown)(dispatch, () => state, undefined);
+    }
+
+    if (tellSeenChosen.match(action)) {
+      state.settings.tellSeen = action.payload;
     }
 
     state.chat = chatReducer(state.chat, action as never);
@@ -86,172 +91,191 @@ const store = (chat: ChatState, blocked = false) => {
   return { state, dispatch };
 };
 
-const told = () => vi.mocked(sendControl).mock.calls.filter(([, message]) => message.t === ControlType.Seen);
+// The ids each signal sent so far named.
+const told = () => vi.mocked(sendKept).mock.calls
+  .flatMap(([, signal]) => (signal.t === ControlType.Seen ? [signal.ids] : []));
+
+const delivered = (...ids: string[]) => changesDelivered({ key: K, signals: [{ t: ControlType.Seen, ids }] });
 
 describe('the seen signal', () => {
-  it('names one of the receiver\'s own messages, nothing else', () => {
-    expect(parse({ t: ControlType.Seen, id: 'abc-1', extra: 1 })).toEqual({ t: ControlType.Seen, id: 'abc-1' });
+  it('names some of the receiver\'s own messages, nothing else', () => {
+    const seen = (ids: unknown) => parseKept({ t: ControlType.Seen, ids, extra: 1 });
+
+    expect(seen(['abc-1', 'b'])).toEqual({ t: ControlType.Seen, ids: ['abc-1', 'b'] });
+    expect(seen(Array(MAX_SEEN_IDS).fill('a'))).not.toBeNull();
     // `p.` would be one of their own messages on our side: never one of ours.
-    expect(parse({ t: ControlType.Seen, id: 'p.abc' })).toBeNull();
-    expect(parse({ t: ControlType.Seen, id: 'x'.repeat(65) })).toBeNull();
-    expect(parse({ t: ControlType.Seen, id: '' })).toBeNull();
-    expect(parse({ t: ControlType.Seen, id: 5 })).toBeNull();
-    expect(parse({ t: ControlType.Seen })).toBeNull();
-  });
-});
-
-describe('seenUpTo', () => {
-  const at = (id: string, time: number) => (
-    { kind: MessageKind.Text, id, from: MessageAuthor.Me, text: id, at: time }
-  ) as Message;
-
-  it('goes by time, and among messages of the same time by place while the point is loaded', () => {
-    const chat = [at('a', 1), at('b', 2), at('c', 2), at('d', 3)];
-
-    expect(chat.map(message => seenUpTo(chat, message, { id: 'b', at: 2 }))).toEqual([true, true, false, false]);
-    expect(chat.map(message => seenUpTo(chat, message, { id: 'c', at: 2 }))).toEqual([true, true, true, false]);
-  });
-
-  it('counts the same time as seen when the point isn\'t loaded', () => {
-    const chat = [at('b', 2), at('c', 2), at('d', 3)];
-
-    expect(chat.map(message => seenUpTo(chat, message, { id: 'a', at: 2 }))).toEqual([true, true, false]);
-    expect(chat.map(message => seenUpTo(chat, message, { id: 'z', at: 1 }))).toEqual([false, false, false]);
+    [['p.abc'], ['a', 'p.abc'], ['x'.repeat(65)], [''], [5], [], 'abc', { 0: 'a' }, undefined]
+      .forEach(ids => expect(seen(ids)).toBeNull());
+    expect(seen(Array(MAX_SEEN_IDS + 1).fill('a'))).toBeNull();
   });
 });
 
 describe('what we have seen', () => {
-  it('moves the unread start past the message on screen, and tells the newest of theirs up to it', () => {
+  const see = (id: string, tell = true) => messagesSeen({ key: K, id, tell });
+
+  it('moves the unread start past the message on screen, and puts each of theirs up to it to be told', () => {
     let state = theirs(empty(), 'p.1');
 
     state = theirs(ours(theirs(state, 'p.2'), 'a'), 'p.3');
     expect(unreadCount(list(state), state.unread[K]?.from)).toBe(3);
 
     // Their second one on screen: the first is seen too.
-    state = run(state, messagesSeen({ key: K, id: 'p.2' }));
+    state = run(state, see('p.2'));
     expect(state.unread[K]).toEqual({ from: 'p.3' });
-    expect(state.seen[K]).toEqual({ mine: 'p.2' });
+    expect(state.telling[K]).toEqual(['p.1', 'p.2']);
 
-    // Ours on screen: their newest before it is the one told.
-    state = run(state, messagesSeen({ key: K, id: 'a' }));
-    expect(state.unread[K]).toEqual({ from: 'p.3' });
-    expect(state.seen[K]).toEqual({ mine: 'p.2' });
+    // Ours on screen: nothing of theirs is new.
+    state = run(state, see('a'));
+    expect(state.telling[K]).toEqual(['p.1', 'p.2']);
 
-    state = run(state, messagesSeen({ key: K, id: 'p.3' }));
+    state = run(state, see('p.3'));
     expect(state.unread[K]).toBeUndefined();
-    expect(state.seen[K]).toEqual({ mine: 'p.3' });
+    expect(state.telling[K]).toEqual(['p.1', 'p.2', 'p.3']);
   });
 
-  it('never goes back: an older one on screen changes nothing', () => {
+  it('counts each once: an older one on screen changes nothing', () => {
     let state = theirs(theirs(theirs(empty(), 'p.1'), 'p.2'), 'p.3');
 
-    state = run(state, messagesSeen({ key: K, id: 'p.2' }), messagesSeen({ key: K, id: 'p.1' }));
+    state = run(state, see('p.2'), see('p.1'));
     expect(state.unread[K]).toEqual({ from: 'p.3' });
-    expect(state.seen[K]).toEqual({ mine: 'p.2' });
+    expect(state.telling[K]).toEqual(['p.1', 'p.2']);
 
-    // Nothing unread: nothing moves.
-    state = run(state, messagesSeen({ key: K, id: 'p.3' }));
+    state = run(state, see('p.3'));
 
     const before = state;
 
-    state = run(state, messagesSeen({ key: K, id: 'p.2' }), messagesSeen({ key: K, id: 'missing' }));
-    expect(state).toBe(before);
+    state = run(state, see('p.2'), see('missing'), markedUnread(K), chatsRead({ keys: [K], tell: true }));
+    expect(state.telling[K]).toBe(before.telling[K]);
   });
 
   it('opening the chat takes only the dot away: the count goes as messages come on screen', () => {
-    let state = run(theirs(theirs(empty(), 'p.1'), 'p.2'), markedUnread(K));
+    const state = run(theirs(theirs(empty(), 'p.1'), 'p.2'), markedUnread(K), chatOpened(K));
 
-    state = run(state, chatOpened(K));
     expect(state.unread[K]).toEqual({ from: 'p.1' });
-    expect(state.seen[K]).toBeUndefined();
+    expect(state.telling[K]).toBeUndefined();
   });
 
   it('Mark as read sees all of theirs', () => {
     let state = theirs(theirs(empty(), 'p.1'), 'p.2');
 
-    state = run(ours(state, 'a'), markedUnread(K), chatsRead([K]));
+    state = run(ours(state, 'a'), markedUnread(K), chatsRead({ keys: [K], tell: true }));
     expect(state.unread[K]).toBeUndefined();
-    expect(state.seen[K]).toEqual({ mine: 'p.2' });
-
-    // A dot alone: the mark stays where it was.
-    state = run(state, markedUnread(K), chatsRead([K]));
-    expect(state.seen[K]).toEqual({ mine: 'p.2' });
+    expect(state.telling[K]).toEqual(['p.1', 'p.2']);
   });
 
   it('a deleted first unread one moves the start on, and sees nothing', () => {
-    let state = theirs(theirs(empty(), 'p.1'), 'p.2');
+    const state = run(theirs(theirs(empty(), 'p.1'), 'p.2'), messageDeleted({ key: K, id: 'p.1' }));
 
-    state = run(state, messageDeleted({ key: K, id: 'p.1' }));
     expect(state.unread[K]).toEqual({ from: 'p.2' });
-    expect(state.seen[K]).toBeUndefined();
+    expect(state.telling[K]).toBeUndefined();
   });
 
-  it('is told once it moves, not again for nothing, and never to a blocked contact', () => {
+  it('stays to be told until they confirm it, then nothing is left', () => {
+    let state = run(theirs(theirs(empty(), 'p.1'), 'p.2'), see('p.2'), delivered('1'));
+
+    expect(state.telling[K]).toEqual(['p.2']);
+    expect(JSON.parse(chatInfoData(chatSnapshot(state, K))!)).toEqual({ telling: ['p.2'] });
+
+    state = run(state, delivered('2', 'unknown'));
+    expect(state.telling[K]).toBeUndefined();
+    expect(chatInfoData(chatSnapshot(state, K))).toBeNull();
+    expect(run(state, delivered('2')).telling).toEqual({});
+  });
+
+  it('goes with Delete chat', () => {
+    expect(run(theirs(empty(), 'p.1'), see('p.1'), conversationEmptied(K)).telling).toEqual({});
+  });
+});
+
+describe('telling them', () => {
+  it('sends each as it is seen, and all not confirmed when a connection opens', () => {
     const { state, dispatch } = store(theirs(theirs(empty(), 'p.1'), 'p.2'));
 
     dispatch(seeMessages(K, 'p.1'));
     dispatch(seeMessages(K, 'p.1'));
-    expect(told()).toEqual([[K, { t: ControlType.Seen, id: '1' }]]);
+    expect(told()).toEqual([['1']]);
 
     dispatch(markChatsRead([K]));
-    expect(told().at(-1)).toEqual([K, { t: ControlType.Seen, id: '2' }]);
-    expect(state.chat.seen[K]).toEqual({ mine: 'p.2' });
+    expect(told()).toEqual([['1'], ['2']]);
 
-    vi.mocked(sendControl).mockClear();
+    dispatch(delivered('1'));
+    dispatch(sendPending(K));
+    expect(told().slice(2)).toEqual([['2']]);
 
-    const blocked = store(state.chat, true);
+    dispatch(delivered('2'));
+    dispatch(sendPending(K));
+    expect(told()).toHaveLength(3);
+    expect(state.chat.telling).toEqual({});
+  });
 
-    blocked.dispatch(tellSeen(K));
+  it('goes in several when there are many', () => {
+    const ids = Array.from({ length: MAX_SEEN_IDS + 1 }, (_, i) => `p.${i}`);
+    const { dispatch } = store({ ...empty(), telling: { [K]: ids } });
+
+    dispatch(sendPending(K));
+    expect(told().map(sent => sent.length)).toEqual([MAX_SEEN_IDS, 1]);
+  });
+
+  it('a blocked contact is told nothing yet', () => {
+    const { state, dispatch } = store(theirs(empty(), 'p.1'), { blocked: true });
+
+    dispatch(seeMessages(K, 'p.1'));
     expect(told()).toEqual([]);
+    expect(state.chat.telling[K]).toEqual(['p.1']);
+  });
+
+  it('off: read here, but never told, also not once it is on again', () => {
+    const { state, dispatch } = store(theirs(theirs(theirs(empty(), 'p.1'), 'p.2'), 'p.3'), { tellSeen: false });
+
+    dispatch(seeMessages(K, 'p.1'));
+    dispatch(markChatsRead([K]));
+    expect(state.chat.unread[K]).toBeUndefined();
+
+    dispatch(tellSeenChosen(true));
+    dispatch(sendPending(K));
+    expect(told()).toEqual([]);
+
+    state.chat = theirs(state.chat, 'p.4');
+    dispatch(seeMessages(K, 'p.4'));
+    expect(told()).toEqual([['4']]);
+  });
+
+  it('turning it off drops what was still to be told; theirs still counts', async () => {
+    const { state, dispatch } = store(theirs(ours(empty(), 'a'), 'p.1'));
+
+    dispatch(seeMessages(K, 'p.1'));
+    dispatch(tellSeenChosen(false));
+    expect(state.chat.telling).toEqual({});
+
+    await dispatch(receiveSeen(K, { t: ControlType.Seen, ids: ['a'] }));
+    expect(find(state.chat, 'a')).toMatchObject({ seen: true });
   });
 });
 
 describe('what they have seen', () => {
-  it('moves the mark to one of ours, never back', () => {
+  const seenOnes = (state: ChatState) => list(state)
+    .filter(message => 'seen' in message && message.seen).map(message => message.id);
+
+  it('marks each of ours they name, and only those', () => {
     let state = ours(ours(ours(empty(), 'a'), 'b'), 'c');
 
-    state = run(state, peerSaw({ key: K, id: 'b' }));
-    expect(state.seen[K]).toEqual({ theirs: { id: 'b', at: find(state, 'b').at } });
-    expect(list(state).map(message => seenUpTo(list(state), message, state.seen[K].theirs!)))
-      .toEqual([true, true, false]);
-
-    state = run(state, peerSaw({ key: K, id: 'a' }));
-    expect(state.seen[K].theirs?.id).toBe('b');
-
-    state = run(state, peerSaw({ key: K, id: 'c' }));
-    expect(state.seen[K].theirs?.id).toBe('c');
+    state = run(state, peerSaw({ key: K, ids: ['c', 'a'] }));
+    expect(seenOnes(state)).toEqual(['a', 'c']);
+    // A copy changes nothing.
+    expect(run(state, peerSaw({ key: K, ids: ['a'] }))).toBe(state);
   });
 
-  it('only for one of ours that is here', () => {
-    let state = theirs(ours(empty(), 'a'), 'p.b');
-
-    state = run(state, addNotice({ key: K, notice: { key: 'notice.notLoaded' } }));
-
-    const notice = list(state).at(-1)!.id;
+  it('only ours that are here', () => {
+    let state = run(theirs(ours(empty(), 'a'), 'p.b'), addNotice({ key: K, notice: { key: 'notice.notLoaded' } }));
     const before = state;
 
-    state = run(state, peerSaw({ key: K, id: 'p.b' }), peerSaw({ key: K, id: notice }), peerSaw({ key: K, id: 'z' }));
+    state = run(state, peerSaw({ key: K, ids: ['p.b', list(state).at(-1)!.id, 'z'] }));
     expect(state).toBe(before);
   });
 
-  it('keeps the time of its message once that is settled, and goes with Delete chat', () => {
-    let state = run(ours(empty(), 'a'), peerSaw({ key: K, id: 'a' }));
-    const point = state.seen[K].theirs!;
+  it('one sent again at the end wasn\'t seen there yet', () => {
+    const state = run(ours(empty(), 'a'), peerSaw({ key: K, ids: ['a'] }), messageMovedToEnd({ key: K, id: 'a' }));
 
-    // A message stamped without the world's time gets it later.
-    state = { ...state, conversations: { [K]: [{ ...find(state, 'a'), unsure: { page: 'x', tick: 1 } } as Message] } };
-    state = run(state, timesSettled({ key: K, times: { a: point.at + 5000 } }));
-    expect(state.seen[K].theirs).toEqual({ id: 'a', at: point.at + 5000 });
-
-    state = run(state, conversationEmptied(K));
-    expect(state.seen[K]).toBeUndefined();
-  });
-
-  it('comes through receiveSeen and is saved with the chat', async () => {
-    const { state, dispatch } = store(ours(ours(empty(), 'a'), 'b'));
-
-    await dispatch(receiveSeen(K, { t: ControlType.Seen, id: 'a' }));
-    expect(state.chat.seen[K]).toEqual({ theirs: { id: 'a', at: find(state.chat, 'a').at } });
-    expect(chatSnapshot(state.chat, K).seen).toBe(state.chat.seen[K]);
+    expect(seenOnes(state)).toEqual([]);
   });
 });

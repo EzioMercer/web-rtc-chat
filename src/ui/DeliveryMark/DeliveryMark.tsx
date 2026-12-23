@@ -9,7 +9,7 @@ type Props = {
   sent?: boolean;
   // Pending, and a connection took it before: it goes again.
   tried?: boolean;
-  // Delivered, and they have seen it (see Seen.theirs).
+  // Delivered, and they have seen it (see SeenMark).
   seen?: boolean;
   className?: string;
 };

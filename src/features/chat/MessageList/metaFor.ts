@@ -12,9 +12,9 @@ const editedAtOf = (message: Message) => (
 );
 
 // A message's time, when it was edited, and, for ours, where it is. A file of ours: waiting (or going again), on its
-// way while it travels, delivered once they confirmed it all; a failed one says why in its own text. `seen`: ours,
-// and they have seen it (see seenUpTo), shown once it is delivered.
-export const metaFor = (message: Message, seen: boolean): Meta => {
+// way while it travels, delivered once they confirmed it all; a failed one says why in its own text. Whether they
+// have seen ours (see SeenMark) shows once it is delivered.
+export const metaFor = (message: Message): Meta => {
   const times = { at: message.at, ...editedAtOf(message) };
 
   if (message.from !== MessageAuthor.Me) {
@@ -24,14 +24,14 @@ export const metaFor = (message: Message, seen: boolean): Meta => {
   switch (message.kind) {
     case MessageKind.Text:
     case MessageKind.Location: {
-      const { pending, sent, tried } = message;
+      const { pending, sent, tried, seen } = message;
 
       return { ...times, mark: { pending, sent, tried, seen } };
     }
     case MessageKind.File:
       switch (message.status) {
         case FileStatus.Done:
-          return { ...times, mark: { seen } };
+          return { ...times, mark: { seen: message.seen } };
         case FileStatus.Transferring:
           return { ...times, mark: { pending: true, sent: true } };
         case FileStatus.Waiting:

@@ -8,7 +8,8 @@ export enum EchoGuardSetting {
 }
 
 // Settings of this device, saved encrypted with the contacts (nowhere in Temporary mode). Device-specific on purpose:
-// echo and formats depend on the device, so they are never synced or put in backups.
+// echo and formats depend on the device, so they are never synced or put in backups. Only `tellSeen` is, as what our
+// contacts learn about us must not change unnoticed on a new device.
 export type SettingsState = {
   echoGuard: EchoGuardSetting;
   formats: Formats;
@@ -18,6 +19,9 @@ export type SettingsState = {
   // receiveFile), which tells them we had that file. Off by default; files exchanged with the same contact skip
   // anyway, as that tells them nothing.
   skipKnownFiles: boolean;
+  // Contacts are told which of their messages we have seen (see SeenSignal). Off: not told, also not later, and they
+  // aren't told that it is off; we still see what they tell us. On by default.
+  tellSeen: boolean;
 };
 
 // The map in the location windows: drawn by the app (made-up streets, nothing downloaded), or the real map

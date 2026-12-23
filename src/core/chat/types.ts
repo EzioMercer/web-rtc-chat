@@ -127,7 +127,12 @@ export type Reacted = {
   reactions?: Reactions;
 };
 
-export type TextMessage = ReplyLinks & ForwardMark & Edits & Reacted & {
+// Ours: they told us they have seen it (see SeenSignal). It shows as read once it arrived.
+export type SeenMark = {
+  seen?: true;
+};
+
+export type TextMessage = ReplyLinks & ForwardMark & Edits & Reacted & SeenMark & {
   kind: MessageKind.Text;
   id: string;
   from: MessageAuthor;
@@ -157,7 +162,7 @@ export type MediaNote = {
   wave?: number[];
 };
 
-export type FileMessage = ReplyLinks & ForwardMark & Edits & Reacted & {
+export type FileMessage = ReplyLinks & ForwardMark & Edits & Reacted & SeenMark & {
   kind: MessageKind.File;
   id: string;
   from: MessageAuthor;
@@ -192,7 +197,7 @@ export type GeoPoint = {
 
 // A place shared in the chat: once, or live (it moves with the sender until `liveUntil`). A live one starts like a
 // one-time one (sent again until confirmed); its moves then go without a confirmation, and an early stop with one.
-export type LocationMessage = GeoPoint & ReplyLinks & ForwardMark & Reacted & {
+export type LocationMessage = GeoPoint & ReplyLinks & ForwardMark & Reacted & SeenMark & {
   kind: MessageKind.Location;
   id: string;
   from: MessageAuthor;
@@ -247,22 +252,6 @@ export type Unread = {
   dot?: boolean;
 };
 
-// One of our messages they have seen, and its time: a chat's times only go forward (see pushMessage), so the
-// messages up to it are known also while it isn't loaded (see seenUpTo).
-export type SeenPoint = {
-  id: string;
-  at: number;
-};
-
-// How far each side has seen the other's messages. `mine`: the newest of their messages seen here (the one before
-// Unread.from), told to them whenever it moves and whenever a connection opens, as a copy does no harm (see
-// SeenSignal). `theirs`: the newest of ours they told us they have seen: ours up to it show as read once they
-// arrived. Each only moves forward. Missing: none yet.
-export type Seen = {
-  mine?: string;
-  theirs?: SeenPoint;
-};
-
 // One change of the shared pins (see Pins) the other side hasn't confirmed yet: message `id` pinned or unpinned.
 export type PinChange = {
   id: string;
@@ -307,6 +296,8 @@ export type ChatState = {
   waiting: Record<string, string[]>;
   // Conversation key -> its pinned messages (see Pins), always loaded. Saved with the chat's messages.
   pins: Record<string, Pins>;
-  // Conversation key -> how far each side has seen the other's messages (see Seen). Saved with the chat's messages.
-  seen: Record<string, Seen>;
+  // Conversation key -> the ids of their messages we have seen and tell them about, until they confirm it: sent as each
+  // is seen and whenever a connection opens (see SeenSignal). One seen while SettingsState.tellSeen is off is never
+  // here, so never told. Saved with the chat's messages. Missing: none.
+  telling: Record<string, string[]>;
 };

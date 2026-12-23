@@ -50,6 +50,7 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | pinned message | закреплённое сообщение | закріплене повідомлення | przypięta wiadomość | angeheftete Nachricht | message épinglé | mensaje fijado | mensagem fixada | messaggio fissato |
 | reaction | реакция | реакція | reakcja | Reaktion | réaction | reacción | reação | reazione |
 | Read (the mark: they have seen it) | Прочитано | Прочитано | Przeczytano | Gelesen | Lu | Leído | Lido | Letto |
+| read marks (the setting) | Отметки о прочтении | Позначки про прочитання | Oznaczenia przeczytania | Lesebestätigungen | Confirmations de lecture | Confirmaciones de lectura | Confirmações de leitura | Conferme di lettura |
 
 | English | tr | az | ja | ko | zh-Hans | hi | bn | ar |
 |---|---|---|---|---|---|---|---|---|
@@ -95,3 +96,4 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | pinned message | sabitlenmiş mesaj | sabitlənmiş mesaj | ピン留めされたメッセージ | 고정된 메시지 | 置顶消息 | पिन किया गया मैसेज | পিন করা মেসেজ | رسالة مثبّتة |
 | reaction | tepki | reaksiya | リアクション | 반응 | 回应 | प्रतिक्रिया | রিঅ্যাকশন | تفاعل |
 | Read (the mark: they have seen it) | Okundu | Oxundu | 既読 | 읽음 | 已读 | पढ़ा गया | পড়া হয়েছে | تمت القراءة |
+| read marks (the setting) | Okundu işaretleri | Oxundu işarələri | 既読表示 | 읽음 표시 | 已读标记 | पढ़े जाने के निशान | পড়ার চিহ্ন | علامات القراءة |

@@ -12,9 +12,8 @@ const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((
 
 // Saves `chat` as `now`, given `before`, what was written last, and `known`, each loaded message as it was last
 // written or read: only the messages that changed, in one transaction, with the saved content of file messages that
-// left (or stopped being files) and the chat's own record (its waiting list, what is unread, its pins and how far each
-// side has seen) if it
-// changed, so the record never names messages other than those saved with it.
+// left (or stopped being files) and the chat's own record (its waiting list, what is unread, its pins and what is
+// to be told as seen) if it changed, so the record never names messages other than those saved with it.
 export const writeMessages = async (
   chat: string,
   before: ChatSnapshot,
@@ -33,7 +32,7 @@ export const writeMessages = async (
     ...(plan.deletes.length ? [{ type: ChangeType.DeleteMessages, chat, ids: plan.deletes } as const] : []),
     ...files.changes,
     ...(sameIds(before.waiting, now.waiting) && before.unread === now.unread && before.pins === now.pins
-      && before.seen === now.seen
+      && before.telling === now.telling
       ? []
       : [{ type: ChangeType.SetChatInfo, chat, data: chatInfoData(now) } as const]),
   ];

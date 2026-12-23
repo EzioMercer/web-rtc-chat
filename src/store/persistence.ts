@@ -51,6 +51,7 @@ import {
   mapChosen,
   settingsLoaded,
   skipKnownFilesChosen,
+  tellSeenChosen,
 } from './settings/settingsSlice.ts';
 import { MapChoice, type SettingsState } from '../core/settings/types.ts';
 import { keepMapFiles } from '../core/worker/keepMapFiles.ts';
@@ -97,7 +98,7 @@ persistence.startListening({
 
 // Saves this device's (encrypted) settings whenever the user changes one.
 persistence.startListening({
-  matcher: isAnyOf(echoGuardChosen, formatsChosen, mapChosen, skipKnownFilesChosen),
+  matcher: isAnyOf(echoGuardChosen, formatsChosen, mapChosen, skipKnownFilesChosen, tellSeenChosen),
   effect: async (_action, api) => {
     await saveSettings((api.getState() as { settings: SettingsState }).settings);
   },
@@ -119,8 +120,8 @@ persistence.startListening({
   },
 });
 
-// The chats whose messages, waiting list, unread state, pins or seen marks changed between these two states (the
-// store never changes them in place, so a changed one is a new object).
+// The chats whose messages, waiting list, unread state, pins or messages to tell as seen changed between these two
+// states (the store never changes them in place, so a changed one is a new object).
 const changedChats = (before: ChatState, now: ChatState): string[] => {
   const keys = new Set([
     ...Object.keys(before.conversations),
@@ -131,13 +132,13 @@ const changedChats = (before: ChatState, now: ChatState): string[] => {
     ...Object.keys(now.unread),
     ...Object.keys(before.pins),
     ...Object.keys(now.pins),
-    ...Object.keys(before.seen),
-    ...Object.keys(now.seen),
+    ...Object.keys(before.telling),
+    ...Object.keys(now.telling),
   ]);
 
   return [...keys].filter(key => before.conversations[key] !== now.conversations[key]
     || before.waiting[key] !== now.waiting[key] || before.unread[key] !== now.unread[key]
-    || before.pins[key] !== now.pins[key] || before.seen[key] !== now.seen[key]);
+    || before.pins[key] !== now.pins[key] || before.telling[key] !== now.telling[key]);
 };
 
 // What we write or change in a chat ourselves, and tell the other side: it must not be lost here once they have it.
@@ -150,6 +151,8 @@ const isOurs = isAnyOf(
   messageQueued,
   messageReacted,
   messageUnpinned,
+  // What was still to be told as seen is dropped (see chatSlice): it must not go once telling is on again.
+  tellSeenChosen,
 );
 
 // Saves a contact's chat a moment after anything in it changes, whatever the action (not the manual connection,

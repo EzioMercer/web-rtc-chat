@@ -149,7 +149,7 @@ const chatInfoOf = (chat: string, messages: StoredMessage[], pins: Pins | undefi
     waiting: waitingOf(messages, now),
     unread: undefined,
     pins: keepPins(pins, messages),
-    seen: undefined,
+    telling: undefined,
   }),
 });
 
@@ -202,8 +202,9 @@ export const restoreBackup = async (
   let map: RestoredMap | null = null;
   let incoming: Incoming | null = null;
   let ended = false;
-  // Our profile, from the Info record.
+  // Our profile and whether contacts were told what we have seen, from the Info record.
   let profile: ProfileState = EMPTY_PROFILE;
+  let tellSeen = true;
 
   // Deletes the content and map pieces this restore wrote (it failed or was stopped): nothing names them.
   const removeBlobs = async () => {
@@ -429,7 +430,10 @@ export const restoreBackup = async (
 
       switch (type) {
         case RecordType.Info: {
-          profile = parseProfile((await records.json<Partial<BackupInfo>>(plain)).profile);
+          const info = await records.json<Partial<BackupInfo>>(plain);
+
+          profile = parseProfile(info.profile);
+          tellSeen = info.tellSeen !== false;
           break;
         }
         case RecordType.Contact:
@@ -547,7 +551,7 @@ export const restoreBackup = async (
       }
     });
 
-    return { contacts: merged, conversations, waiting, pins, profile };
+    return { contacts: merged, conversations, waiting, pins, profile, tellSeen };
   }
 
   // Set while the file was read (TypeScript can't see that through the calls).
@@ -585,5 +589,5 @@ export const restoreBackup = async (
     mapStore.forget();
   }
 
-  return { contacts: merged, conversations: {}, waiting: {}, pins: {}, profile };
+  return { contacts: merged, conversations: {}, waiting: {}, pins: {}, profile, tellSeen };
 };

@@ -34,7 +34,7 @@ export const exportBackup = (
   try {
     await dispatch(goOffline());
 
-    const { contacts, chat, profile } = getState();
+    const { contacts, chat, profile, settings } = getState();
     const { scans } = await scanChats(choices.map(({ id }) => id), chat.conversations);
     const source = {
       contacts: contacts.list,
@@ -43,6 +43,7 @@ export const exportBackup = (
       choices,
       pins: chat.pins,
       profile,
+      tellSeen: settings.tellSeen,
       map,
     };
     const name = backupFileName();

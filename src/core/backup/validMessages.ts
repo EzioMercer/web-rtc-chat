@@ -10,6 +10,7 @@ import {
   MessageAuthor,
   MessageKind,
   type ReplyLinks,
+  type SeenMark,
 } from '../chat/types.ts';
 import { isEmoji } from '../emoji/isEmoji.ts';
 import { parsePart } from '../chat/parsePart.ts';
@@ -55,6 +56,7 @@ export const validMessages = (messages: unknown): StoredMessage[] => (Array.isAr
     && validEdits(m as Partial<Edits>)
     && validReactions(m as Partial<Reacted>)
     && ((m as ForwardMark).forwarded === undefined || (m as ForwardMark).forwarded === true)
+    && ((m as SeenMark).seen === undefined || (m as SeenMark).seen === true)
     && ((m as { unsure?: unknown }).unsure === undefined || isUnsure((m as { unsure?: unknown }).unsure))
     && (m.kind !== MessageKind.Text || typeof m.text === 'string')
     && (m.kind !== MessageKind.Location || validPoint(m as Partial<LocationMessage>))

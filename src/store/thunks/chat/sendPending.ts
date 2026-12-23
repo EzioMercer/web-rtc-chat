@@ -10,6 +10,7 @@ import { uploadFile } from './uploadFile.ts';
 import { now } from '../../../core/time/now.ts';
 import { forwardedField } from '../../../core/chat/forwardedField.ts';
 import { sendPinChange } from '../pin/sendPinChange.ts';
+import { sendSeen } from '../seen/sendSeen.ts';
 import { sendReaction } from '../reaction/sendReaction.ts';
 
 // The connection (re)opened: send every message, location and file the other side hasn't confirmed, in order, however
@@ -17,7 +18,7 @@ import { sendReaction } from '../reaction/sendReaction.ts';
 // A location goes in its latest state; the stop of a live location goes too, also one we deleted, and so does each
 // Delete for everyone and each edit they haven't confirmed. Only the waiting list is looked at (see ChatState.waiting).
 // Our reactions they haven't confirmed go after the message they are on (see Reactions). Then the changes of the
-// shared pins they haven't confirmed (see Pins).
+// shared pins they haven't confirmed (see Pins), and which of theirs we have seen (see ChatState.telling).
 export const sendPending = (key: string): AppThunk => (dispatch, getState) => {
   dispatch(messagesExpired(now()));
 
@@ -76,4 +77,5 @@ export const sendPending = (key: string): AppThunk => (dispatch, getState) => {
   }
 
   getState().chat.pins[key]?.sending?.forEach(change => sendPinChange(key, change));
+  sendSeen(key, getState().chat.telling[key] ?? []);
 };

@@ -34,3 +34,18 @@ describe('loadSettings: Skip files I already have', () => {
     }
   });
 });
+
+describe('loadSettings: telling contacts when we read their messages', () => {
+  it('is on, unless it was saved as off', async () => {
+    expect(DEFAULT_SETTINGS.tellSeen).toBe(true);
+    expect((await loadSettings()).tellSeen).toBe(true);
+
+    for (const value of [undefined, true, 0, null, 'false']) {
+      saved = { tellSeen: value };
+      expect((await loadSettings()).tellSeen).toBe(true);
+    }
+
+    saved = { tellSeen: false };
+    expect((await loadSettings()).tellSeen).toBe(false);
+  });
+});

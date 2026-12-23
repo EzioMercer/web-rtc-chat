@@ -5,7 +5,7 @@ import { dropIfRead } from './dropIfRead.ts';
 import type { Keyed } from './Keyed.ts';
 import { seeUpTo } from './seeUpTo.ts';
 
-// What is unread in each chat (see Unread), and how far we have seen their messages (see Seen.mine).
+// What is unread in each chat (see Unread), and their messages seen, to be told (see ChatState.telling).
 export const unreadReducers = {
   // Their message `id` came: unread from there on, unless an earlier one already is (messages join at the end, so
   // one that came before it). One that comes on screen at once is seen right after (see messagesSeen).
@@ -22,15 +22,15 @@ export const unreadReducers = {
     delete state.unread[payload]?.dot;
     dropIfRead(state, payload);
   },
-  // Message `id` has been on screen: it and every one before it are seen.
-  messagesSeen: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string }>>) => {
-    seeUpTo(state, payload.key, messageIndex(state.conversations[payload.key], payload.id));
+  // Message `id` has been on screen: it and every one before it are seen. `tell`: they are told.
+  messagesSeen: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; tell: boolean }>>) => {
+    seeUpTo(state, payload.key, messageIndex(state.conversations[payload.key], payload.id), payload.tell);
   },
   // Marked as read without opening: these chats lose their count and dot, and all their messages are seen. One chat
-  // from its menu, or every unread one at once.
-  chatsRead: (state: ChatState, { payload }: PayloadAction<string[]>) => {
-    for (const key of payload) {
-      seeUpTo(state, key, (state.conversations[key]?.length ?? 0) - 1);
+  // from its menu, or every unread one at once. `tell`: their contacts are told.
+  chatsRead: (state: ChatState, { payload }: PayloadAction<{ keys: string[]; tell: boolean }>) => {
+    for (const key of payload.keys) {
+      seeUpTo(state, key, (state.conversations[key]?.length ?? 0) - 1, payload.tell);
       delete state.unread[key];
     }
   },

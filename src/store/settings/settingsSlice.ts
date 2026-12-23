@@ -19,6 +19,10 @@ const settingsSlice = createSlice({
     skipKnownFilesChosen: (state, { payload }: PayloadAction<boolean>) => {
       state.skipKnownFiles = payload;
     },
+    // Off also drops what was still to be told (see chatSlice).
+    tellSeenChosen: (state, { payload }: PayloadAction<boolean>) => {
+      state.tellSeen = payload;
+    },
   },
 });
 
@@ -28,6 +32,7 @@ export const {
   formatsChosen,
   mapChosen,
   skipKnownFilesChosen,
+  tellSeenChosen,
 } = settingsSlice.actions;
 
 export const settingsReducer = settingsSlice.reducer;
