@@ -21,10 +21,13 @@
   touch-action: pan-y;
 }
 
-/* A message: its bubble, with the reply button, the swipe's arrow and the menu beside or over it. */
+/* A message: its bubble, with its buttons and the swipe's arrow beside it. Gone to by keyboard, it stops clear of the
+   day's label. */
 .msg {
   position: relative;
   max-width: 80%;
+  border-radius: var(--radius-l);
+  scroll-margin-block: 3rem var(--space-s);
 }
 
 /* What it says, in their bubble's colours. */
@@ -100,47 +103,67 @@
   }
 }
 
-/* Beside the bubble, shown while a mouse is over it. Its own padding reaches the bubble, so the pointer can move onto
-   it without leaving. */
-.replyButton {
+/* Reply and the options beside the bubble, shown while a mouse is over the message or the keyboard is on it. Their own
+   padding reaches the bubble, so the pointer can move onto them without leaving. */
+.side {
   position: absolute;
   top: 50%;
-  display: none;
-  padding: 0 var(--space-s);
+  display: flex;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.me .side {
+  inset-inline-end: 100%;
+  flex-direction: row-reverse;
+}
+
+.peer .side {
+  inset-inline-start: 100%;
+}
+
+.msg:hover .side,
+.msg:focus-visible .side,
+.msg:has(:focus-visible) .side {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* On a phone a tap opens the menu and a swipe replies: only a screen reader finds these, on the bubble itself. */
+@media not ((hover: hover) and (pointer: fine)) {
+  .msg .side,
+  .msg:hover .side {
+    inset: 0 auto auto 0;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    transform: none;
+  }
+}
+
+.sideButton {
+  padding: 0 var(--space-xs);
   border: none;
   background: none;
   color: var(--text-soft);
   cursor: pointer;
-  transform: translateY(-50%);
 }
 
-.me .replyButton {
-  inset-inline-end: 100%;
+.sideButton:hover {
+  color: var(--text-accent);
 }
 
-.peer .replyButton {
-  inset-inline-start: 100%;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .msg:hover .replyButton {
-    display: block;
-  }
-}
-
-.replyCircle {
+.sideCircle {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 1.875rem;
   height: 1.875rem;
+  border: 1px solid var(--stroke-soft);
   border-radius: 50%;
   background: var(--surface-panel);
-  border: 1px solid var(--stroke-soft);
-}
-
-.replyButton:hover {
-  color: var(--text-accent);
 }
 
 /* Shows behind a bubble swiped to the left. */

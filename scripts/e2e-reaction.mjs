@@ -211,7 +211,7 @@ const quickReactions = async (page, id) => {
 
   const row = menu(page).getByRole('group', { name: 'Reactions' });
   const found = await row.count()
-    ? await row.getByRole('button').evaluateAll(buttons => buttons
+    ? await row.locator('button').evaluateAll(buttons => buttons
         .map(button => button.getAttribute('aria-label') ?? button.textContent))
     : [];
 
@@ -222,7 +222,7 @@ const quickReactions = async (page, id) => {
 
 const reactFromMenu = async (page, id, emoji) => {
   await bubble(page, id).click({ button: 'right' });
-  await menu(page).getByRole('button', { name: emoji, exact: true }).click();
+  await menu(page).getByRole('menuitemradio', { name: emoji, exact: true }).click();
 };
 
 // The chips under a message: each one's text (the emoji and a count past one) and whether it is ours.
@@ -324,7 +324,7 @@ const pair = async (typeB, nameB) => {
 
     section(`Chromium and ${nameB}: any other emoji`);
     await bubble(a.page, `p.${three}`).click({ button: 'right' });
-    await menu(a.page).getByRole('button', { name: 'More reactions' }).click();
+    await menu(a.page).getByRole('menuitem', { name: 'More reactions' }).click();
 
     const window = a.page.getByRole('dialog', { name: 'Choose a reaction' });
 
@@ -570,7 +570,7 @@ const drawn = async (label, engine, device, locale = 'en-US') => {
     });
 
     check(inView, 'the menu with its reactions fits the screen');
-    await menu(a.page).getByRole('button').last().click();
+    await menu(a.page).getByRole('group').locator('button').last().click();
 
     const window = a.page.getByRole('dialog');
 

@@ -56,6 +56,8 @@
   height: min(340px, 45dvh);
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* Gone to by keyboard, an emoji stops clear of its group's name. */
+  scroll-padding-top: 2.25rem;
 }
 
 /* A group's name stays at the top while its emojis are shown. */

@@ -1,0 +1,381 @@
+// Everything by keyboard and for screen readers, in Chromium, Firefox and WebKit: the messages (one Tab stop, arrows,
+// their menu, their own links and buttons), the menus (arrows, letters, Escape, the focus given back), the emoji grid
+// and the calendar. It reaches into the app's modules, which only the dev server serves:
+//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-a11y.mjs [folder for screenshots]
+// ONLY=keyboard runs one part; ENGINE=chromium (or firefox, webkit) runs in one browser.
+import { chromium, devices, firefox, webkit } from 'playwright';
+import { newContext } from './newContext.mjs';
+import { report } from './report.mjs';
+
+const URL = `http://localhost:${process.env.PORT ?? 5173}/web-rtc-chat/`;
+const SHOTS = process.argv[2] ?? null;
+const ENGINES = { chromium, firefox, webkit };
+
+const { check, finish, note, problem, section } = report;
+
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+const waitFor = async (what, seconds, test) => {
+  for (let i = 0; i < seconds * 10; i += 1) {
+    if (await test()) {
+      return true;
+    }
+
+    await pause(100);
+  }
+
+  problem(`timed out: ${what}`);
+
+  return false;
+};
+
+const shot = async (page, name) => {
+  if (SHOTS) {
+    await pause(300);
+    await page.screenshot({ path: `${SHOTS}/${name}.png` });
+  }
+};
+
+// The app with a new identity. `device`: a viewport, or one of Playwright's phones.
+const open = async (type, device = { width: 1100, height: 820 }) => {
+  const browser = await type.launch();
+  const context = await newContext(browser, device.width ? { viewport: device } : device);
+  const page = await context.newPage();
+
+  page.setDefaultTimeout(10000);
+  page.on('pageerror', err => note(`[${type.name()} error] ${err.message}`));
+  // The dev server's first page takes a while: it builds the modules as they are asked for.
+  await page.goto(URL, { timeout: 60000 });
+  await page.getByText('No protection', { exact: true }).click();
+  await page.getByRole('button', { name: 'Create my identity' }).click();
+  await page.getByRole('button', { name: 'Settings' }).waitFor();
+
+  return { browser, page };
+};
+
+const run = (page, source, arg) => page.evaluate(
+  async ({ s, a }) => new Function('a', `return (async () => {
+    const { store } = await import('/web-rtc-chat/src/store/store.ts');
+    const chat = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
+    const ui = await import('/web-rtc-chat/src/store/ui/uiSlice.ts');
+    const does = action => store.dispatch(action);
+    ${s}
+  })();`)(a),
+  { s: source, a: arg },
+);
+
+// Contacts who are never there, each with a message, and a chat with one of every kind of message.
+const seed = async (page) => {
+  await run(page, `
+    const { contactAdded } = await import('/web-rtc-chat/src/store/contacts/contactsSlice.ts');
+    const { newContactKey } = await import('/web-rtc-chat/src/core/identity/newContactKey.ts');
+    const { contactKeys } = await import('/web-rtc-chat/src/core/identity/contactKeys.ts');
+
+    for (const [id, name, more] of [['anna', 'Anna', { favourite: true, verified: true }], ['bob', 'Bob', {}]]) {
+      const key = await newContactKey();
+
+      contactKeys.set(id, key);
+      does(contactAdded({
+        id, name, favourite: false, blocked: false, archived: false, verified: false, safety: 'test', identity: 'x',
+        myKey: key.publicKey, secrets: [id.padEnd(43, 's')], sendSecret: id.padEnd(43, 's'), lastConnected: null,
+        ...more,
+      }));
+    }
+
+    const key = 'anna';
+    const at = Date.now();
+    const file = more => does(chat.fileAdded({ key, file: {
+      size: 120000, mime: 'application/pdf', url: null, transferred: 120000, status: 1, at, ...more,
+    } }));
+
+    does(chat.peerTextReceived({ key: 'bob', id: 'p.bob', text: 'Hello from Bob' }));
+    does(chat.messageQueued({ key, id: 'one', text: 'Meet tomorrow at 5' }));
+    does(chat.changesDelivered({ key, signals: [{ t: 0, id: 'one' }] }));
+    does(chat.peerTextReceived({ key, id: 'p.two', text: 'I will bring the map' }));
+    does(chat.messageQueued({ key, id: 'reply', text: 'My reply', replyTo: 'p.two' }));
+    file({ id: 'p.file', from: 'peer', name: 'plan.pdf', caption: 'The plan' });
+    file({ id: 'p.voice', from: 'peer', name: 'v.webm', mime: 'audio/webm', note: { type: 0, duration: 5000,
+      wave: [1, 9, 20, 9] } });
+    does(chat.peerLocationReceived({
+      key,
+      message: { kind: 2, id: 'p.place', from: 'peer', lat: 40.4, lng: 49.8, at },
+    }));
+    does(chat.peerTextReceived({ key, id: 'p.last', text: 'The last one' }));
+    does(chat.peerReacted({ key, id: 'one', emoji: '😂' }));
+    does(ui.conversationSelected(key));
+  `);
+  await page.locator('[data-id="p.last"]').waitFor();
+};
+
+// What the keyboard is on: the message, or the name of the button, link or field.
+const focused = page => page.evaluate(() => {
+  const at = document.activeElement;
+
+  return at?.dataset.id
+    ?? at?.getAttribute('aria-label')
+    ?? (at?.matches('textarea, input') ? at.placeholder : at?.textContent?.trim())
+    ?? '';
+});
+
+const isFocused = async (page, wanted, what) => {
+  const now = await waitFor(what, 2, async () => (await focused(page)) === wanted) ? wanted : await focused(page);
+
+  check(now === wanted, `${what} (${JSON.stringify(now)})`);
+};
+
+const press = async (page, ...keys) => {
+  for (const key of keys) {
+    await page.keyboard.press(key);
+    await pause(60);
+  }
+};
+
+// Safari's Tab stops at text fields only, unless told otherwise; its own key for all of them is Option+Tab.
+const tabKey = type => (type === webkit ? 'Alt+Tab' : 'Tab');
+
+const menus = page => page.getByRole('menu').count();
+
+const messagesByKeyboard = async (page, tab) => {
+  await page.locator('form textarea').focus();
+  await press(page, `Shift+${tab}`, `Shift+${tab}`);
+
+  // Back from the field: the paper clip, then the newest message's own buttons.
+  for (let i = 0; i < 6 && (await focused(page)) !== 'p.last'; i += 1) {
+    await press(page, `Shift+${tab}`);
+  }
+
+  await isFocused(page, 'p.last', 'Tab comes to the newest message');
+  await press(page, 'ArrowUp');
+  await isFocused(page, 'p.place', 'up: the message before');
+  await press(page, 'Home');
+  await isFocused(page, 'one', 'Home: the first');
+  await press(page, 'ArrowUp');
+  await isFocused(page, 'one', 'up from the first stays');
+  await press(page, 'ArrowDown');
+  await isFocused(page, 'p.two', 'down: the next');
+  await press(page, 'ArrowDown');
+  await isFocused(page, 'reply', 'and the next');
+  await press(page, tab);
+  check((await focused(page)).startsWith('Anna'), `Tab goes to its quote (${await focused(page)})`);
+  await press(page, tab);
+  await isFocused(page, 'Reply', 'then Reply');
+  await press(page, tab);
+  await isFocused(page, 'Message options', 'then its options');
+  await shot(page, 'message');
+  await press(page, tab);
+
+  const after = await page.evaluate(() => document.activeElement?.closest('[data-id]')?.dataset.id ?? null);
+
+  check(after === null, `then out of the messages (${after})`);
+
+  await press(page, `Shift+${tab}`);
+  await isFocused(page, 'Message options', 'and back into the same message');
+  await press(page, 'ArrowUp');
+  await isFocused(page, 'p.two', 'up from one of its buttons');
+  await press(page, 'ArrowUp');
+};
+
+const menuByKeyboard = async (page) => {
+  await press(page, 'Enter');
+  await isFocused(page, 'Reply', 'Enter opens the menu, on its first action');
+  check(await page.getByRole('menu', { name: 'Message options' }).count() === 1, 'the menu has a name');
+  await shot(page, 'menu');
+  await press(page, 'ArrowDown');
+  await isFocused(page, 'Edit', 'down');
+  await press(page, 'End');
+  await isFocused(page, 'Delete', 'End');
+  await press(page, 'ArrowDown');
+  await isFocused(page, '👍', 'down from the last: round to the first');
+  await press(page, 'ArrowRight');
+  check(await focused(page) !== '👍', 'right: the next reaction');
+  await press(page, 's');
+  await isFocused(page, 'Select', 'a letter: the first that starts with it');
+  await press(page, 'Escape');
+  await isFocused(page, 'one', 'Escape gives the focus back');
+  check(await menus(page) === 0, 'and closes the menu');
+
+  await press(page, 'Shift+F10');
+  await isFocused(page, 'Reply', 'Shift+F10 opens it too');
+  await press(page, 'Enter');
+  await waitFor('the reply bar', 3, () => page.getByRole('button', { name: 'Cancel reply' }).isVisible());
+  await isFocused(page, 'Offline: sent when they\'re online', 'Reply goes to the message field');
+  await press(page, 'Escape');
+};
+
+const deleteByKeyboard = async (page) => {
+  await page.locator('[data-id="reply"]').focus();
+  await press(page, 'Enter', 'End', 'Enter');
+
+  const waiting = await page.getByRole('dialog').isVisible().catch(() => false);
+
+  if (waiting) {
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).press('Enter');
+  }
+
+  await waitFor('the message gone', 3, async () => await page.locator('[data-id="reply"]').count() === 0);
+  await isFocused(page, 'p.file', 'a message deleted: the focus on the one after it');
+};
+
+const otherMenus = async (page) => {
+  await page.getByRole('button', { name: 'Options for Bob' }).focus();
+  await press(page, 'Enter');
+  await isFocused(page, 'Select', 'a chat\'s menu opens on its first action');
+  check(
+    await page.getByRole('button', { name: 'Options for Bob' }).getAttribute('aria-expanded') === 'true',
+    'its button says that it is open',
+  );
+  await press(page, 'Escape');
+  await isFocused(page, 'Options for Bob', 'Escape: back on its button');
+
+  await page.getByRole('button', { name: 'Attach' }).focus();
+  await press(page, 'Enter');
+  await isFocused(page, 'File(s)', 'the paper clip\'s menu');
+  await press(page, 'ArrowDown');
+  await isFocused(page, 'Location', 'down');
+  await press(page, 'Escape');
+  await isFocused(page, 'Attach', 'back on the paper clip');
+
+  // Chats selected: Escape closes the menu first, then ends the selection.
+  await run(page, 'does(ui.chatPickToggled(\'bob\'));');
+  await page.getByRole('button', { name: 'More actions' }).focus();
+  await press(page, 'Enter');
+  check(await menus(page) === 1, 'the menu of the chats selected');
+  await press(page, 'Escape');
+  check(
+    await menus(page) === 0 && await page.getByRole('button', { name: 'More actions' }).isVisible(),
+    'Escape closes only the menu',
+  );
+  await press(page, 'Escape');
+  await waitFor('the selection ended', 2, async () => !await page.getByRole('button', { name: 'More actions' })
+    .isVisible());
+};
+
+const emojiByKeyboard = async (page, tab) => {
+  await page.locator('[data-id="p.last"]').focus();
+  await press(page, 'Enter', 'Home', 'ArrowLeft', 'End', 'ArrowDown');
+  await page.getByRole('menuitem', { name: 'More reactions' }).focus();
+  await press(page, 'Enter');
+  await page.getByRole('button', { name: 'grinning face', exact: true }).waitFor();
+
+  const search = page.getByRole('searchbox').or(page.getByPlaceholder('Search emoji')).first();
+
+  await search.focus();
+
+  let presses = 0;
+
+  // From the search: the groups, then the grid, then out.
+  const inside = () => page.evaluate(() => document.activeElement?.closest('[role="group"]')?.getAttribute('aria-label')
+    ?? (document.activeElement?.closest('section') ? 'grid' : 'out'));
+
+  const seen = [];
+
+  for (; presses < 6; presses += 1) {
+    await press(page, tab);
+
+    const where = await inside();
+
+    if (where !== seen.at(-1)) {
+      seen.push(where);
+    }
+  }
+
+  check(seen.includes('Emoji groups') && seen.includes('grid'), `the groups and the grid, a Tab each (${seen})`);
+
+  await page.locator('dialog section button[tabindex="0"]').first().focus();
+
+  const first = await focused(page);
+
+  await press(page, 'ArrowRight');
+
+  const second = await focused(page);
+
+  await press(page, 'ArrowDown');
+
+  const third = await focused(page);
+
+  check(new Set([first, second, third]).size === 3, `arrows move in the grid (${[first, second, third]})`);
+  await press(page, 'Enter');
+  await waitFor('the reaction', 3, () => run(page, `return Boolean(store.getState().chat.conversations.anna
+    .find(m => m.id === 'p.last').reactions?.mine);`));
+  await isFocused(page, 'p.last', 'an emoji chosen: back on the message');
+};
+
+const calendarByKeyboard = async (page) => {
+  await page.getByRole('button', { name: 'Today', exact: true }).focus();
+  await press(page, 'Enter');
+
+  const dialog = page.getByRole('dialog');
+  const days = dialog.getByRole('group').getByRole('button');
+
+  await waitFor('the days', 5, async () => await days.count() > 0 && await days.evaluateAll(
+    all => all.some(day => day.tabIndex === 0 && !day.disabled),
+  ));
+
+  const stops = await days.evaluateAll(all => all.filter(day => day.tabIndex === 0).length);
+
+  check(stops === 1, `the days are one Tab stop (${stops})`);
+  await dialog.getByRole('group').locator('button[tabindex="0"]').focus();
+  await press(page, 'Enter');
+  await waitFor('the window closed', 5, async () => await dialog.count() === 0);
+};
+
+const keyboard = async (type) => {
+  section(`Keyboard: ${type.name()}`);
+
+  const { browser, page } = await open(type);
+  const tab = tabKey(type);
+
+  await seed(page);
+  await messagesByKeyboard(page, tab);
+  await menuByKeyboard(page);
+  await deleteByKeyboard(page);
+  await otherMenus(page);
+  await emojiByKeyboard(page, tab);
+  await calendarByKeyboard(page);
+  await browser.close();
+};
+
+// On a phone the messages can't be focused (a tap would take the focus from the text field and close its keyboard),
+// but their buttons are there for a screen reader.
+const phone = async (type, name) => {
+  section(`Phone: ${name}`);
+
+  const { browser, page } = await open(type, devices[name]);
+
+  await seed(page);
+
+  const message = page.locator('[data-id="p.last"]');
+
+  check(await message.getAttribute('tabindex') === null, 'the messages take no focus');
+  check(
+    await message.getByRole('button', { name: 'Message options' }).count() === 1,
+    'a screen reader finds their options',
+  );
+  await message.getByRole('button', { name: 'Message options' }).dispatchEvent('click');
+  await isFocused(page, 'Reply', 'which open the menu');
+  await browser.close();
+};
+
+const only = process.env.ONLY;
+const engines = process.env.ENGINE ? [ENGINES[process.env.ENGINE]] : [chromium, firefox, webkit];
+
+const attempt = async (what) => {
+  try {
+    await what();
+  } catch (err) {
+    report.fail(`crashed: ${err.stack}`);
+  }
+};
+
+if (!only || only === 'keyboard') {
+  for (const type of engines) {
+    await attempt(() => keyboard(type));
+  }
+
+  if (!process.env.ENGINE) {
+    await attempt(() => phone(webkit, 'iPhone 13'));
+    await attempt(() => phone(chromium, 'Pixel 7'));
+  }
+}
+
+finish();

@@ -44,6 +44,7 @@ export const ContactRow = ({ contact, selected }: Props) => {
   // that follows it lifting only ends it.
   const hold = useRef<{ timer: number; x: number; y: number } | null>(null);
   const held = useRef(false);
+  const more = useRef<HTMLButtonElement>(null);
 
   const name = contactName(contact, t);
 
@@ -148,9 +149,12 @@ export const ContactRow = ({ contact, selected }: Props) => {
       </button>
       {!picking && (
         <button
+          ref={more}
           className={styles.more}
           type="button"
           aria-label={t('contact.options', { name })}
+          aria-haspopup="menu"
+          aria-expanded={menu}
           onPointerDown={stop}
           onClick={(e) => {
             stop(e);
@@ -163,6 +167,8 @@ export const ContactRow = ({ contact, selected }: Props) => {
       {menu && !picking && (
         <ContactMenu
           contacts={[contact]}
+          anchor={() => more.current}
+          name={t('contact.options', { name })}
           onClose={() => setMenu(false)}
           onSelect={() => {
             setMenu(false);

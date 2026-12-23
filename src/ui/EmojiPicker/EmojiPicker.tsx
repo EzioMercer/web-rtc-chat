@@ -11,6 +11,7 @@ import { ENGLISH } from '../../core/i18n/languageFiles.ts';
 import type { PlainKey } from '../../core/i18n/types.ts';
 import { useFormat } from '../../hooks/useFormat.ts';
 import { useHasKeyboard } from '../../hooks/useHasKeyboard.ts';
+import { useRoving } from '../../hooks/useRoving.ts';
 import { useT } from '../../hooks/useT.ts';
 import { cx } from '../../utils/cx.ts';
 import { Spinner } from '../Spinner/Spinner.tsx';
@@ -51,6 +52,10 @@ export const EmojiPicker = ({ onPick }: Props) => {
   const [current, setCurrent] = useState(EmojiGroup.Smileys);
   const scroller = useRef<HTMLDivElement>(null);
   const sections = useRef<(HTMLElement | null)[]>([]);
+  const tabs = useRef<HTMLDivElement>(null);
+  // The groups' tabs and the emojis: one Tab stop each, arrows inside.
+  const tabKeys = useRoving(tabs, 'button');
+  const emojiKeys = useRoving(scroller, 'button');
 
   useEffect(() => {
     let gone = false;
@@ -142,12 +147,13 @@ export const EmojiPicker = ({ onPick }: Props) => {
         placeholder={t('emojiPicker.placeholder')}
         autoFocus={keyboard}
       />
-      <div className={styles.tabs}>
+      <div ref={tabs} className={styles.tabs} role="group" aria-label={t('emojiPicker.groups')} {...tabKeys}>
         {GROUPS.map(({ group, icon, name }) => (
           <button
             key={group}
             type="button"
             className={cx(styles.tab, !found && current === group && styles.current)}
+            tabIndex={-1}
             aria-label={t(name)}
             aria-current={!found && current === group ? true : undefined}
             title={t(name)}
@@ -157,7 +163,7 @@ export const EmojiPicker = ({ onPick }: Props) => {
           </button>
         ))}
       </div>
-      <div ref={scroller} className={styles.list} onScroll={found ? undefined : scrolled}>
+      <div ref={scroller} className={styles.list} onScroll={found ? undefined : scrolled} {...emojiKeys}>
         {!groups && <div className={styles.note}><Spinner label={t('emojiPicker.loading')} /></div>}
         {found && found.length > 0 && (
           <div className={styles.grid}>

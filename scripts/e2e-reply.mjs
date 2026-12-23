@@ -228,7 +228,7 @@ const replyBar = page => page.getByRole('button', { name: 'Cancel reply' });
 const menuItems = async (page, id) => {
   await bubble(page, id).click({ button: 'right' });
 
-  const items = await page.getByRole('menuitem').allInnerTexts();
+  const items = await page.locator('[role="menu"] > [role="menuitem"]').allInnerTexts();
 
   await page.keyboard.press('Escape');
 
@@ -888,8 +888,9 @@ const drawn = async (label, engine, device) => {
       // On a phone the button beside the bubble never shows; a tap opens the menu with Reply first.
       await bubble(page, 'p.a4').hover().catch(() => undefined);
       check(
-        !await bubble(page, 'p.a4').getByRole('button', { name: 'Reply' }).isVisible(),
-        `${label}: no reply button on a phone`,
+        await bubble(page, 'p.a4').getByRole('button', { name: 'Reply' })
+          .evaluate(button => button.parentElement.offsetWidth <= 1),
+        `${label}: no reply button to see on a phone (only screen readers find it)`,
       );
 
       // On its text, below the quote (a tap on the quote shows the message answered).
@@ -899,7 +900,8 @@ const drawn = async (label, engine, device) => {
       // It waits for a second tap first (see doubleTaps).
       await page.getByRole('menu').waitFor({ timeout: 3000 }).catch(() => undefined);
       check(
-        (await page.getByRole('menuitem').allInnerTexts()).join() === 'Reply,Forward,Copy text,Pin,Select,Delete',
+        (await page.locator('[role="menu"] > [role="menuitem"]').allInnerTexts()).join()
+        === 'Reply,Forward,Copy text,Pin,Select,Delete',
         `${label}: a tap opens the menu, Reply first`,
       );
       await page.getByRole('menuitem', { name: 'Reply' }).click();

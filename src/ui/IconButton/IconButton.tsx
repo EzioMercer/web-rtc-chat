@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import { cx } from '../../utils/cx.ts';
 import { Icon } from '../Icon/Icon.tsx';
 import type { IconName } from '../Icon/paths.ts';
@@ -13,17 +14,33 @@ type Props = {
   caption?: string;
   variant?: IconButtonVariant;
   disabled?: boolean;
+  // For one that opens a menu: whether it is open.
+  expanded?: boolean;
+  ref?: Ref<HTMLButtonElement>;
   onClick: () => void;
 };
 
-export const IconButton = ({ icon, label, caption, variant = IconButtonVariant.Plain, disabled, onClick }: Props) => {
+export const IconButton = ({
+  icon,
+  label,
+  caption,
+  variant = IconButtonVariant.Plain,
+  disabled,
+  expanded,
+  ref,
+  onClick,
+}: Props) => {
+  const menu = expanded === undefined ? undefined : { 'aria-haspopup': 'menu' as const, 'aria-expanded': expanded };
+
   if (caption === undefined) {
     return (
       <button
+        ref={ref}
         className={cx(styles.button, styles.circle, styles[variant])}
         type="button"
         title={label}
         aria-label={label}
+        {...menu}
         disabled={disabled}
         onClick={onClick}
       >
@@ -34,10 +51,12 @@ export const IconButton = ({ icon, label, caption, variant = IconButtonVariant.P
 
   return (
     <button
+      ref={ref}
       className={cx(styles.button, styles.captioned)}
       type="button"
       title={label}
       aria-label={label}
+      {...menu}
       disabled={disabled}
       onClick={onClick}
     >

@@ -163,7 +163,7 @@ const badgeOf = locator => locator.evaluate((element) => {
 const menu = async (page, item) => {
   await page.getByRole('button', { name: 'Options for Peer' }).click();
 
-  const items = await page.getByRole('menuitem').allInnerTexts();
+  const items = await page.locator('[role="menu"] > [role="menuitem"]').allInnerTexts();
 
   if (item) {
     await page.getByRole('menuitem', { name: item, exact: true }).click();
@@ -231,7 +231,7 @@ const unread = async (type, name) => {
   const nextOfLine = await a.page.evaluate(() => {
     const line = [...document.querySelectorAll('div')].find(d => d.textContent === 'Unread messages');
 
-    return line?.nextElementSibling?.textContent;
+    return line?.nextElementSibling?.querySelector('[data-text]')?.textContent;
   });
 
   check(nextOfLine?.startsWith('two'), 'the line is drawn right above it');

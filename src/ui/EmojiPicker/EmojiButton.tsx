@@ -7,9 +7,16 @@ type Props = {
   onPick: (emoji: string) => void;
 };
 
-// One emoji of the grid.
+// One emoji of the grid, which moves the focus between them (useRoving).
 export const EmojiButton = ({ emoji, name, onPick }: Props) => (
-  <button type="button" className={styles.emoji} aria-label={name} title={name} onClick={() => onPick(emoji)}>
+  <button
+    type="button"
+    className={styles.emoji}
+    tabIndex={-1}
+    aria-label={name}
+    title={name}
+    onClick={() => onPick(emoji)}
+  >
     {emoji}
   </button>
 );

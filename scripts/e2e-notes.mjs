@@ -207,7 +207,7 @@ const chat = async (type) => {
     // The menu.
     await bubble(page, added[0].id).click({ button: 'right' });
 
-    const items = (await page.getByRole('menuitem').allInnerTexts()).join();
+    const items = (await page.locator('[role="menu"] > [role="menuitem"]').allInnerTexts()).join();
 
     check(items === 'Reply,Edit,Forward,Copy text,Pin,Select,Delete', `the menu, without reactions (${items})`);
     await page.keyboard.press('Escape');

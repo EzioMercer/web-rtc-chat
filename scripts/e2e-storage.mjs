@@ -52,7 +52,16 @@ const NASTY = [
 const OUR_IDS = ['o\'); DROP TABLE messages; --', 'o\u0000a', 'o\u0000b', 'o" OR "1"="1', 'o%'];
 const NAME = '<b>Eve</b>\'); DROP TABLE messages; --';
 // Text that must never be readable in the files on disk or in IndexedDB.
-const SECRETS = ['DROP TABLE', 'Robert', 'window.__xss', 'long long long', 'SQLite format 3', 'CREATE TABLE', 'Eve'];
+const SECRETS = [
+  'DROP TABLE',
+  'Robert',
+  'window.__xss',
+  'long long long',
+  'SQLite format 3',
+  'CREATE TABLE',
+  // Not "Eve" alone: three letters turn up by chance in megabytes of encrypted bytes.
+  '<b>Eve</b>',
+];
 // What kv may keep: only what is needed before unlock.
 const PLAIN_KEYS = ['clock', 'dbkey', 'deviceKey', 'language', 'languages', 'meta', 'store'];
 

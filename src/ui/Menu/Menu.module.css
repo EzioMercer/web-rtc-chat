@@ -1,38 +1,39 @@
-.wrap {
-  position: relative;
-  display: flex;
-}
-
+/* On top of everything, wherever it is in the page (the browser's popover), so no list cuts it. */
 .menu {
   --focus-offset: -2px;
 
-  position: absolute;
-  bottom: calc(100% + 10px);
-  inset-inline-start: 0;
-  z-index: var(--layer-menu);
+  position: fixed;
+  inset: 0 auto auto 0;
   display: flex;
   flex-direction: column;
-  min-width: 200px;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 10rem;
+  max-width: calc(100vw - 16px);
+  margin: 0;
   padding: var(--space-xs);
-  background: var(--surface-raised);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--stroke-raised);
   border-radius: var(--radius-m);
+  background: var(--surface-raised);
+  color: var(--text-main);
   box-shadow: var(--shadow-l);
 }
 
 .item {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: var(--space-l);
-  padding-block: var(--space-m);
-  padding-inline: var(--space-s) var(--space-l);
+  min-height: var(--size-tap);
+  padding: var(--space-s) var(--space-l);
   border: none;
   border-radius: var(--radius-s);
   background: transparent;
-  color: var(--text-main);
+  color: inherit;
   font: inherit;
   text-align: start;
-  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -44,6 +45,10 @@
 .item:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+.danger {
+  color: var(--text-danger);
 }
 
 .icon {

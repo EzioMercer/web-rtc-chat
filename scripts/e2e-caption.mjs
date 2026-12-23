@@ -270,7 +270,7 @@ const pair = async (typeB, nameB) => {
     // Copy text, and a reply's quote of it.
     await bubble(b.page, theirs.id).click({ button: 'right' });
 
-    const items = await b.page.getByRole('menuitem').allInnerTexts();
+    const items = await b.page.locator('[role="menu"] > [role="menuitem"]').allInnerTexts();
 
     check(
       items.join() === 'Open,Download,Reply,Forward,Copy text,Pin,Select,Delete',
@@ -289,7 +289,7 @@ const pair = async (typeB, nameB) => {
 
     check(reply?.replyTo === ours.id, 'the reply answers the file');
     check(
-      (await bubble(a.page, reply.id).innerText()).startsWith('You\nHere they are'),
+      (await bubble(a.page, reply.id).innerText()).includes('You\nHere they are'),
       'its quote shows the caption',
     );
 

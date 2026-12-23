@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useFormat } from '../../hooks/useFormat.ts';
+import { useRoving } from '../../hooks/useRoving.ts';
 import { useT } from '../../hooks/useT.ts';
 import { capitalize } from '../../utils/capitalize.ts';
 import { cx } from '../../utils/cx.ts';
@@ -37,11 +38,24 @@ const step = ({ year, month }: CalendarMonth, by: number): CalendarMonth => {
 
 // Going to a date: one month's days in weeks, its first column the device's first weekday (Format.firstWeekday), with
 // arrows to the months around it. Its title opens the year's months, whose title opens the years. Only what is in
-// `open` can be chosen, and the arrows stop at `first` and `last`.
+// `open` can be chosen, and the arrows stop at `first` and `last`. By keyboard its days (months, years) are one Tab
+// stop: arrows go between them, Page Up and Page Down to the month (the months' view: the year) before and after.
 export const Calendar = ({ view, onView, month, onMonth, first, last, open, selected, onPick }: Props) => {
   const t = useT();
   const format = useFormat();
   const picked = selected === undefined ? null : new Date(selected);
+
+  const grid = useRef<HTMLDivElement>(null);
+  const keys = useRoving(grid, 'button');
+  // Another month or view came from the keyboard inside the grid, whose buttons it takes away: the focus goes on in it.
+  const stay = useRef(false);
+
+  useEffect(() => {
+    if (stay.current && open !== null) {
+      stay.current = false;
+      grid.current?.querySelector<HTMLElement>('button[tabindex="0"]')?.focus();
+    }
+  });
 
   const can = (start: number) => open?.has(start) ?? false;
 
@@ -58,7 +72,11 @@ export const Calendar = ({ view, onView, month, onMonth, first, last, open, sele
       disabled={!can(start)}
       aria-label={name}
       aria-current={current ? 'date' : undefined}
-      onClick={choose}
+      tabIndex={-1}
+      onClick={() => {
+        stay.current = grid.current?.contains(document.activeElement) ?? false;
+        choose();
+      }}
     >
       {label}
     </button>
@@ -139,6 +157,21 @@ export const Calendar = ({ view, onView, month, onMonth, first, last, open, sele
     });
   }
 
+  const pageKeys = (e: KeyboardEvent) => {
+    const to = e.key === 'PageUp' ? back : e.key === 'PageDown' ? ahead : null;
+
+    if (to) {
+      e.preventDefault();
+    }
+
+    if (to?.can) {
+      stay.current = true;
+      onMonth(step(month, to.by));
+    } else {
+      keys.onKeyDown(e);
+    }
+  };
+
   const arrow = (icon: 'chevronLeft' | 'chevronRight', to: typeof back) => (to
     ? <IconButton icon={icon} label={to.label} disabled={!to.can} onClick={() => onMonth(step(month, to.by))} />
     : <span className={styles.noArrow} />);
@@ -151,8 +184,12 @@ export const Calendar = ({ view, onView, month, onMonth, first, last, open, sele
         {arrow('chevronRight', ahead)}
       </div>
       <div
+        ref={grid}
+        role="group"
         className={cx(styles.grid, view !== CalendarView.Days && styles.wide, open === null && styles.waiting)}
         aria-busy={open === null}
+        onFocus={keys.onFocus}
+        onKeyDown={pageKeys}
       >
         {cells}
       </div>

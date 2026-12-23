@@ -1,13 +1,17 @@
-import { type MouseEvent, useEffect, useRef } from 'react';
 import { cx } from '../../../utils/cx.ts';
 import { MessageAction } from './MessageAction.ts';
 import styles from './MessageMenu.module.css';
 import { useT } from '../../../hooks/useT.ts';
 import type { PlainKey } from '../../../core/i18n/types.ts';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
-import { MENU_SETTLE_MS, QUICK_REACTIONS } from '../config.ts';
+import { Menu } from '../../../ui/Menu/Menu.tsx';
+import { MenuItem } from '../../../ui/Menu/MenuItem.tsx';
+import { QUICK_REACTIONS } from '../config.ts';
 
 type Props = {
+  // The message on the screen, and where it was pressed (see Menu).
+  anchor: () => HTMLElement | null;
+  at?: { x: number; y: number };
   // What it offers, in order; Copy copies `text`.
   actions: MessageAction[];
   text: string | null;
@@ -19,8 +23,6 @@ type Props = {
   onReact: (emoji: string) => void;
   onMoreReactions: () => void;
   onClose: () => void;
-  // A tap that was meant for the message (see MENU_SETTLE_MS).
-  onEarlyTap: (e: MouseEvent) => void;
   // Any action but Copy, which the menu does itself.
   onAction: (action: MessageAction) => void;
 };
@@ -44,6 +46,8 @@ const LABELS: Record<MessageAction, PlainKey> = {
 // Actions for one message, opened by tapping it (beside the file, for files; holding it, for voice and video
 // messages and locations), with the quick reactions above them: ours stands out, and choosing it again takes it away.
 export const MessageMenu = ({
+  anchor,
+  at,
   actions,
   text,
   mine,
@@ -51,42 +55,9 @@ export const MessageMenu = ({
   onReact,
   onMoreReactions,
   onClose,
-  onEarlyTap,
   onAction,
 }: Props) => {
   const t = useT();
-  const ref = useRef<HTMLDivElement>(null);
-  const openedAt = useRef(0);
-  const early = useRef(false);
-
-  // Keep it in view when the message is at the bottom of the list.
-  useEffect(() => {
-    openedAt.current = performance.now();
-    ref.current?.scrollIntoView({ block: 'nearest' });
-  }, []);
-
-  // Tapping anywhere else, or Escape, closes it. (Tapping the message itself closes it there.)
-  useEffect(() => {
-    const onDown = (e: PointerEvent) => {
-      if (!ref.current?.parentElement?.contains(e.target as Node)) {
-        onClose();
-      }
-    };
-
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-
-    document.addEventListener('pointerdown', onDown);
-    document.addEventListener('keydown', onKey);
-
-    return () => {
-      document.removeEventListener('pointerdown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [onClose]);
 
   const choose = async (action: MessageAction) => {
     onClose();
@@ -99,23 +70,7 @@ export const MessageMenu = ({
   };
 
   return (
-    <div
-      ref={ref}
-      className={cx(styles.menu, mine ? styles.right : styles.left)}
-      role="menu"
-      onPointerDownCapture={(e) => {
-        early.current = e.pointerType === 'touch' && e.timeStamp - openedAt.current < MENU_SETTLE_MS;
-      }}
-      onClickCapture={(e) => {
-        if (early.current) {
-          early.current = false;
-          e.preventDefault();
-          e.stopPropagation();
-          onEarlyTap(e);
-        }
-      }}
-      onClick={e => e.stopPropagation()}
-    >
+    <Menu label={t('chat.options')} anchor={anchor} at={at} end={mine} onClose={onClose}>
       {reaction !== null && (
         <div className={styles.reactions} role="group" aria-label={t('reactions.label')}>
           {QUICK_REACTIONS.map(emoji => (
@@ -123,7 +78,9 @@ export const MessageMenu = ({
               key={emoji}
               className={cx(styles.reaction, emoji === reaction && styles.chosen)}
               type="button"
-              aria-pressed={emoji === reaction}
+              role="menuitemradio"
+              aria-checked={emoji === reaction}
+              tabIndex={-1}
               onClick={() => {
                 onClose();
                 onReact(emoji === reaction ? '' : emoji);
@@ -135,6 +92,8 @@ export const MessageMenu = ({
           <button
             className={styles.reaction}
             type="button"
+            role="menuitem"
+            tabIndex={-1}
             title={t('reactions.more')}
             aria-label={t('reactions.more')}
             onClick={() => {
@@ -146,18 +105,11 @@ export const MessageMenu = ({
           </button>
         </div>
       )}
-      {actions.map((action, index) => (
-        <button
-          key={action}
-          className={cx(styles.item, action === MessageAction.Delete && styles.danger)}
-          type="button"
-          role="menuitem"
-          autoFocus={index === 0}
-          onClick={() => void choose(action)}
-        >
+      {actions.map(action => (
+        <MenuItem key={action} danger={action === MessageAction.Delete} onPick={() => void choose(action)}>
           {t(LABELS[action])}
-        </button>
+        </MenuItem>
       ))}
-    </div>
+    </Menu>
   );
 };

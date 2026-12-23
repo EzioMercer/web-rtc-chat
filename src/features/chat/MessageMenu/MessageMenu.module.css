@@ -1,65 +1,25 @@
-.menu {
-  --focus-offset: -2px;
-
-  position: absolute;
-  top: calc(100% + 4px);
-  z-index: var(--layer-menu);
-  display: flex;
-  flex-direction: column;
-  min-width: 150px;
-  padding: var(--space-xs);
-  background: var(--surface-raised);
-  border: 1px solid var(--stroke-raised);
-  border-radius: var(--radius-m);
-  box-shadow: var(--shadow-l);
-}
-
-.right {
-  inset-inline-end: 0;
-}
-
-.left {
-  inset-inline-start: 0;
-}
-
-.item {
-  padding: var(--space-m) var(--space-l);
-  border: none;
-  border-radius: var(--radius-s);
-  background: transparent;
-  color: var(--text-main);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-.item:hover,
-.item:focus-visible {
-  background: var(--surface-hover);
-}
-
-.danger {
-  color: var(--text-danger);
-}
-
-/* The quick reactions, in a row above the actions. */
+/* The quick reactions and the +, in a row above the actions (in two when the text is much bigger): each as wide as a
+   finger needs, a little less on the narrowest screens. */
 .reactions {
   display: flex;
-  gap: var(--space-3xs);
+  flex-wrap: wrap;
+  box-sizing: border-box;
+  width: calc(7 * 2.75rem);
+  max-width: 100%;
   padding-bottom: var(--space-xs);
   margin-bottom: var(--space-2xs);
   border-bottom: 1px solid var(--stroke-soft);
 }
 
 .reaction {
+  flex: 1 0 max(38px, 1.5em);
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  height: var(--size-tap);
   padding: 0;
   border: none;
-  border-radius: 50%;
+  border-radius: var(--radius-full);
   background: transparent;
   color: var(--text-soft);
   font-size: var(--emoji-m);

@@ -1,6 +1,7 @@
 import {
   Fragment,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -27,6 +28,7 @@ import {
   PinReach,
   type ReplyPart,
 } from '../../../core/chat/types.ts';
+import { NOTES_KEY } from '../../../core/chat/config.ts';
 import { fitsPart } from '../../../core/chat/fitsPart.ts';
 import { pinReach } from '../../../core/chat/pinReach.ts';
 import { canReact } from '../../../core/chat/canReact.ts';
@@ -45,6 +47,7 @@ import { sendAgain } from '../../../store/thunks/chat/sendAgain.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { editStarted, pickStarted, pickToggled, replyStarted } from '../../../store/ui/uiSlice.ts';
+import { Hidden } from '../../../ui/Hidden/Hidden.tsx';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { ConfirmDialog } from '../../../ui/ConfirmDialog/ConfirmDialog.tsx';
 import { MessageMeta } from '../../../ui/MessageMeta/MessageMeta.tsx';
@@ -69,6 +72,7 @@ import { editedOf } from '../../../core/chat/editedOf.ts';
 import { textOf } from '../../../core/chat/textOf.ts';
 import { metaFor } from './metaFor.ts';
 import styles from './MessageList.module.css';
+import { useMessageKeys } from './useMessageKeys.ts';
 import { useSeenOnScreen } from './useSeenOnScreen.ts';
 import { useSwipeReply } from './useSwipeReply.ts';
 import { useRtl } from '../../../hooks/useRtl.ts';
@@ -86,6 +90,10 @@ type Props = {
 };
 
 const NONE: Message[] = [];
+
+type Point = { x: number; y: number };
+
+const pointOf = (e: MouseEvent | PointerEvent): Point => ({ x: e.clientX, y: e.clientY });
 
 // A message the list draws: a deleted one's marker draws nothing.
 type ShownMessage = Exclude<Message, DeletedMessage>;
@@ -163,9 +171,6 @@ const onCaption = (e: SyntheticEvent) => e.target instanceof Element && e.target
 const onControl = (e: SyntheticEvent) => e.target instanceof Element
   && e.target.closest('a, button, input, video, audio') !== null;
 
-// A double click and the second tap that made it come this close together (ms).
-const SAME_TAP_MS = 50;
-
 // Where the time and mark go: in the corner of a text, a file's caption or a voice message, next to the last line
 // of words when there's room (a hidden copy keeps the room free); on a line of its own under a file or round video;
 // a location draws its own. The app's own notes have none.
@@ -238,8 +243,9 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
   const { messages, byId, flash } = pages;
   // The day whose label was tapped, to go to a date from.
   const [dating, setDating] = useState<number | null>(null);
-  // The open menu: its message and what it offered when it opened (it doesn't change under the finger).
-  const [menu, setMenu] = useState<{ id: string; actions: MessageAction[] } | null>(null);
+  // The open menu: its message, what it offered when it opened (it doesn't change under the finger), and where that
+  // was pressed.
+  const [menu, setMenu] = useState<{ id: string; actions: MessageAction[]; at?: Point } | null>(null);
   // The message whose delete is being asked about, whether "Delete for everyone" is ticked, and when it was asked.
   const [asking, setAsking] = useState<{ id: string; everyone: boolean; at: number } | null>(null);
   // The message whose Forward window is open.
@@ -262,8 +268,9 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
   const firstTap = useRef<{ id: string; timer: number } | null>(null);
   // The last two taps that open or close a menu, to measure a double tap by (see doubleTaps).
   const lastTaps = useRef<{ id: string; at: number }[]>([]);
-  // When the last double tap was reacted to, so the browser's own double-click that follows it isn't taken again.
-  const doubled = useRef(-Infinity);
+  // The last press made a double tap: the browser's own double-click for it, which can come late on a busy phone, isn't
+  // taken again.
+  const doubled = useRef(false);
   const asked = messages.find(message => message.id === asking?.id);
   // Ticked only counts where it is offered: the message may have changed under the question.
   const offersEveryone = asked !== undefined && deletesForEveryone(asked, reach);
@@ -277,6 +284,19 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
   const picked = useAppSelector(state => (state.ui.picking?.key === convKey ? state.ui.picking.ids : null));
   const picking = picked !== null;
   const marks = listMarks(messages, line);
+  const menuOf = messages.find((message): message is ShownMessage => (
+    message.id === menu?.id && message.kind !== MessageKind.Deleted));
+  // For ids on the page: a message's own can hold anything (theirs come from the other side).
+  const ids = useId();
+  const byIndex = new Map(messages.map((message, index) => [message.id, index]));
+
+  const authorOf = (message: ShownMessage) => {
+    if (message.from === MessageAuthor.System || convKey === NOTES_KEY) {
+      return null;
+    }
+
+    return message.from === MessageAuthor.Me ? t('quote.you') : peerName;
+  };
 
   const startReply = (id: string) => {
     setMenu(null);
@@ -288,11 +308,14 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
   const textSelected = () => !(window.getSelection()?.isCollapsed ?? true);
 
   // What a message's menu offers now (read from the store: a timer may open it).
-  const menuFor = (id: string) => {
+  const menuFor = (id: string, at?: Point) => {
     const message = dispatch(findMessage(convKey, id));
 
-    return message ? { id, actions: messageActions(message, reach, pins) } : null;
+    return message ? { id, at, actions: messageActions(message, reach, pins) } : null;
   };
+
+  const inList = (id: string) => listRef.current
+    ?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`) ?? null;
 
   // Whether we can react to a message now: not in a blocked contact's chat or in Notes, nor while selecting.
   const reactable = (message: Message) => reach === ChatReach.Everyone && !picking && canReact(message);
@@ -340,23 +363,24 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
 
     if (waited) {
       noteDoubleTap(id);
-      doubled.current = e.timeStamp;
+      doubled.current = true;
       doubleTap(id);
 
       return;
     }
 
     const message = dispatch(findMessage(convKey, id));
+    const at = pointOf(e);
 
     if (menu?.id === id || !message || !reactable(message)) {
-      setMenu(current => (current?.id === id ? null : menuFor(id)));
+      setMenu(current => (current?.id === id ? null : menuFor(id, at)));
 
       return;
     }
 
     const timer = window.setTimeout(() => {
       firstTap.current = null;
-      setMenu(menuFor(id));
+      setMenu(menuFor(id, at));
     }, doubleTaps.wait());
 
     firstTap.current = { id, timer };
@@ -366,7 +390,7 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
   // second tap slower than the menu waited (the menu opened, and that tap closed it). That one is measured, so the wait
   // grows. On a computer a text's single click does nothing, so this is the only way there.
   const doubleClick = (e: MouseEvent, id: string) => {
-    if (picking || onControl(e) || e.timeStamp - doubled.current < SAME_TAP_MS) {
+    if (picking || onControl(e) || doubled.current) {
       return;
     }
 
@@ -456,7 +480,7 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
     }
 
     e.preventDefault();
-    setMenu(menuFor(id));
+    setMenu(menuFor(id, pointOf(e)));
   };
 
   const endHold = () => {
@@ -553,7 +577,7 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
     e.preventDefault();
 
     if (!press.current.touch) {
-      setMenu(menuFor(id));
+      setMenu(menuFor(id, pointOf(e)));
     }
   };
 
@@ -572,8 +596,13 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
 
   useSeenOnScreen(convKey, listRef, messages);
 
+  const keys = useMessageKeys(listRef, {
+    onOpen: id => (picking ? dispatch(pickToggled({ key: convKey, id })) : setMenu(menuFor(id))),
+  });
+
   // One message's line, with the unread line before it if it goes there.
   const renderMessage = (message: ShownMessage) => {
+    const nameId = `${ids}-${byIndex.get(message.id)}`;
     const original = message.replyTo === undefined ? undefined : byId.get(message.replyTo);
     const mine = message.from === MessageAuthor.Me;
     const answerable = canWrite && canReply(message) && !picking;
@@ -604,8 +633,6 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
             thumb needn't reach the bubble. */}
         <div
           className={cx(styles.row, picking && styles.picking, ticked && styles.ticked)}
-          role={picking ? 'checkbox' : undefined}
-          aria-checked={picking ? ticked : undefined}
           onPointerDown={e => rowDown(e, message.id, answerable)}
           onPointerMove={(e) => {
             if (swipe.move(e)) {
@@ -636,6 +663,10 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
           )}
           <div
             data-id={message.id}
+            // Read as who wrote it, then everything in the bubble: words, reactions, when, and how far it got.
+            role={picking ? 'checkbox' : 'article'}
+            aria-checked={picking ? ticked : undefined}
+            aria-labelledby={`${nameId}-by ${nameId}`}
             className={cx(
               styles.msg,
               styles[message.from],
@@ -647,9 +678,12 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
             style={swiped ? { transform: `translateX(${swiped.offset}px)` } : undefined}
             onPointerDown={(e) => {
               press.current = { at: e.timeStamp, touch: e.pointerType !== 'mouse' };
+              doubled.current = false;
 
               if (!tappable(message) && !picking) {
-                startHold(e, () => setMenu(menuFor(message.id)));
+                const at = pointOf(e);
+
+                startHold(e, () => setMenu(menuFor(message.id, at)));
               }
             }}
             onPointerMove={tappable(message) ? undefined : moveHold}
@@ -671,7 +705,9 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
                 ? contextMenu(e, message.id)
                 : holdMenu(e, message.id))}
           >
+            <Hidden id={`${nameId}-by`}>{authorOf(message)}</Hidden>
             <div
+              id={nameId}
               className={cx(
                 styles.bubble,
                 bare(message) ? styles.bare : mine && styles.mine,
@@ -707,23 +743,33 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
                 </div>
               )}
             </div>
-            {answerable && (
-            // With a mouse: shows beside the bubble while the pointer is over it.
-              <button
-                className={styles.replyButton}
-                type="button"
-                title={t('chat.reply')}
-                aria-label={t('chat.reply')}
-                onPointerDown={e => e.stopPropagation()}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  startReply(message.id);
-                }}
-              >
-                <span className={styles.replyCircle}>
-                  <Icon name="reply" size={16} />
-                </span>
-              </button>
+            {!picking && message.from !== MessageAuthor.System && (
+              // Beside the bubble while a mouse is over it or the keyboard is on the message; a phone's screen reader
+              // finds them too, where a long press isn't at hand.
+              <div className={styles.side} onPointerDown={e => e.stopPropagation()} onClick={e => e.stopPropagation()}>
+                {answerable && (
+                  <button
+                    className={styles.sideButton}
+                    type="button"
+                    title={t('chat.reply')}
+                    aria-label={t('chat.reply')}
+                    onClick={() => startReply(message.id)}
+                  >
+                    <span className={styles.sideCircle}><Icon name="reply" size={16} /></span>
+                  </button>
+                )}
+                <button
+                  className={styles.sideButton}
+                  type="button"
+                  title={t('chat.options')}
+                  aria-label={t('chat.options')}
+                  aria-haspopup="menu"
+                  aria-expanded={menu?.id === message.id}
+                  onClick={() => setMenu(menu?.id === message.id ? null : menuFor(message.id))}
+                >
+                  <span className={styles.sideCircle}><Icon name="more" size={16} /></span>
+                </button>
+              </div>
             )}
             {swiped && (
               <span
@@ -733,19 +779,6 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
                 <Icon name="reply" size={18} />
               </span>
             )}
-            {menu?.id === message.id && !picking && (
-              <MessageMenu
-                actions={menu.actions}
-                text={textOf(message) ?? null}
-                mine={mine}
-                reaction={reactable(message) ? message.reactions?.mine ?? '' : null}
-                onReact={emoji => react(message.id, emoji)}
-                onMoreReactions={() => setChoosing(message.id)}
-                onClose={() => setMenu(null)}
-                onEarlyTap={e => menuTap(e, message.id)}
-                onAction={action => act(message.id, action)}
-              />
-            )}
           </div>
         </div>
       </Fragment>
@@ -753,7 +786,14 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
   };
 
   return (
-    <div ref={listRef} className={styles.list} onScroll={pages.onScroll}>
+    <div
+      ref={listRef}
+      className={styles.list}
+      role="region"
+      aria-label={t('chat.messages')}
+      onScroll={pages.onScroll}
+      {...keys}
+    >
       {pinSlot && pinned.length > 0 && createPortal(
         <PinBar key={pinned.length} messages={pinned} onGoTo={id => pages.goTo(id)} />,
         pinSlot,
@@ -777,6 +817,21 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
             <Icon name="chevronDown" />
           </button>
         </div>
+      )}
+      {menu && menuOf && !picking && (
+        <MessageMenu
+          key={menu.id}
+          anchor={() => inList(menu.id)}
+          at={menu.at}
+          actions={menu.actions}
+          text={textOf(menuOf) ?? null}
+          mine={menuOf.from === MessageAuthor.Me}
+          reaction={reactable(menuOf) ? menuOf.reactions?.mine ?? '' : null}
+          onReact={emoji => react(menu.id, emoji)}
+          onMoreReactions={() => setChoosing(menu.id)}
+          onClose={() => setMenu(null)}
+          onAction={action => act(menu.id, action)}
+        />
       )}
       {dating !== null && (
         <DateDialog

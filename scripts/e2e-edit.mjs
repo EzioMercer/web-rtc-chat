@@ -207,7 +207,7 @@ const replyBar = page => page.getByRole('button', { name: 'Cancel reply' });
 const menuItems = async (page, id) => {
   await bubble(page, id).click({ button: 'right' });
 
-  const items = await page.getByRole('menuitem').allInnerTexts();
+  const items = await page.locator('[role="menu"] > [role="menuitem"]').allInnerTexts();
 
   await page.keyboard.press('Escape');
 
@@ -564,8 +564,6 @@ const drawn = async (label, engine, device) => {
     if (device.isMobile) {
       await bubble(a.page, 'one').tap();
       await a.page.getByRole('menuitem', { name: 'Edit', exact: true }).waitFor();
-      // As a person would: a tap right after the menu opened was meant for the message (MENU_SETTLE_MS).
-      await pause(500);
       await a.page.getByRole('menuitem', { name: 'Edit', exact: true }).tap();
     } else {
       await fromMenu(a.page, 'one', 'Edit');

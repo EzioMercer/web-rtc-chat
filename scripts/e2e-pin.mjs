@@ -182,7 +182,7 @@ const bubble = (page, id) => page.locator(`[data-id="${id}"]`);
 const menuItems = async (page, id) => {
   await bubble(page, id).click({ button: 'right' });
 
-  const items = await page.getByRole('menuitem').allInnerTexts();
+  const items = await page.locator('[role="menu"] > [role="menuitem"]').allInnerTexts();
 
   await page.keyboard.press('Escape');
 

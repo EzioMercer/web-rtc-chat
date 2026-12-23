@@ -42,9 +42,6 @@ export const DOUBLE_TAPS_KEPT = 4;
 // ...but never shorter or longer than these (ms).
 export const DOUBLE_TAP_MIN = 250;
 export const DOUBLE_TAP_MAX = 1000;
-// A finger's tap on a menu that opened less than this ago (ms) was meant for the message: the list moves up to show
-// all of the menu, so a slow second tap would land on whatever is under it by then.
-export const MENU_SETTLE_MS = 400;
 
 // While a chat with unread messages is scrolled, or the page comes back into view, what is on screen is looked at
 // this long after (ms), at most that often: its messages count as seen (see useSeenOnScreen).

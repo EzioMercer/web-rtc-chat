@@ -112,7 +112,7 @@ const beside = async (bubble, how = 'click', top = false) => {
   await bubble[how]({ position: top ? { x: box.width - 16, y: 6 } : { x: box.width / 2, y: box.height - 4 } });
 };
 
-const menuItems = page => page.getByRole('menu').getByRole('menuitem').allTextContents();
+const menuItems = page => page.locator('[role="menu"] > [role="menuitem"]').allTextContents();
 
 const FILE_MENU = 'Open,Download,Reply,Forward,Pin,Select,Delete';
 

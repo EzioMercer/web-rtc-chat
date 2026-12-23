@@ -230,7 +230,7 @@ const pick = async (page, bubble, how, item = 'Delete') => {
 const menuItems = async (page, bubble) => {
   await bubble.click({ button: 'right' });
 
-  const items = await page.getByRole('menuitem').allInnerTexts();
+  const items = await page.locator('[role="menu"] > [role="menuitem"]').allInnerTexts();
 
   await page.keyboard.press('Escape');
 
@@ -260,7 +260,9 @@ const sendPendingIn = page => page.evaluate(async () => {
 });
 
 // The bubble of a text (it also shows the time, so its text is more than the message's).
-const textBubble = (page, text) => page.locator('[data-id]').filter({ hasText: new RegExp(`^${text}`) });
+const textBubble = (page, text) => page.locator('[data-id]').filter({
+  has: page.locator('[data-text]', { hasText: new RegExp(`^${text}`) }),
+});
 
 // The mark in the corner of one of our texts' bubble: its label.
 const markOf = (page, text) => textBubble(page, text).locator('span[aria-label], span:text("Not sent")').first()

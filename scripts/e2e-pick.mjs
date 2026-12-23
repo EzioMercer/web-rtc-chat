@@ -186,7 +186,7 @@ const pair = async (typeB, nameB) => {
     await menuSelect(page, two);
     check(await counter(page, 1).isVisible(), 'the menu\'s Select starts it with that message');
     check(!await page.getByRole('button', { name: 'Audio call' }).isVisible(), 'the bar takes the header\'s place');
-    check(await row(page, two).getAttribute('aria-checked') === 'true', 'its line is ticked');
+    check(await bubble(page, two).getAttribute('aria-checked') === 'true', 'it is ticked');
 
     const tabs = a.context.pages().length;
     let downloaded = false;

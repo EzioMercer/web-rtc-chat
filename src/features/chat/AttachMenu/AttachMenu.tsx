@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import { Icon } from '../../../ui/Icon/Icon.tsx';
+import { useRef, useState } from 'react';
 import type { IconName } from '../../../ui/Icon/paths.ts';
 import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
-import styles from './AttachMenu.module.css';
+import { Menu } from '../../../ui/Menu/Menu.tsx';
+import { MenuItem } from '../../../ui/Menu/MenuItem.tsx';
 import { useT } from '../../../hooks/useT.ts';
 
 type Item = {
@@ -21,58 +21,37 @@ type Props = {
 export const AttachMenu = ({ items, disabled }: Props) => {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
 
-  // Tapping anywhere else, or Escape, closes it.
-  useEffect(() => {
-    if (!open) {
-      return undefined;
-    }
-
-    const onDown = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setOpen(false);
-      }
-    };
-
-    document.addEventListener('pointerdown', onDown);
-    document.addEventListener('keydown', onKey);
-
-    return () => {
-      document.removeEventListener('pointerdown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
+  const close = () => setOpen(false);
 
   return (
-    <div ref={ref} className={styles.wrap}>
-      <IconButton icon="paperclip" label={t('attach.label')} disabled={disabled} onClick={() => setOpen(!open)} />
+    <>
+      <IconButton
+        ref={button}
+        icon="paperclip"
+        label={t('attach.label')}
+        disabled={disabled}
+        expanded={open}
+        onClick={() => setOpen(!open)}
+      />
       {open && (
-        <div className={styles.menu} role="menu">
+        <Menu label={t('attach.label')} anchor={() => button.current} onClose={close}>
           {items.map(item => (
-            <button
+            <MenuItem
               key={item.label}
-              className={styles.item}
-              type="button"
-              role="menuitem"
+              icon={item.icon}
               disabled={item.disabled}
-              onClick={() => {
-                setOpen(false);
+              onPick={() => {
+                close();
                 item.onPick();
               }}
             >
-              <span className={styles.icon}><Icon name={item.icon} size={18} /></span>
               {item.label}
-            </button>
+            </MenuItem>
           ))}
-        </div>
+        </Menu>
       )}
-    </div>
+    </>
   );
 };

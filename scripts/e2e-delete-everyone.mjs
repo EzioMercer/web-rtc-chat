@@ -243,12 +243,14 @@ const queueQuietly = (page, id, text) => dispatchIn(page, 'store/chat/chatSlice.
   text,
 });
 
-const textBubble = (page, text) => page.locator('[data-id]').filter({ hasText: new RegExp(`^${text}`) });
+const textBubble = (page, text) => page.locator('[data-id]').filter({
+  has: page.locator('[data-text]', { hasText: new RegExp(`^${text}`) }),
+});
 
 const menuItems = async (page, bubble) => {
   await bubble.click({ button: 'right' });
 
-  const items = await page.getByRole('menuitem').allInnerTexts();
+  const items = await page.locator('[role="menu"] > [role="menuitem"]').allInnerTexts();
 
   await page.keyboard.press('Escape');
 
@@ -463,7 +465,7 @@ const run = async (typeB, nameB) => {
   });
   await a.page.getByRole('button', { name: 'Options for Peer' }).click();
 
-  const items = await a.page.getByRole('menuitem').allInnerTexts();
+  const items = await a.page.locator('[role="menu"] > [role="menuitem"]').allInnerTexts();
 
   check(
     items.join().includes('Delete chat,Block,Delete contact') && !items.join().includes('for everyone'),
@@ -608,7 +610,7 @@ const run = async (typeB, nameB) => {
       if (count) {
         await a.page.getByRole('button', { name: 'Options for Peer' }).click();
 
-        const blockedItems = await a.page.getByRole('menuitem').allInnerTexts();
+        const blockedItems = await a.page.locator('[role="menu"] > [role="menuitem"]').allInnerTexts();
 
         check(
           !blockedItems.some(item => item.includes('for everyone')),

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useT } from '../../../hooks/useT.ts';
 import { chatList } from '../../../store/contacts/chatList.ts';
 import { chatPickEnded } from '../../../store/ui/uiSlice.ts';
@@ -33,6 +33,7 @@ export const ChatPickBar = () => {
   const selected = useAppSelector(state => state.ui.selected);
   const archiveOpen = useAppSelector(state => state.ui.archiveOpen);
   const [menu, setMenu] = useState(false);
+  const more = useRef<HTMLButtonElement>(null);
   const picked = chatList(list, chat, selected)
     .filter(contact => contact.archived === archiveOpen && ids?.includes(contact.id));
   const count = picked.length;
@@ -74,13 +75,17 @@ export const ChatPickBar = () => {
             onClick={() => run(action)}
           />
         ))}
-        {/* Kept from the menu's own "click beside it closes it", so a second press closes it rather than reopening. */}
-        <span className={styles.more} onPointerDown={e => e.stopPropagation()}>
-          <IconButton icon="more" label={t('pick.more')} onClick={() => setMenu(!menu)} />
-        </span>
+        <IconButton ref={more} icon="more" label={t('pick.more')} expanded={menu} onClick={() => setMenu(!menu)} />
       </div>
       {menu && (
-        <ContactMenu contacts={picked} onClose={() => setMenu(false)} onDone={end} omit={QUICK} />
+        <ContactMenu
+          contacts={picked}
+          anchor={() => more.current}
+          name={t('pick.more')}
+          onClose={() => setMenu(false)}
+          onDone={end}
+          omit={QUICK}
+        />
       )}
       {dialog}
     </div>

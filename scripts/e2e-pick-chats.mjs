@@ -196,7 +196,7 @@ const menuItem = async (page, contact, item) => {
 const more = async (page) => {
   await page.getByRole('button', { name: 'More actions' }).click();
 
-  return page.getByRole('menuitem').allTextContents();
+  return page.locator('[role="menu"] > [role="menuitem"]').allTextContents();
 };
 
 const closeMore = page => page.getByRole('button', { name: 'More actions' }).click();
