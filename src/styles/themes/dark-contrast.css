@@ -47,10 +47,12 @@
   --stroke-button: var(--gray-20);
   --stroke-raised: var(--gray-20);
   --stroke-accent: var(--blue-40);
-  --stroke-focus: var(--amber-40);
+  --stroke-focus: var(--amber-30);
 
-  /* The line around what is chosen in a list (the open chat): a shade alone is too weak here. */
+  /* The line around what is chosen in a list (the open chat): a shade alone is too weak here. The keyboard's line takes
+     its place, as wide: 3 to 1 between the two, so they are told apart without seeing colours. */
   --line-selected: 2px;
+  --stroke-selected: var(--blue-65);
 
   --shadow-s: none;
   --shadow-m: none;

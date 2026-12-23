@@ -31,10 +31,14 @@
 }
 
 .current {
-  --focus-offset: calc(-2px - 2 * var(--line-selected));
-
   background: var(--surface-selected);
-  box-shadow: inset 3px 0 0 var(--stroke-accent), inset 0 0 0 var(--line-selected) var(--stroke-accent);
+  box-shadow: inset 3px 0 0 var(--stroke-selected), inset 0 0 0 var(--line-selected) var(--stroke-selected);
+}
+
+/* The keyboard's outline takes the place of that line, as wide: one frame, never two. */
+.current:focus-visible {
+  background: var(--surface-selected);
+  box-shadow: none;
 }
 
 .flag {

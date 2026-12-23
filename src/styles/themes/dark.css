@@ -50,6 +50,7 @@
 
   /* The line around what is chosen in a list (the open chat): its shade is enough here. */
   --line-selected: 0px;
+  --stroke-selected: var(--blue-50);
 
   --shadow-s: none;
   --shadow-m: 0 3px 10px rgb(0 0 0 / 0.4);

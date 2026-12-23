@@ -29,12 +29,6 @@
   cursor: pointer;
 }
 
-/* Room for the keyboard's outline past the last icon, taken from the space before the menu's button, so nothing moves. */
-.open:has(~ .more) {
-  margin-inline-end: calc(var(--space-s) * -1);
-  padding-inline-end: var(--space-s);
-}
-
 .row:hover {
   background: var(--surface-hover);
 }
@@ -49,15 +43,22 @@
   background: color-mix(in srgb, var(--fill-accent) 24%, transparent);
 }
 
-/* A line around it, in the themes that have one; the keyboard's own is drawn inside it, so both are seen. */
+/* A line around it, in the themes that have one. */
 .selected,
 .ticked {
-  box-shadow: inset 0 0 0 var(--line-selected) var(--stroke-accent);
+  box-shadow: inset 0 0 0 var(--line-selected) var(--stroke-selected);
 }
 
-.selected .open,
-.ticked .open {
-  --focus-offset: calc(-2px - 2 * var(--line-selected));
+/* Where the keyboard is: around the whole row, not only its first button. On a chosen row it takes the place of the
+   line above, as wide: one frame, never two. */
+.row:has(> .open:focus-visible) {
+  outline: 2px solid var(--stroke-focus);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
+.open:focus-visible {
+  outline-color: transparent;
 }
 
 .dot {

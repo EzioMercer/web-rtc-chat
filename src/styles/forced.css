@@ -52,7 +52,9 @@
     --stroke-accent: Highlight;
     --stroke-focus: Highlight;
     --stroke-forced: CanvasText;
+    /* Not the keyboard's colour: both can be in one list, around two rows. */
     --line-selected: 2px;
+    --stroke-selected: CanvasText;
 
     --theirs-surface: Canvas;
     --theirs-soft: Canvas;

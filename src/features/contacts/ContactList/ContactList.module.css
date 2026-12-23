@@ -102,13 +102,15 @@
   font-weight: 600;
 }
 
-/* The line and the keyboard's inside it: as a contact's row (see ContactRow). */
 .selected,
 .selected:hover:enabled {
-  --focus-offset: calc(-2px - 2 * var(--line-selected));
-
   background: var(--surface-selected);
-  box-shadow: inset 0 0 0 var(--line-selected) var(--stroke-accent);
+  box-shadow: inset 0 0 0 var(--line-selected) var(--stroke-selected);
+}
+
+/* The keyboard's outline takes the place of that line, as wide: one frame, never two (as in ContactRow). */
+.selected:focus-visible {
+  box-shadow: none;
 }
 
 /* A circle for a dot or one digit, growing into a pill for more. */

@@ -97,10 +97,10 @@ describe('themes', () => {
 
   it.each(LOOKS.filter(higher))('%s: lines show what is chosen and where a part ends', (look) => {
     expect(themeColor(look)('line-selected')).toBe('2px');
-    expect(tooLow(look, [
-      ['stroke-accent', surfaces(['panel', 'selected'])],
-      ['stroke-soft', surfaces(['app', 'panel', 'chat', 'field', 'raised'])],
-    ], AAA)).toEqual([]);
+    expect(tooLow(look, [['stroke-soft', surfaces(['app', 'panel', 'chat', 'field', 'raised'])]], AAA)).toEqual([]);
+    expect(tooLow(look, [['stroke-selected', surfaces(['panel', 'raised'])]], AA)).toEqual([]);
+    // The keyboard's line comes in its place: told apart without seeing colours.
+    expect(tooLow(look, [['stroke-selected', ['surface-selected', 'stroke-focus']]], GRAPHIC)).toEqual([]);
   });
 });
 
@@ -168,11 +168,13 @@ describe('the components\' styles', () => {
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .matchAll(/([^{}]+)\{([^{}]*)\}/g)]
       .map(([, selector, body]) => ({ file, selector: selector.trim(), body })));
-    const shaded = rules.filter(({ body }) => /background: var\(--surface-selected\)/.test(body));
+    // With the keyboard on it, its outline is the line.
+    const shaded = rules.filter(({ selector, body }) => /background: var\(--surface-selected\)/.test(body)
+      && !selector.endsWith(':focus-visible'));
 
     const lined = ({ file, selector }: { file: string; selector: string }) => rules.some(rule => rule.file === file
       && rule.selector.split(/,\s*/)[0] === selector.split(/,\s*/)[0]
-      && /(box-shadow|border-color):[^;]*var\(--stroke-accent\)/.test(rule.body));
+      && /(box-shadow|border-color):[^;]*var\(--stroke-(accent|selected)\)/.test(rule.body));
 
     expect(shaded.length).toBeGreaterThan(4);
     expect(shaded.filter(rule => !lined(rule)).map(({ file, selector }) => `${file}: ${selector}`)).toEqual([]);

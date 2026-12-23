@@ -651,9 +651,9 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - A theme is only a list of names, so custom ones need no change in any component.
 - In a palette forced by the system (`forced-colors`) `forced.css` gives every name one of the system's colours; what
   only a pale colour tells apart (an avatar) gets a line there: `--stroke-forced`, or an outline.
-- What is chosen in a list has a shade (`--surface-selected`) and a line around it, `--line-selected` wide: none in the
-  ordinary themes, 2px with higher contrast and in a forced palette, where the shade is too weak. The keyboard's outline
-  goes inside it (`--focus-offset`).
+- What is chosen in a list has a shade (`--surface-selected`) and a line around it (`--stroke-selected`,
+  `--line-selected` wide): none in the ordinary themes, 2px with higher contrast and in a forced palette, where the shade
+  is too weak. The keyboard's outline takes its place, as wide: one frame, never two, told apart by its colour (3 to 1).
 - `<html data-motion>` (`Motion`: on, off), set with the theme, says if things may move: `prefers-reduced-motion` is
   never used in a style. A transition takes `--motion-fast` or `--motion-slow` (nothing when off); an animation needs a
   `:global([data-motion='off'])` rule (`tests/unit/motion.test.ts`), code reads `state.theme.motion`.

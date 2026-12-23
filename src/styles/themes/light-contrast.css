@@ -49,8 +49,10 @@
   --stroke-accent: var(--blue-90);
   --stroke-focus: var(--gray-110);
 
-  /* The line around what is chosen in a list (the open chat): a shade alone is too weak here. */
+  /* The line around what is chosen in a list (the open chat): a shade alone is too weak here. The keyboard's line takes
+     its place, as wide: 3 to 1 between the two, so they are told apart without seeing colours. */
   --line-selected: 2px;
+  --stroke-selected: var(--blue-75);
 
   --shadow-s: none;
   --shadow-m: none;

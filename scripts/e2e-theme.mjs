@@ -98,6 +98,13 @@ const openAppearance = async (page) => {
   };
 };
 
+// The device's settings changed together. Playwright changes them one by one, and its Firefox doesn't tell the page
+// about the contrast: so light or dark comes last, and must be another than before.
+const deviceHas = async (page, { colorScheme, ...others }) => {
+  await page.emulateMedia(others);
+  await page.emulateMedia({ colorScheme });
+};
+
 const run = async (type) => {
   const name = type.name();
 
@@ -132,19 +139,18 @@ const run = async (type) => {
     await is(page, 'dark', 'a dark device');
     await page.emulateMedia({ colorScheme: 'light' });
     await is(page, 'light', 'the device turned light, on the first screen');
-    // Light and dark change each time: Playwright's Firefox doesn't tell the page when only the contrast does.
-    await page.emulateMedia({ colorScheme: 'dark', contrast: 'more' });
+    await deviceHas(page, { colorScheme: 'dark', contrast: 'more' });
     await is(page, 'dark-contrast', 'the device asking for more contrast, dark');
-    await page.emulateMedia({ colorScheme: 'light', contrast: 'more' });
+    await deviceHas(page, { colorScheme: 'light', contrast: 'more' });
     await is(page, 'light-contrast', 'and light');
-    await page.emulateMedia({ colorScheme: 'dark', contrast: 'no-preference' });
+    await deviceHas(page, { colorScheme: 'dark', contrast: 'no-preference' });
     await is(page, 'dark', 'and no longer');
     await moves(page, true, 'a device that says nothing about animations');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await moves(page, false, 'the device asking for fewer');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await moves(page, true, 'and no longer');
-    await page.emulateMedia({ colorScheme: 'light', contrast: 'no-preference' });
+    await deviceHas(page, { colorScheme: 'light', contrast: 'no-preference' });
     await createIdentity(page, 'No protection');
 
     const { colours, contrast, animations } = await openAppearance(page);
@@ -178,7 +184,7 @@ const run = async (type) => {
     await again.colours.getByLabel('Light').check();
     await again.contrast.getByLabel('Off').check();
     await again.animations.getByLabel('On').check();
-    await page.emulateMedia({ colorScheme: 'dark', contrast: 'more', reducedMotion: 'reduce' });
+    await deviceHas(page, { colorScheme: 'dark', contrast: 'more', reducedMotion: 'reduce' });
     await page.waitForTimeout(300);
     await is(page, 'light', 'Light and Off chosen: the device no longer matters');
     await moves(page, true, 'On chosen, also on a device asking for fewer');
@@ -235,7 +241,7 @@ const run = async (type) => {
     await still.waitFor();
     await page.waitForFunction(() => document.querySelector('[class*="_pane_"] canvas')?.width > 0);
     check(await still.count() === 1 && await moving.count() === 0, 'a GIF stands still, its first frame drawn');
-    await page.emulateMedia({ colorScheme: 'dark', contrast: 'more', reducedMotion: 'no-preference' });
+    await deviceHas(page, { colorScheme: 'dark', contrast: 'more', reducedMotion: 'no-preference' });
     await moving.waitFor();
     check(await still.count() === 0, 'and moves with animations on');
 
