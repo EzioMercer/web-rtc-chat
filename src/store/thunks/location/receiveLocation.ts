@@ -1,6 +1,5 @@
 import { LIVE_MAX_MS } from '../../../core/location/config.ts';
-import { sendControl } from '../../../core/webrtc/sendControl.ts';
-import { ControlType, type LocationSignal } from '../../../core/webrtc/types.ts';
+import type { LocationSignal } from '../../../core/webrtc/types.ts';
 import { answerOf } from '../../chat/answerOf.ts';
 import { peerLocationReceived, unreadArrived } from '../../chat/chatSlice.ts';
 import { messageIndex } from '../../../core/chat/messageIndex.ts';
@@ -13,8 +12,8 @@ import { stamp } from '../../../core/time/stamp.ts';
 import { forwardedField } from '../../../core/chat/forwardedField.ts';
 
 // Their location: a one-time one, or the start of a live one (its moves and stop come apart: see receiveLocationMove,
-// receiveLocationStop), at the end of the chat like a text. A copy of one we have (our confirmation was lost) is only
-// confirmed again. A live one that already ended when it first arrives (it waited on their side) is shown as ended.
+// receiveLocationStop), at the end of the chat like a text. A copy of one we have (our confirmation was lost) changes
+// nothing. A live one that already ended when it first arrives (it waited on their side) is shown as ended.
 export const receiveLocation = (key: string, signal: LocationSignal): AppThunk<Promise<void>> => async (
   dispatch,
   getState,
@@ -25,8 +24,6 @@ export const receiveLocation = (key: string, signal: LocationSignal): AppThunk<P
     return;
   }
 
-  // Confirm it arrived, even if it's a copy: the first confirmation may have been lost.
-  sendControl(key, { t: ControlType.Ack, id: signal.id });
   // It, or the message it answers, may be saved but not loaded.
   await dispatch(loadMessages(key, [ours, signal.replyTo]));
 

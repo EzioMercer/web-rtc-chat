@@ -23,14 +23,14 @@ import { track } from './track.ts';
 import { unlink } from './unlink.ts';
 import { untrack } from './untrack.ts';
 import { now } from '../../core/time/now.ts';
-import { AckOf } from '../../core/webrtc/types.ts';
 import { stamp } from '../../core/time/stamp.ts';
 import type { Stamp } from '../../core/time/types.ts';
 
 // A text joining a chat, ours or theirs; theirs says how many times it was edited (see Edits).
 type NewText = ForwardMark & Answer & { id: string; text: string; edited?: number };
 
-// What happens to messages of any kind: added, on their way, confirmed, sent again, given up, deleted.
+// What happens to messages of any kind: added, on their way, sent again, given up, deleted. (Confirmed: see
+// changesDeliveredReducer.)
 export const messageReducers = {
   // The app's own note in a chat ("Connection closed."), as a text key and values.
   addNotice: {
@@ -114,47 +114,6 @@ export const messageReducers = {
         delete message.sent;
       }
     });
-  },
-  // `of`: what they confirm (see AckOf): the message (when missing), a live location's stop (a marker kept only to send
-  // it goes), or that they deleted one deleted for everyone (its marker goes). A whole chat's is handled with the
-  // contact.
-  // `v`: for edits, the last one they reached (see EditStep): those up to it are dropped.
-  messageDelivered: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; of?: AckOf; v?: number }>>) => {
-    const { key, id, of = AckOf.Message, v = 0 } = payload;
-    const list = state.conversations[key];
-    const index = messageIndex(list, id);
-    const message = list?.[index];
-
-    if (!list || !message || message.from !== MessageAuthor.Me) {
-      return;
-    }
-
-    if (message.kind === MessageKind.Deleted) {
-      if ((of === AckOf.Stop && message.stop) || (of === AckOf.Delete && message.tell)) {
-        removeMessage(state, key, index);
-        untrack(state, key, id);
-      }
-
-      return;
-    }
-
-    if (of === AckOf.Edit && (message.kind === MessageKind.Text || message.kind === MessageKind.File)) {
-      const edits = message.edits?.filter(step => step.v > v);
-
-      if (edits?.length) {
-        message.edits = edits;
-      } else {
-        delete message.edits;
-      }
-    } else if (of === AckOf.Stop && message.kind === MessageKind.Location) {
-      delete message.stopUntil;
-    } else if (of === AckOf.Message && (message.kind === MessageKind.Text || message.kind === MessageKind.Location)) {
-      delete message.pending;
-      delete message.sent;
-      delete message.tried;
-    }
-
-    track(state, key, message);
   },
   // Send again, after it was given up: it goes to the end, as written now.
   messageMovedToEnd: {

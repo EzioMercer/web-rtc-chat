@@ -212,9 +212,9 @@ const dispatchIn = (page, module, name, payload) => page.evaluate(async ({ m, n,
 }, { m: module, n: name, p: payload });
 
 const control = (page, message) => page.evaluate(async (m) => {
-  const { sendControl } = await import('/web-rtc-chat/src/core/webrtc/sendControl.ts');
+  const { sendKept } = await import('/web-rtc-chat/src/core/webrtc/sendKept.ts');
 
-  return sendControl('manual', m);
+  return sendKept('manual', m);
 }, message);
 
 const ControlType = { Text: 0, Delete: 17, ChatDelete: 18 };
@@ -620,7 +620,10 @@ const run = async (typeB, nameB) => {
 
   // A delete for everyone not confirmed yet is saved: after a reload it still waits.
   await queueQuietly(a.page, 'kept1', 'kept for later');
-  await dispatchIn(a.page, 'store/chat/chatSlice.ts', 'messageDelivered', { key: KEY, id: 'kept1' });
+  await dispatchIn(a.page, 'store/chat/chatSlice.ts', 'changesDelivered', {
+    key: KEY,
+    signals: [{ t: ControlType.Text, id: 'kept1' }],
+  });
   await dispatchIn(a.page, 'store/chat/chatSlice.ts', 'messageDeleted', { key: KEY, id: 'kept1', everyone: true });
   await queueQuietly(a.page, 'gone1', 'deleted with the chat');
   // Delete chat (here only) keeps it: it still has to go.

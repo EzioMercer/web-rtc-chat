@@ -1,5 +1,5 @@
 import { nanoid } from '@reduxjs/toolkit';
-import { sendControl } from '../../../core/webrtc/sendControl.ts';
+import { sendKept } from '../../../core/webrtc/sendKept.ts';
 import { ControlType } from '../../../core/webrtc/types.ts';
 import { blockedSet, chatClearAsked } from '../../contacts/contactsSlice.ts';
 import type { AppThunk } from '../../store.ts';
@@ -26,7 +26,7 @@ export const deleteChatForEveryone = (id: string, block = false): AppThunk => (d
     dispatch(blockedSet({ id, blocked: true }));
   }
 
-  if (!sendControl(id, { t: ControlType.ChatDelete, id: request })) {
+  if (!sendKept(id, { t: ControlType.ChatDelete, id: request })) {
     void dispatch(connectContact(id));
   }
 };

@@ -9,7 +9,7 @@ import { type Session, MovePhase } from '../../../core/webrtc/types.ts';
 export const bindChannel = (session: Session, channel: RTCDataChannel, dispatch: AppDispatch) => {
   session.channel = channel;
   channel.onopen = () => dispatch(sessionOpened(session));
-  channel.onmessage = (e: MessageEvent) => handleControlMessage(session.key, e.data, dispatch);
+  channel.onmessage = (e: MessageEvent) => handleControlMessage(session, e.data, dispatch);
 
   channel.onclose = () => {
     // The channel of a connection the call moved away from: nothing is lost.

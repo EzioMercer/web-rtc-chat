@@ -191,7 +191,7 @@ export type GeoPoint = {
 };
 
 // A place shared in the chat: once, or live (it moves with the sender until `liveUntil`). A live one starts like a
-// one-time one (acked, sent again until confirmed); its moves then go without an ack, and an early stop is acked.
+// one-time one (sent again until confirmed); its moves then go without a confirmation, and an early stop with one.
 export type LocationMessage = GeoPoint & ReplyLinks & ForwardMark & Reacted & {
   kind: MessageKind.Location;
   id: string;

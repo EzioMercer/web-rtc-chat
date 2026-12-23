@@ -5,7 +5,7 @@ import { textOf } from '../../../core/chat/textOf.ts';
 import { FileStatus, MessageKind } from '../../../core/chat/types.ts';
 import { now } from '../../../core/time/now.ts';
 import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
-import { sendControl } from '../../../core/webrtc/sendControl.ts';
+import { sendKept } from '../../../core/webrtc/sendKept.ts';
 import { ControlType } from '../../../core/webrtc/types.ts';
 import { messageEdited } from '../../chat/chatSlice.ts';
 import { linkable } from '../../chat/linkable.ts';
@@ -60,7 +60,7 @@ export const editMessage = (key: string, id: string, text: string): AppThunk<Pro
 
   dispatch(messageEdited({ key, id, changes, v, at: now() }));
 
-  if (!sendControl(key, { t: ControlType.Edit, id, v, changes }) && key !== MANUAL_KEY) {
+  if (!sendKept(key, { t: ControlType.Edit, id, v, changes }) && key !== MANUAL_KEY) {
     void dispatch(connectContact(key));
   }
 

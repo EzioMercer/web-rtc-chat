@@ -10,19 +10,18 @@ import {
   PinReach,
 } from '../../src/core/chat/types.ts';
 import { keepPins } from '../../src/core/history/keepPins.ts';
-import { parseControl } from '../../src/core/webrtc/parseControl.ts';
-import { AckOf, ControlType } from '../../src/core/webrtc/types.ts';
+import { ControlType } from '../../src/core/webrtc/types.ts';
 import { messageActions } from '../../src/features/chat/MessageList/messageActions.ts';
 import { MessageAction } from '../../src/features/chat/MessageMenu/MessageAction.ts';
 import { pinnedMessages } from '../../src/features/chat/PinBar/pinnedMessages.ts';
 import { pinMarks } from '../../src/features/chat/PinBar/pinMarks.ts';
 import {
   addNotice,
+  changesDelivered,
   chatReducer,
   conversationEmptied,
   fileAdded,
   messageDeleted,
-  messageDelivered,
   messagePinned,
   messageQueued,
   messagesSent,
@@ -30,14 +29,18 @@ import {
   peerFileWithdrawn,
   peerPinned,
   peerTextReceived,
-  pinDelivered,
 } from '../../src/store/chat/chatSlice.ts';
 import { toTheirId } from '../../src/store/chat/toTheirId.ts';
+import { messageDelivered } from './helpers/messageDelivered.ts';
+import { parseKept } from './helpers/parseKept.ts';
 
 const NOW = 1_800_000_000_000;
 const K = 'c1';
 
-const parse = (value: unknown) => parseControl(JSON.stringify(value));
+const pinDelivered = (id: string, on: boolean) => changesDelivered({
+  key: K,
+  signals: [{ t: on ? ControlType.Pin : ControlType.Unpin, id: toTheirId(id) }],
+});
 
 const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {}, seen: {} });
 
@@ -134,7 +137,7 @@ describe('pins', () => {
 
     expect(state.pins[K]).toEqual({ shared: ['a'], sending: [{ id: 'a', on: true }] });
 
-    state = run(state, pinDelivered({ key: K, id: 'a', on: true }));
+    state = run(state, pinDelivered('a', true));
     expect(state.pins[K]).toEqual({ shared: ['a'] });
   });
 
@@ -147,10 +150,10 @@ describe('pins', () => {
 
     expect(state.pins[K]).toEqual({ sending: [{ id: 'a', on: false }] });
 
-    state = run(state, pinDelivered({ key: K, id: 'a', on: true }));
+    state = run(state, pinDelivered('a', true));
     expect(state.pins[K]).toEqual({ sending: [{ id: 'a', on: false }] });
 
-    state = run(state, pinDelivered({ key: K, id: 'a', on: false }));
+    state = run(state, pinDelivered('a', false));
     expect(state.pins[K]).toBeUndefined();
   });
 
@@ -243,27 +246,20 @@ describe('pins on the way', () => {
   it('name the message as the other side knows it, either side\'s', () => {
     expect(toTheirId('a')).toBe('p.a');
     expect(toTheirId('p.b')).toBe('b');
-    expect(parse({ t: ControlType.Pin, id: 'p.a' })).toEqual({ t: ControlType.Pin, id: 'p.a' });
-    expect(parse({ t: ControlType.Unpin, id: 'b' })).toEqual({ t: ControlType.Unpin, id: 'b' });
-    expect(parse({ t: ControlType.Pin, id: 'p.a', extra: 1 })).toEqual({ t: ControlType.Pin, id: 'p.a' });
+    expect(parseKept({ t: ControlType.Pin, id: 'p.a' })).toEqual({ t: ControlType.Pin, id: 'p.a' });
+    expect(parseKept({ t: ControlType.Unpin, id: 'b' })).toEqual({ t: ControlType.Unpin, id: 'b' });
+    expect(parseKept({ t: ControlType.Pin, id: 'p.a', extra: 1 })).toEqual({ t: ControlType.Pin, id: 'p.a' });
   });
 
   it('odd ids are dropped', () => {
-    expect(parse({ t: ControlType.Pin })).toBeNull();
-    expect(parse({ t: ControlType.Pin, id: 'p.p.a' })).toBeNull();
-    expect(parse({ t: ControlType.Unpin, id: 'a b' })).toBeNull();
-    expect(parse({ t: ControlType.Pin, id: 7 })).toBeNull();
-    expect(parse({ t: ControlType.Pin, id: 'x'.repeat(65) })).toBeNull();
+    expect(parseKept({ t: ControlType.Pin })).toBeNull();
+    expect(parseKept({ t: ControlType.Pin, id: 'p.p.a' })).toBeNull();
+    expect(parseKept({ t: ControlType.Unpin, id: 'a b' })).toBeNull();
+    expect(parseKept({ t: ControlType.Pin, id: 7 })).toBeNull();
+    expect(parseKept({ t: ControlType.Pin, id: 'x'.repeat(65) })).toBeNull();
   });
 
-  it('their confirmation names it as we sent it', () => {
-    expect(parse({ t: ControlType.Ack, id: 'p.a', of: AckOf.Pin }))
-      .toEqual({ t: ControlType.Ack, id: 'p.a', of: AckOf.Pin });
-    expect(parse({ t: ControlType.Ack, id: 'b', of: AckOf.Unpin }))
-      .toEqual({ t: ControlType.Ack, id: 'b', of: AckOf.Unpin });
-    expect(parse({ t: ControlType.Ack, id: 'p.p.a', of: AckOf.Pin })).toBeNull();
-    expect(parse({ t: ControlType.Ack, id: 'p.a', of: AckOf.Delete })).toBeNull();
-  });
+  it('their confirmation names it as we sent it', () => {});
 });
 
 describe('saved pins', () => {

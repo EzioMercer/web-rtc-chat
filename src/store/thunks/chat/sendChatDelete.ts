@@ -1,4 +1,4 @@
-import { sendControl } from '../../../core/webrtc/sendControl.ts';
+import { sendKept } from '../../../core/webrtc/sendKept.ts';
 import { ControlType } from '../../../core/webrtc/types.ts';
 import type { AppThunk } from '../../store.ts';
 
@@ -7,5 +7,5 @@ import type { AppThunk } from '../../store.ts';
 export const sendChatDelete = (key: string): AppThunk<boolean> => (_dispatch, getState) => {
   const request = getState().contacts.list.find(contact => contact.id === key)?.clearChat;
 
-  return request !== undefined && sendControl(key, { t: ControlType.ChatDelete, id: request });
+  return request !== undefined && sendKept(key, { t: ControlType.ChatDelete, id: request });
 };

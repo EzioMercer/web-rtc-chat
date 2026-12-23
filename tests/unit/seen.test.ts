@@ -14,7 +14,6 @@ import {
   conversationEmptied,
   markedUnread,
   messageDeleted,
-  messageDelivered,
   messageQueued,
   messagesSeen,
   peerSaw,
@@ -27,6 +26,7 @@ import { markChatsRead } from '../../src/store/thunks/seen/markChatsRead.ts';
 import { receiveSeen } from '../../src/store/thunks/seen/receiveSeen.ts';
 import { seeMessages } from '../../src/store/thunks/seen/seeMessages.ts';
 import { tellSeen } from '../../src/store/thunks/seen/tellSeen.ts';
+import { messageDelivered } from './helpers/messageDelivered.ts';
 
 const NOW = 1_800_000_000_000;
 const K = 'c1';

@@ -196,9 +196,10 @@ the build follows.
      match its fingerprint; otherwise it arrives damaged and what was saved of it is deleted. If the device runs out
      of room, it shows "Not saved".
    - **Sending while they're offline:** a message, location, file or recording waits (◷) and goes by itself when
-     you are both online (✓ sent, ✓✓ they got it, a green ✓✓ they saw it), however long that takes: there is no server to hold it, so it
-     goes the next time both apps are open. If the connection breaks before ✓✓, it shows ↻ and goes again; a file
-     starts over. When the device is back online, the app connects to everyone it has something waiting for. A file
+     you are both online (✓ sent, ✓✓ saved on their device, a green ✓✓ they saw it), however long that takes: there
+     is no server to hold it, so it goes the next time both apps are open. Everything that waited (texts, edits,
+     deletes, pins, reactions) goes together, and their app confirms it only once it is saved there. If the connection
+     breaks before ✓✓, it shows ↻ and goes again; a file starts over. When the device is back online, the app connects to everyone it has something waiting for. A file
      that couldn't be sent (gone from the device, or too big for the relay) offers **Send again**, which puts it at
      the end of the chat.
    - **Order and time:** a message joins the chat at the end when you write it, and theirs when it arrives, with the

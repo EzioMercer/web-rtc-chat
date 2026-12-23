@@ -73,16 +73,17 @@ const locations = page => page.evaluate(async () => {
   return (store.getState().chat.conversations[MANUAL_KEY] ?? []).filter(m => m.kind === 2);
 });
 
-// Runs `body` in the page with the store, the chat's key, the chat slice, sendControl and `arg`.
+// Runs `body` in the page with the store, the chat's key, the chat slice, sendControl, sendKept and `arg`.
 const run = (page, body, arg) => page.evaluate(async ([text, value]) => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
   const { MANUAL_KEY } = await import('/web-rtc-chat/src/core/webrtc/config.ts');
   const chat = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
   const { sendControl } = await import('/web-rtc-chat/src/core/webrtc/sendControl.ts');
+  const { sendKept } = await import('/web-rtc-chat/src/core/webrtc/sendKept.ts');
   const AsyncFunction = (async () => undefined).constructor;
-  const body = new AsyncFunction('store', 'key', 'chat', 'sendControl', 'arg', text);
+  const body = new AsyncFunction('store', 'key', 'chat', 'sendControl', 'sendKept', 'arg', text);
 
-  return body(store, MANUAL_KEY, chat, sendControl, value);
+  return body(store, MANUAL_KEY, chat, sendControl, sendKept, value);
 }, [body, arg]);
 
 // The chat's waiting list (see ChatState.waiting).
@@ -358,7 +359,7 @@ const pair = async (label, engineA, engineB, viewport) => {
       `${label}: open stop arrives`,
     );
     // A live location that already ended when its start first arrives (it waited) shows as ended.
-    await run(b.page, 'sendControl(key, { t: arg, id: \'waited\', lat: 40, lng: 49, live: 0 });', LOCATION);
+    await run(b.page, 'sendKept(key, { t: arg, id: \'waited\', lat: 40, lng: 49, live: 0 });', LOCATION);
     check(await waitFor(async () => {
       const late = (await locations(a.page)).find(m => m.id === 'p.waited');
 
@@ -416,6 +417,8 @@ const pair = async (label, engineA, engineB, viewport) => {
 
       channel.send = () => undefined;
       store.dispatch(stopLiveLocation(key, 'old'));
+      // It leaves once this code is done (see sendKept).
+      await new Promise(resolve => setTimeout(resolve));
       channel.send = real;`);
 
     const oldOne = (await locations(b.page)).find(m => m.id === 'old');

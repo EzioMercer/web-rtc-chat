@@ -14,13 +14,12 @@ import {
   NoteType,
   type TextMessage,
 } from '../../src/core/chat/types.ts';
-import { parseControl } from '../../src/core/webrtc/parseControl.ts';
-import { AckOf, ControlType } from '../../src/core/webrtc/types.ts';
+import { ControlType } from '../../src/core/webrtc/types.ts';
 import { messageActions } from '../../src/features/chat/MessageList/messageActions.ts';
 import { MessageAction } from '../../src/features/chat/MessageMenu/MessageAction.ts';
 import {
+  changesDelivered,
   chatReducer,
-  messageDelivered,
   messageEdited,
   messageQueued,
   peerTextReceived,
@@ -34,12 +33,17 @@ import {
   replyStarted,
   uiReducer,
 } from '../../src/store/ui/uiSlice.ts';
+import { messageDelivered } from './helpers/messageDelivered.ts';
+import { parseKept } from './helpers/parseKept.ts';
 
 const NOW = 1_800_000_000_000;
 const K = 'c1';
 const PARK = 'Meet at 5 near the park';
 
-const parse = (value: unknown) => parseControl(JSON.stringify(value));
+const editDelivered = (v: number) => changesDelivered({
+  key: K,
+  signals: [{ t: ControlType.Edit, id: 'm', v, changes: [] }],
+});
 
 const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {}, seen: {} });
 
@@ -172,10 +176,10 @@ describe('an edit of ours', () => {
     let state = edit(withReplies(), 'Meet at 6 near the park', 1);
 
     state = edit(state, 'Meet at 7 near the park', 2);
-    state = run(state, messageDelivered({ key: K, id: 'm', of: AckOf.Edit, v: 1 }));
+    state = run(state, editDelivered(1));
     expect((byId(state, 'm') as TextMessage).edits?.map(step => step.v)).toEqual([2]);
     expect(state.waiting[K]).toContain('m');
-    state = run(state, messageDelivered({ key: K, id: 'm', of: AckOf.Edit, v: 2 }));
+    state = run(state, editDelivered(2));
     expect((byId(state, 'm') as TextMessage).edits).toBeUndefined();
     expect(state.waiting[K] ?? []).not.toContain('m');
   });
@@ -269,9 +273,9 @@ describe('what travels', () => {
   const changes = [{ at: 5, cut: '', add: 'tomorrow ' }];
 
   it('an edit: its message, number and changes, nothing else', () => {
-    expect(parse({ t: ControlType.Edit, id: 'm1', v: 2, changes, extra: 1 }))
+    expect(parseKept({ t: ControlType.Edit, id: 'm1', v: 2, changes, extra: 1 }))
       .toEqual({ t: ControlType.Edit, id: 'm1', v: 2, changes });
-    expect(parse({ t: ControlType.Edit, id: 'm1', v: 1, changes: [{ at: 0, cut: 'a', add: 'b', x: 1 }] }))
+    expect(parseKept({ t: ControlType.Edit, id: 'm1', v: 1, changes: [{ at: 0, cut: 'a', add: 'b', x: 1 }] }))
       .toEqual({ t: ControlType.Edit, id: 'm1', v: 1, changes: [{ at: 0, cut: 'a', add: 'b' }] });
   });
 
@@ -287,23 +291,17 @@ describe('what travels', () => {
       { id: 'm1', v: 1, changes: [{ at: 0, cut: 3, add: 'x' }] },
       { id: 'm1', v: 1, changes: [{ at: 0, cut: '', add: 'x'.repeat(20_000) }] },
       { id: 'm1', v: 1, changes: [null] },
-    ].forEach(value => expect(parse({ t: ControlType.Edit, ...value })).toBeNull());
-  });
-
-  it('an edit\'s Ack carries its number', () => {
-    expect(parse({ t: ControlType.Ack, id: 'm1', of: AckOf.Edit, v: 3 }))
-      .toEqual({ t: ControlType.Ack, id: 'm1', of: AckOf.Edit, v: 3 });
-    expect(parse({ t: ControlType.Ack, id: 'm1', of: AckOf.Edit })).toBeNull();
+    ].forEach(value => expect(parseKept({ t: ControlType.Edit, ...value })).toBeNull());
   });
 
   it('a text and a caption with how many times they were edited; a reply with its version', () => {
-    expect(parse({ t: ControlType.Text, id: 'a', text: 'hi', edited: 2, replyTo: 'p.x', version: 1 }))
+    expect(parseKept({ t: ControlType.Text, id: 'a', text: 'hi', edited: 2, replyTo: 'p.x', version: 1 }))
       .toEqual({ t: ControlType.Text, id: 'a', text: 'hi', edited: 2, replyTo: 'p.x', version: 1 });
-    expect(parse({ t: ControlType.Text, id: 'a', text: 'hi', edited: 0, version: 1 }))
+    expect(parseKept({ t: ControlType.Text, id: 'a', text: 'hi', edited: 0, version: 1 }))
       .toEqual({ t: ControlType.Text, id: 'a', text: 'hi' });
-    expect(parse({ t: ControlType.FileOffer, id: 'f', name: 'a', size: 1, mime: 'x', caption: 'c', edited: 1 }))
+    expect(parseKept({ t: ControlType.FileOffer, id: 'f', name: 'a', size: 1, mime: 'x', caption: 'c', edited: 1 }))
       .toEqual({ t: ControlType.FileOffer, id: 'f', name: 'a', size: 1, mime: 'x', caption: 'c', edited: 1 });
-    expect(parse({ t: ControlType.FileOffer, id: 'f', name: 'a', size: 1, mime: 'x', edited: 1 }))
+    expect(parseKept({ t: ControlType.FileOffer, id: 'f', name: 'a', size: 1, mime: 'x', edited: 1 }))
       .toEqual({ t: ControlType.FileOffer, id: 'f', name: 'a', size: 1, mime: 'x' });
   });
 });

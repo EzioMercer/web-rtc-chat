@@ -36,6 +36,9 @@ export const createSession = (options: Options, dispatch: AppDispatch): Session 
     attachOnOffer: false,
     rescueSince: null,
     move: null,
+    outbox: [],
+    lastBatch: 0,
+    unconfirmed: new Map(),
     log: text => dispatch(sessionLogged({ key: options.key, text })),
   };
 

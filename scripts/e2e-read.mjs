@@ -351,7 +351,10 @@ const drawn = async (label, engine, device, locale = 'en-US') => {
 
     const ours = async (id, text) => {
       await chatAction(a.page, 'messageQueued', { key: KEY, id, text });
-      await chatAction(a.page, 'messageDelivered', { key: KEY, id });
+      await chatAction(a.page, 'changesDelivered', {
+        key: KEY,
+        signals: [{ t: 0, id }],
+      });
     };
 
     await chatAction(a.page, 'peerTextReceived', { key: KEY, id: 'p.one', text: texts[0] });

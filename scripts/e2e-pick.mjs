@@ -363,12 +363,12 @@ const drawn = async (label, type, device, language = null) => {
       store.dispatch(chat.peerTextReceived({ key: 'manual', id: 'p.t1',
         text: words('هل رأيت هذا؟ الحفل انتقل إلى السبت.', 'Did you see this? The concert moved to Saturday.') }));
       store.dispatch(chat.messageQueued({ key: 'manual', id: 't2', text: words('نعم، سأذهب', 'Yes, I\\'m going') }));
-      store.dispatch(chat.messageDelivered({ key: 'manual', id: 't2' }));
+      store.dispatch(chat.changesDelivered({ key: 'manual', signals: [{ t: 0, id: 't2' }] }));
       store.dispatch(chat.fileAdded({ key: 'manual', file: { id: 'p.f1', from: 'peer', name: 'tickets.txt',
         size: doc.size, mime: 'text/plain', url: URL.createObjectURL(doc), transferred: doc.size, status: 1,
         at: Date.now(), caption: words('التذكرتان', 'Both tickets') } }));
       store.dispatch(chat.messageQueued({ key: 'manual', id: 't3', text: words('شكرًا!', 'Thanks!') }));
-      store.dispatch(chat.messageDelivered({ key: 'manual', id: 't3' }));
+      store.dispatch(chat.changesDelivered({ key: 'manual', signals: [{ t: 0, id: 't3' }] }));
       store.dispatch(chat.peerTextReceived({ key: 'manual', id: 'p.t4', text: words('أراك هناك', 'See you there') }));
       if (a) {
         const { setLanguage } = await import('/web-rtc-chat/src/store/thunks/app/setLanguage.ts');

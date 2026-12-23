@@ -427,17 +427,20 @@ const pair = async (typeB, nameB) => {
     check((await byId(a.page, id)).edits?.map(step => step.v).join() === '3,4', 'A keeps both edits to send');
     check((await waiting(a.page)).includes(id), 'the message waits');
     check((await byId(b.page, theirs)).edited === 2, 'B has none of them');
-    // Only the second one gets through: B can't make it without the first, and doesn't confirm it either, or A would
-    // drop the first too.
+    // Only the second one gets through, in a batch A didn't number: B can't make it without the first.
     await a.page.evaluate(async (messageId) => {
       const { store } = await import('/web-rtc-chat/src/store/store.ts');
       const step = store.getState().chat.conversations.manual.find(m => m.id === messageId).edits[1];
 
-      window.realSend(JSON.stringify({ t: 19, id: messageId, v: step.v, changes: step.changes }));
+      window.realSend(JSON.stringify({
+        t: 24,
+        n: 1000,
+        items: [{ t: 19, id: messageId, v: step.v, changes: step.changes }],
+      }));
     }, id);
     await pause(1000);
     check((await byId(b.page, theirs)).edited === 2, 'one out of turn isn\'t made');
-    check((await byId(a.page, id)).edits?.map(step => step.v).join() === '3,4', 'nor confirmed: A keeps both');
+    check((await byId(a.page, id)).edits?.map(step => step.v).join() === '3,4', 'A keeps both to send');
     await unmute(a.page);
     await sendPendingIn(a.page);
     check(
@@ -543,7 +546,10 @@ const drawn = async (label, engine, device) => {
   try {
     await pretendContact(a.page);
     await dispatchChat(a.page, 'messageQueued', { key: KEY, id: 'one', text: PARK });
-    await dispatchChat(a.page, 'messageDelivered', { key: KEY, id: 'one' });
+    await dispatchChat(a.page, 'changesDelivered', {
+      key: KEY,
+      signals: [{ t: 0, id: 'one' }],
+    });
     await dispatchChat(a.page, 'peerTextReceived', {
       key: KEY,
       id: 'p.r',

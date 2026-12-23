@@ -4,7 +4,6 @@ import { MAX_TEXT_CHARS } from '../../src/core/chat/config.ts';
 import { fitsPart } from '../../src/core/chat/fitsPart.ts';
 import { parsePart } from '../../src/core/chat/parsePart.ts';
 import { type ChatState, FileStatus, MessageAuthor, MessageKind } from '../../src/core/chat/types.ts';
-import { parseControl } from '../../src/core/webrtc/parseControl.ts';
 import { ControlType } from '../../src/core/webrtc/types.ts';
 import { trimPart } from '../../src/features/chat/SelectionReply/trimPart.ts';
 import { answerOf } from '../../src/store/chat/answerOf.ts';
@@ -17,13 +16,12 @@ import {
   peerTextReceived,
 } from '../../src/store/chat/chatSlice.ts';
 import { replyField } from '../../src/store/chat/replyField.ts';
+import { parseKept } from './helpers/parseKept.ts';
 
 const NOW = 1_800_000_000_000;
 const K = 'c1';
 const RENT = 'The rent is 900 a month with bills included.';
 const PART = { text: '900 a month', at: 12 };
-
-const parse = (value: unknown) => parseControl(JSON.stringify(value));
 
 const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {}, seen: {} });
 
@@ -76,18 +74,18 @@ describe('a part from the other side', () => {
   });
 
   it('goes with the message it is a part of, on a text, a location and a file', () => {
-    expect(parse({ t: ControlType.Text, id: 'a', text: 'hi', replyTo: 'p.x', part: PART })).toEqual({
+    expect(parseKept({ t: ControlType.Text, id: 'a', text: 'hi', replyTo: 'p.x', part: PART })).toEqual({
       t: ControlType.Text,
       id: 'a',
       text: 'hi',
       replyTo: 'p.x',
       part: PART,
     });
-    expect(parse({ t: ControlType.Location, id: 'l', lat: 1, lng: 2, replyTo: 'x', part: PART })).toMatchObject({
+    expect(parseKept({ t: ControlType.Location, id: 'l', lat: 1, lng: 2, replyTo: 'x', part: PART })).toMatchObject({
       replyTo: 'x',
       part: PART,
     });
-    expect(parse({
+    expect(parseKept({
       t: ControlType.FileOffer,
       id: 'f',
       name: 'a.txt',
@@ -99,17 +97,20 @@ describe('a part from the other side', () => {
   });
 
   it('alone, or wrong, is dropped and the message stays', () => {
-    expect(parse({ t: ControlType.Text, id: 'a', text: 'hi', part: PART })).toEqual({
+    expect(parseKept({ t: ControlType.Text, id: 'a', text: 'hi', part: PART })).toEqual({
       t: ControlType.Text,
       id: 'a',
       text: 'hi',
     });
-    expect(parse({ t: ControlType.Text, id: 'a', text: 'hi', replyTo: 'a b', part: PART })).toEqual({
+    expect(parseKept({ t: ControlType.Text, id: 'a', text: 'hi', replyTo: 'a b', part: PART })).toEqual({
       t: ControlType.Text,
       id: 'a',
       text: 'hi',
     });
-    expect(parse({ t: ControlType.Text, id: 'a', text: 'hi', replyTo: 'x', part: { text: '900', at: -1 } })).toEqual({
+
+    const text = { t: ControlType.Text, id: 'a', text: 'hi' };
+
+    expect(parseKept({ ...text, replyTo: 'x', part: { text: '900', at: -1 } })).toEqual({
       t: ControlType.Text,
       id: 'a',
       text: 'hi',

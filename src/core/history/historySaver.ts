@@ -45,6 +45,7 @@ const enqueue = <T>(job: () => Promise<T>): Promise<T> => {
   return next;
 };
 
+// Whether the chat is saved as it is now (also when nothing is ever saved).
 const save = (chat: string, read: Read) => enqueue(async () => {
   const now = read();
   const entry = saved.get(chat) ?? savedAs(EMPTY);
@@ -53,23 +54,37 @@ const save = (chat: string, read: Read) => enqueue(async () => {
   if (!isSaving()
     || (now.messages === before.messages && now.waiting === before.waiting && now.unread === before.unread
       && now.pins === before.pins && now.seen === before.seen)) {
-    return;
+    return true;
   }
 
   // The saved chats couldn't be read: writing this one could replace them.
   if (!historyState.loaded) {
     onError(chat, new AppError('notice.notLoaded'));
 
-    return;
+    return false;
   }
 
   try {
     await writeMessages(chat, before, entry.known, now);
     saved.set(chat, savedAs(now));
+
+    return true;
   } catch (err) {
     onError(chat, err);
+
+    return false;
   }
 });
+
+// Takes a save of `chat` still waiting for its time out of the timers.
+const unschedule = (chat: string) => {
+  const pending = timers.get(chat);
+
+  if (pending) {
+    window.clearTimeout(pending.timer);
+    timers.delete(chat);
+  }
+};
 
 // Saves chats a moment after they change (see SAVE_DELAY_MS). Everything goes through one queue, so writes never
 // overtake each other.
@@ -99,6 +114,12 @@ export const historySaver = {
     }, SAVE_DELAY_MS);
 
     timers.set(chat, { timer, read });
+  },
+  // Saves `chat` now: what must not be lost, if the app is closed the next moment. Whether it is saved.
+  saveNow: (chat: string, read: Read): Promise<boolean> => {
+    unschedule(chat);
+
+    return save(chat, read);
   },
   // Saves everything that is waiting now, and resolves when all writes are done.
   flush: (): Promise<void> => {
@@ -130,15 +151,11 @@ export const historySaver = {
     messages.forEach(message => entry.known.set(message.id, message));
     saved.set(chat, entry);
   },
-  // Stops saving `chat` (it is being deleted).
+  // `chat` is about to be deleted: a save waiting for its time isn't needed.
+  cancel: unschedule,
+  // Nothing of `chat` is saved any more. Called in the queue, with its deletion: a save asked for before it, still
+  // running until then, would say that what it wrote is there.
   forget: (chat: string) => {
-    const pending = timers.get(chat);
-
-    if (pending) {
-      window.clearTimeout(pending.timer);
-      timers.delete(chat);
-    }
-
     saved.delete(chat);
     positions.delete(chat);
   },

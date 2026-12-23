@@ -310,10 +310,10 @@ const run = async (typeB, nameB) => {
 
   // A sends it again, as after a lost confirmation: it doesn't come back.
   await a.page.evaluate(async (id) => {
-    const { sendControl } = await import('/web-rtc-chat/src/core/webrtc/sendControl.ts');
+    const { sendKept } = await import('/web-rtc-chat/src/core/webrtc/sendKept.ts');
     const { ControlType } = await import('/web-rtc-chat/src/core/webrtc/types.ts');
 
-    sendControl('manual', { t: ControlType.Text, text: 'first text', id });
+    sendKept('manual', { t: ControlType.Text, text: 'first text', id });
   }, first.id.slice(2));
   await pause(1000);
   check(await textBubble(b.page, 'first text').count() === 0, 'a copy sent again doesn\'t come back');

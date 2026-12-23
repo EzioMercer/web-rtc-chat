@@ -13,10 +13,12 @@ import { memoryFileKey } from './memoryFileKey.ts';
 export const deleteChat = (chat: string): Promise<void> => {
   const prefix = memoryFileKey(chat, '');
 
-  historySaver.forget(chat);
+  historySaver.cancel(chat);
   [...memoryFiles.keys()].filter(key => key.startsWith(prefix)).forEach(key => memoryFiles.delete(key));
 
   return historySaver.run(async () => {
+    historySaver.forget(chat);
+
     if (!isSaving() || !historyState.loaded) {
       return;
     }

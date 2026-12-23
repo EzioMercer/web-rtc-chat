@@ -34,7 +34,7 @@ export const wirePeer = (session: Session, peer: RTCPeerConnection, dispatch: Ap
     } else if (session.move?.other.peer === peer) {
       // The new connection's control channel: it carries the test, and becomes the control channel after the move.
       session.move.other.channel = channel;
-      channel.onmessage = (e: MessageEvent) => handleControlMessage(session.key, e.data, dispatch);
+      channel.onmessage = (e: MessageEvent) => handleControlMessage(session, e.data, dispatch);
     }
   };
 

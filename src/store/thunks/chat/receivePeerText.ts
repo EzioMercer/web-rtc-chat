@@ -1,13 +1,10 @@
-import { sendControl } from '../../../core/webrtc/sendControl.ts';
 import { answerOf } from '../../chat/answerOf.ts';
 import { peerTextReceived, unreadArrived } from '../../chat/chatSlice.ts';
 import { peerMessageId } from '../../../core/chat/peerMessageId.ts';
 import type { AppThunk } from '../../store.ts';
 import { findMessage } from './findMessage.ts';
 import { loadMessages } from '../pages/loadMessages.ts';
-import { type ControlMessage, ControlType } from '../../../core/webrtc/types.ts';
-
-type TextSignal = Extract<ControlMessage, { t: ControlType.Text }>;
+import type { TextSignal } from '../../../core/webrtc/types.ts';
 
 // Their text joins the chat at the end, with the time it came (see pushMessage). `replyTo`: the message it answers, in
 // our terms (see parseReplyTo); if we don't have it, it comes as a normal one, and `part` (the words of it answered)
@@ -22,8 +19,6 @@ export const receivePeerText = (key: string, signal: TextSignal): AppThunk<Promi
       return;
     }
 
-    // Confirm it arrived, even if it's a copy: the first confirmation may have been lost.
-    sendControl(key, { t: ControlType.Ack, id });
     await dispatch(loadMessages(key, [ours, replyTo]));
 
     // A message sent again (see sendPending) shows once, also after a reload: the chat is saved with their ids. One we

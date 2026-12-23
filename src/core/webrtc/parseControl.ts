@@ -11,7 +11,7 @@ import { isSecret } from '../signaling/isSecret.ts';
 import { MAX_CONTROL_CHARS, MAX_FILE_NAME_CHARS, MAX_MIME_CHARS } from './config.ts';
 import { parseNote } from './parseNote.ts';
 import { TrackKind } from './TrackKind.ts';
-import { type ControlMessage, AckOf, CallAction, ControlType, MoveStep } from './types.ts';
+import { type ControlMessage, type KeptSignal, CallAction, ControlType, MoveStep } from './types.ts';
 import type { EditChange } from '../chat/types.ts';
 
 type Fields = Record<string, unknown>;
@@ -24,7 +24,6 @@ const DESCRIPTIONS = new Set(['offer', 'answer', 'pranswer', 'rollback']);
 const CALL_ACTIONS = new Set(Object.values(CallAction).filter(value => typeof value === 'number'));
 const MOVE_STEPS = new Set(Object.values(MoveStep).filter(value => typeof value === 'number'));
 const TRACK_KINDS = new Set<unknown>(Object.values(TrackKind));
-const ACKS_OF = new Set<unknown>(Object.values(AckOf).filter(value => typeof value === 'number'));
 
 const isId = (value: unknown): value is string => typeof value === 'string' && ID.test(value);
 
@@ -79,7 +78,7 @@ const reply = (fields: Fields) => {
       };
 };
 
-const edit = (fields: Fields): ControlMessage | null => {
+const edit = (fields: Fields): KeptSignal | null => {
   const changes = fields.changes as unknown[];
 
   // Each change is somewhere in the text, so there are never more than its length.
@@ -206,16 +205,8 @@ const profile = (fields: Fields): ControlMessage | null => {
   };
 };
 
-const location = (fields: Fields): ControlMessage | null => {
-  if (!isPeerId(fields.id) || !validPoint(fields)) {
-    return null;
-  }
-
-  if (fields.t === ControlType.LocationMove || fields.t === ControlType.LocationStop) {
-    return { t: fields.t, id: fields.id, ...place(fields) };
-  }
-
-  if (!isMark(fields.forwarded)) {
+const location = (fields: Fields): KeptSignal | null => {
+  if (!isPeerId(fields.id) || !validPoint(fields) || !isMark(fields.forwarded)) {
     return null;
   }
 
@@ -232,7 +223,10 @@ const location = (fields: Fields): ControlMessage | null => {
   };
 };
 
-const fileOffer = (fields: Fields): ControlMessage | null => {
+// The number of a batch (see BatchSignal): 1 for a connection's first.
+const isBatchNumber = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 1;
+
+const fileOffer = (fields: Fields): KeptSignal | null => {
   const valid = isPeerId(fields.id)
     && isText(fields.name, MAX_FILE_NAME_CHARS)
     // A whole number of bytes: a size like Infinity would never finish.
@@ -262,19 +256,11 @@ const fileOffer = (fields: Fields): ControlMessage | null => {
   };
 };
 
-// A message from the other side's control channel, checked as a whole: anything this app doesn't send is dropped
-// here, so what handles a message gets only what it expects, with nothing extra. Ids of their messages are checked
-// (see peerMessageId) but not yet turned into ours.
-export const parseControl = (data: unknown): ControlMessage | null => {
-  let fields: Fields;
+const isFields = (value: unknown): value is Fields => typeof value === 'object' && value !== null;
 
-  try {
-    fields = typeof data === 'string' && data.length <= MAX_CONTROL_CHARS ? JSON.parse(data) as Fields : {};
-  } catch {
-    return null;
-  }
-
-  if (typeof fields !== 'object' || fields === null) {
+// One change of the chat, from a batch.
+const kept = (fields: unknown): KeptSignal | null => {
+  if (!isFields(fields)) {
     return null;
   }
 
@@ -290,36 +276,66 @@ export const parseControl = (data: unknown): ControlMessage | null => {
             ...mark(fields),
           }
         : null;
+    case ControlType.Location:
+      return location(fields);
+    case ControlType.LocationStop:
+      return isPeerId(fields.id) && validPoint(fields)
+        ? { t: ControlType.LocationStop, id: fields.id, ...place(fields) }
+        : null;
+    case ControlType.FileOffer:
+      return fileOffer(fields);
+    case ControlType.FileStop:
+      return isPeerId(fields.id) ? { t: ControlType.FileStop, id: fields.id } : null;
+    case ControlType.Delete:
+      return isPeerId(fields.id) ? { t: ControlType.Delete, id: fields.id } : null;
+    case ControlType.Edit:
+      return edit(fields);
+    case ControlType.Pin:
+    case ControlType.Unpin: {
+      const id = parseReplyTo(fields.id);
+
+      return id === undefined ? null : { t: fields.t, id };
+    }
+    case ControlType.React: {
+      const id = parseReplyTo(fields.id);
+
+      return id === undefined || !isReaction(fields.e) ? null : { t: ControlType.React, id, e: fields.e };
+    }
+    case ControlType.ChatDelete:
+      return isId(fields.id) ? { t: ControlType.ChatDelete, id: fields.id } : null;
+    default:
+      return null;
+  }
+};
+
+// A message from the other side's control channel, checked as a whole: anything this app doesn't send is dropped
+// here, so what handles a message gets only what it expects, with nothing extra. Ids of their messages are checked
+// (see peerMessageId) but not yet turned into ours. In a batch each change is checked on its own: a wrong one is left
+// out and the others stay.
+export const parseControl = (data: unknown): ControlMessage | null => {
+  let fields: unknown;
+
+  try {
+    fields = typeof data === 'string' && data.length <= MAX_CONTROL_CHARS ? JSON.parse(data) : null;
+  } catch {
+    return null;
+  }
+
+  if (!isFields(fields)) {
+    return null;
+  }
+
+  switch (fields.t) {
+    case ControlType.Batch:
+      return isBatchNumber(fields.n) && Array.isArray(fields.items)
+        ? {
+            t: ControlType.Batch,
+            n: fields.n,
+            items: fields.items.map(kept).filter((item): item is KeptSignal => item !== null),
+          }
+        : null;
     case ControlType.Ack:
-      // What it confirms: one of ours, or nothing (a message); an unknown one is a message this app doesn't send. An
-      // edit's says which edit. A pin's and a reaction's name the message as we sent it, in their terms (see
-      // PinSignal); a reaction's says which reaction.
-      if (fields.of === AckOf.Pin || fields.of === AckOf.Unpin) {
-        const id = parseReplyTo(fields.id);
-
-        return id === undefined ? null : { t: ControlType.Ack, id, of: fields.of };
-      }
-
-      if (fields.of === AckOf.React) {
-        const id = parseReplyTo(fields.id);
-
-        return id === undefined || !isReaction(fields.e)
-          ? null
-          : { t: ControlType.Ack, id, of: AckOf.React, e: fields.e };
-      }
-
-      if (!isId(fields.id) || !(fields.of === undefined || ACKS_OF.has(fields.of))
-        || (fields.of === AckOf.Edit && !isEditNumber(fields.v))) {
-        return null;
-      }
-
-      if (fields.of === AckOf.Edit) {
-        return { t: ControlType.Ack, id: fields.id, of: AckOf.Edit, v: fields.v as number };
-      }
-
-      return fields.of === undefined || fields.of === AckOf.Message
-        ? { t: ControlType.Ack, id: fields.id }
-        : { t: ControlType.Ack, id: fields.id, of: fields.of as AckOf };
+      return isBatchNumber(fields.n) ? { t: ControlType.Ack, n: fields.n } : null;
     case ControlType.Sdp: {
       const value = description(fields.description);
 
@@ -343,33 +359,12 @@ export const parseControl = (data: unknown): ControlMessage | null => {
     case ControlType.Profile:
     case ControlType.ProfileAsk:
       return profile(fields);
-    case ControlType.Location:
     case ControlType.LocationMove:
-    case ControlType.LocationStop:
-      return location(fields);
-    case ControlType.FileOffer:
-      return fileOffer(fields);
-    case ControlType.FileStop:
-      return isPeerId(fields.id) ? { t: ControlType.FileStop, id: fields.id } : null;
-    case ControlType.Delete:
-      return isPeerId(fields.id) ? { t: ControlType.Delete, id: fields.id } : null;
-    case ControlType.Edit:
-      return edit(fields);
-    case ControlType.Pin:
-    case ControlType.Unpin: {
-      const id = parseReplyTo(fields.id);
-
-      return id === undefined ? null : { t: fields.t, id };
-    }
-    case ControlType.React: {
-      const id = parseReplyTo(fields.id);
-
-      return id === undefined || !isReaction(fields.e) ? null : { t: ControlType.React, id, e: fields.e };
-    }
+      return isPeerId(fields.id) && validPoint(fields)
+        ? { t: ControlType.LocationMove, id: fields.id, ...place(fields) }
+        : null;
     case ControlType.Seen:
       return isId(fields.id) ? { t: ControlType.Seen, id: fields.id } : null;
-    case ControlType.ChatDelete:
-      return isId(fields.id) ? { t: ControlType.ChatDelete, id: fields.id } : null;
     default:
       return null;
   }

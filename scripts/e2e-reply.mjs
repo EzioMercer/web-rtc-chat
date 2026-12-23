@@ -179,8 +179,8 @@ const sendPendingIn = page => run(page, `${MODULES}
 `);
 
 const rawControl = (page, message) => run(page, `
-  const { sendControl } = await import('/web-rtc-chat/src/core/webrtc/sendControl.ts');
-  sendControl('manual', a);
+  const { sendKept } = await import('/web-rtc-chat/src/core/webrtc/sendKept.ts');
+  sendKept('manual', a);
 `, message);
 
 const bubble = (page, id) => page.locator(`[data-id="${id}"]`);
@@ -723,7 +723,7 @@ const SAMPLES = `${MODULES}
   const text = (id, from, t, at, replyTo, part) => from === 'me'
     ? store.dispatch(chat.messageQueued({ key: k, id, text: t, replyTo, part }))
     : store.dispatch(chat.peerTextReceived({ key: k, id, text: t, at, replyTo }));
-  const done = id => store.dispatch(chat.messageDelivered({ key: k, id }));
+  const done = id => store.dispatch(chat.changesDelivered({ key: k, signals: [{ t: 0, id }] }));
   const file = (id, from, name, mime, b, extra) => store.dispatch(chat.fileAdded({ key: k, file: {
     id, from, name, size: b.size, mime, url: URL.createObjectURL(b), transferred: b.size, status: 1, at: Date.now(),
     ...extra,

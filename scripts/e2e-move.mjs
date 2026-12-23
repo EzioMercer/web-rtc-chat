@@ -26,6 +26,11 @@ const user = async (name) => {
   const page = await context.newPage();
 
   page.on('pageerror', err => note(`[${name} error] ${err.message}`));
+  // The made-up microphones can sound like an echo: its question would cover the message box.
+  await page.addLocatorHandler(
+    page.getByRole('alertdialog', { name: 'They hear an echo' }),
+    dialog => dialog.getByRole('button', { name: 'No', exact: true }).click(),
+  );
   await page.goto(URL);
   await page.getByText('No protection', { exact: true }).click();
   await page.getByRole('button', { name: 'Create my identity' }).click();
@@ -149,7 +154,7 @@ const testMove = async (a, b) => {
   check(await videoPlays(a) && await videoPlays(b), 'both see the other\'s video after the move');
 
   await b.getByPlaceholder('Type a message…').fill('after the move');
-  await b.keyboard.press('Enter');
+  await b.getByPlaceholder('Type a message…').press('Enter');
   check(await waitFor('chat', 10, () => a.getByText('after the move').count()), 'chat goes on after the move');
 
   check(await waitFor('old closed', 45, bothIn(a, b, null)), 'the move ends after the hold time');

@@ -8,6 +8,7 @@ import {
 } from '../../src/core/chat/types.ts';
 import {
   addNotice,
+  changesDelivered,
   chatReducer,
   chatOpened,
   chatsRead,
@@ -23,7 +24,6 @@ import {
   locationChanged,
   markedUnread,
   markersPassed,
-  messageDelivered,
   messageDeleted,
   messageMovedToEnd,
   messageQueued,
@@ -34,7 +34,8 @@ import {
   unreadArrived,
   messagesLoaded,
 } from '../../src/store/chat/chatSlice.ts';
-import { AckOf } from '../../src/core/webrtc/types.ts';
+import { ControlType } from '../../src/core/webrtc/types.ts';
+import { messageDelivered } from './helpers/messageDelivered.ts';
 
 const NOW = 1_800_000_000_000;
 const K = 'c1';
@@ -56,6 +57,13 @@ const peerText = (id: string, at = NOW, replyTo?: string) => {
 
 // The world's time is known in these tests (see the time tests for times stamped while it isn't).
 vi.mock('../../src/core/time/stamp.ts', () => ({ stamp: () => ({ at: Date.now() }) }));
+
+const deleteDelivered = (id: string) => changesDelivered({ key: K, signals: [{ t: ControlType.Delete, id }] });
+
+const stopDelivered = (id: string) => changesDelivered({
+  key: K,
+  signals: [{ t: ControlType.LocationStop, id, lat: 1, lng: 2 }],
+});
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -223,10 +231,10 @@ describe('deleting', () => {
     expect(byId(state, 'a')).toMatchObject({ tell: true });
 
     // A late confirmation of the message itself, or of a stop, isn't the one.
-    state = run(state, messageDelivered({ key: K, id: 'a' }), messageDelivered({ key: K, id: 'a', of: AckOf.Stop }));
+    state = run(state, messageDelivered({ key: K, id: 'a' }), stopDelivered('a'));
     expect(byId(state, 'a')).toMatchObject({ tell: true });
 
-    state = run(state, messageDelivered({ key: K, id: 'a', of: AckOf.Delete }));
+    state = run(state, deleteDelivered('a'));
     expect(messages(state)).toEqual([]);
     expect(state.waiting[K]).toBeUndefined();
   });
@@ -263,7 +271,7 @@ describe('deleting', () => {
     const before = run(empty(), peerText('p.x'), messageDeleted({ key: K, id: 'p.x', everyone: true }));
 
     expect(byId(before, 'p.x')).toEqual({ kind: MessageKind.Deleted, id: 'p.x', from: MessageAuthor.Peer, at: NOW });
-    expect(run(before, messageDelivered({ key: K, id: 'p.x', of: AckOf.Delete }))).toBe(before);
+    expect(run(before, deleteDelivered('p.x'))).toBe(before);
   });
 
   it('a reply to a message that isn\'t there comes as a normal one', () => {
@@ -366,7 +374,7 @@ describe('live locations', () => {
     }));
     expect(state.waiting[K]).toEqual(['l']);
 
-    state = run(state, messageDelivered({ key: K, id: 'l', of: AckOf.Stop }));
+    state = run(state, stopDelivered('l'));
     expect(byId(state, 'l')).not.toHaveProperty('stopUntil');
     expect(state.waiting[K]).toBeUndefined();
   });
@@ -387,7 +395,7 @@ describe('live locations', () => {
       stop: { lat: 5, lng: 6 },
     });
 
-    state = run(state, messageDelivered({ key: K, id: 'l', of: AckOf.Stop }));
+    state = run(state, stopDelivered('l'));
     expect(messages(state)).toEqual([]);
     expect(state.waiting[K]).toBeUndefined();
   });
@@ -450,7 +458,7 @@ describe('whole chats', () => {
     expect(messages(state).map(message => message.id)).toEqual(['a']);
     expect(state.waiting[K]).toEqual(['a']);
 
-    state = run(state, messageDelivered({ key: K, id: 'a', of: AckOf.Delete }), conversationEmptied(K));
+    state = run(state, deleteDelivered('a'), conversationEmptied(K));
     expect(state.conversations[K]).toBeUndefined();
     expect(state.waiting[K]).toBeUndefined();
   });

@@ -1,4 +1,4 @@
-import { sendControl } from '../../../core/webrtc/sendControl.ts';
+import { sendKept } from '../../../core/webrtc/sendKept.ts';
 import { ControlType } from '../../../core/webrtc/types.ts';
 import { locationChanged } from '../../chat/chatSlice.ts';
 import type { AppThunk } from '../../store.ts';
@@ -20,5 +20,5 @@ export const stopLiveLocation = (key: string, id: string): AppThunk => (dispatch
   }
 
   dispatch(locationChanged({ key, id, change: { liveUntil: time, updatedAt: time, stopUntil: message.liveUntil } }));
-  sendControl(key, { t: ControlType.LocationStop, id, lat: message.lat, lng: message.lng, accuracy: message.accuracy });
+  sendKept(key, { t: ControlType.LocationStop, id, lat: message.lat, lng: message.lng, accuracy: message.accuracy });
 };

@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_TEXT_CHARS } from '../../src/core/chat/config.ts';
 import { MAX_FILE_NAME_CHARS, MAX_MIME_CHARS } from '../../src/core/webrtc/config.ts';
-import { parseControl } from '../../src/core/webrtc/parseControl.ts';
 import { parseFileStart } from '../../src/core/webrtc/parseFileStart.ts';
 import { ControlType } from '../../src/core/webrtc/types.ts';
+import { parseKept } from './helpers/parseKept.ts';
 
-const offer = (extra: Record<string, unknown> = {}) => parseControl(JSON.stringify({
+const offer = (extra: Record<string, unknown> = {}) => parseKept({
   t: ControlType.FileOffer,
   id: 'f1',
   name: 'a.txt',
   size: 10,
   mime: 'text/plain',
   ...extra,
-}));
+});
 
 const start = (extra: Record<string, unknown> = {}) => JSON.stringify({ id: 'f1', hash: 'a'.repeat(64), ...extra });
 
@@ -68,10 +68,10 @@ describe('a file\'s offer (on the control channel)', () => {
   });
 
   it('keeps a withdrawal of one', () => {
-    expect(parseControl(JSON.stringify({ t: ControlType.FileStop, id: 'f1', more: 1 })))
+    expect(parseKept({ t: ControlType.FileStop, id: 'f1', more: 1 }))
       .toEqual({ t: ControlType.FileStop, id: 'f1' });
-    expect(parseControl(JSON.stringify({ t: ControlType.FileStop, id: 'p.f1' }))).toBeNull();
-    expect(parseControl(JSON.stringify({ t: ControlType.FileStop }))).toBeNull();
+    expect(parseKept({ t: ControlType.FileStop, id: 'p.f1' })).toBeNull();
+    expect(parseKept({ t: ControlType.FileStop })).toBeNull();
   });
 });
 

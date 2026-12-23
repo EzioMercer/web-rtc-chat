@@ -61,6 +61,10 @@ export const CONTROL_LABEL = 'control';
 // nothing we send is longer (a profile picture is the biggest).
 export const MAX_CONTROL_CHARS = 256 * 1024;
 
+// A batch of changes (see BatchSignal) is at most this many bytes, well under what one message can carry; the rest go
+// in the next. One change longer than this goes alone.
+export const MAX_BATCH_BYTES = 64 * 1024;
+
 // The longest file name and file type accepted with a file (see parseControl).
 export const MAX_FILE_NAME_CHARS = 1024;
 export const MAX_MIME_CHARS = 255;

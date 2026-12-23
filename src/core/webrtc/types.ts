@@ -44,25 +44,8 @@ export enum ControlType {
   React = 22,
   // How far we have seen their messages (see SeenSignal).
   Seen = 23,
-}
-
-// What an Ack confirms. Saved or sent as numbers: never change a value; add new ones at the end.
-export enum AckOf {
-  // The message itself arrived (the default, when missing).
-  Message = 0,
-  // A live location's stop (see LocationStopSignal), not the message.
-  Stop = 1,
-  // A message deleted for everyone (see DeleteSignal).
-  Delete = 2,
-  // The whole chat deleted for everyone (see ChatDeleteSignal): `id` is the request's.
-  ChatDelete = 3,
-  // A message's edits up to `v` (see EditSignal).
-  Edit = 4,
-  // A message pinned or unpinned for everyone (see PinSignal): `id` is the one they sent, in their terms.
-  Pin = 5,
-  Unpin = 6,
-  // Our reaction to a message (see ReactSignal): `id` is the one they sent, in their terms, and `e` the reaction.
-  React = 7,
+  // Changes of the chat, numbered and confirmed together (see BatchSignal).
+  Batch = 24,
 }
 
 // Saved or sent as numbers: never change a value; add new ones at the end.
@@ -122,7 +105,7 @@ export type ProfileSignal =
   | { t: ControlType.Profile; pictureHash: string; infoHash: string; picture?: string; info?: ProfileInfo }
   | { t: ControlType.ProfileAsk; pictureHash?: string; infoHash?: string };
 
-// A shared place, answered with "ack" and sent again until it is, in its latest state. For a live location this is
+// A shared place, sent again until it is confirmed, in its latest state. For a live location this is
 // its start: `live` is how long it still runs (ms; 0 once it ended), so the two devices' clocks needn't agree.
 // Missing for a one-time location. `open`: shared until it is stopped, so each move runs it longer (see
 // LIVE_OPEN_MS).
@@ -134,14 +117,14 @@ export type LocationSignal = {
   accuracy?: number;
   live?: number;
   open?: boolean;
-  // Like a text's (see ControlMessage).
+  // Like a text's (see TextSignal).
   replyTo?: string;
   part?: ReplyPart;
   version?: number;
   forwarded?: true;
 };
 
-// A live location's new place, once its start was confirmed: not acked, not sent again (the next one replaces a
+// A live location's new place, once its start was confirmed: never confirmed or sent again (the next one replaces a
 // lost one). Also sent now and then while it stays put.
 export type LocationMoveSignal = {
   t: ControlType.LocationMove;
@@ -151,7 +134,7 @@ export type LocationMoveSignal = {
   accuracy?: number;
 };
 
-// A live location stopped early, with its last place: answered with "ack" (`stop`), sent again until it is.
+// A live location stopped early, with its last place: sent again until it is confirmed.
 export type LocationStopSignal = {
   t: ControlType.LocationStop;
   id: string;
@@ -163,8 +146,8 @@ export type LocationStopSignal = {
 // One of our files, sent on the control channel when its sending starts, before anything waits (reading, zipping,
 // its fingerprint), so it takes its place among our texts and other files in the order we sent them: the receiver
 // puts every message at the end of the chat as it comes (see handleControlMessage). Its bytes follow on a channel of
-// their own (see FileStart), all files at once. Not acked: the file's own confirmation is the answer. Sent again with
-// every try of it.
+// their own (see FileStart), all files at once. Its batch's confirmation changes nothing: the file's own is the answer.
+// Sent again with every try of it.
 export type FileOfferSignal = {
   t: ControlType.FileOffer;
   id: string;
@@ -176,7 +159,7 @@ export type FileOfferSignal = {
   // Text sent with the file (see FileMessage), as it is now, and how many times it was edited (see Edits).
   caption?: string;
   edited?: number;
-  // Like a text's (see ControlMessage).
+  // Like a text's (see TextSignal).
   replyTo?: string;
   part?: ReplyPart;
   version?: number;
@@ -190,28 +173,25 @@ export type FileStopSignal = { t: ControlType.FileStop; id: string };
 
 // One of our messages deleted for everyone: their device deletes it too, as Delete for me does there (its replies
 // become normal messages; a file stops coming and its content goes), and keeps the usual marker so a late copy stays
-// out. `id` is ours, so it only ever names a message we wrote (see peerMessageId). Answered with an Ack (AckOf.Delete),
-// sent again whenever a connection opens until it is (see DeletedMessage.tell).
+// out. `id` is ours, so it only ever names a message we wrote (see peerMessageId). Sent again whenever a connection
+// opens until it is confirmed (see DeletedMessage.tell).
 export type DeleteSignal = { t: ControlType.Delete; id: string };
 
 // One edit of one of our texts or captions (see Edits): edit number `v`, the changes from the one before it. Sent
 // when it is made, and again, with every other one not confirmed yet, in order, whenever a connection opens. Their
 // device makes each that follows the last one it made and skips those it made already; one that doesn't fit their copy
-// is left out (only a bug or a cheating app makes one). Answered with an Ack (AckOf.Edit) with `v`, also when they
-// don't have the message (it comes later as it is now, with its number, or they deleted it). `id` is ours, as for
-// DeleteSignal.
+// is left out (only a bug or a cheating app makes one), and so is one whose message they don't have (it comes later as
+// it is now, with its number, or they deleted it). `id` is ours, as for DeleteSignal.
 export type EditSignal = { t: ControlType.Edit; id: string; v: number; changes: EditChange[] };
 
 // A message pinned or unpinned for everyone (see Pins): their device puts it in its shared pins or takes it out. It
 // may be either side's, so `id` is in the receiver's terms (see toTheirId); a message they don't have is left alone.
-// Answered with an Ack (AckOf.Pin or AckOf.Unpin, with the same `id`), sent again whenever a connection opens until it
-// is (see Pins.sending).
+// Sent again whenever a connection opens until it is confirmed (see Pins.sending).
 export type PinSignal = { t: ControlType.Pin | ControlType.Unpin; id: string };
 
 // Our reaction to a message (see Reactions): `e` is one emoji, or '' for none. It may be either side's message, so `id`
 // is in the receiver's terms (see toTheirId); a message they don't have is left alone. Always our whole reaction, never
-// a change. Answered with an Ack (AckOf.React, with the same `id` and `e`), sent again whenever a connection opens
-// until it is (see Reactions.telling).
+// a change. Sent again whenever a connection opens until it is confirmed (see Reactions.telling).
 export type ReactSignal = { t: ControlType.React; id: string; e: string };
 
 // The newest of their messages we have seen, and so every one before it (see Seen): sent when it moves and whenever a
@@ -220,39 +200,30 @@ export type ReactSignal = { t: ControlType.React; id: string; e: string };
 export type SeenSignal = { t: ControlType.Seen; id: string };
 
 // The whole chat deleted for everyone: their device deletes it too, theirs and ours, as Delete chat does there.
-// `id` names this request, so a copy sent again after its Ack was lost deletes nothing new (see Contact.clearedBy).
-// Answered with an Ack (AckOf.ChatDelete), sent again whenever a connection opens until it is, before anything else
-// (see Contact.clearChat).
+// `id` names this request, so a copy sent again after its confirmation was lost deletes nothing new (see
+// Contact.clearedBy). Sent again whenever a connection opens until it is confirmed, before anything else (see
+// Contact.clearChat).
 export type ChatDeleteSignal = { t: ControlType.ChatDelete; id: string };
 
-// Everything sent over the control channel, as JSON.
-export type ControlMessage =
-  // `id` is answered with "ack", so the sender knows it arrived.
-  // `replyTo`: the message it answers, as the receiver knows it (see ReplyLinks, toTheirId); `part`: the words of it
-  // answered, if only some (see ReplyPart), and its edit number then (`version`, see ReplyLinks). `forwarded`: passed
-  // on from another chat (see ForwardMark); only ever true. `edited`: how many times it was edited; `text` is as it is
-  // now (see Edits).
-  | {
-    t: ControlType.Text;
-    text: string;
-    id: string;
-    edited?: number;
-    replyTo?: string;
-    part?: ReplyPart;
-    version?: number;
-    forwarded?: true;
-  }
-  // `of`: what it confirms, the message itself when missing; `v`: for an edit, the number it reached; `e`: for a
-  // reaction, the one confirmed.
-  | { t: ControlType.Ack; id: string; of?: AckOf; v?: number; e?: string }
-  | { t: ControlType.Sdp; description: RTCSessionDescriptionInit }
-  | { t: ControlType.Ice; candidate: RTCIceCandidateInit }
-  | CallSignal
-  | RotateSignal
-  | MoveSignal
-  | ProfileSignal
+// A text. `replyTo`: the message it answers, as the receiver knows it (see ReplyLinks, toTheirId); `part`: the words
+// of it answered, if only some (see ReplyPart), and its edit number then (`version`, see ReplyLinks). `forwarded`:
+// passed on from another chat (see ForwardMark); only ever true. `edited`: how many times it was edited; `text` is as
+// it is now (see Edits). Sent again whenever a connection opens until it is confirmed.
+export type TextSignal = {
+  t: ControlType.Text;
+  text: string;
+  id: string;
+  edited?: number;
+  replyTo?: string;
+  part?: ReplyPart;
+  version?: number;
+  forwarded?: true;
+};
+
+// What changes the chat on their side, and so must arrive: it only ever goes in a batch (see sendKept).
+export type KeptSignal =
+  | TextSignal
   | LocationSignal
-  | LocationMoveSignal
   | LocationStopSignal
   | FileOfferSignal
   | FileStopSignal
@@ -260,8 +231,30 @@ export type ControlMessage =
   | EditSignal
   | PinSignal
   | ReactSignal
+  | ChatDeleteSignal;
+
+// Changes of the chat that go together, in order: one as it happens, or everything they haven't confirmed when a
+// connection opens. `n` numbers it within the connection. They make every change, save the chat once and only then
+// answer with one Ack for all of it (see receiveBatch): what we count as delivered is on their device for good. How
+// each change went there isn't said: one that can't be made never could. Without an Ack before the connection closes,
+// all of it goes again as the next one opens (see sendPending); copies do no harm.
+export type BatchSignal = { t: ControlType.Batch; n: number; items: KeptSignal[] };
+
+// Batch `n` arrived and is saved.
+export type AckSignal = { t: ControlType.Ack; n: number };
+
+// Everything sent over the control channel, as JSON.
+export type ControlMessage =
+  | BatchSignal
+  | AckSignal
+  | { t: ControlType.Sdp; description: RTCSessionDescriptionInit }
+  | { t: ControlType.Ice; candidate: RTCIceCandidateInit }
+  | CallSignal
+  | RotateSignal
+  | MoveSignal
+  | ProfileSignal
+  | LocationMoveSignal
   | SeenSignal
-  | ChatDeleteSignal
   | { t: ControlType.Route; relay: boolean };
 
 // First message of every file channel: which offered file its bytes are (see FileOfferSignal). Binary chunks follow.
@@ -319,6 +312,11 @@ export type Session = {
   rescueSince: number | null;
   // Moving the call to a new, direct connection (see store/thunks/move); null when not moving.
   move: Move | null;
+  // Changes of the chat waiting to go in the next batch (see sendKept), the number of the last batch sent, and what
+  // each one they haven't confirmed yet carried.
+  outbox: KeptSignal[];
+  lastBatch: number;
+  unconfirmed: Map<number, KeptSignal[]>;
   // Adds a line to this conversation's connection log (Details), for troubleshooting.
   log: (text: string) => void;
 };

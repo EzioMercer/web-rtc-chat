@@ -424,8 +424,8 @@ const drawn = async (label, type, device) => {
       store.dispatch(chat.messageQueued({ key: 'manual', id: 't2', text: 'Passing this on from Ann',
         forwarded: true }));
       store.dispatch(chat.messageQueued({ key: 'manual', id: 't3', text: 'Thanks!' }));
-      store.dispatch(chat.messageDelivered({ key: 'manual', id: 't2' }));
-      store.dispatch(chat.messageDelivered({ key: 'manual', id: 't3' }));
+      store.dispatch(chat.changesDelivered({ key: 'manual', signals: [{ t: 0, id: 't2' }] }));
+      store.dispatch(chat.changesDelivered({ key: 'manual', signals: [{ t: 0, id: 't3' }] }));
       file('p.f1', 'peer', 'tickets.txt', 'text/plain', { forwarded: true, caption: 'Both tickets' });
       file('p.v1', 'peer', 'voice.webm', 'audio/webm', { forwarded: true,
         note: { type: 0, duration: 7000, wave: Array.from({ length: 40 }, (_, i) => (i * 7) % 32) } });

@@ -307,7 +307,7 @@ const sendRaw = (page, { offer, start }, { bytes = 0, zipped = 0 }) => run(page,
 
 // A file offered as `offer` says (see FileOfferSignal), whose channel then starts with `start` (see FileStart).
 const lie = (offer, start) => ({
-  offer: JSON.stringify({ t: 15, mime: 'x/y', ...offer }),
+  offer: JSON.stringify({ t: 24, n: 1000, items: [{ t: 15, mime: 'x/y', ...offer }] }),
   start: JSON.stringify({ id: offer.id, hash: NO_MATCH, ...start }),
 });
 

@@ -6,7 +6,7 @@ import { fileTransfers } from '../../../core/webrtc/fileTransfers.ts';
 import { overRelayLimit } from '../../../core/webrtc/overRelayLimit.ts';
 import { sendFile } from '../../../core/webrtc/sendFile.ts';
 import { sessions } from '../../../core/webrtc/state.ts';
-import { sendControl } from '../../../core/webrtc/sendControl.ts';
+import { sendKept } from '../../../core/webrtc/sendKept.ts';
 import { ControlType } from '../../../core/webrtc/types.ts';
 import { fileCompleted, fileFailed, fileProgress, fileRestarted, fileWaiting } from '../../chat/chatSlice.ts';
 import { FileError, FileStatus, MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
@@ -59,11 +59,11 @@ export const uploadFile = (key: string, id: string, prepared?: Prepared): AppThu
     deleted = true;
   };
 
-  const withdraw = () => sendControl(key, { t: ControlType.FileStop, id });
+  const withdraw = () => sendKept(key, { t: ControlType.FileStop, id });
 
   // From now on it can be deleted (see deleteMessage), also while it is being read or zipped.
   fileTransfers.set(transfer, stop);
-  sendControl(key, {
+  sendKept(key, {
     t: ControlType.FileOffer,
     id,
     name: message.name,

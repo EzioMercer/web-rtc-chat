@@ -459,7 +459,10 @@ const drawn = async (label, engine, device, locale = 'en-US') => {
       : ['Meet tomorrow at 5 near the park', 'OK, I will bring the map', 'The address: 12 Palm Street, gate B'];
 
     await dispatchChat(a.page, 'messageQueued', { key: KEY, id: 'one', text: texts[0] });
-    await dispatchChat(a.page, 'messageDelivered', { key: KEY, id: 'one' });
+    await dispatchChat(a.page, 'changesDelivered', {
+      key: KEY,
+      signals: [{ t: 0, id: 'one' }],
+    });
     await dispatchChat(a.page, 'peerTextReceived', { key: KEY, id: 'p.two', text: texts[1] });
     await dispatchChat(a.page, 'fileAdded', {
       key: KEY,

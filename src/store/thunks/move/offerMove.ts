@@ -36,7 +36,7 @@ export const offerMove = (session: Session, move: Move, kinds: unknown[]): AppTh
   const channel = peer.createDataChannel(CONTROL_LABEL);
 
   move.other.channel = channel;
-  channel.onmessage = (e: MessageEvent) => handleControlMessage(session.key, e.data, dispatch);
+  channel.onmessage = (e: MessageEvent) => handleControlMessage(session, e.data, dispatch);
   channel.onopen = () => dispatch(testMove(session, move.id));
 
   await peer.setLocalDescription(await peer.createOffer());

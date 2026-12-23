@@ -246,7 +246,7 @@ src/
               editReducers, locationReducers, fileReducers, unreadReducers (with seeUpTo), seenReducers, pinReducers (changePins, forgetPin) and reactionReducers, with the helpers they share (track,
               untrack, pushMessage, linked, unlink, removeMessage, …), timesSettledReducer. thunks/session/: the
               glue between a connection and the store (createSession, wirePeer, bindChannel, handleControlMessage,
-              peerQueue, markersAfterOpen). thunks/time/: startTime, timeChecked, settleTimes. thunks/pages/:
+              receiveBatch, receiveChange, batchConfirmed, peerQueue, markersAfterOpen). thunks/time/: startTime, timeChecked, settleTimes. thunks/pages/:
               reading more of a chat (readSaved, loadOlder, loadNewer, loadAround, loadMessages) and the questions
               about a whole chat (chatPeriods, chatSpan, findDay, partlyLoaded).
   locales/    The app's text: en.json (built in, the keys' source) and one file per language, named by its code
@@ -280,12 +280,24 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   tests it, then the call's tracks, control channel and remote stream move to it (`swapLink`; the session object
   stays, so code that reads `session.peer` follows). The old connection stays idle for a while to go back to
   (`moveBack`). `wirePeer` handles both connections' events: only `session.peer` acts on the session.
-- **Chat text** goes over the `control` data channel as JSON (`ControlMessage` in `core/webrtc/types.ts`), with
-  an ack. Everything that comes on it goes through `parseControl` first (in `handleControlMessage`): a message
-  that is too long (`MAX_CONTROL_CHARS`), of the wrong shape or with a wrong field is dropped whole, and handlers
-  trust what they get. A text is at most `MAX_TEXT_CHARS` and never only spaces and new lines (`isMessageText`: the
-  composer and `sendMessage` stop there too). Their texts, locations and files' offers are handled one at a time,
-  in the order they came (`peerQueue`). **Files** are each a message of their own: first offered on the control
+- **Batches** (`BatchSignal`, `KeptSignal`): everything that changes the chat on their side (texts, locations and
+  their stops, files' offers and withdrawals, edits, deletes, pins, reactions, Delete chat) goes over the `control`
+  data channel in numbered batches, never alone: `sendKept` puts it in the session's `outbox`, and `sendBatches` sends
+  the outbox once the running code is done, so what is sent in one go (`sendPending`, `deleteMessages`) is one batch
+  and a single text waits for nothing; more than `MAX_BATCH_BYTES` goes in several (`splitBatches`). They make every
+  change in order (`receiveBatch`, `receiveChange`), save the chat once and **only then** answer with one `Ack` and
+  the batch's number (`saveChatNow`): what we show as ✓✓ is on their device for good. If anything couldn't be made or
+  saved, there is no Ack. `session.unconfirmed` keeps what each batch carried; the Ack takes exactly that off
+  (`batchConfirmed`, `changesDelivered`), so what we changed since (another reaction) still goes. Numbers belong to
+  one connection; what wasn't confirmed when it closed goes again as the next one opens (`sendPending`, before
+  anything new, so edits never come out of turn), and a copy changes nothing. A new kind of change needs only its type
+  in `KeptSignal`, its check in `parseControl`'s `kept`, its case in `receiveChange` and `changesDeliveredReducer`.
+- **Chat text** and everything else on the `control` channel is JSON (`ControlMessage` in `core/webrtc/types.ts`).
+  What comes on it goes through `parseControl` first (in `handleControlMessage`): a message that is too long
+  (`MAX_CONTROL_CHARS`), of the wrong shape or with a wrong field is dropped whole (in a batch, only the wrong change),
+  and handlers trust what they get. A text is at most `MAX_TEXT_CHARS` and never only spaces and new lines (`isMessageText`: the
+  composer and `sendMessage` stop there too). Their batches are handled one at a time, in the order they came
+  (`peerQueue`). **Files** are each a message of their own: first offered on the control
   channel (`FileOffer`: name, size, type, note, caption, reply; `uploadFile` sends it before anything else, so files
   sent together keep their order), where the receiver puts the message at once (`receiveFileOffer`), then their
   bytes come on a data channel of their own (`sendFile` / `receiveFile`, its first message `FileStart`: the id, the
@@ -327,11 +339,11 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   `picture` / `mood` / `phone` / `about` / `birthday`; the mood is shown after their name in the contact list and the
   chat header. `Contact.name` is ours for them, '' when we left it empty: then their own name is shown (`shownName`;
   `contactName` says "New contact" until it comes).
-- **Locations** (`store/thunks/location`): a `Location` message, sent like a text (`ControlType.Location`, acked,
-  resent by `sendPending` in its latest state). For a live one that is its start, with the time left (`live`, ms, so
+- **Locations** (`store/thunks/location`): a `Location` message, sent like a text (`ControlType.Location`,
+  resent by `sendPending` until confirmed, in its latest state). For a live one that is its start, with the time left (`live`, ms, so
   clocks needn't agree; 0 if it already ended, then it shows as ended). Once the start is confirmed, each move or
-  heartbeat is a `LocationMove` (`moveOurLocation`): id and place only, no ack, a lost one replaced by the next. An
-  early stop is a `LocationStop` (`stopLiveLocation`), acked (`Ack.stop`) and resent while `stopUntil` (until the
+  heartbeat is a `LocationMove` (`moveOurLocation`): id and place only, not in a batch, a lost one replaced by the
+  next. An early stop is a `LocationStop` (`stopLiveLocation`), resent until confirmed, while `stopUntil` (until the
   other side would end it anyway). Moves and stops only change their running live location
   (`runningPeerLocation`): an unknown id, another kind, an ended one or a marker is ignored, so a deleted one never
   comes back. Ours follows `watchPosition` (`startLiveLocation`) while the app is open; after a reload it ends
@@ -357,10 +369,9 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   an edit ends a reply for good. ✓ makes an edit (`makeEdit`: the changes, word by word, of identical words next to
   one the first kept) numbered after the last (`edited`, `editedAt`), applied by `messageEdited` (`applyEdit`; changes
   that don't fit, or leave no words, change nothing) and kept in `edits` (`EditStep`) until confirmed: sent now as
-  `ControlType.Edit` and by `sendPending` until `Ack` with `AckOf.Edit` and its `v` (`messageDelivered` drops those up
-  to it). `receiveEdit` (through `peerQueue`) makes theirs when it is the next one, and confirms it, also one made
-  already or whose message isn't here (a message that comes later comes as it is now, with `edited` on the Text or
-  FileOffer), but not one with one before it missing: they send them all again. Ours that never left (◷) only
+  `ControlType.Edit` and by `sendPending` until confirmed (that drops those up to it). `receiveEdit` makes theirs when
+  it is the next one; one made already, or whose message isn't here (a message that comes later comes as it is now,
+  with `edited` on the Text or FileOffer), changes nothing. Ours that never left (◷) only
   takes the new words: no number, nothing sent. The same step moves the places of the replies to some of its words
   (`movePart`, those not loaded read first: `loadMessages`): a change before them moves them, one after them doesn't,
   one inside them drops `at` (the quote keeps the words; a tap only goes to the message). A reply written before an
@@ -374,9 +385,9 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   notes and markers can't be pinned. A message in `mine` only also offers Pin for everyone. Unpin takes it out of both
   lists and asks with "Also unpin for everyone" only for a shared pin: the box decides whether the change is sent. A
   change for everyone (`ControlType.Pin` / `Unpin`, the id in their terms: `toTheirId`) waits in `Pins.sending` (the
-  last per message) until `Ack` with `AckOf.Pin` / `AckOf.Unpin` and the same id (`pinDelivered`), sent now and by
-  `sendPending`, and `connectWaiting` connects for it. `receivePin` (through `peerQueue`) changes only our `shared`
-  (`peerPinned`: one we don't have, a marker or a note isn't pinned) and confirms either way. Deleting a message
+  last per message) until that same change is confirmed, sent now and by
+  `sendPending`, and `connectWaiting` connects for it. `receivePin` changes only our `shared`
+  (`peerPinned`: one we don't have, a marker or a note isn't pinned). Deleting a message
   (`messageDeleted`, `peerFileWithdrawn`) takes it out of both lists and its waiting change (`forgetPin`); Delete chat
   takes them all. Saved in the chat's record (`StoredChatInfo.pins`, `chatInfoData`), the pinned messages loaded at
   unlock with the waiting ones (`keepPins` checks what was saved); backups carry `mine` and `shared` (Pins record),
@@ -386,10 +397,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   blocked): the menu's quick ones and +, the chips, a double tap. Ours (`reactToMessage`, `messageReacted`: the same one
   again changes nothing) goes as the whole reaction, never a change (`ControlType.React`, the id in their terms:
   `toTheirId`, `e` '' for none), and `telling` keeps the message on the waiting list (`needsCare`, either side's
-  message) until `Ack` with `AckOf.React`, the same id and `e` (`reactionDelivered`: an older one's leaves a newer one
-  waiting); `sendPending` sends it again after the message, `connectWaiting` connects for it. `receiveReaction`
-  (through `peerQueue`, the message loaded first) changes only `theirs` (`peerReacted`: one we don't have, a marker or
-  a note gets none) and confirms either way. Saved with the message, so backups carry them (`validMessages`); deleting
+  message) until that same reaction is confirmed (an older one's confirmation leaves a newer one waiting); `sendPending` sends it again after the message, `connectWaiting` connects for it. `receiveReaction`
+  (the message loaded first) changes only `theirs` (`peerReacted`: one we don't have, a marker or a note gets none). Saved with the message, so backups carry them (`validMessages`); deleting
   the message takes them; forwarding and copying leave them out.
 - **Selecting messages** (`ui.picking`, not saved; `selectConversation` ends it): the menu's Select, a long press
   beside a bubble (a finger) or a click beside it (a mouse) starts it (`MessageList`'s `rowDown` / `rowClick`); then
@@ -416,7 +425,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   (`ForwardMark.forwarded`, only ever `true`; on `Text`, `LocationSignal` and `FileOffer`) is put on when the box is
   ticked and the message is theirs or was forwarded already (`marksForwarded`): never on our own words, never who wrote
   it. The bubble shows "Forwarded" above its content.
-- **Sending and deleting** (`store/thunks/chat`): ours is `pending` until acked, `sent` while the open connection
+- **Sending and deleting** (`store/thunks/chat`): ours is `pending` until confirmed (see Batches), `sent` while the open connection
   took it (cleared by `connectionLost`), `tried` once one did: ◷ / ↻ / ✓ / ✓✓, and a green ✓✓ once read (see Read marks; `ui/DeliveryMark`); only ◷ offers
   "Don't send". `app.online` follows the browser: offline, `connectContact` doesn't try; back online and after
   unlock, `connectWaiting` connects every contact with something waiting. `sendPending` resends texts, locations
@@ -429,8 +438,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   location keeps its unconfirmed stop in one, until `stopUntil` (its `until`). `deleteMessage(…, everyone)` is
   Delete with "Delete for everyone" ticked (`ConfirmDialog`'s `option`; offered by `deletesForEveryone`: only ours,
   at any time, not while blocked): ours leaves a marker with `tell`, whose
-  `ControlType.Delete` is sent now and by `sendPending` until `Ack` with `AckOf.Delete` (`messageDelivered` takes it
-  off); `receiveDelete` (through `peerQueue`) runs `deleteMessage` on their side, so they keep the usual marker. Its id
+  `ControlType.Delete` is sent now and by `sendPending` until confirmed (that takes the marker off); `receiveDelete`
+  runs `deleteMessage` on their side, so they keep the usual marker. Its id
   is ours, `p.` on their side, so it can never name one of their messages. Nothing shows where it was.
 - **Order and time** (`core/time`, `pushMessage`): every message joins its chat at the end, ours when written,
   theirs when it arrives, with `stamp()`'s time, never before the one above it (a time stamped earlier stays in
@@ -460,7 +469,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   is sent to them, but for the request of Block with Delete chat and Delete for everyone ticked (Delete chat alone: `blockContact`, then
   `removeChat`): while `Contact.clearChat` waits, `isCutOff`
   is false, so they are still listened to and connected to, `sessionOpened` sends only the request,
-  `handleControlMessage` hears only its `Ack` (and Sdp, Ice), and `chatDeleteConfirmed` then closes the connection. The chat shows a bar with Unblock instead of the composer (`Conversation`'s `closed`), and its messages offer
+  `handleControlMessage` hears only `Ack` (and Sdp, Ice), and `chatDeleteConfirmed` then closes the connection. The chat shows a bar with Unblock instead of the composer (`Conversation`'s `closed`), and its messages offer
   neither Reply nor Send again. Kept by a new invite from them (`saveContact`) and in backups.
 - **Archiving** (`Contact.archived`, `archivedSet`, from the contact's menu): only the list changes. `ContactList`
   leaves archived contacts out and shows `ArchivedRow` (their unread counts together, `useArchivedUnread`); it opens
@@ -476,8 +485,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   the chat if open and deletes its messages (`clearConversation`: files coming or going stop too), and the reply being
   written, so it leaves the list; the next message either way brings it back. No flag is saved for it, and nothing is
   sent. With **Delete for everyone** ticked in its question (`deleteChatForEveryone`; `block` when both boxes are ticked in Block's) it
-  does that, then `ControlType.ChatDelete` with a request id kept in `Contact.clearChat` until `Ack` with
-  `AckOf.ChatDelete` (`chatDeleteConfirmed`); `sessionOpened` sends it first (`sendChatDelete`), before anything
+  does that, then `ControlType.ChatDelete` with a request id kept in `Contact.clearChat` until confirmed
+  (`chatDeleteConfirmed`); `sessionOpened` sends it first (`sendChatDelete`), before anything
   written after it. `receiveChatDelete` runs `removeChat` on their side, theirs and ours, without asking, and keeps
   the request's id (`Contact.clearedBy`) so a copy sent again deletes nothing new.
 - **Unread** (`Unread` in `core/chat/types.ts`): per chat, `from` (their first message not seen) and `dot` (marked
@@ -512,7 +521,9 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - **Vault key:** `vault.vaultKey` is a random data key; `StoredMeta.dataKey` keeps it encrypted with the passkey,
   passphrase or device key. Changing protection only re-encrypts that (`changeProtection`).
 - **Saved chats** (`core/history`): `persistence.ts` schedules a save of each chat whose messages, waiting list or
-  unread changed, whatever the action (no list of actions to keep up to date); `writeMessages` writes only the
+  unread changed, whatever the action (no list of actions to keep up to date), `SAVE_DELAY_MS` after it, so what
+  follows is the same write; what we write or change ourselves (`isOurs`) and what comes from the other side
+  (`saveChatNow`, before it is confirmed) is saved at once (`historySaver.saveNow`); `writeMessages` writes only the
   messages whose objects changed (the store never mutates in place) and save differently (`sameStored`: `sent`, a
   file's progress and its `url` aren't saved), each a row (`id`, `pos`, `at`, `data`) of its chat; it only ever
   looks at loaded messages (`historySaver.adopt`: a page read is saved as it is). A new or moved message gets a `pos`
@@ -627,7 +638,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 
 - `npm run build` must pass.
 - `npm test` (Vitest, `tests/unit/`, a few seconds, no browser): what isn't screens or connections, e.g.
-  `parseControl` (file offers too) and `parseFileStart` against odd and hostile messages, the chat reducers (the
+  `parseControl` (batches, file offers too) and `parseFileStart` against odd and hostile messages, batches (what goes
+  together, their size, confirmed once and only when saved), `historySaver` (waiting or at once), the chat reducers (the
   waiting list, confirmations, waiting however long, markers, live stops, replies and their parts (`parsePart`,
   `fitsPart`, `trimPart`), edits (`makeEdit`, `applyEdit`, `movePart`, `messageEdited`, versions, the box while
   editing), the text being written per chat, unread, every message at the end),
@@ -652,6 +664,10 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   (also across them), errors, name clashes, protection changes, one tab, a 1 GB backup's memory use, and each file
   once in a backup with the saved map ticked or not, restored into SQLite and IndexedDB (`ONLY=once`: only that).
   Restart the dev server after editing files: a reloaded module is a second copy, and the test would talk to that.
+- `scripts/e2e-batches.mjs` (same dev server): batches between Chromium and Chromium and WebKit: a text in one of its
+  own, confirmed once and only when saved (not while the save goes on, nor when it fails: then sent again, there
+  once), five different changes lost on the way going again in one batch with one answer, two messages deleted
+  together in one, our own text saved at once.
 - `scripts/e2e-camera.mjs` (same dev server): an audio call with each camera turned on and off; a video call
   answered with audio only, then the camera turned on;
   switching between two (fake) cameras; the route shown from the other side's word about its end of the path.
@@ -765,8 +781,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - `scripts/e2e-edit.mjs` (same dev server): editing between Chromium and Chromium and WebKit: Edit only on ours,
   the box with its words, the bar, ✓, Escape, X, the text from before given back, replying and editing ending each
   other, the new words and "edited" on both sides, a reply's part moved (lit up by a tap) or without a place once its
-  words changed, "earlier version", edits lost on the way sent again and confirmed (one out of turn neither made
-  nor confirmed), one that never left, one whose message comes later, a caption, the message deleted while edited,
+  words changed, "earlier version", edits lost on the way sent again and confirmed (one out of turn not made), one that never left, one whose message comes later, a caption, the message deleted while edited,
   after a reload; then the bar and bubbles on an iPhone, an Android phone and a computer; pass a folder to get
   screenshots.
 - `scripts/e2e-drafts.mjs` (same dev server): the text being written in Chromium and WebKit, then as an iPhone: kept

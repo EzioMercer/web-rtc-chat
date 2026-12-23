@@ -66,16 +66,4 @@ export const pinReducers = {
       pins.shared = on ? added(pins.shared, id) : pins.shared?.filter(pinned => pinned !== id);
     });
   },
-  // They confirmed a change of ours (see AckOf.Pin): it stops going, unless another one replaced it meanwhile.
-  pinDelivered: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; on: boolean }>>) => {
-    const { key, id, on } = payload;
-
-    if (!state.pins[key]?.sending?.some(change => change.id === id && change.on === on)) {
-      return;
-    }
-
-    changePins(state, key, (pins) => {
-      pins.sending = pins.sending?.filter(change => change.id !== id);
-    });
-  },
 };

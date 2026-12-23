@@ -1,6 +1,6 @@
 import { nanoid } from '@reduxjs/toolkit';
 import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
-import { sendControl } from '../../../core/webrtc/sendControl.ts';
+import { sendKept } from '../../../core/webrtc/sendKept.ts';
 import { locationAdded, messagesSent } from '../../chat/chatSlice.ts';
 import { type GeoPoint, type LocationMessage, MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
 import { ManualStatus } from '../../manual/types.ts';
@@ -53,7 +53,7 @@ export const sendLocation = (
 
   dispatch(locationAdded({ key, message }));
 
-  if (sendControl(key, locationSignal(message))) {
+  if (sendKept(key, locationSignal(message))) {
     dispatch(messagesSent({ key, ids: [message.id] }));
   } else if (key !== MANUAL_KEY) {
     void dispatch(connectContact(key));

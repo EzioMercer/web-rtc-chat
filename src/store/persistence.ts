@@ -9,7 +9,19 @@ import { saveFileBytes } from '../core/history/saveFileBytes.ts';
 import { saveContacts } from '../core/identity/saveContacts.ts';
 import { saveProfile } from '../core/identity/saveProfile.ts';
 import { saveSettings } from '../core/identity/saveSettings.ts';
-import { conversationCleared, conversationEmptied, fileAdded, fileCompleted } from './chat/chatSlice.ts';
+import {
+  conversationCleared,
+  conversationEmptied,
+  fileAdded,
+  fileCompleted,
+  locationAdded,
+  messageDeleted,
+  messageEdited,
+  messagePinned,
+  messageQueued,
+  messageReacted,
+  messageUnpinned,
+} from './chat/chatSlice.ts';
 import { type ChatState, MessageAuthor, MessageKind } from '../core/chat/types.ts';
 import {
   archivedSet,
@@ -128,19 +140,37 @@ const changedChats = (before: ChatState, now: ChatState): string[] => {
     || before.pins[key] !== now.pins[key] || before.seen[key] !== now.seen[key]);
 };
 
+// What we write or change in a chat ourselves, and tell the other side: it must not be lost here once they have it.
+const isOurs = isAnyOf(
+  fileAdded,
+  locationAdded,
+  messageDeleted,
+  messageEdited,
+  messagePinned,
+  messageQueued,
+  messageReacted,
+  messageUnpinned,
+);
+
 // Saves a contact's chat a moment after anything in it changes, whatever the action (not the manual connection,
-// which isn't a contact). What only this tab sees, like a file's progress, isn't written (see historySaver). A
-// cleared chat is deleted instead (below).
+// which isn't a contact), and what we did in it at once. What only this tab sees, like a file's progress, isn't
+// written (see historySaver). A cleared chat is deleted instead (below).
 persistence.startListening({
   predicate: (action, now, before) => (now as State).chat !== (before as State).chat
     && !conversationCleared.match(action) && !conversationEmptied.match(action),
-  effect: (_action, api) => {
+  effect: (action, api) => {
     const before = (api.getOriginalState() as State).chat;
     const { chat, contacts } = api.getState() as State;
 
     changedChats(before, chat).forEach((key) => {
       if (contacts.list.some(contact => contact.id === key)) {
-        historySaver.schedule(key, () => chatSnapshot((api.getState() as State).chat, key));
+        const read = () => chatSnapshot((api.getState() as State).chat, key);
+
+        if (isOurs(action)) {
+          void historySaver.saveNow(key, read);
+        } else {
+          historySaver.schedule(key, read);
+        }
       }
     });
   },

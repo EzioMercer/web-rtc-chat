@@ -1,7 +1,7 @@
 import { nanoid } from '@reduxjs/toolkit';
 import { isMessageText } from '../../../core/chat/isMessageText.ts';
 import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
-import { sendControl } from '../../../core/webrtc/sendControl.ts';
+import { sendKept } from '../../../core/webrtc/sendKept.ts';
 import { messageQueued, messagesSent } from '../../chat/chatSlice.ts';
 import type { AppThunk } from '../../store.ts';
 import { connectContact } from '../contact/connectContact.ts';
@@ -35,7 +35,7 @@ export const sendMessage = (key: string, text: string, forwarding?: Forwarding):
 
   dispatch(messageQueued({ key, id, text: trimmed, ...answer, ...mark }));
 
-  if (sendControl(key, { t: ControlType.Text, text: trimmed, id, ...replyField(answer), ...mark })) {
+  if (sendKept(key, { t: ControlType.Text, text: trimmed, id, ...replyField(answer), ...mark })) {
     dispatch(messagesSent({ key, ids: [id] }));
   } else if (key !== MANUAL_KEY) {
     void dispatch(connectContact(key));

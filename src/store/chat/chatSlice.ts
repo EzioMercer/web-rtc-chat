@@ -2,6 +2,7 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { messageById } from '../../core/chat/messageById.ts';
 import { type ChatState, type DeletedMessage, type Message, MessageKind } from '../../core/chat/types.ts';
 import type { Keyed } from './Keyed.ts';
+import { changesDeliveredReducer } from './changesDeliveredReducer.ts';
 import { editReducers } from './editReducers.ts';
 import { fileReducers } from './fileReducers.ts';
 import { locationReducers } from './locationReducers.ts';
@@ -36,6 +37,7 @@ const chatSlice = createSlice({
     ...pinReducers,
     ...reactionReducers,
     ...seenReducers,
+    changesDelivered: changesDeliveredReducer,
     timesSettled: timesSettledReducer,
     // The saved chats, after unlocking or restoring a backup. Replaces what was in memory.
     historyLoaded: (state, { payload }: PayloadAction<ChatState>) => {
@@ -93,7 +95,7 @@ export const {
   messageQueued,
   messagesSent,
   connectionLost,
-  messageDelivered,
+  changesDelivered,
   messageEdited,
   messageMovedToEnd,
   messagesExpired,
@@ -118,10 +120,8 @@ export const {
   messagePinned,
   messageUnpinned,
   peerPinned,
-  pinDelivered,
   messageReacted,
   peerReacted,
-  reactionDelivered,
   historyLoaded,
   messagesLoaded,
   conversationCleared,

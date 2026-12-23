@@ -1,4 +1,4 @@
-import { sendControl } from '../../../core/webrtc/sendControl.ts';
+import { sendKept } from '../../../core/webrtc/sendKept.ts';
 import type { AppThunk } from '../../store.ts';
 import { messagesExpired, messagesSent } from '../../chat/chatSlice.ts';
 import { FileStatus, MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
@@ -25,7 +25,7 @@ export const sendPending = (key: string): AppThunk => (dispatch, getState) => {
 
   waitingMessages(getState().chat, key).forEach((message) => {
     if (message.kind === MessageKind.Text && message.pending
-      && sendControl(key, {
+      && sendKept(key, {
         t: ControlType.Text,
         text: message.text,
         id: message.id,
@@ -38,27 +38,27 @@ export const sendPending = (key: string): AppThunk => (dispatch, getState) => {
 
     // Edits after the message itself: they may not have it yet, and skip those made already.
     if ((message.kind === MessageKind.Text || message.kind === MessageKind.File) && message.from === MessageAuthor.Me) {
-      message.edits?.forEach(({ v, changes }) => sendControl(key, { t: ControlType.Edit, id: message.id, v, changes }));
+      message.edits?.forEach(({ v, changes }) => sendKept(key, { t: ControlType.Edit, id: message.id, v, changes }));
     }
 
     if (message.kind === MessageKind.Location && message.from === MessageAuthor.Me) {
-      if (message.pending && sendControl(key, locationSignal(message))) {
+      if (message.pending && sendKept(key, locationSignal(message))) {
         sent.push(message.id);
       }
 
       if (message.stopUntil !== undefined) {
         const { id, lat, lng, accuracy } = message;
 
-        sendControl(key, { t: ControlType.LocationStop, id, lat, lng, accuracy });
+        sendKept(key, { t: ControlType.LocationStop, id, lat, lng, accuracy });
       }
     }
 
     if (message.kind === MessageKind.Deleted && message.stop) {
-      sendControl(key, { t: ControlType.LocationStop, id: message.id, ...message.stop });
+      sendKept(key, { t: ControlType.LocationStop, id: message.id, ...message.stop });
     }
 
     if (message.kind === MessageKind.Deleted && message.tell) {
-      sendControl(key, { t: ControlType.Delete, id: message.id });
+      sendKept(key, { t: ControlType.Delete, id: message.id });
     }
 
     if (message.kind === MessageKind.File && message.from === MessageAuthor.Me

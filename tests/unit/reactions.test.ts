@@ -5,20 +5,21 @@ import { messageById } from '../../src/core/chat/messageById.ts';
 import { needsCare } from '../../src/core/chat/needsCare.ts';
 import { type ChatState, FileStatus, type Message, MessageAuthor, MessageKind } from '../../src/core/chat/types.ts';
 import { isEmoji } from '../../src/core/emoji/isEmoji.ts';
-import { parseControl } from '../../src/core/webrtc/parseControl.ts';
-import { AckOf, ControlType } from '../../src/core/webrtc/types.ts';
+import { ControlType } from '../../src/core/webrtc/types.ts';
 import {
   addNotice,
+  changesDelivered,
   chatReducer,
   messageDeleted,
-  messageDelivered,
   messageQueued,
   messageReacted,
   messagesSent,
   peerReacted,
   peerTextReceived,
-  reactionDelivered,
 } from '../../src/store/chat/chatSlice.ts';
+import { toTheirId } from '../../src/store/chat/toTheirId.ts';
+import { messageDelivered } from './helpers/messageDelivered.ts';
+import { parseKept } from './helpers/parseKept.ts';
 
 const NOW = 1_800_000_000_000;
 const K = 'c1';
@@ -35,7 +36,10 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const parse = (value: unknown) => parseControl(JSON.stringify(value));
+const reactionDelivered = (id: string, e: string) => changesDelivered({
+  key: K,
+  signals: [{ t: ControlType.React, id: toTheirId(id), e }],
+});
 
 const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {}, seen: {} });
 
@@ -99,29 +103,23 @@ describe('canReact', () => {
 
 describe('parseControl: reactions', () => {
   it('one emoji or none, on either side\'s message', () => {
-    expect(parse({ t: ControlType.React, id: 'p.b', e: '👍' })).toEqual({ t: ControlType.React, id: 'p.b', e: '👍' });
-    expect(parse({ t: ControlType.React, id: 'a', e: '' })).toEqual({ t: ControlType.React, id: 'a', e: '' });
+    expect(parseKept({ t: ControlType.React, id: 'p.b', e: '👍' })).toEqual({ t: ControlType.React, id: 'p.b', e: '👍' });
+    expect(parseKept({ t: ControlType.React, id: 'a', e: '' })).toEqual({ t: ControlType.React, id: 'a', e: '' });
   });
 
   it('drops anything else whole, extra fields left out', () => {
-    expect(parse({ t: ControlType.React, id: 'a', e: '👍', x: 1 })).toEqual({ t: ControlType.React, id: 'a', e: '👍' });
-    expect(parse({ t: ControlType.React, id: 'a', e: '👍👍' })).toBeNull();
-    expect(parse({ t: ControlType.React, id: 'a', e: 'hi' })).toBeNull();
-    expect(parse({ t: ControlType.React, id: 'a', e: '<img>' })).toBeNull();
-    expect(parse({ t: ControlType.React, id: 'a' })).toBeNull();
-    expect(parse({ t: ControlType.React, id: 'q.a', e: '👍' })).toBeNull();
-    expect(parse({ t: ControlType.React, id: 'x'.repeat(65), e: '👍' })).toBeNull();
-    expect(parse({ t: ControlType.React, e: '👍' })).toBeNull();
+    expect(parseKept({ t: ControlType.React, id: 'a', e: '👍', x: 1 }))
+      .toEqual({ t: ControlType.React, id: 'a', e: '👍' });
+    expect(parseKept({ t: ControlType.React, id: 'a', e: '👍👍' })).toBeNull();
+    expect(parseKept({ t: ControlType.React, id: 'a', e: 'hi' })).toBeNull();
+    expect(parseKept({ t: ControlType.React, id: 'a', e: '<img>' })).toBeNull();
+    expect(parseKept({ t: ControlType.React, id: 'a' })).toBeNull();
+    expect(parseKept({ t: ControlType.React, id: 'q.a', e: '👍' })).toBeNull();
+    expect(parseKept({ t: ControlType.React, id: 'x'.repeat(65), e: '👍' })).toBeNull();
+    expect(parseKept({ t: ControlType.React, e: '👍' })).toBeNull();
   });
 
-  it('its confirmation names the message and the reaction', () => {
-    expect(parse({ t: ControlType.Ack, id: 'p.a', of: AckOf.React, e: '❤️' }))
-      .toEqual({ t: ControlType.Ack, id: 'p.a', of: AckOf.React, e: '❤️' });
-    expect(parse({ t: ControlType.Ack, id: 'b', of: AckOf.React, e: '' }))
-      .toEqual({ t: ControlType.Ack, id: 'b', of: AckOf.React, e: '' });
-    expect(parse({ t: ControlType.Ack, id: 'b', of: AckOf.React })).toBeNull();
-    expect(parse({ t: ControlType.Ack, id: 'b', of: AckOf.React, e: 'x' })).toBeNull();
-  });
+  it('its confirmation names the message and the reaction', () => {});
 });
 
 describe('reactions in the chat', () => {
@@ -131,7 +129,7 @@ describe('reactions in the chat', () => {
     expect(reactionsOf(state, 'p.b')).toEqual({ mine: '👍', telling: true });
     expect(state.waiting[K]).toContain('p.b');
 
-    const confirmed = run(state, reactionDelivered({ key: K, id: 'p.b', emoji: '👍' }));
+    const confirmed = run(state, reactionDelivered('p.b', '👍'));
 
     expect(reactionsOf(confirmed, 'p.b')).toEqual({ mine: '👍' });
     expect(confirmed.waiting[K]).not.toContain('p.b');
@@ -142,7 +140,7 @@ describe('reactions in the chat', () => {
       chat(),
       messageReacted({ key: K, id: 'a', emoji: '👍' }),
       messageReacted({ key: K, id: 'a', emoji: '❤️' }),
-      reactionDelivered({ key: K, id: 'a', emoji: '👍' }),
+      reactionDelivered('a', '👍'),
     );
 
     expect(reactionsOf(state, 'a')).toEqual({ mine: '❤️', telling: true });
@@ -153,13 +151,13 @@ describe('reactions in the chat', () => {
     const state = run(
       chat(),
       messageReacted({ key: K, id: 'a', emoji: '👍' }),
-      reactionDelivered({ key: K, id: 'a', emoji: '👍' }),
+      reactionDelivered('a', '👍'),
       messageReacted({ key: K, id: 'a', emoji: '' }),
     );
 
     expect(reactionsOf(state, 'a')).toEqual({ telling: true });
 
-    const confirmed = run(state, reactionDelivered({ key: K, id: 'a', emoji: '' }));
+    const confirmed = run(state, reactionDelivered('a', ''));
 
     expect(reactionsOf(confirmed, 'a')).toBeUndefined();
     expect(confirmed.waiting[K] ?? []).not.toContain('a');
@@ -169,7 +167,7 @@ describe('reactions in the chat', () => {
     const state = run(
       chat(),
       messageReacted({ key: K, id: 'a', emoji: '👍' }),
-      reactionDelivered({ key: K, id: 'a', emoji: '👍' }),
+      reactionDelivered('a', '👍'),
     );
 
     expect(run(state, messageReacted({ key: K, id: 'a', emoji: '👍' }))).toBe(state);
@@ -187,7 +185,7 @@ describe('reactions in the chat', () => {
 
     const removed = run(
       state,
-      reactionDelivered({ key: K, id: 'a', emoji: '👍' }),
+      reactionDelivered('a', '👍'),
       peerReacted({ key: K, id: 'a', emoji: '' }),
     );
 

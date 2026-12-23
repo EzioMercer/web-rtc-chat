@@ -5,5 +5,6 @@ export const FILE_CHUNK = 1024 * 1024;
 // 3 to 5 screens' worth).
 export const PAGE_MESSAGES = 50;
 
-// A chat is saved this long after its last change, so a burst of changes (typing, a file's progress) is one write.
+// A chat is saved this long after a change, so the ones that follow it (a message sent, then confirmed; a file's
+// progress) are one write. What must not be lost doesn't wait (see historySaver.saveNow).
 export const SAVE_DELAY_MS = 300;

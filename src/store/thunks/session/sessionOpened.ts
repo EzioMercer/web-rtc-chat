@@ -43,6 +43,10 @@ export const sessionOpened = (session: Session): AppThunk<Promise<void>> => asyn
     return;
   }
 
+  // Then, before anything of ours made from now on, every change they haven't confirmed, in order: an edit is only ever
+  // made after those before it.
+  dispatch(sendPending(session.key));
+
   await dispatch(checkRoute(session));
 
   // Chrome says right away when the path changes (e.g. after a path search); elsewhere the minute check notices.
@@ -51,7 +55,6 @@ export const sessionOpened = (session: Session): AppThunk<Promise<void>> => asyn
   ice?.addEventListener('selectedcandidatepairchange', () => void dispatch(checkRoute(session)));
   dispatch(watchPaths());
 
-  dispatch(sendPending(session.key));
   // How far we have seen theirs, again: one told while the connection was down, or lost with it, goes now.
   dispatch(tellSeen(session.key));
   dispatch(markersAfterOpen(session));
