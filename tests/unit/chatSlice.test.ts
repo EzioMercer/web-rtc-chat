@@ -9,6 +9,7 @@ import {
 import {
   addNotice,
   chatReducer,
+  chatOpened,
   chatsRead,
   connectionLost,
   conversationCleared,
@@ -31,7 +32,6 @@ import {
   peerLocationReceived,
   peerTextReceived,
   unreadArrived,
-  unreadSeen,
   messagesLoaded,
 } from '../../src/store/chat/chatSlice.ts';
 import { AckOf } from '../../src/core/webrtc/types.ts';
@@ -39,7 +39,7 @@ import { AckOf } from '../../src/core/webrtc/types.ts';
 const NOW = 1_800_000_000_000;
 const K = 'c1';
 
-const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {} });
+const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {}, seen: {} });
 
 const run = (state: ChatState, ...actions: Parameters<typeof chatReducer>[1][]) => actions.reduce(chatReducer, state);
 
@@ -290,13 +290,13 @@ describe('unread', () => {
     expect(state.unread[K]).toBeUndefined();
   });
 
-  it('a dot stays when the chat is seen again, and goes when it is read', () => {
+  it('opening the chat takes the dot away, not the count; marking it read takes both', () => {
     let state = run(empty(), peerText('p.1'), unreadArrived({ key: K, id: 'p.1' }), markedUnread(K));
 
-    state = run(state, unreadSeen(K));
-    expect(state.unread[K]).toEqual({ dot: true });
+    state = run(state, chatOpened(K));
+    expect(state.unread[K]).toEqual({ from: 'p.1' });
 
-    state = run(state, chatsRead([K]));
+    state = run(state, markedUnread(K), chatsRead([K]));
     expect(state.unread[K]).toBeUndefined();
   });
 });
@@ -463,6 +463,7 @@ describe('whole chats', () => {
       waiting: { [K]: ['a'] },
       gaps: { [K]: ['a'] },
       pins: { [K]: { mine: ['a'] } },
+      seen: { [K]: { mine: 'p.x', theirs: { id: 'a', at: NOW } } },
     }));
 
     expect(messages(state)).toEqual(loaded);

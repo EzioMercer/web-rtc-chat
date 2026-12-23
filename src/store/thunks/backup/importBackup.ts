@@ -111,6 +111,8 @@ export const importBackup = (
         unread: keep(chat.unread),
         waiting: { ...keep(chat.waiting), ...result.waiting },
         pins: { ...keep(chat.pins), ...result.pins },
+        // Not in backups: their device tells us again when it connects.
+        seen: keep(chat.seen),
         // Kept only in memory: whole.
         gaps: {},
       }));

@@ -25,7 +25,7 @@ const PART = { text: '900 a month', at: 12 };
 
 const parse = (value: unknown) => parseControl(JSON.stringify(value));
 
-const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {} });
+const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {}, seen: {} });
 
 const run = (state: ChatState, ...actions: Parameters<typeof chatReducer>[1][]) => actions.reduce(chatReducer, state);
 

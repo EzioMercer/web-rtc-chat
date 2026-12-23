@@ -1,9 +1,10 @@
 // Unread chats and day labels. Two browsers connected by hand-copied codes (the manual connection stands in for a
 // contact, as in e2e-delete, so the chat is saved): their messages count while the chat isn't in view, deleting an
 // unread one lowers the count, a message that waited joins at the end, after ones already read, as the first unread
-// one, a hidden tab counts and coming back shows the line, the count stays after a reload, opening the chat shows the
-// "Unread messages" line above the first unread one (it stays while the chat is open), Mark as unread (a dot, no
-// number), Mark as read, Mark all as read. Then, in a page of its own with a set clock and time zone: the day labels
+// one, a hidden tab counts and coming back shows the line and reads what is on screen, the count stays after a reload,
+// opening the chat shows the "Unread messages" line above the first unread one (it stays while the chat is open) and
+// reads what is on screen (see e2e-read for messages below it), Mark as unread (a dot, no number), Mark as read, Mark
+// all as read. Then, in a page of its own with a set clock and time zone: the day labels
 // (Today, Yesterday, a weekday, a date, a date with its year), the device's own time zone deciding the day, and Today
 // turning into Yesterday at midnight. Chromium with Chromium, then Chromium with WebKit. It reaches into the app's
 // modules, which only the dev server serves, so run it against that:
@@ -220,7 +221,7 @@ const unread = async (type, name) => {
   check(now.unread?.from === (await byText(a.page, 'two')).id, 'deleting the first unread one moves it to the next');
   check(await count(a.page) === 2, 'and the count drops to 2');
 
-  // Opening the chat: read, and the line goes above the first unread one.
+  // Opening the chat: the line goes above the first unread one, and what is on screen (all of it here) is read.
   await row(a.page).click();
   await a.page.getByText('Unread messages').waitFor({ timeout: 5000 });
   now = await state(a.page);
@@ -242,19 +243,24 @@ const unread = async (type, name) => {
   check(now.unread === undefined, 'a message to the open chat isn\'t unread');
   check(now.line?.id === (await byText(a.page, 'two')).id, 'the line stays while the chat is open');
 
-  // The tab hidden: theirs count; coming back reads them and puts the line before them... unless it's there already.
+  // The tab hidden: theirs count; coming back reads them (a moment later, once on screen) and puts the line before
+  // them... unless it's there already.
   await setHidden(a.page, true);
   await fromB(a, b, 'while hidden');
   check(await count(a.page) === 1, 'in a hidden tab, theirs count');
   await setHidden(a.page, false);
+  check(
+    await waitFor('read', 5, async () => (await state(a.page)).unread === undefined),
+    'coming back to the tab reads them',
+  );
   now = await state(a.page);
-  check(now.unread === undefined, 'coming back to the tab reads them');
   check(now.line?.id === (await byText(a.page, 'two')).id, 'the line already there stays');
   await select(a.page, null);
   await setHidden(a.page, true);
   await select(a.page, KEY);
   await fromB(a, b, 'hidden again');
   await setHidden(a.page, false);
+  await waitFor('read', 5, async () => (await state(a.page)).unread === undefined);
   now = await state(a.page);
   check(now.line?.id === (await byText(a.page, 'hidden again')).id, 'coming back to the tab shows the line there');
   await select(a.page, null);

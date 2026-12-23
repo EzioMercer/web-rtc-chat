@@ -49,6 +49,7 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | unpin | открепить | відкріпити | odepnij | loslösen | désépingler | dejar de fijar | desafixar | rimuovi dai fissati |
 | pinned message | закреплённое сообщение | закріплене повідомлення | przypięta wiadomość | angeheftete Nachricht | message épinglé | mensaje fijado | mensagem fixada | messaggio fissato |
 | reaction | реакция | реакція | reakcja | Reaktion | réaction | reacción | reação | reazione |
+| Read (the mark: they have seen it) | Прочитано | Прочитано | Przeczytano | Gelesen | Lu | Leído | Lido | Letto |
 
 | English | tr | az | ja | ko | zh-Hans | hi | bn | ar |
 |---|---|---|---|---|---|---|---|---|
@@ -93,3 +94,4 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | unpin | sabitlemeyi kaldır | sabitləməni ləğv et | ピン留めを解除 | 고정 해제 | 取消置顶 | अनपिन करें | আনপিন করুন | إلغاء التثبيت |
 | pinned message | sabitlenmiş mesaj | sabitlənmiş mesaj | ピン留めされたメッセージ | 고정된 메시지 | 置顶消息 | पिन किया गया मैसेज | পিন করা মেসেজ | رسالة مثبّتة |
 | reaction | tepki | reaksiya | リアクション | 반응 | 回应 | प्रतिक्रिया | রিঅ্যাকশন | تفاعل |
+| Read (the mark: they have seen it) | Okundu | Oxundu | 既読 | 읽음 | 已读 | पढ़ा गया | পড়া হয়েছে | تمت القراءة |

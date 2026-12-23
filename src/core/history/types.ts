@@ -4,6 +4,7 @@ import type {
   LocationMessage,
   Message,
   Pins,
+  Seen,
   TextMessage,
   Unread,
 } from '../chat/types.ts';
@@ -13,14 +14,15 @@ import type {
 export type StoredMessage = Omit<TextMessage, 'sent'> | Omit<LocationMessage, 'sent'> | DeletedMessage
   | Omit<FileMessage, 'url' | 'transferred' | 'packed'>;
 
-// A chat as it is saved: its loaded messages, its waiting list (see ChatState.waiting), what is unread in it and its
-// pins (see Pins), always written together; `gaps` says where loaded messages aren't next to each other (see
-// ChatState.gaps).
+// A chat as it is saved: its loaded messages, its waiting list (see ChatState.waiting), what is unread in it, its
+// pins (see Pins) and how far each side has seen the other's messages (see Seen), always written together; `gaps`
+// says where loaded messages aren't next to each other (see ChatState.gaps).
 export type ChatSnapshot = {
   messages: Message[];
   waiting: string[];
   unread: Unread | undefined;
   pins: Pins | undefined;
+  seen: Seen | undefined;
   gaps: string[];
 };
 
@@ -29,4 +31,5 @@ export type StoredChatInfo = {
   waiting?: string[];
   unread?: Unread;
   pins?: Pins;
+  seen?: Seen;
 };

@@ -34,7 +34,7 @@ const text = (from: MessageAuthor, extra: Partial<Message> = {}): Message => (
   { kind: MessageKind.Text, id: 't', from, text: 'Hi', at: 1, ...extra } as Message
 );
 
-const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {} });
+const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {}, seen: {} });
 
 describe('what can be forwarded', () => {
   it('texts, locations and files whose content is on this device', () => {

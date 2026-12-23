@@ -42,6 +42,8 @@ export enum ControlType {
   Unpin = 21,
   // Our reaction to a message, or none (see ReactSignal).
   React = 22,
+  // How far we have seen their messages (see SeenSignal).
+  Seen = 23,
 }
 
 // What an Ack confirms. Saved or sent as numbers: never change a value; add new ones at the end.
@@ -212,6 +214,11 @@ export type PinSignal = { t: ControlType.Pin | ControlType.Unpin; id: string };
 // until it is (see Reactions.telling).
 export type ReactSignal = { t: ControlType.React; id: string; e: string };
 
+// The newest of their messages we have seen, and so every one before it (see Seen): sent when it moves and whenever a
+// connection opens, never answered, as a copy does no harm and a lost one goes again with the next. `id` is theirs, as
+// they know it, so it only ever names a message they wrote; their device moves its mark there, never back.
+export type SeenSignal = { t: ControlType.Seen; id: string };
+
 // The whole chat deleted for everyone: their device deletes it too, theirs and ours, as Delete chat does there.
 // `id` names this request, so a copy sent again after its Ack was lost deletes nothing new (see Contact.clearedBy).
 // Answered with an Ack (AckOf.ChatDelete), sent again whenever a connection opens until it is, before anything else
@@ -253,6 +260,7 @@ export type ControlMessage =
   | EditSignal
   | PinSignal
   | ReactSignal
+  | SeenSignal
   | ChatDeleteSignal
   | { t: ControlType.Route; relay: boolean };
 

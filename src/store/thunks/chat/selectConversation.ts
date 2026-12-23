@@ -1,4 +1,4 @@
-import { conversationRead } from '../../chat/chatSlice.ts';
+import { chatOpened } from '../../chat/chatSlice.ts';
 import { conversationSelected, pickEnded, unreadLineSet } from '../../ui/uiSlice.ts';
 import type { AppThunk } from '../../store.ts';
 import { connectContact } from '../contact/connectContact.ts';
@@ -17,7 +17,7 @@ export const selectConversation = (key: string | null): AppThunk => (dispatch, g
     return;
   }
 
-  dispatch(conversationRead(key));
+  dispatch(chatOpened(key));
 
   if (getState().contacts.list.some(c => c.id === key)) {
     void dispatch(connectContact(key));

@@ -23,8 +23,8 @@ Live: https://eziomercer.github.io/web-rtc-chat/
 - 📍 **Share your location**, once or live, or any place you pick on the map or find by its address. See it on a
   **real map** (from OpenFreeMap, saved on your device and economical with data) or on a drawn one that downloads
   nothing; open it in your maps app with one tap
-- 📬 **Time and delivery marks** on every message: ◷ waiting, ↻ sent again, ✓ sent, ✓✓ delivered; what waits
-  goes by itself when you're both online, however long that takes
+- 📬 **Time and delivery marks** on every message: ◷ waiting, ↻ sent again, ✓ sent, ✓✓ delivered, a green ✓✓
+  read (once it has been on their screen); what waits goes by itself when you're both online, however long that takes
 - 🕰️ **The right time**, even when your device's clock is wrong: the app asks big time services for the world's
   time, and a bar says when your device's clock is off. Nobody's clock decides the order of a chat: each message
   joins it when it is written or arrives, so files sent together stay in their order and a wrong clock can't mix
@@ -196,7 +196,7 @@ the build follows.
      match its fingerprint; otherwise it arrives damaged and what was saved of it is deleted. If the device runs out
      of room, it shows "Not saved".
    - **Sending while they're offline:** a message, location, file or recording waits (◷) and goes by itself when
-     you are both online (✓ sent, ✓✓ they got it), however long that takes: there is no server to hold it, so it
+     you are both online (✓ sent, ✓✓ they got it, a green ✓✓ they saw it), however long that takes: there is no server to hold it, so it
      goes the next time both apps are open. If the connection breaks before ✓✓, it shows ↻ and goes again; a file
      starts over. When the device is back online, the app connects to everyone it has something waiting for. A file
      that couldn't be sent (gone from the device, or too big for the relay) offers **Send again**, which puts it at
@@ -230,10 +230,14 @@ the build follows.
      **Block** with **Delete chat** and **Delete for everyone** ticked blocks them at once: until their device confirms the deletion, the app
      still connects to them for that alone (nothing else is sent, and nothing of theirs is heard), then the block is
      complete.
-   - **Unread:** the app keeps, on your device only, which of their messages was the first you haven't seen. The
-     count is their messages from there on, and opening the chat starts at an "Unread messages" line above it. A chat's
-     menu marks it as read without opening it, or as unread (a dot, until you open it); the button beside Settings
-     marks every chat as read. Nothing about reading is sent to the other person.
+   - **Unread:** the app keeps which of their messages was the first you haven't seen. A message is seen once it
+     has been on your screen (at least half of it, or half the screen for a tall one), with the chat open and the
+     app in view: opening a chat with many unread messages starts at the first, and the ones below are read as you
+     scroll to them. The count is their messages from there on, and opening the chat starts at an "Unread messages" line above it. A chat's menu marks it as read
+     without opening it, or as unread (a dot, until you open it); the button beside Settings marks every chat as read.
+   - **Read:** your contact's app tells yours up to which of your messages they have seen (by the rule above, or
+     Mark as read), and yours turn a green ✓✓ up to there. It goes when that changes and again each time you connect,
+     so a chat read while you were apart shows as read once you connect again. A blocked contact is told nothing.
    - **Last connected:** under a contact's name the chat shows "online" while you're connected, otherwise when you
      were last connected to them: the time today, "yesterday", the number of days within a week, then weeks, months
      and years, counted by the calendar. It is what your device saw, saved only there (renewed every 5 minutes while
@@ -361,6 +365,9 @@ says the map is drawn, with a link to the real one.
 - **A pin is only an id.** Pinning for everyone sends the id of the message and whether it is pinned or unpinned,
   nothing else; your own pins are never sent. Each device keeps its own list of the shared pins, so the two can differ
   (an unpin for you only, or two changes crossing on the way).
+- **Reading sends one id.** When you have seen their messages, your app sends your contact the id of the newest one
+  you have seen, nothing else: not when, nor for how long. Their device keeps it with the chat; it isn't in backups,
+  as their app tells it again when you connect. A blocked contact is told nothing.
 - **A reaction is only an emoji.** Reacting sends the id of the message and your emoji (or none, once taken away),
   nothing else. Your device keeps your reaction and theirs with the message, and both go when it is deleted.
 - **Forwarding says nothing about who wrote it.** A forwarded message is a new message of yours: only the word

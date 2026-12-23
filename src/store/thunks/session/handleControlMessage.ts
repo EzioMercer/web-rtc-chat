@@ -19,6 +19,7 @@ import { peerQueue } from './peerQueue.ts';
 import { receiveEdit } from '../chat/receiveEdit.ts';
 import { receivePin } from '../pin/receivePin.ts';
 import { receiveReaction } from '../reaction/receiveReaction.ts';
+import { receiveSeen } from '../seen/receiveSeen.ts';
 import { receiveRoute } from './receiveRoute.ts';
 import { handleCandidate } from '../../../core/webrtc/handleCandidate.ts';
 import { handleDescription } from '../../../core/webrtc/handleDescription.ts';
@@ -115,6 +116,9 @@ export const handleControlMessage = (key: string, data: unknown, dispatch: AppDi
       break;
     case ControlType.React:
       void peerQueue.add(key, () => dispatch(receiveReaction(key, message)));
+      break;
+    case ControlType.Seen:
+      void peerQueue.add(key, () => dispatch(receiveSeen(key, message)));
       break;
     case ControlType.ChatDelete:
       void peerQueue.add(key, () => dispatch(receiveChatDelete(key, message)));

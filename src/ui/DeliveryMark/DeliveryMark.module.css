@@ -9,3 +9,8 @@
   opacity: 0.75;
 }
 
+
+/* Seen by them: green, which stands out on our blue bubble and on the dark pill over a picture alike. */
+.read {
+  color: var(--ok);
+}

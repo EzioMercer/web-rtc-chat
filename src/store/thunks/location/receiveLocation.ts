@@ -2,12 +2,11 @@ import { LIVE_MAX_MS } from '../../../core/location/config.ts';
 import { sendControl } from '../../../core/webrtc/sendControl.ts';
 import { ControlType, type LocationSignal } from '../../../core/webrtc/types.ts';
 import { answerOf } from '../../chat/answerOf.ts';
-import { peerLocationReceived } from '../../chat/chatSlice.ts';
+import { peerLocationReceived, unreadArrived } from '../../chat/chatSlice.ts';
 import { messageIndex } from '../../../core/chat/messageIndex.ts';
 import { MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
 import { peerMessageId } from '../../../core/chat/peerMessageId.ts';
 import type { AppThunk } from '../../store.ts';
-import { noteUnread } from '../chat/noteUnread.ts';
 import { loadMessages } from '../pages/loadMessages.ts';
 import { signalTime } from './signalTime.ts';
 import { stamp } from '../../../core/time/stamp.ts';
@@ -59,5 +58,5 @@ export const receiveLocation = (key: string, signal: LocationSignal): AppThunk<P
       ...forwardedField(signal),
     },
   }));
-  dispatch(noteUnread(key, ours));
+  dispatch(unreadArrived({ key, id: ours }));
 };

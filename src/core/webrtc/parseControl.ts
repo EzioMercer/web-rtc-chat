@@ -366,6 +366,8 @@ export const parseControl = (data: unknown): ControlMessage | null => {
 
       return id === undefined || !isReaction(fields.e) ? null : { t: ControlType.React, id, e: fields.e };
     }
+    case ControlType.Seen:
+      return isId(fields.id) ? { t: ControlType.Seen, id: fields.id } : null;
     case ControlType.ChatDelete:
       return isId(fields.id) ? { t: ControlType.ChatDelete, id: fields.id } : null;
     default:

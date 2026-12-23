@@ -110,7 +110,7 @@ describe('in the chat', async () => {
   const { needsCare } = await import('../../src/core/chat/needsCare.ts');
 
   it('one stamped without the world\'s time waits for it, and takes it with what was stamped with it', () => {
-    const state: ChatState = { conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {} };
+    const state: ChatState = { conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {}, seen: {} };
 
     pushMessage(state, 'c', text('a', MON));
     pushMessage(state, 'c', {

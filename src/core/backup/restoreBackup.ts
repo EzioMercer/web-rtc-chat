@@ -145,7 +145,12 @@ const mergeContacts = (current: Contact[], restored: Map<string, Contact>, remov
 const chatInfoOf = (chat: string, messages: StoredMessage[], pins: Pins | undefined, now: number): Change => ({
   type: ChangeType.SetChatInfo,
   chat,
-  data: chatInfoData({ waiting: waitingOf(messages, now), unread: undefined, pins: keepPins(pins, messages) }),
+  data: chatInfoData({
+    waiting: waitingOf(messages, now),
+    unread: undefined,
+    pins: keepPins(pins, messages),
+    seen: undefined,
+  }),
 });
 
 // A restored chat's messages as rows, in order.

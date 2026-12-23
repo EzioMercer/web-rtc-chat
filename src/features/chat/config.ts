@@ -42,3 +42,10 @@ export const DOUBLE_TAPS_KEPT = 4;
 // ...but never shorter or longer than these (ms).
 export const DOUBLE_TAP_MIN = 250;
 export const DOUBLE_TAP_MAX = 1000;
+
+// While a chat with unread messages is scrolled, or the page comes back into view, what is on screen is looked at
+// this long after (ms), at most that often: its messages count as seen (see useSeenOnScreen).
+export const SEEN_LOOK_MS = 200;
+
+// A message counts as on screen once this much of it is (of its height, or of the list's for one taller than that).
+export const SEEN_SHARE = 0.5;

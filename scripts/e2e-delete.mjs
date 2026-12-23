@@ -266,6 +266,9 @@ const textBubble = (page, text) => page.locator('[data-id]').filter({ hasText: n
 const markOf = (page, text) => textBubble(page, text).locator('span[aria-label], span:text("Not sent")').first()
   .evaluate(el => el.getAttribute('aria-label') ?? el.textContent);
 
+// ✓✓: delivered, or read already (the other side has the chat open).
+const DELIVERED = ['Delivered', 'Read'];
+
 const run = async (typeB, nameB) => {
   section(`Chromium and ${nameB}`);
 
@@ -315,7 +318,7 @@ const run = async (typeB, nameB) => {
   await pause(1000);
   check(await textBubble(b.page, 'first text').count() === 0, 'a copy sent again doesn\'t come back');
   check(Boolean(await find(a.page, m => m.text === 'first text')), 'A still has it');
-  check(await markOf(a.page, 'second text') === 'Delivered', 'a confirmed text shows ✓✓');
+  check(DELIVERED.includes(await markOf(a.page, 'second text')), 'a confirmed text shows ✓✓');
 
   // B deletes its own delivered text: A keeps it.
   await sendText(b.page, 'from B');
@@ -426,7 +429,7 @@ const run = async (typeB, nameB) => {
     'at the end on the other side',
   );
   check(
-    await waitFor('✓✓', 5, async () => await markOf(b.page, 'still waiting') === 'Delivered'),
+    await waitFor('✓✓', 5, async () => DELIVERED.includes(await markOf(b.page, 'still waiting'))),
     'and it is delivered',
   );
 

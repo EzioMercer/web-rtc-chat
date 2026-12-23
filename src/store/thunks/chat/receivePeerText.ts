@@ -1,10 +1,9 @@
 import { sendControl } from '../../../core/webrtc/sendControl.ts';
 import { answerOf } from '../../chat/answerOf.ts';
-import { peerTextReceived } from '../../chat/chatSlice.ts';
+import { peerTextReceived, unreadArrived } from '../../chat/chatSlice.ts';
 import { peerMessageId } from '../../../core/chat/peerMessageId.ts';
 import type { AppThunk } from '../../store.ts';
 import { findMessage } from './findMessage.ts';
-import { noteUnread } from './noteUnread.ts';
 import { loadMessages } from '../pages/loadMessages.ts';
 import { type ControlMessage, ControlType } from '../../../core/webrtc/types.ts';
 
@@ -34,5 +33,5 @@ export const receivePeerText = (key: string, signal: TextSignal): AppThunk<Promi
     }
 
     dispatch(peerTextReceived({ key, id: ours, text, edited: signal.edited, ...answerOf(signal), forwarded }));
-    dispatch(noteUnread(key, ours));
+    dispatch(unreadArrived({ key, id: ours }));
   };

@@ -25,6 +25,8 @@ import { ourName } from '../../../store/profile/ourName.ts';
 type Props = {
   chat: string;
   location: LocationMessage;
+  // Ours, and they have seen it (see seenUpTo).
+  seen: boolean;
 };
 
 // A shared place: a drawn map with a pin. It is a Google Maps link, so a long tap or right click offers the browser's
@@ -33,7 +35,7 @@ type Props = {
 // the browser elsewhere. A live one has the person's picture as its
 // pin, a LIVE badge, the time left (none when shared until stopped) and, under it, when it last moved; ours can be
 // stopped.
-export const LocationBubble = ({ chat, location }: Props) => {
+export const LocationBubble = ({ chat, location, seen }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();
   const [choosing, setChoosing] = useState(false);
@@ -83,7 +85,7 @@ export const LocationBubble = ({ chat, location }: Props) => {
     <MessageMeta
       at={location.at}
       mark={mine
-        ? { pending: location.pending, sent: location.sent, tried: location.tried }
+        ? { pending: location.pending, sent: location.sent, tried: location.tried, seen }
         : undefined}
       overlay={overlay}
     />

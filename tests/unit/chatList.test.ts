@@ -30,7 +30,7 @@ const text = (id: string, at: number): Message => (
 const marker = (id: string, at: number) => ({ kind: MessageKind.Deleted, id, at }) as unknown as Message;
 
 const chat = (conversations: Record<string, Message[]>, gaps: Record<string, string[]> = {}): ChatState => (
-  { conversations, gaps, unread: {}, waiting: {}, pins: {} }
+  { conversations, gaps, unread: {}, waiting: {}, pins: {}, seen: {} }
 );
 
 const ids = (contacts: Contact[]) => contacts.map(({ id }) => id);

@@ -239,12 +239,28 @@ export type DeletedMessage = {
 export type Message = TextMessage | FileMessage | LocationMessage | DeletedMessage;
 
 // What of a chat is unread. `from`: the first of their messages not seen yet; the count is worked out from the chat
-// (their messages from there on), so it stays right when one is deleted. It is the first unread one, not the last
-// read one, because a message that waited is put where its time belongs, which can be before ones already read.
-// `dot`: marked as unread by hand, without a count. Missing means read.
+// (their messages from there on), so it stays right when one is deleted. A message is seen once it has been on
+// screen, and so is every one before it (see messagesSeen): `from` moves past it. `dot`: marked as unread by hand,
+// without a count. Missing means read.
 export type Unread = {
   from?: string;
   dot?: boolean;
+};
+
+// One of our messages they have seen, and its time: a chat's times only go forward (see pushMessage), so the
+// messages up to it are known also while it isn't loaded (see seenUpTo).
+export type SeenPoint = {
+  id: string;
+  at: number;
+};
+
+// How far each side has seen the other's messages. `mine`: the newest of their messages seen here (the one before
+// Unread.from), told to them whenever it moves and whenever a connection opens, as a copy does no harm (see
+// SeenSignal). `theirs`: the newest of ours they told us they have seen: ours up to it show as read once they
+// arrived. Each only moves forward. Missing: none yet.
+export type Seen = {
+  mine?: string;
+  theirs?: SeenPoint;
 };
 
 // One change of the shared pins (see Pins) the other side hasn't confirmed yet: message `id` pinned or unpinned.
@@ -291,4 +307,6 @@ export type ChatState = {
   waiting: Record<string, string[]>;
   // Conversation key -> its pinned messages (see Pins), always loaded. Saved with the chat's messages.
   pins: Record<string, Pins>;
+  // Conversation key -> how far each side has seen the other's messages (see Seen). Saved with the chat's messages.
+  seen: Record<string, Seen>;
 };

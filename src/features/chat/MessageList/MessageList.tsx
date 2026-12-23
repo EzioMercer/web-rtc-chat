@@ -1,6 +1,7 @@
 import {
   Fragment,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type MouseEvent,
@@ -26,6 +27,7 @@ import {
   type ReplyPart,
 } from '../../../core/chat/types.ts';
 import { fitsPart } from '../../../core/chat/fitsPart.ts';
+import { seenUpTo } from '../../../core/chat/seenUpTo.ts';
 import { pinReach } from '../../../core/chat/pinReach.ts';
 import { canReact } from '../../../core/chat/canReact.ts';
 import { pinMessage } from '../../../store/thunks/pin/pinMessage.ts';
@@ -67,6 +69,7 @@ import { editedOf } from '../../../core/chat/editedOf.ts';
 import { textOf } from '../../../core/chat/textOf.ts';
 import { metaFor } from './metaFor.ts';
 import styles from './MessageList.module.css';
+import { useSeenOnScreen } from './useSeenOnScreen.ts';
 import { useSwipeReply } from './useSwipeReply.ts';
 import { useRtl } from '../../../hooks/useRtl.ts';
 import { useT } from '../../../hooks/useT.ts';
@@ -181,7 +184,8 @@ const metaPlace = (message: Message): 'corner' | 'line' | null => {
 };
 
 // A kind this version doesn't know was saved by a newer one: it stays saved as it is, shown as a note. `room` keeps
-// the end of the words clear of the time in the corner; `lit`: words of it a reply's quote went to.
+// the end of the words clear of the time in the corner; `lit`: words of it a reply's quote went to; `seen`: ours, and
+// they have seen it.
 const content = (
   t: Translate,
   convKey: string,
@@ -189,6 +193,7 @@ const content = (
   rtl: boolean,
   room: ReactNode,
   lit: ReplyPart | undefined,
+  seen: boolean,
 ) => {
   // Their own direction: an English message in an Arabic app still reads left to right, its "!" at the end. Made anew
   // when the page's direction turns: Chrome would keep drawing it the old way.
@@ -217,7 +222,7 @@ const content = (
         </>
       );
     case MessageKind.Location:
-      return <LocationBubble chat={convKey} location={message} />;
+      return <LocationBubble chat={convKey} location={message} seen={seen} />;
     default:
       return <i>{t('chat.newerVersion')}</i>;
   }
@@ -247,6 +252,8 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
   const [pinAsking, setPinAsking] = useState<{ id: string; unpin: boolean; everyone: boolean } | null>(null);
   const pins = useAppSelector(state => state.chat.pins[convKey]);
   const loaded = useAppSelector(state => state.chat.conversations[convKey] ?? NONE);
+  // How far they have seen ours (see Seen.theirs).
+  const seenPoint = useAppSelector(state => state.chat.seen[convKey]?.theirs);
   const pinned = pinnedMessages(loaded, pins);
   const pinAsked = pinAsking && byId.get(pinAsking.id);
   const press = useRef({ at: 0, touch: false });
@@ -558,12 +565,15 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
     endFirstTap();
   }, []);
 
-  // Opening a chat with unread messages starts at the first of them (after the newest was put in view above).
-  useEffect(() => {
+  // Opening a chat with unread messages starts at the first of them (after the newest was put in view above), before
+  // it is drawn and before what is on screen is seen (below).
+  useLayoutEffect(() => {
     if (line !== null) {
       listRef.current?.querySelector(`.${styles.unreadLine}`)?.scrollIntoView({ block: 'start' });
     }
   }, [line, listRef]);
+
+  useSeenOnScreen(convKey, listRef, messages);
 
   // One message's line, with the unread line before it if it goes there.
   const renderMessage = (message: ShownMessage) => {
@@ -576,10 +586,12 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
     // Gone to from a reply to some of its words: those stand out instead of the bubble, if they are still there.
     const lit = gone?.part && fitsPart(textOf(message), gone.part) ? gone.part : undefined;
     const place = metaPlace(message);
+    const seen = mine && seenPoint !== undefined && seenUpTo(loaded, message, seenPoint);
+    const meta = metaFor(message, seen);
     // The room for the time in the corner, at the end of the reactions when there are any, else of the words.
     const room = place === 'corner' && (
       <span className={styles.room} aria-hidden="true">
-        <MessageMeta {...metaFor(message)} />
+        <MessageMeta {...meta} />
       </span>
     );
     const reactions = message.reactions && (
@@ -681,17 +693,17 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
                 {t('chat.forwarded')}
               </div>
             )}
-            {content(t, convKey, message, rtl, !reactions && room, lit)}
+            {content(t, convKey, message, rtl, !reactions && room, lit, seen)}
             {reactions && (
               <div className={cx(styles.reactionLine, bare(message) && styles.bareReactions)}>
                 {reactions}
                 {room}
               </div>
             )}
-            {place === 'corner' && <MessageMeta {...metaFor(message)} className={styles.corner} />}
+            {place === 'corner' && <MessageMeta {...meta} className={styles.corner} />}
             {place === 'line' && (
               <div className={styles.metaLine}>
-                <MessageMeta {...metaFor(message)} overlay={bare(message)} />
+                <MessageMeta {...meta} overlay={bare(message)} />
               </div>
             )}
             {answerable && (

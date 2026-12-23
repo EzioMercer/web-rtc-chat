@@ -1,9 +1,9 @@
-import { unreadSeen } from '../../chat/chatSlice.ts';
 import { unreadLineSet } from '../../ui/uiSlice.ts';
 import type { AppThunk } from '../../store.ts';
 
-// The open conversation came into view again: what came while it was hidden is seen, and the "Unread messages" line
-// goes before it (unless the line is already in this conversation: it stays where it was, above).
+// The open conversation came into view again: the "Unread messages" line goes before what came while it was hidden
+// (unless the line is already in this conversation: it stays where it was, above). What came is seen as it comes on
+// screen (see messagesSeen).
 export const seeConversation = (key: string): AppThunk => (dispatch, getState) => {
   const { chat, ui } = getState();
   const from = chat.unread[key]?.from;
@@ -11,6 +11,4 @@ export const seeConversation = (key: string): AppThunk => (dispatch, getState) =
   if (from !== undefined && ui.unreadLine?.key !== key) {
     dispatch(unreadLineSet({ key, id: from }));
   }
-
-  dispatch(unreadSeen(key));
 };

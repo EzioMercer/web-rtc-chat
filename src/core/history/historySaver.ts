@@ -10,7 +10,14 @@ import { writeMessages } from './writeMessages.ts';
 
 type Read = () => ChatSnapshot;
 
-const EMPTY: ChatSnapshot = { messages: [], waiting: [], unread: undefined, pins: undefined, gaps: [] };
+const EMPTY: ChatSnapshot = {
+  messages: [],
+  waiting: [],
+  unread: undefined,
+  pins: undefined,
+  seen: undefined,
+  gaps: [],
+};
 
 // What each chat looked like when it was last saved (the store's own arrays: unchanged messages are the same
 // objects, see planMessageWrites), and each loaded message as it was last written or read: a page read later joins
@@ -45,7 +52,7 @@ const save = (chat: string, read: Read) => enqueue(async () => {
 
   if (!isSaving()
     || (now.messages === before.messages && now.waiting === before.waiting && now.unread === before.unread
-      && now.pins === before.pins)) {
+      && now.pins === before.pins && now.seen === before.seen)) {
     return;
   }
 

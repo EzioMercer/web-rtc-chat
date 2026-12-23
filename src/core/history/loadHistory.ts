@@ -1,6 +1,6 @@
 import { messageById } from '../chat/messageById.ts';
 import { needsCare } from '../chat/needsCare.ts';
-import type { ChatState, Message, Pins, Unread } from '../chat/types.ts';
+import type { ChatState, Message, Pins, Seen, Unread } from '../chat/types.ts';
 import { data } from '../storage/data.ts';
 import { type Change, ChangeType } from '../storage/engineTypes.ts';
 import { fileStore } from '../storage/fileStore.ts';
@@ -24,6 +24,20 @@ const keepUnread = (value: Unread | undefined, messages: Message[]): Unread | un
   const dot = value?.dot === true;
 
   return from !== undefined || dot ? { ...(from === undefined ? {} : { from }), ...(dot ? { dot } : {}) } : undefined;
+};
+
+// How far each side has seen the other's messages, as saved (see Seen): anything this version can't read is dropped.
+// The messages named needn't be loaded.
+const keepSeen = (value: Seen | undefined): Seen | undefined => {
+  const mine = typeof value?.mine === 'string' ? value.mine : undefined;
+  const point = value?.theirs;
+  const theirs = typeof point?.id === 'string' && Number.isFinite(point.at)
+    ? { id: point.id, at: point.at }
+    : undefined;
+
+  return mine !== undefined || theirs
+    ? { ...(mine === undefined ? {} : { mine }), ...(theirs ? { theirs } : {}) }
+    : undefined;
 };
 
 // The saved waiting list of a chat (see ChatState.waiting), keeping only the messages that are there and still need
@@ -138,7 +152,7 @@ export const loadHistory = async (contacts: string[]): Promise<ChatState> => {
   fileIndex.clear();
   historyState.loaded = false;
 
-  const state: ChatState = { conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {} };
+  const state: ChatState = { conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {}, seen: {} };
 
   if (!isSaving()) {
     return state;
@@ -161,6 +175,7 @@ export const loadHistory = async (contacts: string[]): Promise<ChatState> => {
     const waiting = keepWaiting(info.waiting, messages, time);
     const unread = keepUnread(info.unread, messages);
     const pins = keepPins(info.pins, messages);
+    const seen = keepSeen(info.seen);
 
     positions.set(chat, places);
 
@@ -182,6 +197,10 @@ export const loadHistory = async (contacts: string[]): Promise<ChatState> => {
 
     if (pins) {
       state.pins[chat] = pins;
+    }
+
+    if (seen) {
+      state.seen[chat] = seen;
     }
   }
 

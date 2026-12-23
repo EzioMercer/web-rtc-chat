@@ -70,7 +70,8 @@ src/
                             a name over 100 characters cut in the middle, its end and extension kept, with Show more
                             under it), MessageText (a text over LONG_TEXT_LINES lines shows them and Show more; its
                             words marked data-text; `lit`: a reply's part gone to, Show more opened for it), ShowMore
-                            (the button for both), useChatPages (MessageList's loaded
+                            (the button for both), useSeenOnScreen (their messages on screen in a visible tab are
+                            seen: SEEN_SHARE of them), useChatPages (MessageList's loaded
                             stretch, pages read PRELOAD_SCREENS early, the scroll kept, goTo with a part to light up,
                             toNewest), DateDialog (a day label's calendar: chatSpan, chatPeriods, findDay),
                             ReplyQuote (one line; a part: a quote mark, in a bubble up to three lines; "earlier
@@ -120,7 +121,8 @@ src/
                             isMessageText
                             (what may be a text or a caption), textOf (a text's words or a file's caption), needsCare,
                             pinReach (how far a message can be pinned), canReact (what can get our reaction),
-                            waitingOf, messageIndex and messageById (the one way to find a message by id), peerMessageId,
+                            waitingOf, seenUpTo (whether one of ours is within their read mark), messageIndex and
+                            messageById (the one way to find a message by id), peerMessageId,
                             parseReplyTo, parsePart and fitsPart (a reply's part: its words exactly there, not all of
                             it); edits: canEdit, editedOf, makeEdit (what changed, word by word: EditChange), applyEdit,
                             movePart (a reply's part following its words); the lists for quick access (a contact's
@@ -238,9 +240,10 @@ src/
   store/      Redux: one folder per slice (app, contacts, sessions, chat, call, invites, manual, ui, settings,
               profile, backup), thunks/<area>/ for everything with side effects (thunks/pin/: pinMessage,
               unpinMessage, receivePin, sendPinChange; thunks/reaction/: reactToMessage, receiveReaction,
-              sendReaction), persistence.ts saves contacts, settings,
+              sendReaction; thunks/seen/: seeMessages, markChatsRead, tellSeen, receiveSeen), persistence.ts saves
+              contacts, settings,
               chats, files and what is unread as they change. chat/: chatSlice.ts joins messageReducers,
-              editReducers, locationReducers, fileReducers, unreadReducers, pinReducers (changePins, forgetPin) and reactionReducers, with the helpers they share (track,
+              editReducers, locationReducers, fileReducers, unreadReducers (with seeUpTo), seenReducers, pinReducers (changePins, forgetPin) and reactionReducers, with the helpers they share (track,
               untrack, pushMessage, linked, unlink, removeMessage, …), timesSettledReducer. thunks/session/: the
               glue between a connection and the store (createSession, wirePeer, bindChannel, handleControlMessage,
               peerQueue, markersAfterOpen). thunks/time/: startTime, timeChecked, settleTimes. thunks/pages/:
@@ -414,7 +417,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   ticked and the message is theirs or was forwarded already (`marksForwarded`): never on our own words, never who wrote
   it. The bubble shows "Forwarded" above its content.
 - **Sending and deleting** (`store/thunks/chat`): ours is `pending` until acked, `sent` while the open connection
-  took it (cleared by `connectionLost`), `tried` once one did: ◷ / ↻ / ✓ / ✓✓ (`ui/DeliveryMark`); only ◷ offers
+  took it (cleared by `connectionLost`), `tried` once one did: ◷ / ↻ / ✓ / ✓✓, and a green ✓✓ once read (see Read marks; `ui/DeliveryMark`); only ◷ offers
   "Don't send". `app.online` follows the browser: offline, `connectContact` doesn't try; back online and after
   unlock, `connectWaiting` connects every contact with something waiting. `sendPending` resends texts, locations
   (a live one's start) and `FileStatus.Waiting` files (`uploadFile`, from the start, bytes saved when chosen), until
@@ -478,12 +481,24 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   written after it. `receiveChatDelete` runs `removeChat` on their side, theirs and ours, without asking, and keeps
   the request's id (`Contact.clearedBy`) so a copy sent again deletes nothing new.
 - **Unread** (`Unread` in `core/chat/types.ts`): per chat, `from` (their first message not seen) and `dot` (marked
-  as unread by hand). The count is worked out from the chat (`unreadCount`), never saved; `from` and `dot` are saved in the chat's
-  record with the waiting list. `noteUnread` sets `from`
-  when theirs comes while the chat isn't in view; deleting it moves `from` to
-  the next. Opening (`selectConversation`) puts the "Unread messages" line (`ui.unreadLine`, not saved) there and
-  clears both; coming back to the tab (`seeConversation`) clears only `from`. Mark as read takes a list
-  (`chatsRead`): one chat from its menu, every unread one from the sidebar (`markAllChatsRead`). A message's `at` is
+  as unread by hand). The count is worked out from the chat (`unreadCount`), never saved; `from` and `dot` are saved in
+  the chat's record with the waiting list. `unreadArrived` sets `from` when theirs comes and there is none; deleting it
+  moves `from` to the next. A message is seen only once it has been on screen (`useSeenOnScreen`: at least
+  `SEEN_SHARE` of it, or of the list for a tall one, the chat open and the tab visible; looked at as the list changes,
+  scrolls, resizes or the tab is shown, `SEEN_LOOK_MS` apart), whatever was opened or scrolled: `seeMessages` /
+  `messagesSeen` move `from` past the newest one on screen (`seeUpTo`). So the ones below the screen stay unread
+  (a new one at the end of the newest stretch scrolls the list to it: useChatPages). Opening (`selectConversation`) takes only the dot away (`chatOpened`); it and coming back to the tab
+  (`seeConversation`) put the "Unread messages" line (`ui.unreadLine`, not saved) above `from`. Mark as read takes a
+  list (`markChatsRead`, `chatsRead`): one chat from its menu, every unread one from the sidebar (`markAllChatsRead`).
+- **Read marks** (`ChatState.seen`, `Seen`, `store/thunks/seen`): per chat, `mine` (the newest of their messages we
+  have seen, moved by `seeUpTo` with `from`) and `theirs` (`SeenPoint`: the newest of ours they have seen, with its
+  `at`). When `mine` moves (`seeMessages`, `markChatsRead`) and on every connection open (`sessionOpened`), `tellSeen`
+  sends it (`ControlType.Seen`, the id in their terms: `toTheirId`); never acked, as the next one or the next
+  connection says it again; nothing to a blocked contact. `receiveSeen` (through `peerQueue`, the message loaded
+  first) sets `theirs` (`peerSaw`: only ours, not a marker, never backwards). Ours up to it (`seenUpTo`: by `at`, the
+  list's order where it ties) show a green ✓✓ once delivered (`metaFor`). Saved in the chat's record
+  (`StoredChatInfo.seen`, `keepSeen`), not in backups (their device says it again on connecting); Delete chat clears
+  both; a settled unsure time moves `theirs.at` with its message. A message's `at` is
   ms since 1970 (UTC), shown in the device's time zone; the list puts each day's messages in a group with its label
   (`listMarks`, `formatDay`, `useToday`), which sticks at the top only while its day is in view.
 - **Echo guard:** the side that hears its own voice back (`useEchoDetector`) sends `echo`; the other side is asked
@@ -625,7 +640,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   `stampWithZone`, `pickToggled`), the chat list's order (`newestAt`, `chatList`), what selected chats offer
   (`contactActions`) and selecting them (`chatPickToggled`, one selection at a time), pins (`pinReach`, the menu, the
   reducers, `pinnedMessages`, `parseControl` and the confirmations, `keepPins`), reactions (`isEmoji`, `canReact`,
-  `parseControl`, the reducers and confirmations, `needsCare`, backups), the emoji grid (the list and its words,
+  `parseControl`, the reducers and confirmations, `needsCare`, backups), read marks (`parseControl`, `seenUpTo`, the
+  reducers, what is told and when, saving), the emoji grid (the list and its words,
   `searchEmoji`, `drawableEmojis`), the profile's hidden parts
   (`shownProfile`, `parseProfile`, `restoredProfile`). Run it before and after a
   change; when a change of behaviour is meant, change the test with it. Commits and the deploy run it too.
@@ -677,6 +693,11 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   them up, all of it or two messages selected, a file taking the words, odd parts dropped, deleting the original),
   then the bubbles, the bar and choosing words (on the newest message's last line too, never hidden by the button) on
   an iPhone, an Android phone (a real finger swipe) and three computers; pass a folder to get screenshots.
+- `scripts/e2e-read.mjs` (same dev server): read marks between Chromium and Chromium and WebKit: ✓✓ while their chat
+  is closed or their tab hidden, green once they see it (opened, shown again), only what was on their screen read
+  (the rest once scrolled to), one coming while they read older ones brought into view, Mark as read telling, one read
+  while blocked told when the connection opens, an older mark ignored, after a reload on both sides; then the marks
+  on a computer, an iPhone, an Android phone and in Arabic; pass a folder to get screenshots.
 - `scripts/e2e-unread.mjs` (same dev server): unread counts, the line, a hidden tab, a message that waited (at the
   end, the first unread), Mark as
   read / unread, a reload, Chromium with Chromium and with WebKit; then the day labels with a set clock and time zone,

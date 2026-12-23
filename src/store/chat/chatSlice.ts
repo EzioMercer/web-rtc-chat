@@ -8,6 +8,7 @@ import { locationReducers } from './locationReducers.ts';
 import { messageReducers } from './messageReducers.ts';
 import { pinReducers } from './pinReducers.ts';
 import { reactionReducers } from './reactionReducers.ts';
+import { seenReducers } from './seenReducers.ts';
 import { timesSettledReducer } from './timesSettledReducer.ts';
 import { unreadReducers } from './unreadReducers.ts';
 
@@ -17,9 +18,11 @@ const initialState: ChatState = {
   waiting: {},
   gaps: {},
   pins: {},
+  seen: {},
 };
 
-// Each chat's messages and their reactions, what is unread in it, what still waits and what is pinned (see ChatState).
+// Each chat's messages and their reactions, what is unread in it, what still waits, what is pinned and how far each
+// side has seen the other's messages (see ChatState).
 // Every change to a message also puts it on or takes it off its chat's waiting list (see track).
 const chatSlice = createSlice({
   name: 'chat',
@@ -32,6 +35,7 @@ const chatSlice = createSlice({
     ...unreadReducers,
     ...pinReducers,
     ...reactionReducers,
+    ...seenReducers,
     timesSettled: timesSettledReducer,
     // The saved chats, after unlocking or restoring a backup. Replaces what was in memory.
     historyLoaded: (state, { payload }: PayloadAction<ChatState>) => {
@@ -40,6 +44,7 @@ const chatSlice = createSlice({
       state.waiting = payload.waiting;
       state.gaps = payload.gaps;
       state.pins = payload.pins;
+      state.seen = payload.seen;
     },
     // More of a saved chat was read (see mergeRows): its loaded messages and gaps as they are now.
     messagesLoaded: (state, { payload }: PayloadAction<Keyed<{ messages: Message[]; gaps: string[] }>>) => {
@@ -57,9 +62,10 @@ const chatSlice = createSlice({
       delete state.waiting[payload];
       delete state.gaps[payload];
       delete state.pins[payload];
+      delete state.seen[payload];
     },
     // Delete chat: like conversationCleared, but our deletes for everyone they haven't confirmed stay (hidden markers,
-    // see DeletedMessage.tell), so they still go. The pins go with the messages.
+    // see DeletedMessage.tell), so they still go. The pins and how far each side saw go with the messages.
     conversationEmptied: (state, { payload }: PayloadAction<string>) => {
       const kept = (state.waiting[payload] ?? [])
         .map(id => messageById(state.conversations[payload], id))
@@ -68,6 +74,7 @@ const chatSlice = createSlice({
       delete state.unread[payload];
       delete state.gaps[payload];
       delete state.pins[payload];
+      delete state.seen[payload];
 
       if (kept.length) {
         state.conversations[payload] = kept;
@@ -103,10 +110,11 @@ export const {
   fileFailed,
   messageDeleted,
   unreadArrived,
-  conversationRead,
+  chatOpened,
+  messagesSeen,
   chatsRead,
-  unreadSeen,
   markedUnread,
+  peerSaw,
   messagePinned,
   messageUnpinned,
   peerPinned,

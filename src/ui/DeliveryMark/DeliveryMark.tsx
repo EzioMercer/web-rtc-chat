@@ -9,6 +9,8 @@ type Props = {
   sent?: boolean;
   // Pending, and a connection took it before: it goes again.
   tried?: boolean;
+  // Delivered, and they have seen it (see Seen.theirs).
+  seen?: boolean;
   className?: string;
 };
 
@@ -23,12 +25,17 @@ const SHAPES = {
   again: 'M12.9 4.2A4.4 4.4 0 1 0 13.4 7M13.2 1.6v2.8h-2.8',
 };
 
-// Where one of our messages is: a clock (never left), an arrow round (went out before and goes again), ✓ sent or ✓✓
-// delivered.
-export const DeliveryMark = ({ pending, sent, tried, className }: Props) => {
+// Where one of our messages is: a clock (never left), an arrow round (went out before and goes again), ✓ sent, ✓✓
+// delivered, or ✓✓ in colour once they have seen it.
+export const DeliveryMark = ({ pending, sent, tried, seen, className }: Props) => {
   const t = useT();
+  const read = !pending && seen === true;
 
   const shape = (): [string, string] => {
+    if (read) {
+      return [SHAPES.delivered, t('delivery.read')];
+    }
+
     if (!pending) {
       return [SHAPES.delivered, t('delivery.delivered')];
     }
@@ -43,7 +50,11 @@ export const DeliveryMark = ({ pending, sent, tried, className }: Props) => {
   const [path, label] = shape();
 
   return (
-    <span className={cx(styles.mark, pending && styles.pending, className)} title={label} aria-label={label}>
+    <span
+      className={cx(styles.mark, pending && styles.pending, read && styles.read, className)}
+      title={label}
+      aria-label={label}
+    >
       <svg
         width={18}
         height={12}

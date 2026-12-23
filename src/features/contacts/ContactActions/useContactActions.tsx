@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import type { Contact } from '../../../core/contacts/types.ts';
 import type { PlainKey } from '../../../core/i18n/types.ts';
-import { chatsRead, markedUnread } from '../../../store/chat/chatSlice.ts';
+import { markedUnread } from '../../../store/chat/chatSlice.ts';
+import { markChatsRead } from '../../../store/thunks/seen/markChatsRead.ts';
 import { unreadCount } from '../../../store/chat/unreadCount.ts';
 import { archivedSet, favouriteSet } from '../../../store/contacts/contactsSlice.ts';
 import { unblockContact } from '../../../store/thunks/contact/unblockContact.ts';
@@ -46,7 +47,7 @@ export const useContactActions = (contacts: Contact[], onDone: () => void, onCan
 
   const run = (action: ContactAction) => {
     if (action === ContactAction.Read) {
-      dispatch(chatsRead(ids));
+      dispatch(markChatsRead(ids));
     } else if (action === ContactAction.Unread) {
       ids.forEach(id => dispatch(markedUnread(id)));
     } else if (action === ContactAction.Favourite || action === ContactAction.Unfavourite) {

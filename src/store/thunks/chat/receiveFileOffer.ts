@@ -6,11 +6,10 @@ import { stamp } from '../../../core/time/stamp.ts';
 import { forwardedField } from '../../../core/chat/forwardedField.ts';
 import type { FileOfferSignal } from '../../../core/webrtc/types.ts';
 import { answerOf } from '../../chat/answerOf.ts';
-import { fileAdded, fileRestarted } from '../../chat/chatSlice.ts';
+import { fileAdded, fileRestarted, unreadArrived } from '../../chat/chatSlice.ts';
 import type { AppThunk } from '../../store.ts';
 import { loadMessages } from '../pages/loadMessages.ts';
 import { findMessage } from './findMessage.ts';
-import { noteUnread } from './noteUnread.ts';
 
 // Their file, offered before its bytes (see FileOfferSignal): it joins the chat now, at the end, with what it is, and
 // its bytes fill it when its own channel comes (see receiveFile). One they offer again (it broke before) is shown as
@@ -70,5 +69,5 @@ export const receiveFileOffer = (key: string, offer: FileOfferSignal): AppThunk<
     },
   }));
   awaited();
-  dispatch(noteUnread(key, id));
+  dispatch(unreadArrived({ key, id }));
 };
