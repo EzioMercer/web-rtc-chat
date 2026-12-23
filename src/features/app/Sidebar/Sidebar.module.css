@@ -7,12 +7,13 @@
 }
 
 .header {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding-block: var(--space-s);
   padding-inline: var(--space-xl) var(--space-s);
-  min-height: 59px;
+  min-height: var(--size-bar);
   border-bottom: 1px solid var(--stroke-soft);
 }
 

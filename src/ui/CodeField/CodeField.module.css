@@ -22,7 +22,6 @@
   border: 1px solid var(--stroke-control);
   border-radius: var(--radius-m);
   padding: var(--space-m) var(--space-l);
-  outline: none;
   font-family: var(--font-mono);
   font-size: var(--font-xs);
   word-break: break-all;

@@ -23,6 +23,7 @@ src/
                 MediaVideo (plays a MediaStream), QrCode, QrScanner, Logo, Avatar (a picture, letter or icon),
                 MessageMeta (a message's time and DeliveryMark, in the bubble's corner), LanguageDialog (the app's
                 languages: "On this device" switch at once and can be removed, the others are downloaded first),
+                Picture (a picture sent or about to be: with animations off, the first frame of one that moves),
                 Rich (a translated sentence with a link, button or bold word inside it, put where each language's
                 {placeholder} is), Spinner, Calendar (a month's days in weeks from the first weekday of Formats;
                 its title opens the year's months, theirs the years; only the days, months and years given can be
@@ -39,8 +40,8 @@ src/
                             My contacts or Nobody, chosen in a small window; SeenSection: Tell contacts when I read
                             their messages; FilesSection), ProtectionDialog (Change
                             protection, Lock now), ChatsDialog (StorageSection, Back up, Restore, Delete everything),
-                            CallsDialog (Echo guard), ConnectionsDialog (relays, Connect manually), ThemeDialog (light or dark, higher
-                            contrast: each System or chosen), MapsDialog (drawn or real map, the saved map's size and Clear), FormatsDialog (time, date, digits: choices named by what they write, Custom's
+                            CallsDialog (Echo guard), ConnectionsDialog (relays, Connect manually), AppearanceDialog (theme, higher
+                            contrast, animations: each System or chosen, by Choices), MapsDialog (drawn or real map, the saved map's size and Clear), FormatsDialog (time, date, digits: choices named by what they write, Custom's
                             PatternField: only pattern letters and separators, typed or tapped; the week's first day:
                             a Select, Automatic or any day) -> ProfileDialog
                             (loaded when opened: PictureSection, InfoSection with first and last name, the mood's
@@ -185,9 +186,9 @@ src/
                             formatPattern, withoutYear), formatLocale (the device's region when it speaks the app's
                             language), firstWeekday (Intl's week info, Monday where an older Firefox lacks it; Formats can choose another), Intl's words
                             through intlFallback where the browser lacks them
-                theme/      the theme chosen (ThemeChoice, ContrastChoice) and the one shown (Look: the names in
-                            styles/themes): lookFor, watchDevice (the device's own setting), showLook (puts it on the
-                            page), darkLook, readTheme / saveTheme
+                theme/      what is chosen (ThemeChoice, ContrastChoice, AnimationsChoice) and what is shown (Look: the names
+                            in styles/themes; Motion): lookFor, motionFor, watchDevice (the device's own settings),
+                            showLook (puts them on the page), darkLook, readTheme / saveTheme
                 storage/    the ONLY folder allowed to touch browser storage (lint enforces it). early.ts: the theme, the
                             one thing in localStorage, as index.html's script reads it before the first paint. kv.ts:
                             what is needed before unlock (meta, deviceKey, languages, dbkey, store: which engine). data.ts: everything
@@ -266,14 +267,16 @@ src/
               each language's emoji words (see core/emoji), downloaded with the emoji grid, kept with the language.
   hooks/      Generic hooks (useT, useFormat, useRtl, useElapsed, useFullScreen, useToday,
               useHasKeyboard). Feature hooks live in their feature.
-  utils/      Generic helpers (cx, capitalize, startOfDay, periodStart and periodAfter (a day, month or year:
+  utils/      Generic helpers (cx, rem, capitalize, startOfDay, periodStart and periodAfter (a day, month or year:
               Period), formatLastConnected, hasKeyboard, trackWindowHeight, plainText (letters
               without case or accents, for searches)).
   styles/     The app's look (global.css brings all of it in): colors.css (the core colours, gray-0 … red-100: only the
               themes use them), themes/ (one file per theme: the same list of names in each, by what they are for:
               surface-…, text-…, fill-…, stroke-…, theirs-… and mine-… for the bubbles, map-…), sizes.css (corners,
-              space, text, motion, layers: the same in every theme), media.css (what lies on a photo, a video or a map),
-              choices.css (circles and tick boxes, drawn here: Safari's own can't be seen on a dark page).
+              space, text, what a finger hits, motion, layers: the same in every theme), motion.css (animations off),
+              focus.css (the one outline of what the keyboard is on), forced.css (the system's own colours for every name:
+              Windows' high contrast), media.css (what lies on a photo, a video or a map), choices.css (circles and tick
+              boxes, drawn here: Safari's own can't be seen on a dark page).
   vendor/     Code from others kept as released: sqlite3mc (SQLite3 Multiple Ciphers' WebAssembly build, fetched and
               checked by scripts/get-sqlite.mjs; its README says the version and how to update).
 ```
@@ -639,6 +642,20 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - Our bubble gives the ordinary names other values (`.mine` in MessageList: `--text-soft` is `--mine-text-soft` in it),
   so what is drawn in a bubble needn't know whose it is.
 - A theme is only a list of names, so custom ones need no change in any component.
+- In a palette forced by the system (`forced-colors`) `forced.css` gives every name one of the system's colours; what
+  only a pale colour tells apart (an avatar, a selected row) gets a line there: `--stroke-forced`, or an outline.
+- `<html data-motion>` (`Motion`: on, off), set with the theme, says if things may move: `prefers-reduced-motion` is
+  never used in a style. A transition takes `--motion-fast` or `--motion-slow` (nothing when off); an animation needs a
+  `:global([data-motion='off'])` rule (`tests/unit/motion.test.ts`), code reads `state.theme.motion`.
+
+## Accessibility
+
+- WCAG 2.2 AA everywhere, AAA for text with higher contrast. Nothing is told by colour alone.
+- Sizes follow the text the browser is set to: `rem` for text and what is around it (`rem()` in code, `Icon` and
+  `Avatar` do it), also in width queries; `px` only for lines, corners and gaps. A bar has a least height, never a fixed
+  one.
+- What can be tapped is at least `--size-tap` (44 px) both ways, or gets it with an `::after` around it.
+- Never `outline: none`: `focus.css` draws the outline; `--focus-offset: -2px` where a scrolling list would cut it.
 
 ## Code style (lint enforces most of it: run `npx eslint .` and `npx tsc --noEmit`)
 
@@ -698,7 +715,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   (`shownProfile`, `parseProfile`, `restoredProfile`), Notes (`isSavedChat`, `reachOf`, the menu and marks, what is added
   done at once, forwarding in and out, never a connection), the themes (the same names in each, only names used in the
   CSS, contrast at least 4.5 for text, 7 with higher contrast, 3 for icons and edges, the real map's labels too) and
-  which one is shown (`lookFor`, `index.html`'s script). Run it before and after a
+  which one is shown (`lookFor`, `motionFor`, `index.html`'s script), animations all
+  stopping when off. Run it before and after a
   change; when a change of behaviour is meant, change the test with it. Commits and the deploy run it too.
 - `scripts/e2e-media.mjs`: two browsers connect by hand-copied codes and test voice/video messages, the TURN
   limit, zipped files and echo detection with the guard. It imports the app's modules in the page, so it needs the dev server:
@@ -786,10 +804,11 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   and WebKit; pass a folder to get screenshots. `scripts/check-locales.mjs` (in `npm run build`): every language file
   against `en.json`. `scripts/make-intl-words.mjs`: finds, in Chromium, Firefox and WebKit, the languages whose Intl
   data a browser lacks, and writes CLDR's words (from Node's Intl) into their files.
-- `scripts/e2e-theme.mjs` (same dev server): in Chromium, Firefox and WebKit, the device's theme and contrast followed
-  from the first paint and as they change, Settings → Theme shown at once and kept after a reload (no other theme
-  painted first), whatever the device; System again, Delete everything and a temporary identity leaving nothing
-  saved; a call always dark; pass a folder to get screenshots.
+- `scripts/e2e-theme.mjs` (same dev server): in Chromium, Firefox and WebKit, the device's theme, contrast and
+  animations followed from the first paint and as they change, Settings → Appearance shown at once and kept after a
+  reload (no other theme painted first), whatever the device; System again, Delete everything and a temporary identity
+  leaving nothing saved; a call always dark; with animations off windows opening at once and a GIF standing still; pass
+  a folder to get screenshots.
 - `scripts/e2e-formats.mjs` (same dev server): in Chromium, Firefox and WebKit, patterns, a month next to a day,
   each choice, the device's region, digits, sizes, day labels, Azerbaijani's words where Chrome lacks them; then the
   Formats window, a custom pattern, a chat following a change at once, kept after a reload, countries named in the

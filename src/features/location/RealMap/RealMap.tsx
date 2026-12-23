@@ -8,6 +8,7 @@ import { MapStatus } from '../../../core/map/MapStatus.ts';
 import { mapStore } from '../../../core/map/mapStore.ts';
 import { mapWorld } from '../../../core/map/mapWorld.ts';
 import { worldValues } from '../../../core/map/worldValues.ts';
+import { Motion } from '../../../core/theme/types.ts';
 import { useFormat } from '../../../hooks/useFormat.ts';
 import { useT } from '../../../hooks/useT.ts';
 import type { GeoPoint } from '../../../core/chat/types.ts';
@@ -48,6 +49,9 @@ type Props = {
 
 // How long a place takes to glide to where it moved.
 const GLIDE_MS = 1000;
+
+// How long the map's words take to fade in (MapLibre's own time).
+const FADE_MS = 300;
 const STREET_VIEW_ZOOM = 15;
 // The closest a place gone to is shown (a house), and the room kept around its box.
 const GO_TO_MAX_ZOOM = 17;
@@ -97,6 +101,7 @@ export const RealMap = ({ places, follow = false, onChoose, goTo }: Props) => {
   const format = useFormat();
   const language = useAppSelector(state => state.app.language);
   const look = useAppSelector(state => state.theme.look);
+  const still = useAppSelector(state => state.theme.motion === Motion.Off);
   const holder = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const shown = useRef(new Map<string, Shown>());
@@ -140,6 +145,9 @@ export const RealMap = ({ places, follow = false, onChoose, goTo }: Props) => {
       dragRotate: false,
       pitchWithRotate: false,
       touchPitch: false,
+      // Every move of the map's own (going to a place, gliding on after a drag), whatever the device asks.
+      reduceMotion: still,
+      fadeDuration: still ? 0 : FADE_MS,
     });
 
     map.touchZoomRotate.disableRotation();
@@ -255,14 +263,14 @@ export const RealMap = ({ places, follow = false, onChoose, goTo }: Props) => {
         return;
       }
 
-      const begin = performance.now();
-      const was = item.marker.getLngLat();
-
       cancelAnimationFrame(item.glide);
       item.at = { lat: place.lat, lng: place.lng };
 
+      const begin = performance.now();
+      const was = item.marker.getLngLat();
+
       const step = (now: number) => {
-        const k = Math.min(1, (now - begin) / GLIDE_MS);
+        const k = still ? 1 : Math.min(1, (now - begin) / GLIDE_MS);
         const ease = k * (2 - k);
 
         item.marker.setLngLat([was.lng + (place.lng - was.lng) * ease, was.lat + (place.lat - was.lat) * ease]);
@@ -279,7 +287,7 @@ export const RealMap = ({ places, follow = false, onChoose, goTo }: Props) => {
     if (changed) {
       setElements(new Map([...markers].map(([id, item]) => [id, item.element])));
     }
-  }, [places, first, follow, following]);
+  }, [places, first, follow, following, still]);
 
   // A place to go to: following stops (the pin stays in the middle and the button brings the first place back), and the
   // map's moves tell onChoose where it is, ending on the place.

@@ -17,6 +17,7 @@
 .link {
   flex: 1;
   min-width: 0;
+  min-height: var(--size-tap);
   padding: var(--space-s) var(--space-m);
   border: 1px solid var(--stroke-control);
   border-radius: var(--radius-m);

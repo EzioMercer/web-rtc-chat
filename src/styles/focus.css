@@ -1,0 +1,16 @@
+/* Where the keyboard is: one clear line, the same everywhere. A list that cuts off what sticks out of it draws it
+   inside its rows (--focus-offset). */
+:focus-visible {
+  outline: 2px solid var(--stroke-focus);
+  outline-offset: var(--focus-offset, 2px);
+}
+
+/* A field: over its own edge, which it makes thicker. */
+:is(input:not([type='radio'], [type='checkbox']), textarea, select):focus-visible {
+  outline-offset: -1px;
+}
+
+/* A window takes the focus itself as it opens (see Dialog): nothing in it is chosen yet. */
+dialog:focus-visible {
+  outline: none;
+}

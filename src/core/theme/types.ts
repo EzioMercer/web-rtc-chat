@@ -13,9 +13,17 @@ export enum ContrastChoice {
   Off = 2,
 }
 
+export enum AnimationsChoice {
+  // As the device is set.
+  System = 0,
+  On = 1,
+  Off = 2,
+}
+
 export type ThemeSettings = {
   theme: ThemeChoice;
   contrast: ContrastChoice;
+  animations: AnimationsChoice;
 };
 
 // The themes, by the value of the page's data-theme (see src/styles/themes: one file each).
@@ -26,8 +34,15 @@ export enum Look {
   DarkContrast = 'dark-contrast',
 }
 
+// Whether anything moves by itself, by the value of the page's data-motion (see src/styles/motion.css).
+export enum Motion {
+  On = 'on',
+  Off = 'off',
+}
+
 // What the device asks for.
 export type DeviceLook = {
   dark: boolean;
   contrast: boolean;
+  still: boolean;
 };

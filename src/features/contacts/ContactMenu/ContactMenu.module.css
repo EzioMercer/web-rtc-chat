@@ -1,4 +1,6 @@
 .menu {
+  --focus-offset: -2px;
+
   position: absolute;
   top: calc(100% - 6px);
   inset-inline-end: 6px;

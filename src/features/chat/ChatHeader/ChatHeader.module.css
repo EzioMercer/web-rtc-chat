@@ -1,4 +1,5 @@
 .header {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: var(--space-2xs);
@@ -6,7 +7,7 @@
   padding-inline: var(--space-xl) var(--space-s);
   background: var(--surface-panel);
   border-bottom: 1px solid var(--stroke-soft);
-  min-height: 59px;
+  min-height: var(--size-bar);
 }
 
 .back {
@@ -14,7 +15,7 @@
   margin-inline-start: calc(var(--space-m) * -1);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 45rem) {
   .back {
     display: inline-flex;
   }
@@ -54,11 +55,30 @@
 }
 
 .subtitle {
+  overflow: hidden;
   font-size: var(--font-xs);
   color: var(--text-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .actions {
   display: flex;
   gap: var(--space-3xs);
+}
+
+/* The narrowest screens: the room goes to the name. */
+@media (max-width: 23rem) {
+  .header {
+    gap: 0;
+    padding-inline-end: var(--space-2xs);
+  }
+
+  .avatar {
+    display: none;
+  }
+
+  .actions {
+    gap: 0;
+  }
 }

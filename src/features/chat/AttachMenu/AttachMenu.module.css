@@ -4,6 +4,8 @@
 }
 
 .menu {
+  --focus-offset: -2px;
+
   position: absolute;
   bottom: calc(100% + 10px);
   inset-inline-start: 0;
@@ -37,7 +39,6 @@
 .item:not(:disabled):hover,
 .item:focus-visible {
   background: var(--surface-hover);
-  outline: none;
 }
 
 .item:disabled {

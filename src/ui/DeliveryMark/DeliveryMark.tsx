@@ -26,7 +26,7 @@ const SHAPES = {
 };
 
 // Where one of our messages is: a clock (never left), an arrow round (went out before and goes again), ✓ sent, ✓✓
-// delivered, or ✓✓ in colour once they have seen it.
+// delivered, or ✓✓ in colour and thicker once they have seen it (not by colour alone: not everyone sees it).
 export const DeliveryMark = ({ pending, sent, tried, seen, className }: Props) => {
   const t = useT();
   const read = !pending && seen === true;
@@ -56,12 +56,12 @@ export const DeliveryMark = ({ pending, sent, tried, seen, className }: Props) =
       aria-label={label}
     >
       <svg
-        width={18}
-        height={12}
+        width="1.125rem"
+        height="0.75rem"
         viewBox="0 0 18 12"
         fill="none"
         stroke="currentColor"
-        strokeWidth={1.6}
+        strokeWidth={read ? 2.4 : 1.6}
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"

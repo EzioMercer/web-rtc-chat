@@ -34,11 +34,6 @@
   background: var(--surface-selected);
 }
 
-.chip:focus-visible {
-  outline: 2px solid var(--stroke-focus);
-  outline-offset: 1px;
-}
-
 .emoji {
   font-size: var(--emoji-s);
 }

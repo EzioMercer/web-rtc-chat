@@ -1,8 +1,9 @@
-// The themes, in Chromium, Firefox and WebKit: the device's (light or dark, higher contrast) followed from the first
-// paint and as it changes; Settings, Theme: light or dark and higher contrast chosen, shown at once, kept after a
-// reload with no other theme painted first, whatever the device; System again leaving nothing saved; a call always
-// dark; Delete everything and a temporary identity leaving nothing. It reaches into the app's modules, which only the
-// dev server serves, so run it against that:
+// The app's look, in Chromium, Firefox and WebKit: the device's (light or dark, higher contrast, animations) followed
+// from the first paint and as it changes; Settings, Appearance: theme, higher contrast and animations chosen, shown at
+// once, kept after a reload with no other theme painted first, whatever the device; System again leaving nothing
+// saved; a call always dark; Delete everything and a temporary identity leaving nothing; with animations off windows
+// open at once and a GIF in a chat stands still; the names there are in a forced palette (Windows' high contrast). It
+// reaches into the app's modules, which only the dev server serves, so run it against that:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-theme.mjs [screenshot folder]
 // ENGINE=chromium (or firefox, webkit) runs one browser.
 import { mkdirSync } from 'node:fs';
@@ -22,6 +23,8 @@ const shot = async (page, name) => {
 };
 
 const theme = page => page.evaluate(() => document.documentElement.dataset.theme);
+
+const motion = page => page.evaluate(() => document.documentElement.dataset.motion);
 
 const saved = page => page.evaluate(key => localStorage.getItem(key), KEY);
 
@@ -57,19 +60,41 @@ const is = async (page, name, what) => {
   check(same, `${what}: the browser's own bars in the top bar's colour`);
 };
 
+// Two frames, red and blue, over and over: 8 x 8 pixels.
+const GIF = Buffer.from([
+  'R0lGODlhCAAIAIAAAP8AAAAA/yH/C05FVFNDQVBFMi4wAwEAAAAh+QQECgAAACwAAAAACAAIAAACJQQIECBAgAABAgQIECBAgAAB',
+  'AgQIECBAgAABAgQIECBAgAABAgUAIfkEBAoAAAAsAAAAAAgACAAAAiVMmDBhwoQJEyZMmDBhwoQJEyZMmDBhwoQJEyZMmDBhwoQJ',
+  'EyYFADs=',
+].join(''), 'base64');
+
 const createIdentity = async (page, title) => {
   await page.getByText(title, { exact: true }).click();
   await page.getByRole('button', { name: 'Create my identity' }).click();
   await page.getByRole('button', { name: 'Settings', exact: true }).waitFor();
 };
 
-const openTheme = async (page) => {
+// Turned on or off, as the page says it, and for real: how long what fades or slides in takes.
+const moves = async (page, on, what) => {
+  const value = on ? 'on' : 'off';
+
+  await page.waitForFunction(is => document.documentElement.dataset.motion === is, value, { timeout: 3000 })
+    .catch(() => undefined);
+
+  const slow = await page.evaluate(() => (
+    getComputedStyle(document.documentElement).getPropertyValue('--motion-slow').trim()));
+
+  check(await motion(page) === value, `${what}: animations ${value}`);
+  check((parseFloat(slow) > 0) === on, `${what}: they take ${slow}`);
+};
+
+const openAppearance = async (page) => {
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByRole('button', { name: /^Theme/ }).click();
+  await page.getByRole('button', { name: /^Appearance/ }).click();
 
   return {
-    colours: page.getByRole('group', { name: 'Light or dark' }),
+    colours: page.getByRole('group', { name: 'Theme' }),
     contrast: page.getByRole('group', { name: 'Higher contrast' }),
+    animations: page.getByRole('group', { name: 'Animations' }),
   };
 };
 
@@ -114,13 +139,19 @@ const run = async (type) => {
     await is(page, 'light-contrast', 'and light');
     await page.emulateMedia({ colorScheme: 'dark', contrast: 'no-preference' });
     await is(page, 'dark', 'and no longer');
+    await moves(page, true, 'a device that says nothing about animations');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await moves(page, false, 'the device asking for fewer');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await moves(page, true, 'and no longer');
     await page.emulateMedia({ colorScheme: 'light', contrast: 'no-preference' });
     await createIdentity(page, 'No protection');
 
-    const { colours, contrast } = await openTheme(page);
+    const { colours, contrast, animations } = await openAppearance(page);
 
     check(await colours.getByLabel('System').isChecked(), 'System at first');
     check(await contrast.getByLabel('System').isChecked(), 'the contrast too');
+    check(await animations.getByLabel('System').isChecked(), 'and the animations');
     check(await saved(page) === null, 'nothing saved until something is chosen');
     await colours.getByLabel('Dark').check();
     await is(page, 'dark', 'Dark chosen on a light device');
@@ -128,24 +159,29 @@ const run = async (type) => {
     await contrast.getByLabel('On').check();
     await is(page, 'dark-contrast', 'with higher contrast');
     await shot(page, `${name}-window-dark-contrast`);
+    await animations.getByLabel('Off').check();
+    await moves(page, false, 'Off chosen');
     await page.getByRole('button', { name: 'Back' }).click();
-    check(await page.getByRole('button', { name: /^Theme/ }).innerText().then(text => text.includes('Dark')), 'Settings says which one');
+    check(await page.getByRole('button', { name: /^Appearance/ }).innerText().then(text => text.includes('Dark')), 'Settings says which one');
 
     await page.reload();
     await page.getByRole('button', { name: 'Settings', exact: true }).waitFor();
     await is(page, 'dark-contrast', 'kept after a reload');
+    await moves(page, false, 'kept too');
 
     const looks = await page.evaluate(() => window.looks);
 
     check(looks.length === 1 && looks[0] === 'dark-contrast', `and no other painted first (${looks.join(', ')})`);
 
-    const again = await openTheme(page);
+    const again = await openAppearance(page);
 
     await again.colours.getByLabel('Light').check();
     await again.contrast.getByLabel('Off').check();
-    await page.emulateMedia({ colorScheme: 'dark', contrast: 'more' });
+    await again.animations.getByLabel('On').check();
+    await page.emulateMedia({ colorScheme: 'dark', contrast: 'more', reducedMotion: 'reduce' });
     await page.waitForTimeout(300);
     await is(page, 'light', 'Light and Off chosen: the device no longer matters');
+    await moves(page, true, 'On chosen, also on a device asking for fewer');
     await shot(page, `${name}-window-light`);
 
     // A call is dark in any theme, also around the videos.
@@ -166,15 +202,45 @@ const run = async (type) => {
     await shot(page, `${name}-call`);
     await page.reload();
 
-    const last = await openTheme(page);
+    const last = await openAppearance(page);
 
     await last.colours.getByLabel('System').check();
     await last.contrast.getByLabel('System').check();
+    await last.animations.getByLabel('System').check();
     await is(page, 'dark-contrast', 'System again: as the device is');
+    await moves(page, false, 'System again');
     check(await saved(page) === null, 'and nothing left saved');
 
+    // The device asks for fewer animations here: a picture that moves stands still in a chat, and moves again with
+    // them.
+    await page.getByRole('button', { name: 'Close' }).click();
+    await page.getByRole('button', { name: 'Notes', exact: true }).click();
+    await page.locator('main input[type="file"]').first().setInputFiles({
+      name: 'moving.gif',
+      mimeType: 'image/gif',
+      buffer: GIF,
+    });
+
+    const files = page.getByRole('dialog');
+
+    const sliding = await files.evaluate(box => box.getAnimations({ subtree: true }).length);
+
+    check(sliding === 0, 'a window opens without sliding in');
+    await files.getByRole('button', { name: 'Send' }).click();
+    await files.waitFor({ state: 'detached' });
+
+    const still = page.locator('main canvas');
+    const moving = page.locator('main img');
+
+    await still.waitFor();
+    await page.waitForFunction(() => document.querySelector('main canvas')?.width > 0);
+    check(await still.count() === 1 && await moving.count() === 0, 'a GIF stands still, its first frame drawn');
+    await page.emulateMedia({ colorScheme: 'dark', contrast: 'more', reducedMotion: 'no-preference' });
+    await moving.waitFor();
+    check(await still.count() === 0, 'and moves with animations on');
+
     // Delete everything: the next identity starts as the device is set.
-    await last.colours.getByLabel('Light').check();
+    await (await openAppearance(page)).colours.getByLabel('Light').check();
     check(await saved(page) !== null, 'a choice is saved');
     await page.evaluate(async () => {
       const { resetIdentity } = await import('/web-rtc-chat/src/core/identity/resetIdentity.ts');
@@ -185,7 +251,7 @@ const run = async (type) => {
     await page.reload();
     await createIdentity(page, 'Temporary');
 
-    const temporary = await openTheme(page);
+    const temporary = await openAppearance(page);
 
     await temporary.colours.getByLabel('Light').check();
     await is(page, 'light-contrast', 'chosen in a temporary identity');

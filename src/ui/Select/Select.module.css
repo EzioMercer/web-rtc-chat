@@ -17,7 +17,6 @@
   border-radius: var(--radius-m);
   background: var(--surface-field);
   color: var(--text-main);
-  outline: none;
   appearance: none;
   cursor: pointer;
   font-variant-numeric: tabular-nums;

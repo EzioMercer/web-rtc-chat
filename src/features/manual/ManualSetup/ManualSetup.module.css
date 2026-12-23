@@ -20,6 +20,7 @@
 }
 
 .action {
+  min-height: var(--size-tap);
   background: var(--fill-accent);
   color: var(--text-on-fill);
   border: none;

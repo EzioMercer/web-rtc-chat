@@ -4,4 +4,6 @@
   height: 240px;
   border-radius: var(--radius-s);
   background: var(--media-code);
+  /* Black on white in any palette, or cameras couldn't read it. */
+  forced-color-adjust: none;
 }

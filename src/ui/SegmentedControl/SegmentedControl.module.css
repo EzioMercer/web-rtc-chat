@@ -14,7 +14,7 @@
 
 .wide .segment {
   flex: 1;
-  padding: var(--space-s);
+  padding: var(--space-2xs) var(--space-s);
 }
 
 .wide.byText .segment {
@@ -22,6 +22,7 @@
 }
 
 .segment {
+  min-height: var(--size-tap);
   padding: var(--space-2xs) var(--space-l);
   border: none;
   border-radius: var(--radius-s);
@@ -40,9 +41,4 @@
 .selected {
   background: var(--fill-accent);
   color: var(--text-on-fill);
-}
-
-.segment:focus-visible {
-  outline: 2px solid var(--stroke-focus);
-  outline-offset: 1px;
 }

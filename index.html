@@ -8,8 +8,8 @@
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#151b2c" media="(prefers-color-scheme: dark)">
   <script>
-    // The theme before the first paint, so the page never flashes in the other one: the one chosen (see early.ts and
-    // saveTheme), or the device's. The same rule as src/core/theme/lookFor.ts.
+    // The theme, and whether things move, before the first paint, so the page never flashes in the other one: as chosen
+    // (see early.ts and saveTheme), or as the device is set. The same rules as lookFor and motionFor in src/core/theme.
     (() => {
       let saved = '';
 
@@ -19,11 +19,16 @@
         // No storage allowed: as the device is set.
       }
 
-      const [theme, contrast] = saved.split(',');
+      const [theme, contrast, animations] = saved.split(',');
       const dark = theme === '2' || (theme !== '1' && matchMedia('(prefers-color-scheme: dark)').matches);
       const more = contrast === '1' || (contrast !== '2' && matchMedia('(prefers-contrast: more)').matches);
 
-      document.documentElement.dataset.theme = (dark ? 'dark' : 'light') + (more ? '-contrast' : '');
+      const still = animations === '2'
+        || (animations !== '1' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+      const page = document.documentElement.dataset;
+
+      page.theme = (dark ? 'dark' : 'light') + (more ? '-contrast' : '');
+      page.motion = still ? 'off' : 'on';
     })();
   </script>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">

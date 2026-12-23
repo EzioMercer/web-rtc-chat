@@ -21,6 +21,11 @@
   animation: lit 1.5s ease-out;
 }
 
+/* Lit for as long, then not, without fading. */
+:global([data-motion='off']) .lit {
+  animation-timing-function: step-end;
+}
+
 @keyframes lit {
   0%,
   40% {

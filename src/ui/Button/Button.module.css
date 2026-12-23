@@ -3,9 +3,10 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-s);
+  min-height: var(--size-tap);
   border: 1px solid transparent;
   border-radius: var(--radius-m);
-  padding: var(--space-m) var(--space-xl);
+  padding: var(--space-s) var(--space-xl);
   font-weight: 600;
   cursor: pointer;
   transition: background var(--motion-fast);
@@ -51,7 +52,7 @@
 .ghost {
   background: transparent;
   color: var(--text-accent);
-  padding: var(--space-s) var(--space-m);
+  padding-inline: var(--space-m);
 }
 
 .ghost:hover:enabled {

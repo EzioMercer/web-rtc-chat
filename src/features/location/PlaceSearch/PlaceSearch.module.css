@@ -14,15 +14,16 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
+  width: var(--size-tap);
+  height: var(--size-tap);
 }
 
 /* Ten places at most. Every row is the same height, so the list's height is counted in rows: a half row at its end
    says there is more to scroll (phones hide the scrollbar). Fewer on short screens, more on tall ones, where the map
    still fits under it. */
 .list {
-  --row: 57px;
+  --focus-offset: -2px;
+  --row: calc(2.5rem + 2 * var(--space-s) + 1px);
   --shown: 4.5;
 
   display: flex;
@@ -80,8 +81,8 @@ li + li .row {
   min-width: 0;
 }
 
-/* One line each, cut with "…" (the whole address is in the row's title): 22 + 18 px, with the padding and the line
-   between rows, the 57 px of a row. */
+/* One line each, cut with "…" (the whole address is in the row's title): 2.5rem together, which with the
+   padding and the line between rows is a row's height. */
 .name,
 .detail {
   overflow: hidden;
@@ -91,13 +92,13 @@ li + li .row {
 
 .name {
   font-weight: 600;
-  line-height: 22px;
+  line-height: 1.375rem;
 }
 
 .detail {
   color: var(--text-soft);
   font-size: var(--font-s);
-  line-height: 18px;
+  line-height: 1.125rem;
 }
 
 .far {

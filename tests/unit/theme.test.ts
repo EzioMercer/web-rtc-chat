@@ -4,14 +4,25 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isSaving } from '../../src/core/history/isSaving.ts';
 import { darkLook } from '../../src/core/theme/darkLook.ts';
 import { lookFor } from '../../src/core/theme/lookFor.ts';
+import { motionFor } from '../../src/core/theme/motionFor.ts';
 import { readTheme } from '../../src/core/theme/readTheme.ts';
 import { saveTheme } from '../../src/core/theme/saveTheme.ts';
-import { ContrastChoice, Look, ThemeChoice } from '../../src/core/theme/types.ts';
+import {
+  AnimationsChoice,
+  ContrastChoice,
+  type DeviceLook,
+  Look,
+  Motion,
+  ThemeChoice,
+} from '../../src/core/theme/types.ts';
 
 vi.mock('../../src/core/history/isSaving.ts', () => ({ isSaving: vi.fn(() => true) }));
 
 const THEMES = [ThemeChoice.System, ThemeChoice.Light, ThemeChoice.Dark];
 const CONTRASTS = [ContrastChoice.System, ContrastChoice.On, ContrastChoice.Off];
+const ANIMATIONS = [AnimationsChoice.System, AnimationsChoice.On, AnimationsChoice.Off];
+
+const SYSTEM = { theme: ThemeChoice.System, contrast: ContrastChoice.System, animations: AnimationsChoice.System };
 
 // The browser's storage, as a map.
 const storage = () => {
@@ -32,74 +43,88 @@ const blocked = {
 };
 
 // What index.html's own script puts on the page before the app's code.
-const firstPaint = (localStorage: object, dark: boolean, contrast: boolean) => {
+const firstPaint = (localStorage: object, { dark, contrast, still }: DeviceLook) => {
   const page = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
   const script = /<script>([\s\S]*?)<\/script>/.exec(page)?.[1] ?? '';
   const document = { documentElement: { dataset: {} as Record<string, string> } };
 
   const matchMedia = (query: string) => ({
-    matches: query.includes('contrast') ? contrast : query.includes('dark') && dark,
+    matches: (query.includes('contrast') && contrast)
+      || (query.includes('dark') && dark)
+      || (query.includes('reduced-motion') && still),
   });
 
   runInNewContext(script, { document, localStorage, matchMedia });
 
-  return document.documentElement.dataset.theme;
+  return document.documentElement.dataset;
 };
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('the theme shown', () => {
   it('follows the device, or the choice', () => {
-    const device = { dark: true, contrast: false };
+    const device = { dark: true, contrast: false, still: false };
 
-    expect(lookFor({ theme: ThemeChoice.System, contrast: ContrastChoice.System }, device)).toBe(Look.Dark);
-    expect(lookFor({ theme: ThemeChoice.Light, contrast: ContrastChoice.System }, device)).toBe(Look.Light);
-    expect(lookFor({ theme: ThemeChoice.System, contrast: ContrastChoice.On }, device)).toBe(Look.DarkContrast);
-    expect(lookFor({ theme: ThemeChoice.Light, contrast: ContrastChoice.Off }, { dark: true, contrast: true }))
+    expect(lookFor(SYSTEM, device)).toBe(Look.Dark);
+    expect(lookFor({ ...SYSTEM, theme: ThemeChoice.Light }, device)).toBe(Look.Light);
+    expect(lookFor({ ...SYSTEM, contrast: ContrastChoice.On }, device)).toBe(Look.DarkContrast);
+    expect(lookFor({ theme: ThemeChoice.Light, contrast: ContrastChoice.Off }, { ...device, contrast: true }))
       .toBe(Look.Light);
   });
 
-  it('is the same before the first paint as after, for every choice and device', () => {
-    for (const theme of THEMES) {
-      for (const contrast of CONTRASTS) {
-        for (const dark of [false, true]) {
-          for (const more of [false, true]) {
-            const localStorage = storage();
+  it('moves as the device asks, or as chosen', () => {
+    const device = { dark: false, contrast: false, still: true };
 
-            vi.stubGlobal('localStorage', localStorage);
-            saveTheme({ theme, contrast });
-            expect(readTheme()).toEqual({ theme, contrast });
-            expect(firstPaint(localStorage, dark, more)).toBe(lookFor({ theme, contrast }, { dark, contrast: more }));
-          }
-        }
+    expect(motionFor(AnimationsChoice.System, device)).toBe(Motion.Off);
+    expect(motionFor(AnimationsChoice.On, device)).toBe(Motion.On);
+    expect(motionFor(AnimationsChoice.System, { ...device, still: false })).toBe(Motion.On);
+    expect(motionFor(AnimationsChoice.Off, { ...device, still: false })).toBe(Motion.Off);
+  });
+
+  it('is the same before the first paint as after, for every choice and device', () => {
+    const both = [false, true];
+    const settings = THEMES.flatMap(theme => (
+      CONTRASTS.flatMap(contrast => ANIMATIONS.map(animations => ({ theme, contrast, animations })))));
+    const devices = both.flatMap(dark => both.flatMap(contrast => both.map(still => ({ dark, contrast, still }))));
+
+    for (const chosen of settings) {
+      const localStorage = storage();
+
+      vi.stubGlobal('localStorage', localStorage);
+      saveTheme(chosen);
+      expect(readTheme()).toEqual(chosen);
+
+      for (const device of devices) {
+        expect(firstPaint(localStorage, device))
+          .toEqual({ theme: lookFor(chosen, device), motion: motionFor(chosen.animations, device) });
       }
     }
   });
 
   it('follows the device when nothing, or nothing sensible, is saved, or storage is blocked', () => {
-    const auto = { theme: ThemeChoice.System, contrast: ContrastChoice.System };
-
-    for (const value of [null, '', 'x', '9,9', '-1', '1.5,Auto', 'Auto,On']) {
+    for (const value of [null, '', 'x', '9,9,9', '-1', '1.5,System', 'System,On,Off']) {
       const localStorage = { ...storage(), getItem: () => value };
 
       vi.stubGlobal('localStorage', localStorage);
-      expect(readTheme()).toEqual(auto);
-      expect(firstPaint(localStorage, true, false)).toBe(Look.Dark);
+      expect(readTheme()).toEqual(SYSTEM);
+      expect(firstPaint(localStorage, { dark: true, contrast: false, still: true }))
+        .toEqual({ theme: Look.Dark, motion: Motion.Off });
     }
 
     vi.stubGlobal('localStorage', blocked);
-    expect(readTheme()).toEqual(auto);
-    expect(firstPaint(blocked, false, true)).toBe(Look.LightContrast);
-    expect(() => saveTheme({ theme: ThemeChoice.Dark, contrast: ContrastChoice.System })).not.toThrow();
+    expect(readTheme()).toEqual(SYSTEM);
+    expect(firstPaint(blocked, { dark: false, contrast: true, still: false }))
+      .toEqual({ theme: Look.LightContrast, motion: Motion.On });
+    expect(() => saveTheme({ ...SYSTEM, theme: ThemeChoice.Dark })).not.toThrow();
   });
 
-  it('keeps nothing while it follows the device in both', () => {
+  it('keeps nothing while it follows the device in all of it', () => {
     const localStorage = storage();
 
     vi.stubGlobal('localStorage', localStorage);
-    saveTheme({ theme: ThemeChoice.Dark, contrast: ContrastChoice.On });
+    saveTheme({ ...SYSTEM, animations: AnimationsChoice.Off });
     expect(localStorage.saved.size).toBe(1);
-    saveTheme({ theme: ThemeChoice.System, contrast: ContrastChoice.System });
+    saveTheme(SYSTEM);
     expect(localStorage.saved.size).toBe(0);
   });
 
@@ -108,7 +133,7 @@ describe('the theme shown', () => {
 
     vi.stubGlobal('localStorage', localStorage);
     vi.mocked(isSaving).mockReturnValueOnce(false);
-    saveTheme({ theme: ThemeChoice.Dark, contrast: ContrastChoice.On });
+    saveTheme({ ...SYSTEM, theme: ThemeChoice.Dark });
     expect(localStorage.saved.size).toBe(0);
   });
 

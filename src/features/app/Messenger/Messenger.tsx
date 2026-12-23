@@ -115,9 +115,9 @@ export const Messenger = () => {
 
   return (
     <div className={styles.layout} data-open={Boolean(selected)}>
+      <CallBanner />
       <Sidebar />
       <main className={styles.pane}>{pane()}</main>
-      <CallBanner />
       <ReceivedInviteDialog />
       <RequestDialog />
     </div>

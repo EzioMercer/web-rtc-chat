@@ -96,6 +96,27 @@ describe('themes', () => {
   });
 });
 
+describe('a forced palette (forced.css)', () => {
+  const file = new URL('../../src/styles/forced.css', import.meta.url);
+  const css = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const names = [...css.matchAll(/(--[\w-]+):\s*(\w+);/g)].map(([, name, value]) => ({ name, value }));
+  const given = new Set(names.map(({ name }) => name));
+
+  it('gives every name of a theme one of the system\'s colours, but for the map and shadows', () => {
+    const kept = /^--(map|shadow)-|backdrop|surface-cover/;
+
+    expect(themeNames(Look.Light).filter(name => !given.has(name) && !kept.test(name))).toEqual([]);
+  });
+
+  it('uses only the system\'s colours, words on a fill always the pair made for it', () => {
+    const system = ['Canvas', 'CanvasText', 'Field', 'Highlight', 'HighlightText', 'Mark', 'GrayText', 'transparent'];
+
+    expect(names.filter(({ value }) => !system.includes(value))).toEqual([]);
+    expect(names.filter(({ name }) => name.endsWith('on-fill')).map(({ value }) => value))
+      .toEqual(['HighlightText', 'HighlightText']);
+  });
+});
+
 describe('the real map', () => {
   const LABELS = {
     placeText: ['halo', 'land', 'park', 'water'],
@@ -140,7 +161,7 @@ describe('the components\' styles', () => {
   it('use only names there are', () => {
     const style = (file: string) => readFileSync(new URL(`styles/${file}`, src), 'utf8');
 
-    const known = new Set(['colors.css', 'media.css', 'sizes.css', 'themes/light.css']
+    const known = new Set(['colors.css', 'media.css', 'sizes.css', 'forced.css', 'themes/light.css']
       .flatMap(file => [...style(file).matchAll(/(--[\w-]+):/g)].map(([, name]) => name)));
     const unknown = files.flatMap((file) => {
       const css = readFileSync(new URL(file, src), 'utf8');

@@ -19,7 +19,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-m);
-  min-height: 40px;
+  min-height: var(--size-tap);
   font-size: var(--font-l);
   cursor: pointer;
 }
@@ -47,7 +47,7 @@
   align-items: center;
   gap: var(--space-s);
   min-width: 0;
-  min-height: 36px;
+  min-height: var(--size-tap);
   padding: var(--space-2xs) var(--space-m);
   font-size: var(--font-s);
   text-align: start;

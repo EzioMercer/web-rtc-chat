@@ -5,7 +5,10 @@
 @import './themes/dark.css';
 @import './themes/light-contrast.css';
 @import './themes/dark-contrast.css';
+@import './forced.css';
 @import './choices.css';
+@import './motion.css';
+@import './focus.css';
 
 /* The theme is an attribute of <html> (see showLook): its file gives every name a colour, and everything here and in
    the components uses only those names. Any other element can have the attribute too: it and what is in it then keep

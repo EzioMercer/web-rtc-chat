@@ -1,12 +1,13 @@
 /* As tall as the sidebar's header it replaces, so nothing under it moves. */
 .bar {
+  flex-shrink: 0;
   position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-2xs);
   padding-block: var(--space-s);
   padding-inline: var(--space-s);
-  min-height: 59px;
+  min-height: var(--size-bar);
   border-bottom: 1px solid var(--stroke-soft);
 }
 

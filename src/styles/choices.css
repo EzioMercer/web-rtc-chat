@@ -1,63 +1,52 @@
 /* Circles to choose one and boxes to tick, drawn here: a browser's own can be nearly invisible on a dark page
-   (Safari). In a forced palette (Windows' high contrast) the browser's own, which follow it. */
-@media not (forced-colors: active) {
-  input[type="radio"],
-  input[type="checkbox"] {
-    appearance: none;
-    display: inline-grid;
-    place-content: center;
-    border: 1.5px solid var(--stroke-control);
-    background: var(--surface-field);
-  }
-
-  input[type="radio"] {
-    border-radius: var(--radius-full);
-  }
-
-  input[type="checkbox"] {
-    border-radius: var(--radius-xs);
-  }
-
-  input[type="radio"]:checked,
-  input[type="checkbox"]:checked {
-    border-color: var(--fill-accent);
-    background: var(--fill-accent);
-  }
-
-  input[type="radio"]:checked::before {
-    content: "";
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: var(--radius-full);
-    background: var(--text-on-fill);
-  }
-
-  input[type="checkbox"]:checked::before {
-    content: "";
-    width: 0.75rem;
-    height: 0.75rem;
-    background: var(--text-on-fill);
-    clip-path: polygon(14% 47%, 4% 58%, 38% 88%, 96% 22%, 85% 12%, 37% 66%);
-  }
-
-  input[type="radio"]:disabled,
-  input[type="checkbox"]:disabled {
-    opacity: 0.5;
-  }
-}
-
+   (Safari). */
 input[type="radio"],
 input[type="checkbox"] {
+  appearance: none;
+  display: inline-grid;
   flex: none;
+  place-content: center;
   box-sizing: border-box;
   width: 1.125rem;
   height: 1.125rem;
   margin: 0;
-  accent-color: var(--fill-accent);
+  border: 1.5px solid var(--stroke-control);
+  background: var(--surface-field);
   cursor: pointer;
+}
+
+input[type="radio"] {
+  border-radius: var(--radius-full);
+}
+
+input[type="checkbox"] {
+  border-radius: var(--radius-xs);
+}
+
+input[type="radio"]:checked,
+input[type="checkbox"]:checked {
+  border-color: var(--fill-accent);
+  background: var(--fill-accent);
+}
+
+input[type="radio"]:checked::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--text-on-fill);
+}
+
+input[type="checkbox"]:checked::before {
+  content: "";
+  width: 0.75rem;
+  height: 0.75rem;
+  background: var(--text-on-fill);
+  clip-path: polygon(14% 47%, 4% 58%, 38% 88%, 96% 22%, 85% 12%, 37% 66%);
 }
 
 input[type="radio"]:disabled,
 input[type="checkbox"]:disabled {
+  opacity: 0.5;
   cursor: default;
 }

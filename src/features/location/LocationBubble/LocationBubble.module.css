@@ -38,8 +38,6 @@
 }
 
 .open:focus-visible {
-  outline: 2px solid var(--stroke-focus);
-  outline-offset: 2px;
   border-radius: var(--radius-m);
 }
 
@@ -142,7 +140,7 @@
 }
 
 .stop {
-  min-height: 36px;
+  min-height: var(--size-tap);
   padding: var(--space-s) var(--space-l);
   border: none;
   border-radius: var(--radius-s);
@@ -164,8 +162,10 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .dot {
-    animation: none;
-  }
+:global([data-motion='off']) .dot {
+  animation: none;
+}
+
+:global([data-motion='off']) .bar {
+  transition: none;
 }

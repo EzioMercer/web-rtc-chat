@@ -5,7 +5,6 @@
   border: 1px solid var(--stroke-control);
   border-radius: var(--radius-xl);
   padding: var(--space-m) var(--space-xl);
-  outline: none;
   /* One line to start; the component sets the height as the text grows, up to about six lines. */
   max-height: calc(6lh + 2 * var(--space-m) + 2px);
   overflow-y: auto;

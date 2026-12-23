@@ -78,6 +78,17 @@
   animation: flash 1.5s ease-out;
 }
 
+@media (forced-colors: active) {
+  .flash > .bubble {
+    outline: 3px solid Highlight;
+  }
+}
+
+/* Lit for as long, then not, without fading. */
+:global([data-motion='off']) .flash > .bubble {
+  animation-timing-function: step-end;
+}
+
 @keyframes flash {
   0%,
   40% {
@@ -121,8 +132,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 1.875rem;
+  height: 1.875rem;
   border-radius: 50%;
   background: var(--surface-panel);
   border: 1px solid var(--stroke-soft);
@@ -140,8 +151,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 2rem;
+  height: 2rem;
   border-radius: 50%;
   background: var(--surface-panel);
   color: var(--text-soft);
@@ -169,7 +180,7 @@
 .room {
   display: inline-block;
   margin-inline-start: var(--space-m);
-  height: 12px;
+  height: 0.75rem;
   visibility: hidden;
 }
 
@@ -255,6 +266,7 @@
 }
 
 .day button {
+  position: relative;
   display: inline-block;
   padding: var(--space-3xs) var(--space-l);
   font: inherit;
@@ -266,6 +278,13 @@
   color: var(--text-soft);
   font-size: var(--font-xs);
   font-weight: 600;
+}
+
+/* A finger's tap around it counts too. */
+.day button::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--space-l) * -1) 0;
 }
 
 .day button:hover {
@@ -295,8 +314,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
+  width: var(--size-tap);
+  height: var(--size-tap);
   border: 1px solid var(--stroke-soft);
   border-radius: 50%;
   background: var(--surface-panel);

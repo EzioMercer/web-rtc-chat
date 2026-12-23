@@ -1,4 +1,6 @@
 .menu {
+  --focus-offset: -2px;
+
   position: absolute;
   top: calc(100% + 4px);
   z-index: var(--layer-menu);
@@ -34,7 +36,6 @@
 .item:hover,
 .item:focus-visible {
   background: var(--surface-hover);
-  outline: none;
 }
 
 .danger {
@@ -69,7 +70,6 @@
 .reaction:hover,
 .reaction:focus-visible {
   background: var(--surface-hover);
-  outline: none;
 }
 
 .chosen {

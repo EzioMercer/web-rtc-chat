@@ -14,8 +14,8 @@ import styles from './SettingsDialog.module.css';
 import { Dialog } from '../../../ui/Dialog/Dialog.tsx';
 import { LanguageDialog } from '../../../ui/LanguageDialog/LanguageDialog.tsx';
 import { FormatsDialog } from '../FormatsDialog/FormatsDialog.tsx';
-import { THEME_KEYS } from '../ThemeDialog/THEME_KEYS.ts';
-import { ThemeDialog } from '../ThemeDialog/ThemeDialog.tsx';
+import { THEME_KEYS } from '../AppearanceDialog/THEME_KEYS.ts';
+import { AppearanceDialog } from '../AppearanceDialog/AppearanceDialog.tsx';
 import { MapsDialog } from '../MapsDialog/MapsDialog.tsx';
 import { MapChoice } from '../../../core/settings/types.ts';
 import { useFormat } from '../../../hooks/useFormat.ts';
@@ -31,7 +31,7 @@ type Props = {
 enum Page {
   List,
   Privacy,
-  Theme,
+  Appearance,
   Language,
   Formats,
   Maps,
@@ -70,8 +70,8 @@ export const SettingsDialog = ({ onClose }: Props) => {
   switch (page) {
     case Page.Privacy:
       return <PrivacyDialog onBack={back} onClose={onClose} />;
-    case Page.Theme:
-      return <ThemeDialog onBack={back} onClose={onClose} />;
+    case Page.Appearance:
+      return <AppearanceDialog onBack={back} onClose={onClose} />;
     case Page.Language:
       return <LanguageDialog onBack={back} onClose={onClose} />;
     case Page.Formats:
@@ -122,7 +122,11 @@ export const SettingsDialog = ({ onClose }: Props) => {
         <SettingsLink title={t('settings.connections.title')} onOpen={() => setPage(Page.Connections)} />
       </div>
       <div className={styles.group}>
-        <SettingsLink title={t('theme.title')} value={t(THEME_KEYS[theme])} onOpen={() => setPage(Page.Theme)} />
+        <SettingsLink
+          title={t('appearance.title')}
+          value={t(THEME_KEYS[theme])}
+          onOpen={() => setPage(Page.Appearance)}
+        />
         <SettingsLink
           title={t('language.label')}
           value={languageName(language)}

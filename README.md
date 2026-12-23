@@ -115,8 +115,10 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   French, German, Hindi, Italian, Japanese, Korean, Polish, Portuguese (Brazil), Russian, Spanish, Turkish and
   Ukrainian. It starts in your device's language; another is downloaded when you pick it (on the first screen or in
   Settings), then works offline too. Remove the ones you don't need
-- 🎨 **Light and dark themes**: as your device is set, or the one you choose (Settings → Theme), each also in a
+- 🎨 **Light and dark themes**: as your device is set, or the one you choose (Settings → Appearance), each also in a
   **higher contrast** version with stronger text and clear lines around everything. The maps follow the theme too
+- 🧘 **Animations** can be turned off, also in moving pictures (GIFs stay still until you open them); by default as your
+  device asks
 - 🕒 **Your formats**: times, dates and digits as your device writes them, or 24/12 hours, the date's order, Arabic
   or Bengali digits, even your own pattern (like `EEEE, D. MMMM YYYY`), and the week's first day; names always in
   the app's language
@@ -353,8 +355,8 @@ says the map is drawn, with a link to the real one.
     protection" the key that opens it is saved right next to it, so anyone with a copy of the browser's files can read
     everything. **Delete identity, contacts and chats** (Settings → Chats and backup) deletes both databases and every
     saved file.
-  - Only the app's language and theme, if you chose them, are saved unencrypted, because the first screen needs them
-    before unlocking. They are the app's settings, nothing you wrote. So is the list of languages downloaded to the
+  - Only the app's language and appearance (theme, contrast, animations), if you chose them, are saved unencrypted,
+    because the first screen needs them before unlocking. They are the app's settings, nothing you wrote. So is the list of languages downloaded to the
     device.
     The language files come from the app's own site (GitHub Pages), like the rest of the app, so it can see which
     one was downloaded; nothing is sent anywhere else.

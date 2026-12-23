@@ -12,6 +12,7 @@
 
 /* The month's or year's name: a button that opens the view above it. */
 .title {
+  min-height: var(--size-tap);
   padding: var(--space-xs) var(--space-l);
   border: none;
   border-radius: var(--radius-full);
@@ -31,19 +32,19 @@ button.title:hover {
 
 /* Where an arrow would be in the years' view: the title stays in the middle. */
 .noArrow {
-  width: 42px;
+  width: var(--size-tap);
 }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: var(--space-2xs);
   text-align: center;
 }
 
 /* Months and years: three to a row. */
 .wide {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-s);
 }
 
@@ -72,7 +73,7 @@ button.title:hover {
 /* A day: a round button, never bigger than a finger needs. */
 .day {
   justify-self: center;
-  width: min(100%, 44px);
+  width: min(100%, var(--size-tap));
   aspect-ratio: 1;
   padding: 0;
   border-radius: 50%;

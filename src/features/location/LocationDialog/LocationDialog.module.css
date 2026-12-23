@@ -75,7 +75,12 @@
 .hide {
   display: inline-flex;
   flex: none;
-  padding: var(--space-2xs);
+  align-items: center;
+  justify-content: center;
+  width: var(--size-tap);
+  height: var(--size-tap);
+  margin-block: calc(var(--space-s) * -1);
+  padding: 0;
   border: none;
   border-radius: 50%;
   background: none;

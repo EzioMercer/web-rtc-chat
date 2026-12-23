@@ -124,6 +124,7 @@
 
 .controls {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   align-items: flex-start;
   gap: var(--space-3xs);

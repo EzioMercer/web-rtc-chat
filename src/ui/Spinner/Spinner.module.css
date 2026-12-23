@@ -7,8 +7,27 @@
   animation: spin 0.8s linear infinite;
 }
 
+@media (forced-colors: active) {
+  .spinner {
+    border-color: Canvas;
+    border-top-color: CanvasText;
+    outline: 1px solid CanvasText;
+  }
+}
+
+/* It says that something is going on, so it stays, but doesn't turn: it slowly fades in and out. */
+:global([data-motion='off']) .spinner {
+  animation: breathe 1.4s ease-in-out infinite alternate;
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.35;
   }
 }

@@ -2,6 +2,7 @@ import { type MouseEvent, useState } from 'react';
 import { useFileUrl } from '../../../hooks/useFileUrl.ts';
 import { type FileMessage, NoteType, FileStatus } from '../../../core/chat/types.ts';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
+import { Picture } from '../../../ui/Picture/Picture.tsx';
 import { VideoNoteBubble } from '../../recording/VideoNoteBubble/VideoNoteBubble.tsx';
 import { VoiceBubble } from '../../recording/VoiceBubble/VoiceBubble.tsx';
 import styles from './FileBubble.module.css';
@@ -51,7 +52,7 @@ export const FileBubble = ({ chat, file: message }: Props) => {
     if (mime.startsWith('image/')) {
       return (
         <button className={styles.picture} type="button" tabIndex={-1} aria-hidden="true" onClick={open}>
-          <img className={styles.media} src={url} alt="" />
+          <Picture className={styles.media} source={url} type={mime} />
         </button>
       );
     }

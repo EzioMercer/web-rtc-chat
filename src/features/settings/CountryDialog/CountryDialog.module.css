@@ -1,4 +1,6 @@
 .list {
+  --focus-offset: -2px;
+
   display: flex;
   flex-direction: column;
   max-height: min(55dvh, 420px);
@@ -13,7 +15,8 @@
   align-items: center;
   gap: var(--space-l);
   width: 100%;
-  padding: var(--space-m) var(--space-m);
+  min-height: var(--size-tap);
+  padding: var(--space-s) var(--space-m);
   border: none;
   border-radius: var(--radius-m);
   background: transparent;
@@ -30,6 +33,13 @@
 .current {
   background: var(--surface-selected);
   box-shadow: inset 3px 0 0 var(--stroke-accent);
+}
+
+@media (forced-colors: active) {
+  .current:not(:focus-visible) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }
 
 .flag {

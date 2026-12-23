@@ -100,8 +100,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
+  width: 2.625rem;
+  height: 2.625rem;
   transform: translate(-50%, -50%);
   border-radius: 50%;
   background: var(--media-live);
@@ -147,10 +147,8 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .running .pulse {
-    animation: none;
-    opacity: 0.25;
-    transform: scale(1.7);
-  }
+:global([data-motion='off']) .running .pulse {
+  animation: none;
+  opacity: 0.25;
+  transform: scale(1.7);
 }

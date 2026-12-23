@@ -9,8 +9,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
+  width: var(--size-tap);
+  height: var(--size-tap);
   border: none;
   border-radius: 50%;
   background: transparent;

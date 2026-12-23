@@ -1,0 +1,6 @@
+/* Animations off (Settings, or a device that asks for less motion: see showLook): what changes, changes at once. An
+   animation of its own (`animation:`) says in its component what it is then, under the same attribute. */
+[data-motion='off'] {
+  --motion-fast: 0s;
+  --motion-slow: 0s;
+}

@@ -1,20 +1,25 @@
 .picker {
+  --focus-offset: -2px;
+
   display: flex;
   flex-direction: column;
   gap: var(--space-m);
   min-height: 0;
 }
 
-/* The groups' tabs, sharing the width; the group at the top of the list is lit. */
+/* The groups' tabs, sharing the width (on two lines when the text is much bigger); the group at the top of the list is
+   lit. */
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   border-bottom: 1px solid var(--stroke-soft);
 }
 
 .tab {
   flex: 1;
-  height: 36px;
+  min-width: 1.3em;
+  height: var(--size-tap);
   padding: 0;
   border: none;
   border-bottom: 2px solid transparent;
@@ -26,11 +31,16 @@
   opacity: 0.6;
 }
 
+@media (forced-colors: active) {
+  .tab:not(.current) {
+    border-bottom-color: Canvas;
+  }
+}
+
 .tab:hover,
 .tab:focus-visible {
   filter: none;
   opacity: 1;
-  outline: none;
 }
 
 .current {
@@ -63,11 +73,11 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr));
 }
 
 .emoji {
-  height: 40px;
+  height: 2.75rem;
   padding: 0;
   border: none;
   border-radius: var(--radius-s);
@@ -80,7 +90,6 @@
 .emoji:hover,
 .emoji:focus-visible {
   background: var(--surface-hover);
-  outline: none;
 }
 
 .note {

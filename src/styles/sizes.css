@@ -22,6 +22,11 @@
   --space-4xl: 32px;
   --space-5xl: 64px;
 
+  /* What a finger hits without aiming, and the bars at the top of the list and the chat (a button in their padding and
+     the line under them), as tall as each other. */
+  --size-tap: 44px;
+  --size-bar: calc(var(--size-tap) + 2 * var(--space-s) + 1px);
+
   /* Text, in rem: it follows the browser's own text size. In a browser left as it is: 11, 12, 13, 14, 15 (what the app
      is written in), 17, 20 and 26 px. */
   --font-2xs: 0.6875rem;
@@ -40,7 +45,7 @@
   --emoji-l: 1.625rem;
   --emoji-xl: 2rem;
 
-  /* How long a change takes: a colour, and something that moves. */
+  /* How long a change takes: a colour, and something that moves (nothing with animations off: motion.css). */
   --motion-fast: 0.15s;
   --motion-slow: 0.25s;
 
@@ -48,6 +53,5 @@
   --layer-raised: 1;
   --layer-bar: 2;
   --layer-menu: 3;
-  --layer-banner: 5;
   --layer-full: 20;
 }

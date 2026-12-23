@@ -24,7 +24,6 @@
   border: 1px solid var(--stroke-control);
   border-radius: var(--radius-m);
   background: var(--surface-field);
-  outline: none;
   resize: vertical;
   transition: border-color var(--motion-fast);
 }

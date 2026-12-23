@@ -14,8 +14,8 @@
 }
 
 .bar > button {
-  width: 36px;
-  height: 36px;
+  width: 2.25rem;
+  height: 2.25rem;
   margin-inline-start: calc(var(--space-s) * -1);
 }
 
@@ -32,6 +32,10 @@
   animation: blink 1s ease-in-out infinite alternate;
 }
 
+:global([data-motion='off']) .live {
+  animation: none;
+}
+
 @keyframes blink {
   to {
     opacity: 0.25;
@@ -39,7 +43,7 @@
 }
 
 .time {
-  min-width: 40px;
+  min-width: 2.5rem;
   font-variant-numeric: tabular-nums;
 }
 

@@ -14,8 +14,8 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 42px;
-  height: 42px;
+  width: var(--size-tap);
+  height: var(--size-tap);
   border-radius: 50%;
   background: var(--back);
   transition: background var(--motion-fast);
@@ -27,16 +27,16 @@
   background: var(--back-hover);
 }
 
-/* The circle with its word under it, as one button. In a row they share the width evenly (up to 72px each), so
-   seven still fit a small phone; a long word (German's) breaks into lines rather than pushing the row wider. */
+/* The circle with its word under it, as one button. In a row they share the width evenly up to a width, so seven
+   still fit a small phone; a long word (German's) breaks into lines rather than pushing the row wider. */
 .captioned {
   display: inline-flex;
   flex: 1 1 0;
   flex-direction: column;
   align-items: center;
   gap: var(--space-xs);
-  min-width: 46px;
-  max-width: 72px;
+  min-width: 2.875rem;
+  max-width: 4.5rem;
   padding: 0;
   background: none;
   color: inherit;
@@ -66,6 +66,7 @@
   --back-hover: var(--surface-selected);
 
   color: var(--text-main);
+  border: 1px solid var(--stroke-forced);
 }
 
 /* Turned off: the other way round, so it stands out. */

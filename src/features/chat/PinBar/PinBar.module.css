@@ -11,7 +11,7 @@
 /* A window on the strip of lines, one per pin: PIN_MARKS lines high at most (--shown of them, filling it), the strip
    moved up by --first lines so the lit one stays inside. Lines keep one height however many pins there are. */
 .marks {
-  --window: 36px;
+  --window: 2.25rem;
   --gap: 2px;
   --line: calc((var(--window) - (var(--shown) - 1) * var(--gap)) / var(--shown));
 
@@ -25,6 +25,7 @@
   flex-direction: column;
   gap: var(--gap);
   transform: translateY(calc(var(--first) * (var(--line) + var(--gap)) * -1));
+  transition: transform var(--motion-slow) ease;
 }
 
 .strip > span {
@@ -34,20 +35,11 @@
   border-radius: var(--radius-full);
   background: var(--stroke-accent);
   opacity: 0.35;
+  transition: opacity var(--motion-slow) ease;
 }
 
 .strip > .current {
   opacity: 1;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .strip {
-    transition: transform var(--motion-slow) ease;
-  }
-
-  .strip > span {
-    transition: opacity var(--motion-slow) ease;
-  }
 }
 
 .open {

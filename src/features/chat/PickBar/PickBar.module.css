@@ -1,5 +1,6 @@
 /* As tall as the chat's header it replaces, so nothing under it moves. */
 .bar {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: var(--space-2xs);
@@ -7,7 +8,7 @@
   padding-inline: var(--space-s);
   background: var(--surface-panel);
   border-bottom: 1px solid var(--stroke-soft);
-  min-height: 59px;
+  min-height: var(--size-bar);
 }
 
 .count {

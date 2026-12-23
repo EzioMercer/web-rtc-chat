@@ -43,6 +43,11 @@
   animation: fill linear forwards;
 }
 
+/* It says how much time is left, so it stays: a step every few seconds. */
+:global([data-motion='off']) .progress {
+  animation-timing-function: steps(12);
+}
+
 @keyframes fill {
   to {
     stroke-dashoffset: 0;

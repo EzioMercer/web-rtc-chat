@@ -1,0 +1,85 @@
+/* Lines around what is told apart by its colour alone (an avatar, a round button, a bar filling up): seen only with the
+   palette below, which has no pale colours to fill them with. */
+:root {
+  --stroke-forced: transparent;
+}
+
+/* A palette the person chose for the whole system (Windows' high contrast): every name of a theme gets one of its
+   colours. The browser would otherwise take backgrounds away, and with them what says that something is chosen, played
+   or moving on. As every name is one of the system's colours, the browser is told to leave them as they are: otherwise it
+   puts a box of the page's colour behind the words on a filled button, and hides them. */
+@media (forced-colors: active) {
+  [data-theme] {
+    forced-color-adjust: none;
+
+    --surface-app: Canvas;
+    --surface-glow: Canvas;
+    --surface-panel: Canvas;
+    --surface-chat: Canvas;
+    --surface-chat-end: Canvas;
+    --surface-field: Field;
+    --surface-raised: Canvas;
+    --surface-soft: Canvas;
+    --surface-hover: Canvas;
+    --surface-selected: Canvas;
+    --surface-warn: Canvas;
+
+    --text-main: CanvasText;
+    --text-soft: CanvasText;
+    --text-accent: CanvasText;
+    --text-danger: CanvasText;
+    --text-warn: CanvasText;
+    --text-ok: CanvasText;
+
+    --fill-accent: Highlight;
+    --fill-accent-hover: Highlight;
+    --fill-danger: Highlight;
+    --fill-danger-hover: Highlight;
+    --fill-success: Highlight;
+    --fill-success-hover: Highlight;
+    --fill-avatar: Canvas;
+    --fill-track: Canvas;
+    --fill-online: Highlight;
+    --fill-waiting: CanvasText;
+    --fill-lit: Mark;
+    --text-on-fill: HighlightText;
+    --text-on-avatar: CanvasText;
+
+    --stroke-soft: CanvasText;
+    --stroke-control: CanvasText;
+    --stroke-button: CanvasText;
+    --stroke-raised: CanvasText;
+    --stroke-accent: Highlight;
+    --stroke-focus: Highlight;
+    --stroke-forced: CanvasText;
+
+    --theirs-surface: Canvas;
+    --theirs-soft: Canvas;
+    --theirs-stroke: CanvasText;
+
+    --mine-surface: Canvas;
+    --mine-soft: Canvas;
+    --mine-hover: Canvas;
+    --mine-selected: Canvas;
+    --mine-stroke: CanvasText;
+    --mine-stroke-accent: Highlight;
+    --mine-control: CanvasText;
+    --mine-text: CanvasText;
+    --mine-text-soft: CanvasText;
+    --mine-text-accent: CanvasText;
+    --mine-text-danger: CanvasText;
+    --mine-text-warn: CanvasText;
+    --mine-text-ok: CanvasText;
+    --mine-fill: Highlight;
+    --mine-text-on-fill: HighlightText;
+    --mine-track: Canvas;
+    --mine-lit: Mark;
+
+    --media-cover: Canvas;
+    --media-text: CanvasText;
+    --media-read: CanvasText;
+    --media-live: Highlight;
+    --media-on-live: HighlightText;
+    --media-ended: GrayText;
+  }
+}

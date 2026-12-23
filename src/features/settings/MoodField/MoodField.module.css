@@ -16,8 +16,9 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  width: 48px;
-  height: 44px;
+  width: 3rem;
+  height: max(var(--size-tap), calc(1.5 * var(--font-l) + 2 * var(--space-m) + 2px));
+  margin-top: auto;
   padding: 0;
   border: 1px solid var(--stroke-control);
   border-radius: var(--radius-m);
@@ -32,7 +33,6 @@
 .box:hover,
 .box:focus-visible {
   border-color: var(--stroke-focus);
-  outline: none;
 }
 
 .remove {

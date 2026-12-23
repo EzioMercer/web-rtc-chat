@@ -13,7 +13,8 @@
   align-items: center;
   gap: var(--space-s);
   max-width: 100%;
-  padding-block: var(--space-s);
+  min-height: var(--size-tap);
+  padding-block: var(--space-2xs);
   padding-inline: var(--space-l);
   border: 1px solid var(--stroke-control);
   border-radius: var(--radius-m);
@@ -48,7 +49,8 @@
 
 .restore {
   align-self: center;
-  padding: var(--space-2xs);
+  min-height: var(--size-tap);
+  padding: var(--space-2xs) var(--space-l);
   border: none;
   background: none;
   color: var(--text-accent);

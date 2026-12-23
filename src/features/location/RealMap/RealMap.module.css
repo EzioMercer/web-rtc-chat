@@ -1,4 +1,6 @@
 .map {
+  --focus-offset: -2px;
+
   position: relative;
   width: 100%;
   height: 100%;
@@ -116,8 +118,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
+  width: 2.625rem;
+  height: 2.625rem;
   border-radius: 50%;
   background: var(--media-live);
   box-shadow: 0 3px 10px var(--media-shade);
@@ -163,12 +165,10 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .running .pulse {
-    animation: none;
-    opacity: 0.25;
-    transform: scale(1.7);
-  }
+:global([data-motion='off']) .running .pulse {
+  animation: none;
+  opacity: 0.25;
+  transform: scale(1.7);
 }
 
 /* Where we are: a blue dot with a white ring. */

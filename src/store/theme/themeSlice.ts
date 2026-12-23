@@ -1,9 +1,9 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { DEFAULT_THEME } from '../../core/theme/config.ts';
-import { Look } from '../../core/theme/types.ts';
+import { Look, Motion } from '../../core/theme/types.ts';
 import type { ThemeState } from './types.ts';
 
-const initialState: ThemeState = { ...DEFAULT_THEME, look: Look.Light };
+const initialState: ThemeState = { ...DEFAULT_THEME, look: Look.Light, motion: Motion.On };
 
 const themeSlice = createSlice({
   name: 'theme',

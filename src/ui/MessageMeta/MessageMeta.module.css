@@ -4,7 +4,7 @@
   gap: var(--space-2xs);
   color: var(--text-soft);
   font-size: var(--font-2xs);
-  line-height: 16px;
+  line-height: 1rem;
   white-space: nowrap;
 }
 

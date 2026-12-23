@@ -1,15 +1,20 @@
+/* A bar over the list and the chat, not on top of them: it would hide the chat's name and buttons. */
 .banner {
-  position: fixed;
-  top: 12px;
-  left: 50%;
-  z-index: var(--layer-banner);
-  transform: translateX(-50%);
-  max-width: calc(100% - 24px);
-  padding: var(--space-m) var(--space-xl);
+  grid-column: 1 / -1;
+  min-height: var(--size-tap);
+  padding: var(--space-s) var(--space-xl);
   border: none;
-  border-radius: var(--radius-full);
   background: var(--fill-success);
   color: var(--text-on-fill);
-  box-shadow: var(--shadow-l);
   cursor: pointer;
+}
+
+/* As wide as the screen, so its outline is inside, in the colour of its words. */
+.banner:focus-visible {
+  outline-color: var(--text-on-fill);
+  outline-offset: -5px;
+}
+
+.banner:hover {
+  background: var(--fill-success-hover);
 }

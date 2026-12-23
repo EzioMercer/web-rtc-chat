@@ -9,7 +9,6 @@
   border: none;
   background: transparent;
   color: var(--text-main);
-  outline: none;
 }
 
 .overlay[open] {
@@ -43,6 +42,7 @@
   height: 8px;
   border-radius: var(--radius-full);
   background: var(--fill-track);
+  outline: 1px solid var(--stroke-forced);
   overflow: hidden;
 }
 
