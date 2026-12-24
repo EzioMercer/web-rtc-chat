@@ -41,30 +41,43 @@ export const breakablePath = () => {
   let sockets = [];
   const ports = new Map();
 
-  // A port of ours that stands for address:port. Packets from there go to whoever wrote to it last, others go there.
+  const newSocket = (address) => {
+    const socket = createSocket('udp4');
+
+    sockets.push(socket);
+    socket.bind(0, address);
+
+    return socket;
+  };
+
+  // A port of ours that stands for address:port. As behind a router, each port that writes to it is seen there under an
+  // address of its own: a browser can write from two at once (one of a search it gave up), and seen as one, the other
+  // side would stay with the wrong one.
   const passOn = (address, port) => {
     const name = `${address}:${port}`;
 
     ports.set(name, ports.get(name) ?? new Promise((resolve, reject) => {
-      const socket = createSocket('udp4');
-      let other = null;
+      const socket = newSocket(address);
+      const senders = new Map();
 
       socket.on('error', reject);
+      socket.on('listening', () => resolve(socket.address().port));
       socket.on('message', (packet, from) => {
-        const back = from.address === address && from.port === port;
+        const sender = `${from.address}:${from.port}`;
 
-        if (!back) {
-          other = from;
+        if (socket.broken) {
+          return;
         }
 
-        const to = back ? other : { address, port };
+        if (!senders.has(sender)) {
+          const seen = newSocket(address);
 
-        if (!socket.broken && to) {
-          socket.send(packet, to.port, to.address);
+          seen.on('message', answer => socket.broken || socket.send(answer, from.port, from.address));
+          senders.set(sender, seen);
         }
+
+        senders.get(sender).send(packet, port, address);
       });
-      socket.bind(0, address, () => resolve(socket.address().port));
-      sockets.push(socket);
     }));
 
     return ports.get(name);
