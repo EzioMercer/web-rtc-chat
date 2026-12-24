@@ -10,6 +10,7 @@
 // With a folder, the receiver's chat is saved there as a screenshot.
 import { join } from 'node:path';
 import { chromium, webkit } from 'playwright';
+import { addContact } from './lib/addContact.mjs';
 import { pause } from './lib/pause.mjs';
 import { connect } from './lib/connect.mjs';
 import { waitFor } from './lib/waitFor.mjs';
@@ -51,32 +52,11 @@ const watch = context => context.addInitScript(() => {
 const user = (type, name) => newUser(type, name, { viewport: { width: 1000, height: 800 }, ready: watch });
 
 // Contacts with these ids, so their chats are saved like a contact's: the manual connection's, and another.
-const pretendContacts = page => page.evaluate(async () => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const { contactAdded } = await import('/web-rtc-chat/src/store/contacts/contactsSlice.ts');
-  const { newContactKey } = await import('/web-rtc-chat/src/core/identity/newContactKey.ts');
-  const { contactKeys } = await import('/web-rtc-chat/src/core/identity/contactKeys.ts');
-
+const pretendContacts = async (page) => {
   for (const id of ['manual', 'other']) {
-    const key = await newContactKey();
-
-    contactKeys.set(id, key);
-    store.dispatch(contactAdded({
-      id,
-      name: id,
-      favourite: false,
-      blocked: false,
-      archived: false,
-      verified: true,
-      safety: 'test',
-      identity: 'x',
-      myKey: key.publicKey,
-      secrets: ['s'.repeat(43)],
-      sendSecret: 's'.repeat(43),
-      lastConnected: null,
-    }));
+    await addContact(page, { id, name: id });
   }
-});
+};
 
 // The same seed makes the same bytes: binary (not zipped) or text (zipped on the way).
 const MAKE = `
