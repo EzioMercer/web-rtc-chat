@@ -61,7 +61,7 @@
   --theirs-soft: var(--gray-90);
   --theirs-stroke: transparent;
 
-  /* Our bubbles, with colours of their own (see MessageList). */
+  /* Our bubbles, with colours of their own (see MessageRow). */
   --mine-surface: var(--blue-75);
   --mine-soft: var(--blue-80);
   --mine-hover: var(--blue-90);

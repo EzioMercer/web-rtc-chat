@@ -14,7 +14,7 @@ import type { Contact } from '../../src/core/contacts/types.ts';
 import { deleteQuestion } from '../../src/features/chat/MessageList/deleteQuestion.ts';
 import { deletesForEveryone } from '../../src/features/chat/MessageList/deletesForEveryone.ts';
 import { messageActions } from '../../src/features/chat/MessageList/messageActions.ts';
-import { metaFor } from '../../src/features/chat/MessageList/metaFor.ts';
+import { metaFor } from '../../src/features/chat/MessageRow/metaFor.ts';
 import { MessageAction } from '../../src/features/chat/MessageMenu/MessageAction.ts';
 import { messageQueued } from '../../src/store/chat/chatSlice.ts';
 import { ChatReach } from '../../src/store/contacts/ChatReach.ts';

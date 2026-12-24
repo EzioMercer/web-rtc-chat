@@ -19,7 +19,7 @@ paths:
 - A component's CSS uses only the names of a theme, `sizes.css` and `media.css`: never a colour, a core colour, or a
   test for dark mode. A new colour is a new name in all four themes (`tests/unit/themes.test.ts` checks that they have
   the same names, that nothing else is used, and the contrast of every pair of text and surface: add new pairs there).
-- Our bubble gives the ordinary names other values (`.mine` in MessageList: `--text-soft` is `--mine-text-soft` in it),
+- Our bubble gives the ordinary names other values (`.mine` in MessageRow: `--text-soft` is `--mine-text-soft` in it),
   so what is drawn in a bubble needn't know whose it is.
 - A theme is only a list of names, so custom ones need no change in any component.
 - In a palette forced by the system (`forced-colors`) `forced.css` gives every name one of the system's colours; what

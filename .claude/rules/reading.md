@@ -7,6 +7,7 @@ paths:
   - "src/store/thunks/seen/**"
   - "src/store/thunks/time/**"
   - "src/features/chat/MessageList/**"
+  - "src/features/chat/MessageRow/**"
 ---
 
 # Order, unread, read marks, pages

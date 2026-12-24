@@ -20,7 +20,7 @@ type Props = {
   file: FileMessage;
 };
 
-// Playing a video or audio stays there: the bubble's own tap opens its menu (see MessageList).
+// Playing a video or audio stays there: the bubble's own tap opens its menu (see useRowPress).
 const keepTap = (e: MouseEvent) => e.stopPropagation();
 
 // Voice and video messages have their own player; files get an inline preview for images, video and audio. Tapping

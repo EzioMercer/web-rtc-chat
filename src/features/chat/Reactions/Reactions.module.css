@@ -1,5 +1,5 @@
 /* Under the message's content, on its last line: the time in the corner stays beside them when there is room (see
-   MessageList's room). */
+   MessageRow's room). */
 .reactions {
   display: inline-flex;
   flex-wrap: wrap;

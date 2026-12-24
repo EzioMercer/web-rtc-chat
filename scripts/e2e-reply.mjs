@@ -945,6 +945,9 @@ const drawn = async (label, engine, device) => {
 
       // A short swipe, or up and down, doesn't answer; a long one to the left does.
       const target = bubble(page, 'p.a2');
+      const { x } = await target.boundingBox();
+
+      const moved = async () => x - (await target.boundingBox()).x;
 
       if (realFinger) {
         await fingerSwipe(page, target, -30, 0);
@@ -958,20 +961,15 @@ const drawn = async (label, engine, device) => {
 
         const lift = await fingerSwipe(page, target, -90, 0, false, true);
 
-        check(
-          /translateX\(-/.test(await target.getAttribute('style') ?? ''),
-          `${label}: the bubble follows the finger`,
-        );
+        check(await moved() > 60, `${label}: the bubble follows the finger (${await moved()} px)`);
         await shot(page, `${label}-swiping`);
         await lift();
       } else {
         await pointerSwipe(page, target, -30);
         check(!await replyBar(page).isVisible(), `${label}: a short swipe doesn't answer`);
+
         await pointerSwipe(page, target, -90, false, true);
-        check(
-          /translateX\(-/.test(await target.getAttribute('style') ?? ''),
-          `${label}: the bubble follows the finger`,
-        );
+        check(await moved() > 60, `${label}: the bubble follows the finger (${await moved()} px)`);
         await shot(page, `${label}-swiping`);
         await target.evaluate(el => el.parentElement.dispatchEvent(new PointerEvent('pointerup', {
           bubbles: true,
@@ -984,7 +982,7 @@ const drawn = async (label, engine, device) => {
       check(await waitFor('bar', 3, () => replyBar(page).isVisible()), `${label}: a swipe to the left answers`);
       check(await page.getByRole('menu').count() === 0, `${label}: a swipe doesn't open the menu`);
       check(
-        await waitFor('back', 2, async () => !/translateX/.test(await target.getAttribute('style') ?? '')),
+        await waitFor('back', 2, async () => Math.abs(await moved()) < 1),
         `${label}: the bubble slides back`,
       );
     } else {

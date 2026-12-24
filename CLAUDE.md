@@ -98,10 +98,13 @@ the note with the code, in the place closest to it, and add to this file only wh
   changes the identity (Delete everything, `resetApp`) reloads the page instead of clearing it. Keep it so: don't
   add a way to switch identities without a reload.
 - New UI: reuse `ui/` first. Something used by two features belongs in `ui/`, `hooks/` or `utils/`.
-- React Compiler (`vite.config.ts`) memoizes every component and hook, so nothing is memoized by hand: no `useMemo`,
-  `useCallback` or `memo`. One it can't compile stops the build and the dev server's page (`panicThreshold`), so
-  none runs unoptimized unnoticed; the message names what to rewrite (some syntax it doesn't read yet: `try` with
-  `finally`, `||=`, `import()` inside a component). Follow the rules of React, never silence `react-hooks` lint: an
+- React Compiler (`vite.config.ts`) memoizes inside every component and hook, so nothing is memoized by hand: no
+  `useMemo`, `useCallback` or `memo`. One it can't compile stops the build and the dev server's page
+  (`panicThreshold`), so none runs unoptimized unnoticed; the message names what to rewrite (some syntax it doesn't read yet: `try` with
+  `finally`, `||=`, `import()` inside a component). What it caches is each component's own parts: rows drawn inside
+  `.map()` aren't cached one by one, so one row's change draws them all. A row of a long list is a component of its own
+  (`MessageRow`), given only simple values, objects that stay the same until they change, and functions that do too:
+  then only the changed row draws anything. Follow the rules of React, never silence `react-hooks` lint: an
   effect that runs once with values of its first render takes them through `useEffectEvent`. While drawing, read
   only props, state and hooks: the compiler keeps a call's answer until its arguments change, so anything that
   changes outside React (the clock, a media query, a live connection's stream) comes through a hook that follows it

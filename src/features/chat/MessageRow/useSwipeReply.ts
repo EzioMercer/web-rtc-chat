@@ -10,24 +10,30 @@ const REPLY_PX = 56;
 // A short buzz when it goes past that point, where the phone can (ms).
 const BUZZ_MS = 12;
 
-type Start = { id: string; x: number; y: number; pointer: number; swiping: boolean; offset: number };
+type Start = { x: number; y: number; pointer: number; swiping: boolean; offset: number };
 
 // Swiping a message to the left on a touch screen answers it, as in other messengers (to the right in a right-to-left
 // language): the bubble follows the finger and the reply arrow shows behind it. Up and down still scrolls the chat.
-// `offset` is how far the swiped bubble is moved (px, negative to the left), `progress` how close it is to answering
-// (0-1), and `ready` whether letting go now does.
-export const useSwipeReply = (onReply: (id: string) => void) => {
+// The bubble (`ref`) is moved straight from the finger's moves, by two values its style reads: `--swipe`, how far (px,
+// negative to the left), and `--swiped`, how close it is to answering (0-1). It is drawn again only when a swipe
+// starts, passes the point where letting go answers (`swipe.ready`) and ends (`swipe` is null).
+export const useSwipeReply = (onReply: () => void) => {
   // Offsets are counted towards the start of the line (left, or right in a right-to-left language), then turned round.
   const sign = useRtl() ? -1 : 1;
+  const ref = useRef<HTMLDivElement>(null);
   const start = useRef<Start | null>(null);
-  const [swipe, setSwipe] = useState<{ id: string; offset: number } | null>(null);
+  const [swipe, setSwipe] = useState<{ ready: boolean } | null>(null);
   // A swipe just ended: the click the browser may send afterwards isn't a tap.
   const swiped = useRef(false);
 
-  const down = (e: PointerEvent, id: string, allowed: boolean) => {
+  // A new press begins (a phone may send no click after a swipe).
+  const reset = () => {
     swiped.current = false;
+  };
+
+  const down = (e: PointerEvent, allowed: boolean) => {
     start.current = allowed && e.pointerType !== 'mouse' && e.isPrimary
-      ? { id, x: e.clientX, y: e.clientY, pointer: e.pointerId, swiping: false, offset: 0 }
+      ? { x: e.clientX, y: e.clientY, pointer: e.pointerId, swiping: false, offset: 0 }
       : null;
   };
 
@@ -54,6 +60,7 @@ export const useSwipeReply = (onReply: (id: string) => void) => {
       }
 
       from.swiping = true;
+      setSwipe({ ready: false });
 
       // The rest of the swipe comes here even if the finger leaves the bubble.
       try {
@@ -65,13 +72,19 @@ export const useSwipeReply = (onReply: (id: string) => void) => {
     }
 
     const offset = Math.max(-MAX_PX, Math.min(0, dx));
+    const ready = offset <= -REPLY_PX;
 
-    if (from.offset > -REPLY_PX && offset <= -REPLY_PX) {
-      navigator.vibrate?.(BUZZ_MS);
+    if (ready !== (from.offset <= -REPLY_PX)) {
+      setSwipe({ ready });
+
+      if (ready) {
+        navigator.vibrate?.(BUZZ_MS);
+      }
     }
 
     from.offset = offset;
-    setSwipe({ id: from.id, offset });
+    ref.current?.style.setProperty('--swipe', `${offset * sign}px`);
+    ref.current?.style.setProperty('--swiped', String(Math.min(1, -offset / REPLY_PX)));
 
     return true;
   };
@@ -88,7 +101,7 @@ export const useSwipeReply = (onReply: (id: string) => void) => {
     swiped.current = true;
 
     if (from.offset <= -REPLY_PX) {
-      onReply(from.id);
+      onReply();
     }
 
     setSwipe(null);
@@ -108,17 +121,5 @@ export const useSwipeReply = (onReply: (id: string) => void) => {
     return was;
   };
 
-  return {
-    swipe: swipe && {
-      ...swipe,
-      offset: swipe.offset * sign,
-      ready: swipe.offset <= -REPLY_PX,
-      progress: Math.min(1, -swipe.offset / REPLY_PX),
-    },
-    down,
-    move,
-    up,
-    cancel,
-    justSwiped,
-  };
+  return { ref, swipe, reset, down, move, up, cancel, justSwiped };
 };

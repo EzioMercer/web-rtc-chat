@@ -65,7 +65,7 @@ paths:
   (the message loaded first) changes only `theirs` (`peerReacted`: one we don't have, a marker or a note gets none). Saved with the message, so backups carry them (`validMessages`); deleting
   the message takes them; forwarding and copying leave them out.
 - **Selecting messages** (`ui.picking`, not saved; `selectConversation` ends it): the menu's Select, a long press
-  beside a bubble (a finger) or a click beside it (a mouse) starts it (`MessageList`'s `rowDown` / `rowClick`); then
+  beside a bubble (a finger) or a click beside it (a mouse) starts it (`MessageRow`'s `useRowPress`); then
   any click on a message's line ticks or unticks it and goes no further (no menu, reply, swipe, opening or playing),
   and unticking the last ends it. `PickBar` takes the header's place: Copy (`copyText`: in the chat's order, each
   one's `stampWithZone` and who wrote it (our profile name, else "Me"), then its words or what it holds in brackets;

@@ -34,7 +34,7 @@
   min-width: 0;
 }
 
-/* The file itself: its icon and name, which open it; beside them is the bubble's (see MessageList). */
+/* The file itself: its icon and name, which open it; beside them is the bubble's (see useRowPress). */
 .open {
   display: flex;
   align-self: flex-start;

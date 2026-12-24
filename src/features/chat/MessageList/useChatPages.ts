@@ -9,6 +9,7 @@ import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import type { AppThunk } from '../../../store/store.ts';
 import { PRELOAD_SCREENS } from '../config.ts';
+import type { Goal } from '../MessageRow/types.ts';
 
 const NONE: Message[] = [];
 
@@ -18,9 +19,6 @@ const NO_GAPS: string[] = [];
 
 // What the list knew after it was last drawn or scrolled.
 type Shape = { first?: string; last?: string; newest: boolean; height: number; top: number };
-
-// A message gone to, and the words of it to light up (a reply's part, see ReplyPart).
-type Goal = { id: string; part?: ReplyPart };
 
 // The part of chat `key` the list shows, and the reading of more of it as it is scrolled (see ChatState.gaps): one
 // loaded stretch at a time, the newest unless another was gone to. A page is read once the list is PRELOAD_SCREENS

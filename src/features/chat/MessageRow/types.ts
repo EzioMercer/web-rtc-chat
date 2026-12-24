@@ -1,0 +1,29 @@
+import type { DeletedMessage, Message, ReplyPart } from '../../../core/chat/types.ts';
+
+// Where something was pressed on the page.
+export type Point = { x: number; y: number };
+
+// A message the list draws: a deleted one's marker draws nothing.
+export type ShownMessage = Exclude<Message, DeletedMessage>;
+
+// A message gone to, and the words of it to light up (a reply's part, see ReplyPart).
+export type Goal = { id: string; part?: ReplyPart };
+
+// What a message's line does in the list (see useRowPress, useMessageMenu). The same functions from one drawing of the
+// list to the next, so a line is drawn again only when something of its own changes.
+export type RowActs = {
+  // Opens a message's menu at once, where it was pressed.
+  openMenu: (id: string, at?: Point) => void;
+  // Opens it, or closes it when it is open.
+  toggleMenu: (id: string) => void;
+  closeMenu: () => void;
+  // A tap (at `when`) that opens the menu or closes it, unless it was the second of a double tap: then it says true.
+  tapMenu: (id: string, at: Point, when: number) => boolean;
+  // The browser's own double-click.
+  doubleClick: (id: string) => void;
+  react: (id: string, emoji: string) => void;
+  reply: (id: string) => void;
+  goTo: (id: string, part?: ReplyPart) => void;
+  // Starts selecting messages with this one, or ticks or unticks it once they are being selected.
+  pick: (id: string) => void;
+};
