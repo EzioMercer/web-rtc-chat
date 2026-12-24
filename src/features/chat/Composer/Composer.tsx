@@ -21,7 +21,6 @@ import { fitsPart } from '../../../core/chat/fitsPart.ts';
 import { messageById } from '../../../core/chat/messageById.ts';
 import { textOf } from '../../../core/chat/textOf.ts';
 import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
-import { LocationDialog } from '../../location/LocationDialog/LocationDialog.tsx';
 import { AttachMenu } from '../AttachMenu/AttachMenu.tsx';
 import { RecordButton } from '../../recording/RecordButton/RecordButton.tsx';
 import { RecordingBar } from '../../recording/RecordingBar/RecordingBar.tsx';
@@ -44,6 +43,8 @@ import { SendFilesDialog } from '../SendFilesDialog/SendFilesDialog.tsx';
 import { NoteType } from '../../../core/chat/types.ts';
 import { announce } from '../../../ui/Hidden/announce.ts';
 import { giveFocusBack } from '../../../utils/giveFocusBack.ts';
+import { laterWindows } from '../../later/laterWindows.ts';
+import { LaterWindow } from '../../../ui/LaterWindow/LaterWindow.tsx';
 
 // What the conversation asks of it: files dropped on the chat join those to send.
 export type ComposerHandle = {
@@ -294,7 +295,9 @@ export const Composer = ({ convKey, connected, ref }: Props) => {
             )}
         {recorder?.video && <VideoNotePreview recorder={recorder} />}
         {locating && (
-          <LocationDialog convKey={convKey} onClose={() => setLocating(false)} />
+          <LaterWindow file={laterWindows} onClose={() => setLocating(false)}>
+            {({ LocationDialog }) => <LocationDialog convKey={convKey} onClose={() => setLocating(false)} />}
+          </LaterWindow>
         )}
         {picked && (
           <SendFilesDialog

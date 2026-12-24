@@ -11,8 +11,9 @@ import { pickToggled, replyStarted } from '../../../store/ui/uiSlice.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
+import { LaterWindow } from '../../../ui/LaterWindow/LaterWindow.tsx';
 import { Spinner } from '../../../ui/Spinner/Spinner.tsx';
-import { DateDialog } from '../DateDialog/DateDialog.tsx';
+import { laterWindows } from '../../later/laterWindows.ts';
 import { MessageMenu } from '../MessageMenu/MessageMenu.tsx';
 import { MessageRow } from '../MessageRow/MessageRow.tsx';
 import type { RowActs, ShownMessage } from '../MessageRow/types.ts';
@@ -170,15 +171,19 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
         />
       )}
       {dating !== null && (
-        <DateDialog
-          convKey={convKey}
-          at={dating}
-          onClose={() => setDating(null)}
-          onPick={(id) => {
-            setDating(null);
-            goTo(id);
-          }}
-        />
+        <LaterWindow file={laterWindows} onClose={() => setDating(null)}>
+          {({ DateDialog }) => (
+            <DateDialog
+              convKey={convKey}
+              at={dating}
+              onClose={() => setDating(null)}
+              onPick={(id) => {
+                setDating(null);
+                goTo(id);
+              }}
+            />
+          )}
+        </LaterWindow>
       )}
       {question && shown(asked) && (
         <MessageQuestion

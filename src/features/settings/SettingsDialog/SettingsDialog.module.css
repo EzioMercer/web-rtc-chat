@@ -41,12 +41,6 @@
   gap: var(--space-s);
 }
 
-.loadError {
-  margin: 0;
-  font-size: var(--font-s);
-  color: var(--text-warn);
-}
-
 /* Rows that belong together; the space between groups is wider than between rows. */
 .group {
   display: flex;

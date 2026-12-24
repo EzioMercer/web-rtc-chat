@@ -22,6 +22,8 @@ Folders without a CLAUDE.md of their own:
   restoreFiles (readParts, restoreContent, restoreMap); skipText for only the missing files
 - `failure/` what went wrong, for the screens that say so: failureOf (FailureKind, by the errors thrown for it:
   StorageClosed, MissingFile), failureReport (for a bug report: nothing anyone wrote, no name, key or invite in it)
+- `loading/` files of the app that aren't in its first download: onDemand (an import() outside components, loaded once,
+  tried again, MissingFile when it can't be had; loadMissingStyles), whenIdle
 - `tab/` claimTab: one tab at a time (Web Locks)
 - `worker/` registerWorker: public/sw.js keeps each version of the app as one whole set in a cache of its own (the page
   put there last, so page and files are always of one version; vite.config.ts writes the file list, the version and

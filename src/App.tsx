@@ -6,6 +6,8 @@ import { OtherTabScreen } from './features/app/OtherTabScreen/OtherTabScreen.tsx
 import { Starting } from './features/app/Starting/Starting.tsx';
 import { SetupScreen } from './features/setup/SetupScreen/SetupScreen.tsx';
 import { UnlockScreen } from './features/setup/UnlockScreen/UnlockScreen.tsx';
+import { whenIdle } from './core/loading/whenIdle.ts';
+import { laterWindows } from './features/later/laterWindows.ts';
 import { initApp } from './store/thunks/app/initApp.ts';
 import { useAppDispatch } from './store/useAppDispatch.ts';
 import { useAppSelector } from './store/useAppSelector.ts';
@@ -18,6 +20,7 @@ export const App = () => {
   const dispatch = useAppDispatch();
   const phase = useAppSelector(state => state.app.phase);
   const failure = useAppSelector(state => state.app.failure);
+  const showing = [AppPhase.Setup, AppPhase.Locked, AppPhase.Ready].includes(phase);
 
   useEffect(() => {
     // Once per page, also under StrictMode's double effects.
@@ -26,6 +29,13 @@ export const App = () => {
       void dispatch(initApp());
     }
   }, [dispatch]);
+
+  // Once the first screen shows, so opening a window never waits for its file.
+  useEffect(() => {
+    if (showing) {
+      whenIdle(() => void laterWindows.load().catch(() => undefined));
+    }
+  }, [showing]);
 
   const screen = () => {
     switch (phase) {

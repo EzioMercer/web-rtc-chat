@@ -7,6 +7,6 @@ address (Search or Enter only; its places nearest first, with their distances; a
 goTo); Share live location turns it into the live one, with a time or until stopped; the drawn map's hint), LocationMap
 (a drawn map: made-up streets from a seed, no map pictures loaded), MapWindow (a location on the real map: one place per
 person, live ones moving), MapView (RealMap, or the drawn map with a line saying why: no WebGL, offline before anything
-was saved), RealMap (loaded when needed, loadRealMap: MapLibre with mapEngine's mappiece:// and mapfile:// read from the
+was saved), RealMap (loaded when needed, realMap: MapLibre with mapEngine's mappiece:// and mapfile:// read from the
 saved map, mapStyle.json made by scripts/make-map-style.mjs with colour names that mapColors fills, a palette for each
 theme, by `state.theme.look`), keepScreenOneDate, prefetch, MapDot)

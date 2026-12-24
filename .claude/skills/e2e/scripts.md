@@ -158,12 +158,13 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   other, the new words and "edited" on both sides, a reply's part moved (lit up by a tap) or without a place once its
   words changed, "earlier version", edits lost on the way sent again and confirmed (one out of turn not made), one that never left, one whose message comes later, a caption, the message deleted while edited,
   after a reload; then the bar and bubbles on an iPhone, an Android phone and a computer; screenshots.
-- `scripts/e2e-failed.mjs`: what the app says instead of a blank page, in Chromium, Firefox and
-  WebKit: the storage blocked (refused, missing, broken), in the device's language too, a storage that never answers,
-  the app's code not downloaded, one the browser can't run, no JavaScript; then messages, one message, the composer, the
-  call's panel, a chat, the list, a window and the whole screen that can't be drawn (components of the tests'
-  build break when told to): only that part goes, the call and the words being written stay, Try again brings it back, the report has
-  nothing anyone wrote; axe on each of these screens; screenshots.
+- `scripts/e2e-failed.mjs`: what the app says instead of a blank page, in Chromium, Firefox and WebKit: the storage
+  blocked (refused, missing, broken), in the device's language too, a storage that never answers, the app's code not
+  downloaded, one the browser can't run, no JavaScript; then messages, one message, the composer, the call's panel, a
+  chat, the list, a window and the whole screen that can't be drawn (components of the tests' build break when told
+  to): only that part goes, the call and the words being written stay, Try again brings it back, the report has
+  nothing anyone wrote; the windows that come after the start (features/later) opened before their file is here, when
+  it can't be had and once it can, a call ringing without it; axe on each of these screens; screenshots.
 - `scripts/e2e-drafts.mjs`: the text being written in Chromium and WebKit, then as an iPhone: kept
   per chat while another one is open, through a reply started, switched and ended, gone once sent, the Send files
   window's caption, forgotten by Delete chat and Delete contact, never saved (a reload); screenshots.

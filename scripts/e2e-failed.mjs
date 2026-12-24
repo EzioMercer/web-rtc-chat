@@ -3,15 +3,19 @@
 //   bug report holds, Reload once it is allowed again; a storage that never answers; the app's code not downloaded,
 //   one the browser can't run, and no JavaScript (the page's own words, from index.html);
 // - parts: messages, one message, the composer, the call's panel, the list, a window and the whole screen that can't be
-//   drawn: only that part goes, the words being written and a call stay, Try again brings it back; a window whose code
-//   can't be downloaded, and Try again once it can;
+//   drawn: only that part goes, the words being written and a call stay, Try again brings it back;
+// - later: the windows that aren't in the first download (features/later): one opened before its file is here, a file
+//   that can't be had, Try again once it can, and a call, which needs none of it;
 // - every such screen checked by axe, and on a phone and in Arabic nothing wider than the screen.
 //   npm run e2e -- failed [--shots=folder]
 import axe from 'axe-core';
 import { chromium, devices, firefox, webkit } from 'playwright';
+import { addContact } from './lib/addContact.mjs';
 import { APP_URL } from './lib/address.mjs';
+import { createIdentity } from './lib/createIdentity.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { shot } from './lib/shot.mjs';
+import { soon } from './lib/soon.mjs';
 import { report } from './report.mjs';
 
 const WIDE = { width: 1100, height: 820 };
@@ -83,8 +87,8 @@ const openPage = async (browser, { before, arg, options, ready } = {}) => {
   return { context, page };
 };
 
-// The app's first file.
-const MAIN = '**/assets/index-*.js';
+// The app's own first file (the libraries beside it have names of their own).
+const MAIN = '**/assets/app-*.js';
 
 const startFailures = async (type, name) => {
   const browser = await type.launch();
@@ -211,7 +215,7 @@ const startFailures = async (type, name) => {
     const text = await page.locator('#failed pre').textContent();
 
     note(text);
-    check(text.includes('index-'), `the code ${what}: which file (${text.split('\n')[0]})`);
+    check(text.includes('app-'), `the code ${what}: which file (${text.split('\n')[0]})`);
 
     if (what === 'not downloaded') {
       await shot(page, `${name}-page`);
@@ -239,7 +243,6 @@ const run = (page, source, arg) => page.evaluate(
   async ({ s, a }) => new Function('a', `return (async () => {
     const { store } = await import('/web-rtc-chat/src/store/store.ts');
     const chat = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
-    const contacts = await import('/web-rtc-chat/src/store/contacts/contactsSlice.ts');
     const call = await import('/web-rtc-chat/src/store/call/callSlice.ts');
     const app = await import('/web-rtc-chat/src/store/app/appSlice.ts');
     const ui = await import('/web-rtc-chat/src/store/ui/uiSlice.ts');
@@ -271,24 +274,15 @@ const partFailures = async (type, name) => {
   const open = id => run(page, 'does(ui.conversationSelected(a));', id);
 
   page.on('pageerror', err => note(`[page error] ${err.message}`));
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await page.getByRole('button', { name: 'Settings' }).waitFor();
-  await run(page, `
-    const { newContactKey } = await import('/web-rtc-chat/src/core/identity/newContactKey.ts');
-    const { contactKeys } = await import('/web-rtc-chat/src/core/identity/contactKeys.ts');
+  await createIdentity(page);
 
-    for (const [id, name] of [['anna', 'Anna'], ['bob', 'Bob']]) {
-      const key = await newContactKey();
-
-      contactKeys.set(id, key);
-      does(contacts.contactAdded({
-        id, name, favourite: false, blocked: false, archived: false, verified: true, safety: 'test', identity: 'x',
-        myKey: key.publicKey, secrets: [id.padEnd(43, 's')], sendSecret: id.padEnd(43, 's'), lastConnected: null,
-      }));
-      does(chat.peerTextReceived({ key: id, id: 'p.' + id, text: 'Hello from ' + name }));
-    }
-  `);
+  for (const [id, title] of [['anna', 'Anna'], ['bob', 'Bob']]) {
+    await addContact(page, { id, name: title });
+    await run(page, 'does(chat.peerTextReceived({ key: a.id, id: \'p.\' + a.id, text: \'Hello from \' + a.title }));', {
+      id,
+      title,
+    });
+  }
 
   // One message.
   await open('anna');
@@ -420,6 +414,84 @@ const partFailures = async (type, name) => {
   await browser.close();
 };
 
+// The files with the windows that a start doesn't need.
+const WINDOWS = '**/assets/windows-*.js';
+const WINDOWS_STYLE = '**/assets/windows-*.css';
+
+const laterWindows = async (type, name) => {
+  const browser = await type.launch();
+  // Its download, held until told what becomes of it.
+  let answer = null;
+
+  let styleTries = 0;
+
+  const { page } = await openPage(browser, {
+    // In WebKit the worker's requests can't be held.
+    options: { serviceWorkers: 'block' },
+    ready: async (context) => {
+      await context.route(WINDOWS, route => new Promise((resolve) => {
+        answer = (how) => {
+          answer = null;
+          resolve(route[how]());
+        };
+      }));
+      // Not to be had the first time.
+      await context.route(WINDOWS_STYLE, (route) => {
+        styleTries += 1;
+
+        return styleTries > 1 ? route.continue() : route.abort();
+      });
+    },
+  });
+
+  const settings = page.getByRole('button', { name: 'Settings' });
+  const coming = page.getByRole('dialog', { name: 'Loading…' });
+  const windowFailed = page.getByRole('dialog', { name: 'Something went wrong' });
+
+  await createIdentity(page);
+  check(await soon(() => answer, 10_000), 'the windows\' file is asked for by itself');
+
+  // Ringing, while it isn't here.
+  await addContact(page, { id: 'anna', name: 'Anna' });
+  await run(page, `does(ui.conversationSelected('anna'));
+    does(call.callStarted({ key: 'anna', status: 2, video: false, echoGuard: false }));`);
+  check(await shows(page.getByRole('button', { name: 'Accept' }).first()), 'a call rings without it');
+  await run(page, 'does(call.callEnded());');
+
+  await settings.click();
+  check(await shows(coming), 'a window opened before it is here says that it is loading');
+  await axeFinds(page, 'a window still loading');
+  await shot(page, `${name}-loading`);
+  await page.keyboard.press('Escape');
+  check(await soon(async () => await coming.count() === 0, 5000), 'and can be closed');
+  await settings.click();
+  await coming.waitFor();
+
+  // Refused each time it is tried.
+  const refusing = setInterval(() => answer?.('abort'), 100);
+
+  check(await shows(windowFailed), 'a file that can\'t be had: the window says so');
+  check(await windowFailed.getByText(/^A part of the app couldn't be downloaded/).isVisible(), 'and why');
+  await axeFinds(page, 'a window without its file');
+  await shot(page, `${name}-missing`);
+  clearInterval(refusing);
+  await windowFailed.getByRole('button', { name: 'Try again' }).click();
+  check(await soon(() => answer, 10_000), 'Try again asks for it anew');
+  answer('continue');
+  check(await shows(page.getByRole('dialog', { name: 'Settings' })), 'and opens the window once it comes');
+  check(
+    await page.evaluate(() => [...document.styleSheets].some(sheet => sheet.href?.includes('/assets/windows-'))),
+    'with its style, which failed the first time',
+  );
+  await page.keyboard.press('Escape');
+  check(
+    await soon(() => settings.evaluate(button => button === document.activeElement), 5000),
+    'closed, the focus is back',
+  );
+
+  await browser.close();
+};
+
 const part = (test, type) => () => {
   engine = type.name();
   section(engine);
@@ -434,4 +506,7 @@ await runParts({
   'parts chromium': part(partFailures, chromium),
   'parts firefox': part(partFailures, firefox),
   'parts webkit': part(partFailures, webkit),
+  'later chromium': part(laterWindows, chromium),
+  'later firefox': part(laterWindows, firefox),
+  'later webkit': part(laterWindows, webkit),
 });

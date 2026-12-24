@@ -18,12 +18,13 @@ import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { Checkbox } from '../../../ui/Checkbox/Checkbox.tsx';
 import { ConfirmDialog } from '../../../ui/ConfirmDialog/ConfirmDialog.tsx';
 import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
-import { ForwardDialog } from '../ForwardDialog/ForwardDialog.tsx';
 import { deleteQuestion } from '../MessageList/deleteQuestion.ts';
 import { deletesForEveryone } from '../MessageList/deletesForEveryone.ts';
 import { usePeerName } from '../usePeerName.ts';
 import styles from './PickBar.module.css';
 import { now } from '../../../core/time/now.ts';
+import { laterWindows } from '../../later/laterWindows.ts';
+import { LaterWindow } from '../../../ui/LaterWindow/LaterWindow.tsx';
 
 type Props = {
   convKey: string;
@@ -120,7 +121,11 @@ export const PickBar = ({ convKey }: Props) => {
         <IconButton icon="trash" label={t('menu.delete')} onClick={() => setAsking({ everyone: false, at: now() })} />
       </div>
       {forwarding && (
-        <ForwardDialog convKey={convKey} messages={picked} onClose={() => setForwarding(false)} onSent={end} />
+        <LaterWindow file={laterWindows} onClose={() => setForwarding(false)}>
+          {({ ForwardDialog }) => (
+            <ForwardDialog convKey={convKey} messages={picked} onClose={() => setForwarding(false)} onSent={end} />
+          )}
+        </LaterWindow>
       )}
       {asking && (
         <ConfirmDialog

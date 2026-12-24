@@ -1,7 +1,7 @@
 import type { ChatReach } from '../../../store/contacts/ChatReach.ts';
-import { ForwardDialog } from '../ForwardDialog/ForwardDialog.tsx';
+import { LaterWindow } from '../../../ui/LaterWindow/LaterWindow.tsx';
+import { laterWindows } from '../../later/laterWindows.ts';
 import type { ShownMessage } from '../MessageRow/types.ts';
-import { ReactionDialog } from '../ReactionDialog/ReactionDialog.tsx';
 import { DeleteDialog } from './DeleteDialog.tsx';
 import { PinDialog } from './PinDialog.tsx';
 import { type Question, QuestionKind } from './types.ts';
@@ -31,16 +31,24 @@ export const MessageQuestion = ({ convKey, question, message, reach, onReact, on
         />
       );
     case QuestionKind.Forward:
-      return <ForwardDialog convKey={convKey} messages={[message]} onClose={onClose} />;
+      return (
+        <LaterWindow file={laterWindows} onClose={onClose}>
+          {({ ForwardDialog }) => <ForwardDialog convKey={convKey} messages={[message]} onClose={onClose} />}
+        </LaterWindow>
+      );
     default:
       return (
-        <ReactionDialog
-          onClose={onClose}
-          onPick={(emoji) => {
-            onClose();
-            onReact(message.id, emoji);
-          }}
-        />
+        <LaterWindow file={laterWindows} onClose={onClose}>
+          {({ ReactionDialog }) => (
+            <ReactionDialog
+              onClose={onClose}
+              onPick={(emoji) => {
+                onClose();
+                onReact(message.id, emoji);
+              }}
+            />
+          )}
+        </LaterWindow>
       );
   }
 };

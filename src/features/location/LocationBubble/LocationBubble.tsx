@@ -16,13 +16,14 @@ import { formatAgo } from '../formatAgo.ts';
 import { formatLeft } from '../formatLeft.ts';
 import { LocationMap } from '../LocationMap/LocationMap.tsx';
 import { OpenWithDialog } from '../OpenWithDialog/OpenWithDialog.tsx';
-import { MapWindow } from '../MapWindow/MapWindow.tsx';
 import { MapChoice } from '../../../core/settings/types.ts';
 import styles from './LocationBubble.module.css';
 import { useT } from '../../../hooks/useT.ts';
 import { shownName } from '../../../core/contacts/shownName.ts';
 import { ourName } from '../../../store/profile/ourName.ts';
 import { Hidden } from '../../../ui/Hidden/Hidden.tsx';
+import { laterWindows } from '../../later/laterWindows.ts';
+import { LaterWindow } from '../../../ui/LaterWindow/LaterWindow.tsx';
 
 type Props = {
   chat: string;
@@ -150,7 +151,11 @@ export const LocationBubble = ({ chat, location }: Props) => {
         </button>
       )}
       {choosing && <OpenWithDialog point={location} onClose={() => setChoosing(false)} />}
-      {viewing && <MapWindow chat={chat} id={location.id} onClose={() => setViewing(false)} />}
+      {viewing && (
+        <LaterWindow file={laterWindows} onClose={() => setViewing(false)}>
+          {({ MapWindow }) => <MapWindow chat={chat} id={location.id} onClose={() => setViewing(false)} />}
+        </LaterWindow>
+      )}
     </div>
   );
 };

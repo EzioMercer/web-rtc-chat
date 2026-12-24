@@ -25,11 +25,12 @@ import { CallBanner } from '../../calls/CallBanner/CallBanner.tsx';
 import { ChatPane } from '../../chat/ChatPane/ChatPane.tsx';
 import { EmptyPane } from '../EmptyPane/EmptyPane.tsx';
 import { NotesPane } from '../../notes/NotesPane/NotesPane.tsx';
-import { ManualPane } from '../../manual/ManualPane/ManualPane.tsx';
 import { ReceivedInviteDialog } from '../../contacts/ReceivedInviteDialog/ReceivedInviteDialog.tsx';
 import { RequestDialog } from '../../contacts/RequestDialog/RequestDialog.tsx';
 import { Sidebar } from '../Sidebar/Sidebar.tsx';
 import styles from './Messenger.module.css';
+import { laterWindows } from '../../later/laterWindows.ts';
+import { Later } from '../../../ui/Later/Later.tsx';
 
 // Back from the background after longer than this: test the relay connections and reconnect.
 const BACKGROUND_RENEW_MS = 10_000;
@@ -103,7 +104,7 @@ export const Messenger = () => {
 
   const pane = () => {
     if (selected === MANUAL_KEY) {
-      return <ManualPane />;
+      return <Later file={laterWindows}>{({ ManualPane }) => <ManualPane />}</Later>;
     }
 
     if (selected === NOTES_KEY) {

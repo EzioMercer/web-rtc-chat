@@ -116,6 +116,9 @@ export default defineConfig({
   ],
   build: {
     target: buildTarget,
+    // A file loaded later is asked for by its import() alone, not by a link before it too: once that link's request has
+    // failed, Safari answers every further import() of the file with the same failure, without asking again.
+    modulePreload: { resolveDependencies: (_file, deps, { hostType }) => (hostType === 'html' ? deps : []) },
     rolldownOptions: {
       output: {
         // A language's emoji words apart from its texts, which have the same file name in another folder.
@@ -129,6 +132,9 @@ export default defineConfig({
             { name: 'phone', test: /node_modules[\\/]libphonenumber-js/ },
             { name: 'flags', test: /node_modules[\\/]country-flag-icons/ },
             { name: 'maplibre', test: /node_modules[\\/]maplibre-gl/ },
+            // All a start needs in one file: what the windows loaded later (src/features/later/) use too would
+            // otherwise be spread over many small ones, each a request of its own.
+            { name: 'app', tags: ['$initial'] },
           ],
         },
       },

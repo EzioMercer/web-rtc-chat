@@ -4,7 +4,7 @@ import type { PlainKey } from '../../../core/i18n/types.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { hasWebGl } from '../../../utils/hasWebGl.ts';
 import { LocationMap } from '../LocationMap/LocationMap.tsx';
-import { loadRealMap } from '../RealMap/loadRealMap.ts';
+import { realMap } from '../RealMap/realMap.ts';
 import type { MapPlace, RealMap } from '../RealMap/RealMap.tsx';
 import styles from './MapView.module.css';
 
@@ -40,7 +40,7 @@ export const MapView = ({ places, follow, onChoose, goTo, onReal, seed }: Props)
         throw new Error('Offline, nothing saved');
       }
 
-      return loadRealMap();
+      return realMap.load();
     };
 
     start().then(

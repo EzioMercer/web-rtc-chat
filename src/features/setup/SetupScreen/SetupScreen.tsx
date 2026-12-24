@@ -2,16 +2,15 @@ import { useState } from 'react';
 import { setupIdentity } from '../../../store/thunks/app/setupIdentity.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
-import { ImportDialog } from '../../backup/ImportDialog/ImportDialog.tsx';
-import { LegalDialog } from '../../settings/LegalDialog/LegalDialog.tsx';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
-import { LanguageDialog } from '../../language/LanguageDialog/LanguageDialog.tsx';
 import { languageName } from '../../../core/i18n/languageName.ts';
 import { Logo } from '../../../ui/Logo/Logo.tsx';
 import { ProtectionPicker } from '../ProtectionPicker/ProtectionPicker.tsx';
 import styles from './SetupScreen.module.css';
 import { useT } from '../../../hooks/useT.ts';
 import { Rich } from '../../../ui/Rich/Rich.tsx';
+import { laterWindows } from '../../later/laterWindows.ts';
+import { LaterWindow } from '../../../ui/LaterWindow/LaterWindow.tsx';
 
 // First launch: no account, just choose how this device protects your new identity.
 export const SetupScreen = () => {
@@ -35,7 +34,11 @@ export const SetupScreen = () => {
         <span>{languageName(language)}</span>
         <Icon name="chevronDown" size={16} />
       </button>
-      {choosingLanguage && <LanguageDialog onClose={() => setChoosingLanguage(false)} />}
+      {choosingLanguage && (
+        <LaterWindow file={laterWindows} onClose={() => setChoosingLanguage(false)}>
+          {({ LanguageDialog }) => <LanguageDialog onClose={() => setChoosingLanguage(false)} />}
+        </LaterWindow>
+      )}
       <h1 className={styles.title}>
         <Logo size={56} />
         P2P Chat
@@ -62,8 +65,16 @@ export const SetupScreen = () => {
       <button type="button" className={styles.restore} onClick={() => setRestoring(true)}>
         {t('setup.restore')}
       </button>
-      {legal && <LegalDialog onClose={() => setLegal(false)} />}
-      {restoring && <ImportDialog fresh onClose={() => setRestoring(false)} />}
+      {legal && (
+        <LaterWindow file={laterWindows} onClose={() => setLegal(false)}>
+          {({ LegalDialog }) => <LegalDialog onClose={() => setLegal(false)} />}
+        </LaterWindow>
+      )}
+      {restoring && (
+        <LaterWindow file={laterWindows} onClose={() => setRestoring(false)}>
+          {({ ImportDialog }) => <ImportDialog fresh onClose={() => setRestoring(false)} />}
+        </LaterWindow>
+      )}
     </main>
   );
 };

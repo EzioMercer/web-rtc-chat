@@ -173,16 +173,23 @@ const engine = async () => {
 const html = page => page.evaluate(() => ({ lang: document.documentElement.lang, dir: document.documentElement.dir }));
 
 // The language window's groups: each title with its rows, a row as its names and ✓ (shown) or ⤓ (to download).
-const groups = page => page.locator('[role="dialog"] section').evaluateAll(sections => sections.map(section => [
-  section.querySelector('h3').textContent,
-  [...section.querySelectorAll('li')].map((row) => {
-    const button = row.querySelector('button');
-    const names = [...button.firstElementChild.children].map(span => span.textContent).join(' ');
-    const mark = button.getAttribute('aria-current') ? ' ✓' : (button.lastElementChild.tagName === 'svg' ? ' ⤓' : '');
+const groups = async (page) => {
+  const sections = page.locator('[role="dialog"] section');
 
-    return names + mark;
-  }),
-]));
+  // Its code comes a moment after the start's.
+  await sections.first().waitFor();
+
+  return sections.evaluateAll(all => all.map(section => [
+    section.querySelector('h3').textContent,
+    [...section.querySelectorAll('li')].map((row) => {
+      const button = row.querySelector('button');
+      const names = [...button.firstElementChild.children].map(span => span.textContent).join(' ');
+      const mark = button.getAttribute('aria-current') ? ' ✓' : (button.lastElementChild.tagName === 'svg' ? ' ⤓' : '');
+
+      return names + mark;
+    }),
+  ]));
+};
 
 // A language's row in the language window, found by its own name's language.
 const languageRow = (page, code) => page.locator(`[role="dialog"] li button:has(span[lang="${code}"])`);
@@ -460,6 +467,7 @@ const run = async (type, name) => {
   check(box.x > 500, `${name}: Arabic: the contacts are on the right (${Math.round(box.x)})`);
   await shoot(arPage, `${name}-messenger-ar`);
   await arPage.getByRole('button', { name: ar['sidebar.settings'] }).click();
+  await arPage.getByRole('dialog', { name: ar['settings.title'] }).waitFor();
 
   const flips = await arPage.evaluate(() => [...document.querySelectorAll('[role="dialog"] svg')]
     .map(svg => getComputedStyle(svg).transform)
