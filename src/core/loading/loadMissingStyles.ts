@@ -1,8 +1,10 @@
 // The stylesheets of files loaded later that couldn't be had (a link without a sheet) are asked for once more. The
 // build's own loading never does: at the next try it takes the link that failed for a loaded one, and the window would
-// show without its style. Throws when one still can't be had.
+// show without its style. Only the app's own: a browser extension's stylesheet may never answer. Throws when one still
+// can't be had.
 export const loadMissingStyles = async (): Promise<void> => {
-  const missing = [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].filter(link => !link.sheet);
+  const own = `link[rel="stylesheet"][href^="${import.meta.env.BASE_URL}assets/"]`;
+  const missing = [...document.querySelectorAll<HTMLLinkElement>(own)].filter(link => !link.sheet);
 
   await Promise.all(missing.map(async (link) => {
     const again = link.cloneNode() as HTMLLinkElement;

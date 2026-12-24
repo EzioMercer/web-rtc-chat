@@ -66,8 +66,9 @@
         // One of the app's files that couldn't be downloaded: its code, or its styles.
         const missing = target instanceof HTMLScriptElement ? target.src
           : target instanceof HTMLLinkElement && target.rel === 'stylesheet' ? target.href : '';
-        // An error in the app's own code, not in an extension's.
-        const broken = target === window && event.filename?.startsWith(location.origin);
+        // An error in the app's own code, not in an extension's or an in-app browser's: what those put into the page
+        // itself fails under the page's address (Safari, Firefox), and the app runs all the same.
+        const broken = target === window && event.filename?.startsWith(new URL('assets/', document.baseURI).href);
 
         if (missing || broken) {
           const what = missing ? 'Not downloaded: ' : `${event.message} `;

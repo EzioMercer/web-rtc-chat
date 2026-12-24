@@ -19,14 +19,21 @@ const pause = () => new Promise((resolve) => {
 export const onDemand = <T>(download: () => Promise<T>): OnDemand<T> => {
   let loading: Promise<T> | null = null;
   let contents: T | null = null;
+  // Whether a try has failed: only then can its stylesheet be missing.
+  let failed = false;
 
   const attempt = async (tries: number): Promise<T> => {
     try {
-      await loadMissingStyles();
+      if (failed) {
+        await loadMissingStyles();
+      }
+
       contents = await download();
 
       return contents;
     } catch (err) {
+      failed = true;
+
       if (tries <= 1 || !navigator.onLine) {
         loading = null;
         throw new MissingFile(err);
