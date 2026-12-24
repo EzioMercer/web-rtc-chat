@@ -10,11 +10,11 @@
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-time.mjs [screenshot folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright';
+import { APP_URL } from './lib/address.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 import { fakeWorldTime } from './worldTime.mjs';
 
-const URL = 'http://localhost:5173/web-rtc-chat/';
 const SHOTS = process.argv[2];
 const HOUR = 60 * 60_000;
 const DAY = 24 * HOUR;
@@ -77,7 +77,7 @@ const user = async (type, name, world, delay) => {
 };
 
 const createIdentity = async (page) => {
-  await page.goto(URL);
+  await page.goto(APP_URL);
   await page.getByText('No protection', { exact: true }).click();
   await page.getByRole('button', { name: 'Create my identity' }).click();
   await page.getByRole('button', { name: 'Settings' }).waitFor();
@@ -182,7 +182,7 @@ const services = async (type, name) => {
   const a = await user(type, name, () => Date.now() + ahead);
 
   // On the setup screen nothing is saved, not even the difference: only once there is an identity.
-  await a.page.goto(URL);
+  await a.page.goto(APP_URL);
   check(await checked(a.page), 'the world\'s time is known on the setup screen');
   check(await savedDifference(a.page) === undefined, 'nothing is saved before there is an identity');
   await createIdentity(a.page);
@@ -259,7 +259,7 @@ const services = async (type, name) => {
   // A temporary identity saves nothing, not even the difference.
   const temporary = await user(type, name, () => Date.now() + HOUR);
 
-  await temporary.page.goto(URL);
+  await temporary.page.goto(APP_URL);
   await temporary.page.getByText('Temporary', { exact: true }).click();
   await temporary.page.getByRole('button', { name: 'Create my identity' }).click();
   await temporary.page.getByRole('button', { name: 'Settings' }).waitFor();
@@ -461,7 +461,7 @@ const theirClock = async (typeB, nameB) => {
   const b = await user(typeB, nameB, () => null);
 
   await createIdentity(a.page);
-  await b.page.goto(URL);
+  await b.page.goto(APP_URL);
   await moveDeviceClock(b.page, YEAR);
   await b.page.reload();
   await createIdentity(b.page);

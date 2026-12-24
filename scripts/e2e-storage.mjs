@@ -13,11 +13,10 @@
 // version's file anew (only when the SQLite in src/vendor is the version the file is named after).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright';
+import { APP_URL, ORIGIN } from './lib/address.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
-const ORIGIN = 'http://localhost:5173';
-const URL = `${ORIGIN}/web-rtc-chat/`;
 const ENGINES = { chromium, firefox, webkit };
 const engines = (process.env.ENGINES ?? 'chromium,firefox,webkit').split(',');
 // No WebAssembly (and no JIT), as in Apple's Lockdown Mode.
@@ -27,7 +26,7 @@ const INDEXED_DB = 0;
 const NOT_OPENED = 'Saved data couldn\'t be opened on this device. Reload the app to try again.';
 
 // A database saved by an older SQLite3 Multiple Ciphers, with the app's encryption settings.
-const FIXTURE = new globalThis.URL('./fixtures/sqlite3mc-2.7.1.db', import.meta.url);
+const FIXTURE = new URL('./fixtures/sqlite3mc-2.7.1.db', import.meta.url);
 const FIXTURE_KEY = '0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0';
 const FIXTURE_TEXT = 'saved by SQLite3 Multiple Ciphers 2.7.1';
 
@@ -70,7 +69,7 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 const start = async (page, protection = 'No protection') => {
-  await page.goto(URL);
+  await page.goto(APP_URL);
   await page.getByText(protection, { exact: true }).click();
   await page.getByRole('button', { name: 'Create my identity' }).click();
   await page.getByRole('button', { name: 'Settings' }).waitFor({ timeout: 60000 });
@@ -269,7 +268,7 @@ const pageChecks = page => page.evaluate(async () => {
 // Every file in the origin's private file storage, and every record of the app's IndexedDB databases, read once
 // the app has left the page (so its worker let the files go).
 const savedOnDevice = async (page) => {
-  await page.goto(`${URL}favicon.svg`);
+  await page.goto(`${APP_URL}favicon.svg`);
 
   for (let attempt = 0; attempt < 20; attempt += 1) {
     try {
@@ -606,7 +605,7 @@ const oldVersion = async (engine) => {
   const context = await newContext(browser, {});
   const page = await context.newPage();
 
-  await page.goto(`${URL}favicon.svg`);
+  await page.goto(`${APP_URL}favicon.svg`);
 
   if (process.env.MAKE_FIXTURE) {
     const made = await oldFile(page, null);
@@ -723,7 +722,7 @@ const run = async (engine, { wasm = true } = {}) => {
 
   if (wasm) {
     // A key that doesn't open the file: the unlock stops and says so; the right one opens it again.
-    await page.goto(URL);
+    await page.goto(APP_URL);
     await unlocked(page);
 
     const rightKey = await page.evaluate(async () => {
@@ -1062,7 +1061,7 @@ const filesOnce = async (engine, { wasm = true } = {}) => {
   check(!fingerprints.some(readable), `[${label}] the fingerprint can't be read on the device`);
 
   // Delete everything (Settings): both databases and every file go, the map too.
-  await page.goto(URL);
+  await page.goto(APP_URL);
   await unlocked(page);
   await page.evaluate(async () => {
     const { mapStore } = await import('/web-rtc-chat/src/core/map/mapStore.ts');
@@ -1226,7 +1225,7 @@ const moving = async () => {
 
   const page2 = await context.newPage();
 
-  await page2.goto(URL);
+  await page2.goto(APP_URL);
   await unlocked(page2);
   await page2.getByRole('alertdialog', { name: MOVING }).waitFor({ state: 'detached', timeout: 120000 });
   await page2.evaluate(() => {
@@ -1278,7 +1277,7 @@ const moving = async () => {
   // The next unlock goes on with the files.
   const page3 = await context.newPage();
 
-  await page3.goto(URL);
+  await page3.goto(APP_URL);
   await unlocked(page3);
   await page3.getByRole('status').filter({ hasText: MOVING_FILES }).waitFor({ timeout: 30000 });
   await page3.getByRole('status').filter({ hasText: MOVING_FILES }).waitFor({ state: 'detached', timeout: 120000 });

@@ -8,6 +8,8 @@ description: The browser tests (scripts/e2e-*.mjs) - how to run them, which one 
 `scripts/e2e-<feature>.mjs`, one per feature. What each checks: `scripts.md` beside this file (search it for the part
 you changed). Run those of the part you changed, and all of them after a change to connections, saving or the store.
 
+- They test the app at port 5173, or the one in `PORT` (`scripts/lib/address.mjs`): each copy of the project can have its
+  own server and tests at the same time.
 - The e2e scripts print through `scripts/report.mjs`: only failures (under their section) and one last line with the
   counts. `VERBOSE=1 node scripts/e2e-….mjs` prints every check and note.
 - Scripts import `playwright`. In the cloud container it is preinstalled outside the project: link it with

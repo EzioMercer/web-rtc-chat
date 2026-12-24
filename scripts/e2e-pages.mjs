@@ -10,10 +10,10 @@
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-pages.mjs [screenshot folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright';
+import { APP_URL } from './lib/address.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
-const URL = 'http://localhost:5173/web-rtc-chat/';
 const SHOTS = process.argv[2];
 const WIDE = { width: 1000, height: 700 };
 const PHONE = { width: 390, height: 760 };
@@ -194,7 +194,7 @@ const run = async (type, { wasm = true, viewport = WIDE, shots = null } = {}) =>
   page.on('pageerror', err => problem(`[${label}] page error: ${err.message}`));
 
   try {
-    await page.goto(URL);
+    await page.goto(APP_URL);
     await page.getByText('No protection', { exact: true }).click();
     await page.getByRole('button', { name: 'Create my identity' }).click();
     await page.getByRole('button', { name: 'Settings' }).waitFor();

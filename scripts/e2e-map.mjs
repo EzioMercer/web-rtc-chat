@@ -7,9 +7,9 @@
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-map.mjs [shots folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright';
+import { APP_URL } from './lib/address.mjs';
 import { report } from './report.mjs';
 
-const URL = 'http://localhost:5173/web-rtc-chat/';
 const SHOTS = process.argv[2] ?? null;
 const MAP_HOST = 'tiles.openfreemap.org';
 const BAKU = { latitude: 40.4093, longitude: 49.8671, accuracy: 12 };
@@ -38,7 +38,7 @@ const user = async (engine) => {
     }
   });
   page.on('pageerror', err => note(`[error] ${err.message}`));
-  await page.goto(URL);
+  await page.goto(APP_URL);
   await page.getByText('No protection', { exact: true }).click();
   await page.getByRole('button', { name: 'Create my identity' }).click();
 
@@ -195,7 +195,7 @@ const realMap = async () => {
     const streets = async () => (await saved(a.page)).names.some(name => name.startsWith('14/'));
 
     check(await waitFor(streets), 'street pieces are saved');
-    check(a.asked.every(url => new globalThis.URL(url).host === MAP_HOST), 'only OpenFreeMap is asked');
+    check(a.asked.every(url => new URL(url).host === MAP_HOST), 'only OpenFreeMap is asked');
     await shot(a.page, 'map-window');
 
     // Saved under random names, the list of them encrypted: storage doesn't show which places.

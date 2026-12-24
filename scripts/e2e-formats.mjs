@@ -10,10 +10,10 @@
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-formats.mjs [screenshot folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright';
+import { APP_URL } from './lib/address.mjs';
 import { report } from './report.mjs';
 import { blockWorldTime } from './worldTime.mjs';
 
-const URL = 'http://localhost:5173/web-rtc-chat/';
 const SHOTS = process.argv[2];
 const NOW = new Date(2026, 1, 9, 13, 5);
 
@@ -47,7 +47,7 @@ const engine = async (type, name) => {
   // The app goes by the page's clock only while no service tells it the world's time.
   await blockWorldTime(page);
   await page.clock.setFixedTime(NOW);
-  await page.goto(URL);
+  await page.goto(APP_URL);
   await page.getByText('No protection', { exact: true }).waitFor();
 
   const got = await page.evaluate(async () => {
@@ -220,7 +220,7 @@ const run = async (type, name) => {
   page.on('pageerror', err => note(`[${name} error] ${err.message}`));
   await blockWorldTime(page);
   await page.clock.install({ time: NOW });
-  await page.goto(URL);
+  await page.goto(APP_URL);
   await page.getByText('No protection', { exact: true }).click();
   await page.getByRole('button', { name: 'Create my identity' }).click();
 

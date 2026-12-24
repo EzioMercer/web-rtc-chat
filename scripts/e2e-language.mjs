@@ -11,16 +11,16 @@
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-language.mjs [screenshot folder]
 import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { chromium, devices, firefox, webkit } from 'playwright';
+import { APP_URL } from './lib/address.mjs';
 import { report } from './report.mjs';
 
-const URL = 'http://localhost:5173/web-rtc-chat/';
 const SHOTS = process.argv[2];
 // Every language file, by code, to know what each should show.
-const LOCALES = Object.fromEntries(readdirSync(new globalThis.URL('../src/locales/', import.meta.url))
+const LOCALES = Object.fromEntries(readdirSync(new URL('../src/locales/', import.meta.url))
   .filter(file => file.endsWith('.json'))
   .map(file => [
     file.slice(0, -5),
-    JSON.parse(readFileSync(new globalThis.URL(`../src/locales/${file}`, import.meta.url), 'utf8')),
+    JSON.parse(readFileSync(new URL(`../src/locales/${file}`, import.meta.url), 'utf8')),
   ]));
 const RIGHT_TO_LEFT = ['ar'];
 
@@ -41,10 +41,10 @@ const engine = async () => {
 
   page.on('request', (request) => {
     if (request.url().includes('/src/locales/')) {
-      asked.push(new globalThis.URL(request.url()).pathname);
+      asked.push(new URL(request.url()).pathname);
     }
   });
-  await page.goto(URL);
+  await page.goto(APP_URL);
   await page.getByText('No protection', { exact: true }).waitFor();
 
   same(asked.filter(path => !path.endsWith('/en.json')), [], 'no other language file is loaded for an English device');
@@ -197,7 +197,7 @@ const run = async (type, name) => {
   const page = await context.newPage();
 
   page.on('pageerror', err => note(`[${name} error] ${err.message}`));
-  await page.goto(URL);
+  await page.goto(APP_URL);
   await page.getByText('No protection', { exact: true }).waitFor();
   same(await html(page), { lang: 'en', dir: 'ltr' }, `${name}: an English device starts in English`);
 
@@ -206,7 +206,7 @@ const run = async (type, name) => {
 
   page.on('request', (request) => {
     if (request.url().includes('/src/locales/')) {
-      asked.push(new globalThis.URL(request.url()).pathname.split('/').pop());
+      asked.push(new URL(request.url()).pathname.split('/').pop());
     }
   });
   await page.getByRole('button', { name: 'Language: English' }).click();
@@ -363,7 +363,7 @@ const run = async (type, name) => {
   const ruContext = await browser.newContext({ locale: 'ru-RU' });
   const ruPage = await ruContext.newPage();
 
-  await ruPage.goto(URL);
+  await ruPage.goto(APP_URL);
   await ruPage.getByRole('button', { name: 'Язык: Русский' }).click();
   same(await html(ruPage), { lang: 'ru', dir: 'ltr' }, `${name}: a Russian device starts in Russian`);
   same(
@@ -387,7 +387,7 @@ const run = async (type, name) => {
   const small = await browser.newContext({ locale: 'en-GB', viewport: { width: 360, height: 740 } });
   const smallPage = await small.newPage();
 
-  await smallPage.goto(URL);
+  await smallPage.goto(APP_URL);
   await smallPage.getByText('No protection', { exact: true }).click();
   await smallPage.getByRole('button', { name: 'Create my identity' }).click();
   await smallPage.getByRole('button', { name: 'Settings' }).click();
@@ -436,7 +436,7 @@ const run = async (type, name) => {
   const arPage = await arContext.newPage();
   const ar = LOCALES.ar;
 
-  await arPage.goto(URL);
+  await arPage.goto(APP_URL);
   await arPage.getByText(ar['protection.device.title'], { exact: true }).click();
   same(await html(arPage), { lang: 'ar', dir: 'rtl' }, `${name}: an Arabic device starts in Arabic, right to left`);
   await shoot(arPage, `${name}-setup-ar`);
@@ -468,7 +468,7 @@ const run = async (type, name) => {
     const phone = await browser.newContext({ ...devices[type === webkit ? 'iPhone 13' : 'Pixel 7'], locale: 'ru-RU' });
     const phonePage = await phone.newPage();
 
-    await phonePage.goto(URL);
+    await phonePage.goto(APP_URL);
     await phonePage.getByText('Без защиты', { exact: true }).click();
     await shoot(phonePage, `${name}-setup-phone-ru`);
     await phonePage.getByRole('button', { name: 'Создать учётную запись' }).click();

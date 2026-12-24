@@ -8,9 +8,9 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { APP_URL } from './lib/address.mjs';
 import { report } from './report.mjs';
 
-const URL = 'http://localhost:5173/web-rtc-chat/';
 const dir = mkdtempSync(join(tmpdir(), 'e2e-media-'));
 
 const { check, fail, finish, note } = report;
@@ -92,7 +92,7 @@ const user = async (name, wav) => {
   const page = await context.newPage();
 
   page.on('pageerror', err => note(`[${name} error] ${err.message}`));
-  await page.goto(URL);
+  await page.goto(APP_URL);
   await page.getByText('No protection', { exact: true }).click();
   await page.getByRole('button', { name: 'Create my identity' }).click();
   await page.getByRole('button', { name: 'Settings' }).click();

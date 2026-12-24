@@ -11,10 +11,10 @@ import { mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, devices, firefox, webkit } from 'playwright';
+import { APP_URL } from './lib/address.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
-const URL = 'http://localhost:5173/web-rtc-chat/';
 const SHOTS = process.argv[2] ?? null;
 const KEY = 'notes';
 
@@ -57,7 +57,7 @@ const open = async (type, device = { width: 1100, height: 820 }, options = {}) =
   page.setDefaultTimeout(10000);
   page.on('pageerror', err => note(`[${type.name()} error] ${err.message}`));
   // The dev server's first page takes a while: it builds the modules as they are asked for.
-  await page.goto(URL, { timeout: 60000 });
+  await page.goto(APP_URL, { timeout: 60000 });
 
   return { browser, page };
 };

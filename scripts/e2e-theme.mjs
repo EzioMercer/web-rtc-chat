@@ -8,9 +8,9 @@
 // ENGINE=chromium (or firefox, webkit) runs one browser.
 import { mkdirSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright';
+import { APP_URL } from './lib/address.mjs';
 import { report } from './report.mjs';
 
-const URL = 'http://localhost:5173/web-rtc-chat/';
 const SHOTS = process.argv[2];
 const KEY = 'web-rtc-chat:theme';
 
@@ -134,7 +134,7 @@ const run = async (type) => {
     const page = await context.newPage();
 
     page.on('pageerror', err => note(`[page error] ${err.message}`));
-    await page.goto(URL);
+    await page.goto(APP_URL);
     await page.getByText('No protection', { exact: true }).waitFor();
     await is(page, 'dark', 'a dark device');
     await page.emulateMedia({ colorScheme: 'light' });

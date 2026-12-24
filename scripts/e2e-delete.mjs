@@ -10,10 +10,10 @@
 // modules, which only the dev server serves, so run it against that:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-delete.mjs
 import { chromium, webkit } from 'playwright';
+import { APP_URL } from './lib/address.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
-const URL = 'http://localhost:5173/web-rtc-chat/';
 const KEY = 'manual';
 
 const { check, finish, note, problem, section } = report;
@@ -47,7 +47,7 @@ const user = async (type, name) => {
   const page = await context.newPage();
 
   page.on('pageerror', err => note(`[${name} error] ${err.message}`));
-  await page.goto(URL);
+  await page.goto(APP_URL);
   await page.getByText('No protection', { exact: true }).click();
   await page.getByRole('button', { name: 'Create my identity' }).click();
   await page.getByRole('button', { name: 'Settings' }).waitFor();

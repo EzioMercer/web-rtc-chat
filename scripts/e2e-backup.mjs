@@ -10,10 +10,10 @@ import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, firefox, webkit } from 'playwright';
+import { APP_URL } from './lib/address.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
-const URL = 'http://localhost:5173/web-rtc-chat/';
 const ENGINES = { chromium, firefox, webkit };
 const engines = (process.env.ENGINES ?? 'chromium,firefox,webkit').split(',');
 const BIG_MB = Number(process.env.BIG_MB ?? 1024);
@@ -39,7 +39,7 @@ const device = async (engine) => {
   const page = await context.newPage();
 
   page.on('pageerror', err => note(`[${engine}] page error: ${err.message}`));
-  await page.goto(URL);
+  await page.goto(APP_URL);
   await page.getByRole('button', { name: 'Create my identity' }).waitFor();
 
   return { engine, context, page };
@@ -628,7 +628,7 @@ const device2 = async (engine) => {
   // A second tab waits until the first closes.
   const second = await a.context.newPage();
 
-  await second.goto(URL);
+  await second.goto(APP_URL);
   await second.getByText('Open in another tab').waitFor();
   check(true, `[${engine}] a second tab waits`);
   await a.page.close();
@@ -699,7 +699,7 @@ const diskDevice = async () => {
   const page = await context.newPage();
 
   browsers.push(context);
-  await page.goto(URL);
+  await page.goto(APP_URL);
   await page.getByRole('button', { name: 'Create my identity' }).waitFor();
 
   return { engine: 'chromium', context, page };
@@ -909,7 +909,7 @@ const filesOnce = async () => {
       const page = await context.newPage();
 
       await context.route('**/*.wasm*', route => route.abort());
-      await page.goto(URL);
+      await page.goto(APP_URL);
       await page.getByRole('button', { name: 'Create my identity' }).waitFor();
 
       return { page };
@@ -919,7 +919,7 @@ const filesOnce = async () => {
       const context = await browser.newContext({ acceptDownloads: true });
       const page = await context.newPage();
 
-      await page.goto(URL);
+      await page.goto(APP_URL);
       await page.getByRole('button', { name: 'Create my identity' }).waitFor();
 
       return { page };
@@ -1015,7 +1015,7 @@ try {
       const context = await browser.newContext({ acceptDownloads: true, serviceWorkers: 'block' });
       const page = await context.newPage();
 
-      await page.goto(URL);
+      await page.goto(APP_URL);
       await create(page);
       await seed(page, [CHATS[1]]);
 

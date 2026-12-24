@@ -9,9 +9,9 @@
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-place-search.mjs [shots folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, devices, firefox, webkit } from 'playwright';
+import { APP_URL, ORIGIN } from './lib/address.mjs';
 import { report } from './report.mjs';
 
-const URL = 'http://localhost:5173/web-rtc-chat/';
 const SHOTS = process.argv[2] ?? null;
 const BAKU = { latitude: 40.4093, longitude: 49.8671, accuracy: 12 };
 const PHONE = { width: 390, height: 800 };
@@ -76,7 +76,7 @@ const user = async (engine, name, device = { viewport: PHONE }) => {
 
   await context.route(url => url.hostname === SEARCH, async (route) => {
     const request = route.request();
-    const words = new globalThis.URL(request.url()).searchParams.get('q') ?? '';
+    const words = new URL(request.url()).searchParams.get('q') ?? '';
 
     searches.push({ url: request.url(), headers: await request.allHeaders(), at: Date.now() });
 
@@ -92,7 +92,7 @@ const user = async (engine, name, device = { viewport: PHONE }) => {
   const page = await context.newPage();
 
   page.on('pageerror', err => note(`[${name} error] ${err.message}`));
-  await page.goto(URL);
+  await page.goto(APP_URL);
   await page.getByText('No protection', { exact: true }).click();
   await page.getByRole('button', { name: 'Create my identity' }).click();
   await page.getByRole('button', { name: 'Settings' }).click();
@@ -222,7 +222,7 @@ const chromiumSearch = async () => {
     check(await waitFor(() => rows(a.page).count().then(n => n === 10), 5000), 'Enter finds ten places');
 
     const asked = a.searches[0];
-    const params = asked ? new globalThis.URL(asked.url).searchParams : new URLSearchParams();
+    const params = asked ? new URL(asked.url).searchParams : new URLSearchParams();
 
     check(params.get('q') === 'Nizami street', 'the words are sent');
     check(params.get('format') === 'jsonv2' && params.get('limit') === '10', 'ten places in Nominatim\'s format');
@@ -233,7 +233,7 @@ const chromiumSearch = async () => {
     check(area === await roughBox(a.page) && params.get('bounded') === '0', `the rough area, outside too (${area})`);
     check(!asked?.url.includes('40.409') && !asked?.url.includes('49.867'), 'the spot itself is never sent');
     check(!asked?.headers.cookie, 'no cookies');
-    check(asked?.headers.referer === 'http://localhost:5173/', `only the site's address as referrer (${asked?.headers.referer})`);
+    check(asked?.headers.referer === `${ORIGIN}/`, `only the site's address as referrer (${asked?.headers.referer})`);
 
     const texts = await rows(a.page).allInnerTexts();
 

@@ -8,10 +8,9 @@
 // It reaches into the app's modules, which only the dev server serves, so run it against that:
 //   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-profile.mjs
 import { chromium, firefox, webkit } from 'playwright';
+import { APP_URL } from './lib/address.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
-
-const URL = 'http://localhost:5173/web-rtc-chat/';
 
 const { check, finish, note, problem } = report;
 
@@ -36,7 +35,7 @@ const user = async (type, name, place = { timezoneId: 'Asia/Baku', locale: 'en-U
   const page = await (await newContext(browser, { viewport: { width: 1000, height: 800 }, ...place })).newPage();
 
   page.on('pageerror', err => note(`[${name} error] ${err.message}`));
-  await page.goto(URL);
+  await page.goto(APP_URL);
   await page.getByText('No protection', { exact: true }).click();
   await page.getByRole('button', { name: 'Create my identity' }).click();
   await page.getByRole('button', { name: 'Settings' }).waitFor();

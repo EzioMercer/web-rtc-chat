@@ -10,10 +10,10 @@
 // ONLY=keyboard (or spoken, screens) runs one part; ENGINE=chromium (or firefox, webkit) runs in one browser.
 import axe from 'axe-core';
 import { chromium, devices, firefox, webkit } from 'playwright';
+import { APP_URL } from './lib/address.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
-const URL = `http://localhost:${process.env.PORT ?? 5173}/web-rtc-chat/`;
 const SHOTS = process.argv[2] ?? null;
 const ENGINES = { chromium, firefox, webkit };
 
@@ -51,7 +51,7 @@ const open = async (type, device = { width: 1100, height: 820 }) => {
   page.setDefaultTimeout(10000);
   page.on('pageerror', err => note(`[${type.name()} error] ${err.message}`));
   // The dev server's first page takes a while: it builds the modules as they are asked for.
-  await page.goto(URL, { timeout: 60000 });
+  await page.goto(APP_URL, { timeout: 60000 });
   await page.getByText('No protection', { exact: true }).click();
   await page.getByRole('button', { name: 'Create my identity' }).click();
   await page.getByRole('button', { name: 'Settings' }).waitFor();
@@ -542,7 +542,7 @@ const setupScreens = async (type) => {
   const page = await (await newContext(browser, { viewport: { width: 1100, height: 820 } })).newPage();
 
   page.setDefaultTimeout(10000);
-  await page.goto(URL, { timeout: 60000 });
+  await page.goto(APP_URL, { timeout: 60000 });
   await page.getByText('Passphrase', { exact: true }).click();
   await scan(page, 'Setup');
   await page.getByRole('button', { name: /^Language/ }).click();

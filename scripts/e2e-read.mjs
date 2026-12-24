@@ -14,10 +14,10 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, devices, webkit } from 'playwright';
+import { APP_URL } from './lib/address.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
-const URL = 'http://localhost:5173/web-rtc-chat/';
 const KEY = 'manual';
 const SHOTS = process.argv[2] ?? null;
 
@@ -59,7 +59,7 @@ const user = async (type, name, device = { width: 1000, height: 800 }, locale = 
   const page = await context.newPage();
 
   page.on('pageerror', err => note(`[${name} error] ${err.message}`));
-  await page.goto(URL);
+  await page.goto(APP_URL);
 
   return { browser, context, page };
 };

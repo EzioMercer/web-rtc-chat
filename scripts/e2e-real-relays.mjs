@@ -7,7 +7,7 @@ import { chromium, firefox, webkit } from 'playwright';
 import { report } from './report.mjs';
 
 // Firefox's WebRTC fails on pages opened as localhost in the cloud container; 127.0.0.1 works.
-const URL = 'http://127.0.0.1:4173/web-rtc-chat/';
+const APP_URL = `http://127.0.0.1:${process.env.PORT ?? 4173}/web-rtc-chat/`;
 const BROWSERS = { chromium, firefox, webkit };
 
 const { check, note, finish } = report;
@@ -28,7 +28,7 @@ const user = async (type, name) => {
   const page = await (await browser.newContext({ ignoreHTTPSErrors: type !== chromium })).newPage();
 
   page.on('pageerror', err => note(`[${name} error] ${err.message}`));
-  await page.goto(URL);
+  await page.goto(APP_URL);
   await page.getByText('No protection', { exact: true }).click();
   await page.getByRole('button', { name: 'Create my identity' }).click();
   await page.getByRole('button', { name: 'Add contact' }).waitFor();

@@ -16,8 +16,6 @@ import { chromium, firefox, webkit } from 'playwright';
 import { report } from './report.mjs';
 
 const BASE = '/web-rtc-chat/';
-const PORT = 4174;
-const APP_URL = `http://127.0.0.1:${PORT}${BASE}`;
 
 const { check, finish, note, section } = report;
 
@@ -69,7 +67,7 @@ const server = createServer((request, response) => {
     return;
   }
 
-  const path = decodeURIComponent(new URL(request.url, APP_URL).pathname);
+  const path = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
   const inSite = path.slice(BASE.length);
   const file = normalize(join(served, path.endsWith('/') ? `${inSite}index.html` : inSite));
 
@@ -96,7 +94,10 @@ const server = createServer((request, response) => {
   }
 });
 
-await new Promise(resolve => server.listen(PORT, '127.0.0.1', resolve));
+// Any free port, so it can run beside other tests.
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+
+const APP_URL = `http://127.0.0.1:${server.address().port}${BASE}`;
 
 // What reached the server since the last call, as "file 200 12.3 KB" lines.
 const network = () => {
