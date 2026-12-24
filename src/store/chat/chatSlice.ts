@@ -90,6 +90,7 @@ export const {
   locationChanged,
   fileAdded,
   peerFileWithdrawn,
+  fileOffered,
   fileRestarted,
   fileWaiting,
   fileProgress,

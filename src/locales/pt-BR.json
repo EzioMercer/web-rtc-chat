@@ -196,6 +196,7 @@
   "file.receiving": "Recebendo… {percent}%",
   "file.again": "Será enviado de novo",
   "file.waiting": "Aguardando envio",
+  "file.turn": "Aguardando a vez",
   "file.sentZipped": "enviado compactado, {size}",
   "voice.play": "Ouvir mensagem de voz",
   "voice.pause": "Pausar",

@@ -194,6 +194,7 @@
   "file.receiving": "받는 중… {percent}%",
   "file.again": "다시 보낼 예정",
   "file.waiting": "보내기 대기 중",
+  "file.turn": "차례를 기다리는 중",
   "file.sentZipped": "압축해서 보냄, {size}",
   "voice.play": "음성 메시지 재생",
   "voice.pause": "일시정지",

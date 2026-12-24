@@ -194,6 +194,7 @@
   "file.receiving": "受信中… {percent}%",
   "file.again": "再送信されます",
   "file.waiting": "送信待ち",
+  "file.turn": "順番待ち",
   "file.sentZipped": "圧縮して送信、{size}",
   "voice.play": "ボイスメッセージを再生",
   "voice.pause": "一時停止",

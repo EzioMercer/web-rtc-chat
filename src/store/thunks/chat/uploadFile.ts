@@ -6,9 +6,17 @@ import { fileTransfers } from '../../../core/webrtc/fileTransfers.ts';
 import { overRelayLimit } from '../../../core/webrtc/overRelayLimit.ts';
 import { sendFile } from '../../../core/webrtc/sendFile.ts';
 import { sessions } from '../../../core/webrtc/state.ts';
+import { uploadTurn } from '../../../core/webrtc/uploadTurn.ts';
 import { sendKept } from '../../../core/webrtc/sendKept.ts';
 import { ControlType } from '../../../core/webrtc/types.ts';
-import { fileCompleted, fileFailed, fileProgress, fileRestarted, fileWaiting } from '../../chat/chatSlice.ts';
+import {
+  fileCompleted,
+  fileFailed,
+  fileOffered,
+  fileProgress,
+  fileRestarted,
+  fileWaiting,
+} from '../../chat/chatSlice.ts';
 import { FileError, FileStatus, MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
 import type { AppThunk } from '../../store.ts';
 import { findMessage } from './findMessage.ts';
@@ -23,19 +31,15 @@ const PROGRESS_STEP = 0.01;
 const MOVED_TO_RELAY = 'Moved to the relay';
 const DELETED = 'Deleted.';
 
-// The file and its zipped form, when the caller already has them (a file just chosen).
-type Prepared = { file: File; zipped: Blob | null };
-
-// Sends our waiting file `id` from the start: right after it is chosen, again when the connection opens after it
-// broke, or after Send again. It is offered on the control channel first, before anything waits, so the other side
-// puts it among our texts and files in the order we sent them (see FileOfferSignal); its bytes then go over a data
-// channel of its own. Its content comes from this session's memory, or from storage after a reload. Text-like files
-// are zipped first; through the TURN relay only small ones go (counted zipped). It goes with its fingerprint, so
-// content they and we already exchanged isn't sent again. When it can't go after all, the offer is withdrawn (see
-// FileStopSignal). If the connection breaks, it waits for the next one (see sendPending).
-export const uploadFile = (key: string, id: string, prepared?: Prepared): AppThunk<Promise<void>> => async (
-  dispatch,
-) => {
+// Sends our waiting file `id` from the start: right after it is chosen, again when the connection opens after it broke,
+// or after Send again. It is offered on the control channel first, before anything waits, so the other side puts it
+// among our texts and files in the order we sent them (see FileOfferSignal); its bytes then go over a data channel of
+// its own, once it is its turn (see uploadTurn): only then is it read. Its content comes from this session's memory, or
+// from storage after a reload. Text-like files are zipped first; through the TURN relay only small ones go (counted
+// zipped). It goes with its fingerprint, so content they and we already exchanged isn't sent again. When it can't go
+// after all, the offer is withdrawn (see FileStopSignal). If the connection breaks, it waits for the next one (see
+// sendPending).
+export const uploadFile = (key: string, id: string): AppThunk<Promise<void>> => async (dispatch) => {
   const session = sessions.get(key);
   const transfer = memoryFileKey(key, id);
 
@@ -65,15 +69,27 @@ export const uploadFile = (key: string, id: string, prepared?: Prepared): AppThu
   fileTransfers.set(transfer, stop);
   sendKept(key, fileOffer(message));
   // On its way: they show it now, so from here on an edit is told, and deleting it takes it away there.
-  dispatch(fileRestarted({ key, id }));
+  dispatch(fileOffered({ key, id }));
+
+  const finished = await uploadTurn(session, message.size);
 
   try {
+    if (deleted) {
+      return;
+    }
+
+    if (session.channel?.readyState !== 'open') {
+      throw new Error('The connection closed before its turn');
+    }
+
+    dispatch(fileRestarted({ key, id }));
+
     if (session.route === null) {
       await dispatch(checkRoute(session));
     }
 
-    const file = prepared?.file ?? await loadFileBlob(key, message)
-      .then(blob => new File([blob], message.name, { type: message.mime }))
+    const file = await loadFileBlob(key, message)
+      .then(blob => (blob instanceof File ? blob : new File([blob], message.name, { type: message.mime })))
       .catch((err: unknown) => {
         dispatch(fileFailed({
           key,
@@ -89,7 +105,7 @@ export const uploadFile = (key: string, id: string, prepared?: Prepared): AppThu
       return;
     }
 
-    const zipped = prepared ? prepared.zipped : await packFile(file);
+    const zipped = await packFile(file);
     // So they can say they have it, or check what they got (see receiveFile).
     const hash = await fileFingerprint(key, id, file);
     // What actually travels.
@@ -144,6 +160,8 @@ export const uploadFile = (key: string, id: string, prepared?: Prepared): AppThu
     if (fileTransfers.get(transfer) === stop) {
       fileTransfers.delete(transfer);
     }
+
+    finished();
   }
 
   // A new connection opened while this one was used: its own try found this one still going, so it goes there now.

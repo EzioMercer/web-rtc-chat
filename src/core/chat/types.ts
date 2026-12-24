@@ -195,6 +195,8 @@ export type FileMessage = ReplyLinks & ForwardMark & Edits & Reacted & SeenMark 
   unsure?: Unsure;
   // Ours: a transfer of it broke, so it may have arrived (as for texts, see TextMessage).
   tried?: boolean;
+  // Ours, on its way (they show it), but others go before it (see uploadTurn): nothing of it is sent yet.
+  queued?: true;
   // Ours, failed: it won't come after all, but they show it from its offer. They are told until they confirm it (see
   // FileStopSignal), also before it is offered again (Send again).
   withdraw?: true;

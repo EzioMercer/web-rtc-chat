@@ -140,7 +140,8 @@ export const FileBubble = ({ chat, file: message }: Props) => {
           </span>
         )}
         <span className={styles.meta}>
-          {status === FileStatus.Transferring
+          {file.queued && `${t('file.turn')} · `}
+          {status === FileStatus.Transferring && !file.queued
             && `${t(from === 'me' ? 'file.sending' : 'file.receiving', { percent })} · `}
           {status === FileStatus.Waiting && `${t(file.tried ? 'file.again' : 'file.waiting')} · `}
           {status === FileStatus.Failed && (
@@ -156,7 +157,7 @@ export const FileBubble = ({ chat, file: message }: Props) => {
             && ` · ${t('file.sentZipped', { size: { bytes: packed } })}`}
         </span>
       </div>
-      {status === FileStatus.Transferring && (
+      {status === FileStatus.Transferring && !file.queued && (
         <div
           className={styles.progress}
           role="progressbar"

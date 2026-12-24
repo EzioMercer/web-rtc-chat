@@ -25,6 +25,6 @@ export const fromStored = (message: StoredMessage): Message => {
     ...message,
     url: null,
     transferred: done ? message.size : 0,
-    ...(message.status === FileStatus.Transferring ? broken : {}),
+    ...(message.status === FileStatus.Transferring ? { ...broken, queued: undefined } : {}),
   };
 };

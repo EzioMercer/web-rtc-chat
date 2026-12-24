@@ -48,11 +48,22 @@ export const fileReducers = {
     removeMessage(chat, index);
     untrack(chat, file.id);
   },
-  // It goes again from the start: ours sent again, or theirs coming again after it broke.
+  // Ours, offered to them: it is on its way, once it is its turn (see uploadTurn).
+  fileOffered: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string }>>) => {
+    changeFile(state, payload.key, payload.id, (file) => {
+      file.status = FileStatus.Transferring;
+      file.transferred = 0;
+      file.queued = true;
+      delete file.error;
+      delete file.packed;
+    });
+  },
+  // It goes from the start: ours at its turn or sent again, or theirs coming again after it broke.
   fileRestarted: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; packed?: number }>>) => {
     changeFile(state, payload.key, payload.id, (file) => {
       file.status = FileStatus.Transferring;
       file.transferred = 0;
+      delete file.queued;
       delete file.error;
       delete file.packed;
 
@@ -67,6 +78,7 @@ export const fileReducers = {
       file.status = FileStatus.Waiting;
       file.transferred = 0;
       file.tried = true;
+      delete file.queued;
     });
   },
   fileProgress: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; transferred: number }>>) => {
@@ -98,6 +110,7 @@ export const fileReducers = {
     changeFile(state, payload.key, payload.id, (file) => {
       file.status = FileStatus.Failed;
       file.error = payload.error;
+      delete file.queued;
 
       if (file.from === MessageAuthor.Me) {
         file.withdraw = true;

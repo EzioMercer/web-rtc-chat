@@ -199,6 +199,7 @@
   "file.receiving": "جارٍ الاستلام… {percent}%",
   "file.again": "سيُرسل مرة أخرى",
   "file.waiting": "في انتظار الإرسال",
+  "file.turn": "في انتظار دوره",
   "file.sentZipped": "أُرسل مضغوطًا، {size}",
   "voice.play": "تشغيل الرسالة الصوتية",
   "voice.pause": "إيقاف مؤقت",

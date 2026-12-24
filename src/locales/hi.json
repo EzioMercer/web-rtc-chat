@@ -195,6 +195,7 @@
   "file.receiving": "मिल रही है… {percent}%",
   "file.again": "फिर से भेजी जाएगी",
   "file.waiting": "भेजे जाने का इंतज़ार",
+  "file.turn": "अपनी बारी का इंतज़ार",
   "file.sentZipped": "ज़िप करके भेजी गई, {size}",
   "voice.play": "वॉइस मैसेज चलाएं",
   "voice.pause": "रोकें",

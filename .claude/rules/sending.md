@@ -35,13 +35,17 @@ paths:
   a data channel of their own (`sendFile` / `receiveFile`, its first message `FileStart`: the id, the fingerprint,
   `packed`). An offer withdrawn (`FileStop`: missing on the device, too big for the relay, Don't send or Delete before
   it arrived) takes it away on their side, unless it arrived; it is sent until confirmed (`withdraw`, on the failed file
-  or on the marker of a deleted one), also before the same file is offered again (Send again). They show in
+  or on the marker of a deleted one), also before the same file is offered again (Send again). All chosen are offered
+  at once, but read, zipped and sent one or two at a time, in their order (`uploadTurn`, `nextUpload`: at most
+  `MAX_UPLOADS`, and beside a big one only those up to `SMALL_UPLOAD`), so memory stays small and a break loses only
+  what was on its way; the others say "Waiting for its turn" (`FileMessage.queued`) and can still be held back. They show in
   `SendFilesDialog` first, and its caption (`FileMessage.caption`, the same rules as a text, refused whole otherwise;
   never on voice or video messages) goes with the first one that goes, as a reply does (`sendFiles`), in the order
   chosen. A picture's or video's own size (`FileMessage.frame`, `measureFrame` when chosen) goes with the offer, so its
   place in the chat is as big before it comes and nothing moves when it does (`mediaBox`); how it turns out to be when
   shown wins (`frameSeen`), also for one sent or saved without it. Text-like files are zipped first
-  (`core/compression/packFile.ts`). Over TURN only files up to `TURN_FILE_LIMIT` (10 MB, counted zipped) go, checked on
+  (`core/compression/packFile.ts`; a big one in a worker), once their message shows: one that is still too big for the
+  relay then says so in its bubble. Over TURN only files up to `TURN_FILE_LIMIT` (10 MB, counted zipped) go, checked on
   both sides. A received file is unzipped and saved as it comes (`createInflater`, `createContentWriter`), never whole
   in memory; its size must be a whole number, and more or fewer bytes than announced (also unzipped) or a wrong
   fingerprint make it damaged and remove what was saved. Out of room: `FileError.NotSaved`. `done` and `have` go only

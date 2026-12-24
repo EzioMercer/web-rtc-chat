@@ -195,6 +195,7 @@
   "file.receiving": "আসছে… {percent}%",
   "file.again": "আবার পাঠানো হবে",
   "file.waiting": "পাঠানোর অপেক্ষায়",
+  "file.turn": "নিজের পালার অপেক্ষায়",
   "file.sentZipped": "জিপ করে পাঠানো হয়েছে, {size}",
   "voice.play": "ভয়েস মেসেজ চালান",
   "voice.pause": "থামান",

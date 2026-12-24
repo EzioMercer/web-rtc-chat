@@ -194,6 +194,7 @@
   "file.receiving": "正在接收… {percent}%",
   "file.again": "将重新发送",
   "file.waiting": "等待发送",
+  "file.turn": "等待轮到它",
   "file.sentZipped": "已压缩发送，{size}",
   "voice.play": "播放语音消息",
   "voice.pause": "暂停",

@@ -98,6 +98,10 @@ export const VoiceBubble = ({ file }: Props) => {
   };
 
   const meta = () => {
+    if (file.queued) {
+      return `◷ ${t('file.turn')}`;
+    }
+
     if (status === FileStatus.Transferring) {
       return t(from === 'me' ? 'file.sending' : 'file.receiving', { percent });
     }

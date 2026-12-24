@@ -8,5 +8,8 @@ export const MAX_TEXT_BYTES = 200_000;
 // Files are zipped only if that saves at least this share of their size; otherwise they go as they are.
 export const MIN_FILE_SAVING = 0.1;
 
+// Bigger files are zipped in a worker: zipping them on the page would freeze it.
+export const ZIP_ON_PAGE_BYTES = 256 * 1024;
+
 // Smaller files are never zipped: there is nothing worth saving.
 export const MIN_FILE_BYTES = 1024;

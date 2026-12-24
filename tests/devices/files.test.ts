@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FileStatus, type FileMessage, MessageKind } from '../../src/core/chat/types.ts';
-import { TURN_FILE_LIMIT } from '../../src/core/webrtc/config.ts';
+import { MAX_UPLOADS, SMALL_UPLOAD, TURN_FILE_LIMIT } from '../../src/core/webrtc/config.ts';
 import { ControlType } from '../../src/core/webrtc/types.ts';
 import { Fault } from './harness/createNetwork.ts';
 import { createPair, found, isAck, isBatchWith, MINUTE, type Pair, type Side } from './harness/createPair.ts';
@@ -23,6 +23,13 @@ const send = async (side: Side, files: File[], extra = {}) => {
 };
 
 const statusOf = (side: Side, from: Side, id: string) => (found(side, from, id) as FileMessage | undefined)?.status;
+
+const fileOf = (side: Side, id: string) => found(side, side, id) as FileMessage | undefined;
+
+// Offered, but others go first (see uploadTurn).
+const isQueued = (side: Side, id: string) => Boolean(fileOf(side, id)?.queued);
+
+const isGoing = (side: Side, id: string) => fileOf(side, id)?.status === FileStatus.Transferring && !isQueued(side, id);
 
 const arrived = (pair: Pair, id: string) => pair.eventually('the file is there', () => [pair.anna, pair.boris]
   .every(side => side.isOpen && statusOf(side, pair.anna, id) === FileStatus.Done) && !stillWaits(pair.anna));
@@ -143,6 +150,95 @@ describe('a file', () => {
       ? [message.name, message.caption]
       : message.kind === MessageKind.Text && message.text)))
       .toEqual([['0.bin', 'Three of them'], ['1.bin', undefined], ['2.bin', undefined], 'And this']);
+  });
+
+  it('of many is offered at once, but only a few are on their way together', async () => {
+    const pair = await createPair();
+    const { anna, boris, network } = pair;
+
+    const status = (id: string) => statusOf(anna, anna, id);
+
+    let most = 0;
+    let offered = 0;
+    let ids: string[] = [];
+
+    network.watch((device, _data, label) => {
+      if (device === anna.name && label === 'file') {
+        most = Math.max(most, ids.filter(id => isGoing(anna, id)).length);
+        offered = Math.max(offered, boris.messages(boris.chat).length);
+      }
+
+      return null;
+    });
+    ids = await send(anna, Array.from({ length: 6 }, (_, i) => anna.file(`${i}.bin`, noise(60_000, i))));
+    await pair.eventually('the first ones came', () => status(ids[1]) === FileStatus.Done);
+
+    expect(offered).toBe(6);
+    expect(isQueued(anna, ids[5])).toBe(true);
+
+    for (const id of ids) {
+      await arrived(pair, id);
+    }
+
+    expect(most).toBe(MAX_UPLOADS);
+    expect(boris.messages(boris.chat).map(({ id }) => id)).toEqual(ids.map(id => `p.${id}`));
+  });
+
+  it('waiting for its turn lets small ones past and can be held back; a break loses only what was sent', async () => {
+    const pair = await createPair();
+    const { anna, boris, network } = pair;
+
+    const big = (seed: number) => new Uint8Array(SMALL_UPLOAD + 1).fill(seed);
+
+    const count = countBytes(pair, anna);
+    const [first, held, last, small] = await send(anna, [
+      anna.file('first.bin', big(1)),
+      anna.file('held.bin', big(2)),
+      anna.file('last.bin', big(3)),
+      anna.file('small.bin', noise(1_000)),
+    ]);
+
+    await pair.eventually('the small one came', () => statusOf(anna, anna, small) === FileStatus.Done);
+    expect(statusOf(anna, anna, first)).toBe(FileStatus.Transferring);
+    expect(isQueued(anna, held)).toBe(true);
+    anna.do(app => app.deleteMessage(anna.chat, held));
+    await pair.eventually('it is gone there', () => found(boris, anna, held) === undefined);
+    network.cut();
+    await pair.connect();
+    await arrived(pair, first);
+    await arrived(pair, last);
+
+    expect(found(anna, anna, held)).toBeUndefined();
+    // At most the big one that was on its way went twice; the small one that had arrived never again.
+    expect(count.bytes).toBeLessThanOrEqual(3 * big(0).length + 1_000);
+    expect(boris.messages(boris.chat).map(({ id }) => id)).toEqual([first, last, small].map(id => `p.${id}`));
+    expect(boris.problems).toEqual([]);
+  });
+
+  it('of text shows on both sides before it is zipped', async () => {
+    const pair = await createPair();
+    const { anna, boris, network } = pair;
+    let shown = 0;
+
+    network.watch((device, _data, label) => {
+      if (device === anna.name && label === 'file') {
+        shown = Math.max(shown, boris.messages(boris.chat).length);
+      }
+
+      return null;
+    });
+
+    const sending = anna.do(app => app.sendFiles(anna.chat, [anna.file('big.txt', 'words '.repeat(100_000))]));
+
+    // Only promises already kept in between: far too short to zip it.
+    for (let i = 0; i < 20 && !anna.messages(anna.chat).length; i += 1) {
+      await Promise.resolve();
+    }
+
+    expect(anna.messages(anna.chat)).toHaveLength(1);
+    await anna.wait(sending);
+    await arrived(pair, anna.messages(anna.chat)[0].id);
+    expect(shown).toBe(1);
   });
 
   it('they and we already exchanged isn\'t sent again', async () => {

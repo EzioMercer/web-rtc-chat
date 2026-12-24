@@ -197,6 +197,7 @@
   "file.receiving": "Получение… {percent}%",
   "file.again": "Будет отправлено снова",
   "file.waiting": "Ждёт отправки",
+  "file.turn": "Ждёт своей очереди",
   "file.sentZipped": "отправлено в архиве, {size}",
   "voice.play": "Воспроизвести голосовое сообщение",
   "voice.pause": "Пауза",

@@ -195,6 +195,7 @@
   "file.receiving": "Qəbul edilir… {percent}%",
   "file.again": "Yenidən göndəriləcək",
   "file.waiting": "Göndərilməyi gözləyir",
+  "file.turn": "Növbəsini gözləyir",
   "file.sentZipped": "sıxılmış göndərildi, {size}",
   "voice.play": "Səsli mesajı oxut",
   "voice.pause": "Fasilə",

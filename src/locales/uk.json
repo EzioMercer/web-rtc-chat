@@ -197,6 +197,7 @@
   "file.receiving": "Отримання… {percent}%",
   "file.again": "Буде надіслано знову",
   "file.waiting": "Чекає на надсилання",
+  "file.turn": "Чекає своєї черги",
   "file.sentZipped": "надіслано в архіві, {size}",
   "voice.play": "Відтворити голосове повідомлення",
   "voice.pause": "Пауза",
