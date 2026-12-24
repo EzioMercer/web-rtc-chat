@@ -1,5 +1,6 @@
 import { packFile } from '../../../core/compression/packFile.ts';
 import { fileFingerprint } from '../../../core/history/fileFingerprint.ts';
+import { fileIndex } from '../../../core/history/fileIndex.ts';
 import { loadFileBlob } from '../../../core/history/loadFileBlob.ts';
 import { memoryFileKey } from '../../../core/history/memoryFileKey.ts';
 import { fileTransfers } from '../../../core/webrtc/fileTransfers.ts';
@@ -36,7 +37,8 @@ const DELETED = 'Deleted.';
 // among our texts and files in the order we sent them (see FileOfferSignal); its bytes then go over a data channel of
 // its own, once it is its turn (see uploadTurn): only then is it read. Its content comes from this session's memory, or
 // from storage after a reload. Text-like files are zipped first; through the TURN relay only small ones go (counted
-// zipped). It goes with its fingerprint, so content they and we already exchanged isn't sent again. When it can't go
+// zipped). It goes with its fingerprint, so content they and we already exchanged isn't sent again. One whose content
+// is still to come from a backup goes once it is here (see filesArrived). When it can't go
 // after all, the offer is withdrawn (see FileStopSignal). If the connection breaks, it waits for the next one (see
 // sendPending).
 export const uploadFile = (key: string, id: string): AppThunk<Promise<void>> => async (dispatch) => {
@@ -52,7 +54,7 @@ export const uploadFile = (key: string, id: string): AppThunk<Promise<void>> => 
   const message = find();
 
   if (!message || message.status !== FileStatus.Waiting || session?.channel?.readyState !== 'open'
-    || fileTransfers.has(transfer)) {
+    || fileTransfers.has(transfer) || fileIndex.isAwaited(key, id)) {
     return;
   }
 

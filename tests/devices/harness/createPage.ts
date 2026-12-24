@@ -19,6 +19,8 @@ export type Machine = {
   problems: string[];
   downloads: { name: string; blob: MemoryBlob }[];
   position: { lat: number; lng: number };
+  // Its storage is full: nothing more can be saved.
+  full: boolean;
 };
 
 // The world's time as a test begins.
@@ -41,7 +43,7 @@ const storageArea = () => {
 export const createPage = async (machine: Machine, clock: Clock, network: Network, databases: Databases) => {
   const page: Page = { alive: true, device: machine.name, online: machine.isOnline };
   const began = clock.now();
-  const database = databases.forPage(machine.storage, page);
+  const database = databases.forPage(machine.storage, page, () => machine.full);
   const urls = new Map<string, MemoryBlob>();
   const watches = new Map<number, (position: object) => void>();
 
@@ -92,7 +94,15 @@ export const createPage = async (machine: Machine, clock: Clock, network: Networ
   const window = Object.assign(new EventTarget(), {
     ...timers,
     crypto: machine.crypto,
-    location: { origin: 'https://app.test', href: 'https://app.test/', hash: '', pathname: '/', search: '' },
+    location: {
+      origin: 'https://app.test',
+      href: 'https://app.test/',
+      hash: '',
+      pathname: '/',
+      search: '',
+      // The test does it (device.reload).
+      reload: () => undefined,
+    },
     history: { state: null, replaceState: () => undefined, pushState: () => undefined },
     matchMedia: () => Object.assign(new EventTarget(), { matches: false }),
   });
@@ -127,7 +137,7 @@ export const createPage = async (machine: Machine, clock: Clock, network: Networ
     storage: {
       persisted: async () => true,
       persist: async () => true,
-      estimate: async () => ({ usage: 0, quota: 1e12 }),
+      estimate: async () => ({ usage: 1e12, quota: machine.full ? 1e12 : 2e12 }),
     },
   };
 

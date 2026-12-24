@@ -13,6 +13,9 @@ const byContent = new Map<string, Set<string>>();
 const users = new Map<string, Set<string>>();
 // Chat -> the ids of its messages that have saved content.
 const byChat = new Map<string, Set<string>>();
+// The ids of content not here yet: its row and the messages that use it came with a backup's text, its bytes follow
+// (see restores).
+const awaited = new Set<string>();
 
 const contentKey = (hash: string, size: number) => `${hash}\n${size}`;
 
@@ -35,18 +38,31 @@ const remove = <K, V>(map: Map<K, Set<V>>, key: K, value: V) => {
 };
 
 export const fileIndex = {
-  // The saved content of message `id` in `chat`, if it has some.
+  // The saved content of message `id` in `chat`, if it has some and it is here.
   of: (chat: string, id: string): BlobRow | undefined => {
     const blob = byMessage.get(memoryFileKey(chat, id));
 
-    return blob === undefined ? undefined : blobs.get(blob);
+    return blob === undefined || awaited.has(blob) ? undefined : blobs.get(blob);
   },
   // Saved content with this fingerprint and size, if this device has it.
   find: (hash: string, size: number): BlobRow | undefined => {
-    const [blob] = byContent.get(contentKey(hash, size)) ?? [];
+    const blob = [...byContent.get(contentKey(hash, size)) ?? []].find(id => !awaited.has(id));
 
     return blob === undefined ? undefined : blobs.get(blob);
   },
+  // The contents with this fingerprint and size that are still to come (one per backup they come from).
+  awaiting: (hash: string, size: number): string[] => [...byContent.get(contentKey(hash, size)) ?? []]
+    .filter(id => awaited.has(id)),
+  // Content still to come, by its id; undefined once it is here or no message uses it any more.
+  toCome: (blob: string): BlobRow | undefined => (awaited.has(blob) ? blobs.get(blob) : undefined),
+  // Whether the content of message `id` in `chat` is still to come.
+  isAwaited: (chat: string, id: string): boolean => awaited.has(byMessage.get(memoryFileKey(chat, id)) ?? ''),
+  // The messages that use content `blob`.
+  usersOf: (blob: string): { chat: string; id: string }[] => [...users.get(blob) ?? []].map((key) => {
+    const [chat, id] = key.split('\n');
+
+    return { chat, id };
+  }),
   // Whether content `blob` is used by a message.
   has: (blob: string) => blobs.has(blob),
   // The messages of `chat` whose saved content has this fingerprint and size.
@@ -54,15 +70,21 @@ export const fileIndex = {
     const prefix = memoryFileKey(chat, '');
 
     return [...byContent.get(contentKey(hash, size)) ?? []]
+      .filter(blob => !awaited.has(blob))
       .flatMap(blob => [...users.get(blob) ?? []])
       .filter(key => key.startsWith(prefix))
       .map(key => key.slice(prefix.length));
   },
-  // The messages of `chat` that have saved content.
+  // The messages of `chat` that have saved content, here or still to come.
   filesOf: (chat: string): string[] => [...byChat.get(chat) ?? []],
-  // Ties message `id` of `chat` to content `row` (after detach took away what it had before).
-  attach: (chat: string, id: string, row: BlobRow) => {
+  // Ties message `id` of `chat` to content `row` (after detach took away what it had before). `toCome`: its bytes
+  // aren't here yet.
+  attach: (chat: string, id: string, row: BlobRow, toCome = false) => {
     const key = memoryFileKey(chat, id);
+
+    if (toCome) {
+      awaited.add(row.id);
+    }
 
     blobs.set(row.id, row);
     add(byContent, contentKey(row.hash, row.size), row.id);
@@ -89,6 +111,7 @@ export const fileIndex = {
 
     if (unused) {
       blobs.delete(blob);
+      awaited.delete(blob);
 
       if (row) {
         remove(byContent, contentKey(row.hash, row.size), blob);
@@ -98,6 +121,6 @@ export const fileIndex = {
     return { blob, unused };
   },
   clear: () => {
-    [byMessage, blobs, byContent, users, byChat].forEach(map => map.clear());
+    [byMessage, blobs, byContent, users, byChat, awaited].forEach(map => map.clear());
   },
 };

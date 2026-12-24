@@ -6,8 +6,10 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   keyboard, from the paper clip), the TURN
   limit, zipped files and echo detection with the guard.
 - `scripts/e2e-backup.mjs`: saved chats, backups and restores in Chromium, Firefox and WebKit
-  (also across them), errors, name clashes, protection changes, one tab, a 1 GB backup's memory use, and each file
-  once in a backup with the saved map ticked or not, restored into SQLite and IndexedDB (part `once`).
+  (also across them), errors, a backup damaged or cut off in its files (the messages here, the bubbles and Settings
+  saying what isn't, only that brought by the same backup), name clashes, protection changes, one tab, a 1 GB backup
+  made and restored while the app is used (memory, cancelling, a tab closed while the files come), and each file once in
+  a backup with the saved map ticked or not, restored into SQLite and IndexedDB (part `once`).
 - `scripts/e2e-batches.mjs`: batches between Chromium and Chromium and WebKit: a text in one of its
   own, confirmed once and only when saved (not while the save goes on, nor when it fails: then sent again, there
   once), five different changes lost on the way going again in one batch with one answer, two messages deleted
@@ -119,7 +121,7 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   the list's words with no chats; Chromium with Chromium and with WebKit; screenshots.
 - `scripts/e2e-dialog.mjs`: the windows in Chromium, Firefox and WebKit: on top, focus (the window,
   a field with autoFocus, Tab kept inside, back to what opened it; not to a text field on a phone), Escape, X, a tap
-  beside, a window replacing another, a question over a window, a second Escape the browser forces, the backup's
+  beside, a window replacing another, a question over a window, a second Escape the browser forces, a restore's
   progress over a window, over full screen; screenshots.
 - `scripts/e2e-storage.mjs`: both engines (SQLite; IndexedDB in Chromium without WebAssembly,
   with SQLite not downloaded, and WebKit's private window) in Chromium, Firefox and WebKit: messages, ids and a name

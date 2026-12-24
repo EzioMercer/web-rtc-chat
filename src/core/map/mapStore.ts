@@ -178,6 +178,37 @@ export const mapStore = {
       await deleteBytes(state, [before.id]);
     }
   },
+  // Takes a piece of a backup's map, `bytes` as it was saved (zipped), unless this device's own was seen later.
+  adopt: async (name: string, piece: Omit<SavedPiece, 'id'>, bytes: Uint8Array<ArrayBuffer>): Promise<void> => {
+    const state = await load();
+
+    const isNewer = () => (state.list.pieces[name]?.seen ?? -Infinity) < piece.seen;
+
+    // A temporary identity's map is only what it looked at itself.
+    if (state.memory || !isNewer()) {
+      return;
+    }
+
+    const id = bytesToB64(randomBytes(12));
+
+    await data.write([{ type: ChangeType.PutMapPiece, id, bytes }]);
+
+    // Loaded anew, or looked at, meanwhile.
+    if (current !== state || !isNewer()) {
+      await data.write([{ type: ChangeType.DeleteMapPieces, ids: [id] }]);
+
+      return;
+    }
+
+    const before = state.list.pieces[name];
+
+    state.list.pieces[name] = { ...piece, id };
+    saveList(state);
+
+    if (before) {
+      await deleteBytes(state, [before.id]);
+    }
+  },
   // The newest map build we know of, and noting a newer one.
   build: async (): Promise<string | undefined> => (await load()).list.build,
   noteBuild: async (build: string): Promise<void> => {
@@ -210,12 +241,6 @@ export const mapStore = {
     const state = await load();
 
     return state.memory ? state.memory.get(id) ?? null : data.mapPiece(id);
-  },
-  // Forgets what was read (a restore saved another list): it is read again when next needed.
-  forget: () => {
-    window.clearTimeout(saveTimer);
-    current = null;
-    loading = null;
   },
   // Deletes the whole saved map, the world's levels too.
   clear: async (): Promise<void> => {

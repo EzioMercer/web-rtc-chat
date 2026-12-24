@@ -1,5 +1,5 @@
 import { data } from '../../../core/storage/data.ts';
-import { backupEnded, backupSized, backupStarted } from '../../backup/backupSlice.ts';
+import { coverEnded, coverProgress, coverSized, coverStarted } from '../../backup/backupSlice.ts';
 import type { AppThunk } from '../../store.ts';
 import { backupRun } from '../backup/backupRun.ts';
 import { progressReporter } from '../backup/progressReporter.ts';
@@ -12,31 +12,29 @@ export const moveSavedData = (): AppThunk<Promise<void>> => async (dispatch) => 
     return;
   }
 
-  const controller = new AbortController();
-  const report = progressReporter(dispatch);
+  const signal = backupRun.begin();
+  const report = progressReporter(done => dispatch(coverProgress(done)));
   let shown = false;
-
-  backupRun.controller = controller;
 
   try {
     await data.move((done, total) => {
       if (!shown) {
         shown = true;
-        dispatch(backupStarted({ title: 'storage.moving', note: 'storage.movingNote', total }));
+        dispatch(coverStarted({ title: 'storage.moving', note: 'storage.movingNote', total }));
       }
 
-      dispatch(backupSized(total));
+      dispatch(coverSized(total));
       report(done);
-    }, controller.signal);
+    }, signal);
   } catch (err) {
-    if (!controller.signal.aborted) {
+    if (!signal.aborted) {
       console.warn('The saved data could not move to SQLite yet', err);
     }
   } finally {
-    backupRun.controller = null;
+    backupRun.end();
 
     if (shown) {
-      dispatch(backupEnded());
+      dispatch(coverEnded());
     }
   }
 };

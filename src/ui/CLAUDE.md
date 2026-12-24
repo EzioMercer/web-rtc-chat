@@ -15,12 +15,12 @@ emoji in Unicode's groups and order, only those this device draws (drawableEmoji
 the scroll, a search by their words in the app's language and English, an emoji put in the search picked at once; loaded
 when opened), MediaVideo (plays a MediaStream), QrCode, QrScanner (the browser's own code reader where it reads QR
 codes, else jsQR: loadQrReader; only the square shown is looked through: scanArea), Logo, Avatar (a picture, letter or
-icon), MessageMeta (a message's time and DeliveryMark, in the bubble's corner), Picture (a picture sent or about to be: with animations
-off, the first frame of one that moves), Rich (a translated sentence with a link, button or bold word inside it, put
-where each language's {placeholder} is), Spinner, Calendar (a month's days in weeks from the first weekday of Formats;
-its title opens the year's months, theirs the years; only the days, months and years given can be chosen),
-PartBoundary (around a part the rest can do without: one that can't be drawn takes only its own place, with Try again,
-Reload and the details for a bug report; `keep`: what must stay in reach), WindowBoundary (the same around a window),
-ErrorBoundary (what both are made of), Notice (a
-small box under the chat list, with buttons if any: the update notice, and the clock notice, which stays until the
-device clock is fixed)
+icon), MessageMeta (a message's time and DeliveryMark, in the bubble's corner), Picture (a picture sent or about to be:
+with animations off, the first frame of one that moves), Rich (a translated sentence with a link, button or bold word
+inside it, put where each language's {placeholder} is), Spinner, Calendar (a month's days in weeks from the first
+weekday of Formats; its title opens the year's months, theirs the years; only the days, months and years given can be
+chosen), PartBoundary (around a part the rest can do without: one that can't be drawn takes only its own place, with
+Try again, Reload and the details for a bug report; `keep`: what must stay in reach), WindowBoundary (the same around a
+window), ErrorBoundary (what both are made of), Notice (a small box under the chat list, with buttons if any: the update
+notice, and the clock notice, which stays until the device clock is fixed), BackgroundBar (a line of text with a bar
+under it, above the chats: something going on while the app is used)

@@ -3,6 +3,8 @@ import { hasFileContent } from '../../../core/history/hasFileContent.ts';
 import { loadFileBlob } from '../../../core/history/loadFileBlob.ts';
 import { FileError, type FileMessage, FileStatus, MessageAuthor } from '../../../core/chat/types.ts';
 import { AppError } from '../../../core/i18n/AppError.ts';
+import { isAwaited } from '../../../store/backup/isAwaited.ts';
+import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { scrollParent } from '../../../utils/scrollParent.ts';
 import { KEEP_NEAR, OPEN_AHEAD } from '../config.ts';
 
@@ -30,8 +32,10 @@ const inUse = (element: HTMLElement) => {
 export const useFileUrl = (chat: string, file: FileMessage, shown: boolean) => {
   const ref = useRef<HTMLDivElement>(null);
   const [opened, setOpened] = useState(CLOSED);
-  // Ours is saved as soon as it is chosen (see persistence), so one still to be sent shows too.
-  const saved = !file.url && (file.status === FileStatus.Done || file.from === MessageAuthor.Me);
+  const awaited = useAppSelector(state => isAwaited(state.backup, chat, file.id));
+  // Ours is saved as soon as it is chosen (see persistence), so one still to be sent shows too. One still to come from
+  // a backup is opened once it is here.
+  const saved = !awaited && !file.url && (file.status === FileStatus.Done || file.from === MessageAuthor.Me);
   const { id, size, mime } = file;
 
   useEffect(() => {

@@ -12,6 +12,8 @@ import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
 import { Logo } from '../../../ui/Logo/Logo.tsx';
 import { SettingsDialog } from '../../settings/SettingsDialog/SettingsDialog.tsx';
 import { useAnyUnread } from '../../contacts/useAnyUnread.ts';
+import { BackupJob } from '../../backup/BackupJob/BackupJob.tsx';
+import { BackupNotice } from '../../backup/BackupNotice/BackupNotice.tsx';
 import { FilesMoving } from '../FilesMoving/FilesMoving.tsx';
 import { UpdateNotice } from '../UpdateNotice/UpdateNotice.tsx';
 import { ClockNotice } from '../ClockNotice/ClockNotice.tsx';
@@ -74,7 +76,9 @@ export const Sidebar = ({ className, main }: Props) => {
         </Button>
       </div>
       <FilesMoving />
+      <BackupJob />
       <ContactList />
+      <BackupNotice />
       <ClockNotice />
       <UpdateNotice />
       {dialog !== null && (

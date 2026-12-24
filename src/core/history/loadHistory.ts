@@ -13,6 +13,7 @@ import { placedMessages } from './placedMessages.ts';
 import { historyState } from './historyState.ts';
 import { isSaving } from './isSaving.ts';
 import { positions } from './positions.ts';
+import { restores } from './restores.ts';
 import type { StoredChatInfo } from './types.ts';
 import { now } from '../time/now.ts';
 
@@ -38,11 +39,13 @@ const keepWaiting = (ids: unknown, messages: Message[], time: number): string[] 
 
 // Fills the file index, and deletes the rows of what belongs to no chat (a contact deleted while the tab closed), of a
 // file whose message has no row (the tab closed between saving a file we chose and saving its message), and of content
-// no message uses. The content itself goes once the app shows (see removeLostContent).
+// no message uses. The content itself goes once the app shows (see removeLostContent). Content still to come from a
+// backup (see restores) is known as such.
 const indexFiles = async (strays: string[]) => {
   const changes: Change[] = strays.map(chat => ({ type: ChangeType.DeleteChat, chat }));
   const gone = new Set(strays);
   const blobs = new Map((await data.blobs()).map(blob => [blob.id, blob]));
+  const toCome = await restores.load(blobs);
 
   (await data.attachments()).forEach(({ chat, message, blob, hasMessage }) => {
     if (gone.has(chat)) {
@@ -52,7 +55,7 @@ const indexFiles = async (strays: string[]) => {
     const row = blobs.get(blob);
 
     if (hasMessage && row) {
-      fileIndex.attach(chat, message, row);
+      fileIndex.attach(chat, message, row, toCome.has(blob));
     } else {
       changes.push({ type: ChangeType.Detach, chat, message });
     }

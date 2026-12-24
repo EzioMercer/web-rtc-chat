@@ -2,7 +2,7 @@ import { chatOf } from '../chat/chatOf.ts';
 import type { ChatState, FileMessage } from '../chat/types.ts';
 import { readChat } from '../history/readChat.ts';
 import { toStored } from '../history/toStored.ts';
-import { savedFiles } from './savedFiles.ts';
+import { hasContent } from './hasContent.ts';
 
 // Text kept from the start of the chats, to see how well they zip.
 const SAMPLE_CHARS = 256 * 1024;
@@ -24,7 +24,7 @@ export const scanChats = async (chats: string[], loaded: ChatState) => {
       const text = JSON.stringify(messages.map(toStored));
 
       scan.count += messages.length;
-      scan.files.push(...savedFiles(messages));
+      messages.filter(hasContent).forEach(message => scan.files.push(message));
       scan.text += messages.length ? text.length : 0;
 
       if (sample.length < SAMPLE_CHARS) {

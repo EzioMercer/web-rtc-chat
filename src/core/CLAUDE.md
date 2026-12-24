@@ -14,9 +14,12 @@ Folders without a CLAUDE.md of their own:
   or when no relay took what we sent)
 - `identity/` keys, the encrypted vault (a data key under the protection's key), contacts, settings; passphrase/ (the
   key made from a passphrase: Argon2id in a worker, on the page where it can't run)
-- `backup/` the .p2pchat file: createBackupWriter / createRecordReader, writeBackup, restoreBackup, scanChats (each
-  chat's count, files and a sample of text, read from the saved data, for the plan and the estimate), openStreamDownload
-  (+ public/sw.js, which streams it to disk)
+- `backup/` the .p2pchat file. Making: collectBackup (the chats as they are now), writeBackup (writeText,
+  writeContents, writeMap) through createBackupWriter, ahead (a few pieces prepared at once), scanChats and
+  measureBackup (each chat's count, files and a sample of text, read from the saved data, for the plan and the
+  estimate), openStreamDownload (+ public/sw.js, which streams it to disk). Restoring: createRecordReader and
+  openRecords, readBackupPreview, then restoreText (readText, chooseChats, mergeContacts, saveText or keepText), then
+  restoreFiles (readParts, restoreContent, restoreMap); skipText for only the missing files
 - `failure/` what went wrong, for the screens that say so: failureOf (FailureKind, by the errors thrown for it:
   StorageClosed, MissingFile), failureReport (for a bug report: nothing anyone wrote, no name, key or invite in it)
 - `tab/` claimTab: one tab at a time (Web Locks)

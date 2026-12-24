@@ -66,6 +66,15 @@ export const createContentWriter = (size: number, sink: ContentSink, type: strin
         }
       }
     },
+    // Resolves once what was added is saved: before more is added when it comes faster than the device saves it.
+    // Throws when it couldn't be saved.
+    written: async () => {
+      await saving;
+
+      if (saveError) {
+        throw saveError;
+      }
+    },
     // Once every byte was added: its fingerprint, and the content saved (`row`) or kept (`content`).
     finish: async (): Promise<{ hash: string; row?: BlobRow; content?: Blob }> => {
       if (total !== size) {

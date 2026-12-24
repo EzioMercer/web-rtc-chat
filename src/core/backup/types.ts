@@ -21,7 +21,11 @@ export type BackupChat = {
 };
 
 export type BackupInfo = {
+  // This backup's own random id: how a restore that was interrupted knows it again (see restores).
+  id: string;
   createdAt: number;
+  // About how many bytes of the file its text takes, for the progress of a restore.
+  textBytes: number;
   // The contacts' chats, each with a Contact record right after this one, in the same order.
   chats: BackupChat[];
   // Notes (see NOTES_KEY), when they are in the backup: they have no contact.
@@ -53,19 +57,18 @@ export type PinsRecord = {
   shared?: string[];
 };
 
-// A file message of `chat` and the content it uses (a ContentRecord's id).
-export type FileRecord = {
+// File messages of `chat`, each with the number of its content (see ContentsRecord).
+export type FilesRecord = {
   chat: string;
-  id: string;
-  content: number;
+  files: [string, number][];
 };
 
-// A file's content, numbered in this backup; `chats` use it (so a restore knows whether it is wanted).
-export type ContentRecord = {
-  id: number;
-  size: number;
-  chats: string[];
-};
+// A file's content: its number in this backup, its size, and its fingerprint (see core/history/fingerprints).
+export type BackupContent = { id: number; size: number; hash: string };
+
+export type ContentsRecord = { contents: BackupContent[] };
+
+export type ContentRecord = { id: number };
 
 export type MapRecord = {
   // The newest map build the device knew of.
@@ -80,6 +83,9 @@ export type MapPieceRecord = {
   size: number;
   keep?: boolean;
 };
+
+// How many records come before this one.
+export type EndRecord = { records: number };
 
 // What to put into a backup, per chat (a contact's, or Notes).
 export type ChatChoice = {

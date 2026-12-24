@@ -531,6 +531,22 @@ const windowScreens = async (type) => {
   await page.setViewportSize({ width: 390, height: 820 });
   await scan(page, 'The chat list alone');
   await page.setViewportSize({ width: 1100, height: 820 });
+  // Above the list and under it: a backup being made, and how one ended.
+  await page.evaluate(async () => {
+    const { store } = await import('/web-rtc-chat/src/store/store.ts');
+    const { jobEnded, jobProgress, jobStarted } = await import('/web-rtc-chat/src/store/backup/backupSlice.ts');
+
+    store.dispatch(jobEnded({ kind: 1, error: { key: 'restore.stopped' }, files: 2 }));
+    window.showBackup = () => {
+      store.dispatch(jobStarted({ kind: 0, total: 100 }));
+      store.dispatch(jobProgress(40));
+    };
+    window.hideBackup = () => store.dispatch(jobEnded(null));
+  });
+  await scan(page, 'A restore that ended');
+  await page.evaluate(() => window.showBackup());
+  await scan(page, 'A backup being made');
+  await page.evaluate(() => window.hideBackup());
   await page.getByRole('button', { name: 'Settings' }).click();
   await scan(page, 'Settings');
 

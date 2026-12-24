@@ -1,8 +1,16 @@
-.moving {
+.work {
   display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-xl) var(--space-2xs);
+}
+
+.progress {
+  display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-2xs);
-  padding: var(--space-xs) var(--space-xl) var(--space-2xs);
+  min-width: 0;
 }
 
 .text {

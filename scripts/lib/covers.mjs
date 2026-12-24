@@ -90,6 +90,7 @@ const COVERS = {
   'src/store/thunks/time/': 'time',
   'src/store/ui/': 'archive drafts edit notes pick pick-chats reply unread',
 
+  'src/ui/BackgroundBar/': 'backup storage a11y',
   'src/ui/Calendar/': 'pages a11y',
   'src/ui/Dialog/': 'dialog a11y',
   'src/ui/EmojiPicker/': 'reaction profile a11y',

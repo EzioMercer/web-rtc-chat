@@ -7,6 +7,7 @@ import { messageIndex } from '../../../core/chat/messageIndex.ts';
 import { type Message, MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
 import { useFormat } from '../../../hooks/useFormat.ts';
 import { useT } from '../../../hooks/useT.ts';
+import { isAwaited } from '../../../store/backup/isAwaited.ts';
 import { ChatReach } from '../../../store/contacts/ChatReach.ts';
 import { reachOf } from '../../../store/contacts/reachOf.ts';
 import { ourName } from '../../../store/profile/ourName.ts';
@@ -52,7 +53,9 @@ export const PickBar = ({ convKey }: Props) => {
     .filter((message): message is Message => message !== undefined && message.kind !== MessageKind.Deleted)
     .sort((a, b) => messageIndex(list, a.id) - messageIndex(list, b.id));
   const count = picked.length;
-  const forwards = count > 0 && picked.every(canForward);
+  // One still to come from a backup can't be forwarded yet.
+  const awaited = useAppSelector(state => picked.some(({ id }) => isAwaited(state.backup, convKey, id)));
+  const forwards = count > 0 && !awaited && picked.every(canForward);
   const copies = picked.some(message => message.from !== MessageAuthor.System);
   const offersEveryone = reach === ChatReach.Everyone && count > 0
     && picked.every(message => message.from === MessageAuthor.Me)

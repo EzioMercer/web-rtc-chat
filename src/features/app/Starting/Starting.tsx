@@ -13,7 +13,7 @@ const SLOW = { kind: FailureKind.Slow, report: failureReport(new Error('The star
 // While the app starts: nothing, as it is over in a moment. When it isn't, a page that says so, with a way to reload;
 // the start goes on under it. While the saved data moves, its own progress covers the page (see BackupProgress).
 export const Starting = () => {
-  const moving = useAppSelector(state => state.backup.running);
+  const moving = useAppSelector(state => state.backup.cover !== null);
   const [slow, setSlow] = useState(false);
 
   useEffect(() => {

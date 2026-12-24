@@ -4,10 +4,12 @@ import { type FileMessage, FileStatus } from '../../../core/chat/types.ts';
 import { cx } from '../../../utils/cx.ts';
 import styles from './VoiceBubble.module.css';
 import { useT } from '../../../hooks/useT.ts';
+import { useRestoringText } from '../../../hooks/useRestoringText.ts';
 import { fileErrorText } from '../../chat/fileErrorText.ts';
 import { useFormat } from '../../../hooks/useFormat.ts';
 
 type Props = {
+  chat: string;
   file: FileMessage;
 };
 
@@ -18,7 +20,8 @@ const FLAT = Array.from({ length: 40 }, () => 4);
 const JUMP_SECONDS = 5;
 
 // A voice message: play button, waveform (tap it to jump; by keyboard, the arrow keys, Home and End), and the time.
-export const VoiceBubble = ({ file }: Props) => {
+export const VoiceBubble = ({ chat, file }: Props) => {
+  const restoring = useRestoringText(chat, file.id);
   const t = useT();
   const format = useFormat();
   const { url, note, status, transferred, size, from, error } = file;
@@ -98,6 +101,10 @@ export const VoiceBubble = ({ file }: Props) => {
   };
 
   const meta = () => {
+    if (restoring !== null) {
+      return restoring;
+    }
+
     if (file.queued) {
       return `◷ ${t('file.turn')}`;
     }

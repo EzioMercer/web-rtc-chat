@@ -1,7 +1,8 @@
 // Saved chats and backups, in Chromium, Firefox and WebKit: chats and files survive a reload; backups (text only,
 // with media, per chat, skipped chats) restore on a new device and across engines; name clashes; wrong passwords and
-// damaged files change nothing; cancelling; one tab at a time; changing protection keeps everything; a big backup
-// streams to disk.
+// files damaged in their text change nothing; damaged or cut further on, or the tab closed while the files come, only
+// the missing files are brought by the same backup chosen again; cancelling; one tab at a time; changing protection
+// keeps everything; a big backup is made and restored while the app is used, and never fills the memory.
 //   npm run e2e -- backup
 // BIG_MB sets the big backup's size (default 1024).
 import { execSync } from 'node:child_process';
@@ -200,10 +201,35 @@ const snapshot = page => page.evaluate(async () => {
     contacts: contacts.list.map(c => ({ ...c, key: contactKeys.get(c.id)?.publicKey }))
       .map(({ id, name, myKey, key }) => ({ id, name, myKey, key })),
     chats,
-    unread: Object.fromEntries(Object.entries(chat).map(([key, { unread }]) => [key, unread])),
+    // Sorted: in what order the store has the chats says nothing.
+    unread: Object.entries(chat).map(([key, { unread }]) => [key, unread]).sort(([a], [b]) => (a < b ? -1 : 1)),
     paused: store.getState().app.paused,
   };
 });
+
+// What the app is doing, without reading any file.
+const snapshotState = page => page.evaluate(async () => {
+  const { store } = await import('/web-rtc-chat/src/store/store.ts');
+  const { app, backup, chat } = store.getState();
+  const messages = Object.values(chat).flatMap(({ messages }) => messages);
+
+  return {
+    paused: app.paused,
+    job: backup.job !== null,
+    texts: messages.flatMap(({ text }) => (text ? [text] : [])),
+    names: messages.flatMap(({ name }) => (name ? [name] : [])),
+  };
+});
+
+// Deletes the file message with this name, as its menu does.
+const deleteFile = (page, name) => page.evaluate(async (name) => {
+  const { store } = await import('/web-rtc-chat/src/store/store.ts');
+  const { deleteMessage } = await import('/web-rtc-chat/src/store/thunks/chat/deleteMessage.ts');
+  const [chat, { messages }] = Object.entries(store.getState().chat)
+    .find(([, { messages }]) => messages.some(m => m.name === name));
+
+  await store.dispatch(deleteMessage(chat, messages.find(m => m.name === name).id));
+}, name);
 
 const openSettings = async (page) => {
   await page.getByRole('button', { name: 'Settings' }).click();
@@ -211,8 +237,9 @@ const openSettings = async (page) => {
 };
 
 // Makes a backup through the dialog and returns the downloaded file's path. `perChat`: { name: { include, media } }.
+// `whileRunning`: done once the window is closed, while the backup is still made; `cancel`: it is stopped then.
 const exportBackup = async (page, options) => {
-  const { password, media = true, perChat, passphrase, file, cancelAfterMs, whileRunning, map } = options;
+  const { password, media = true, perChat, passphrase, file, cancel, whileRunning, map } = options;
 
   await openSettings(page);
   await page.getByRole('button', { name: 'Chats and backup' }).click();
@@ -262,35 +289,44 @@ const exportBackup = async (page, options) => {
   await page.waitForFunction(() => ![...document.querySelectorAll('button')]
     .find(b => b.textContent === 'Make backup')?.disabled);
 
-  if (cancelAfterMs !== undefined) {
-    await page.getByRole('button', { name: 'Make backup' }).click();
-    await page.waitForTimeout(cancelAfterMs);
-    await whileRunning?.();
-    await page.getByRole('alertdialog', { name: 'Making a backup' }).getByRole('button', { name: 'Cancel' }).click();
-
-    return null;
-  }
-
   const [download] = await Promise.all([
     page.waitForEvent('download', { timeout: 120000 }),
     page.getByRole('button', { name: 'Make backup' }).click(),
   ]);
+
+  // It goes on in the background: the window can be closed.
+  await page.getByRole('button', { name: 'Done' }).click({ timeout: 120000 });
+  await closeDialogs(page);
+  await whileRunning?.();
+
+  if (cancel) {
+    await jobBar(page, 'Making a backup').waitFor();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+
+    return null;
+  }
+
   // A WebKit window with its own profile has no browser object (see newContext).
   const path = join(dir, file ?? `${page.context().browser()?.browserType().name() ?? 'webkit'}-${Date.now()}.p2pchat`);
 
   await download.saveAs(path);
-  await page.getByRole('button', { name: 'Done' }).waitFor({ timeout: 120000 });
+  await page.getByText('The backup is ready.').waitFor({ timeout: 120000 });
   check(/^p2p-chat-\d{4}-\d\d-\d\d_\d\d-\d\d\.p2pchat$/.test(download.suggestedFilename()), `file name ${download.suggestedFilename()}`);
-  await page.getByRole('button', { name: 'Done' }).click();
-  await closeDialogs(page);
+  await closeNotice(page);
 
   return path;
 };
 
-// Restores a backup through the dialog. `protection` on the setup screen; `skip`: chat names; `clash`: answer.
-// Returns the error shown, or null.
+// The bar above the chats while a backup is made or restored files come.
+const jobBar = (page, name) => page.getByRole('progressbar', { name });
+
+const closeNotice = page => page.getByRole('button', { name: 'Close', exact: true }).click();
+
+// Restores a backup through the dialog. `protection` on the setup screen; `skip`: chat names; `clash`: answer;
+// `missing`: only the files that aren't here yet; `whileComing`: done once the app is open, while the files come.
+// Returns what went wrong, as the window says it, or the notice after the files came; or null.
 const importBackup = async (page, path, options = {}) => {
-  const { password, protection, passphrase, skip = [], media, clash, perClash } = options;
+  const { password, protection, passphrase, skip = [], media, clash, perClash, missing, whileComing } = options;
 
   if (protection) {
     await page.getByRole('button', { name: 'Restore from a backup file' }).click();
@@ -318,12 +354,22 @@ const importBackup = async (page, path, options = {}) => {
   await dialog.getByLabel('Backup password').fill(password);
   await dialog.getByRole('button', { name: 'Open' }).click();
   await Promise.race([
-    dialog.getByRole('checkbox').first().waitFor({ timeout: 30000 }),
+    dialog.getByRole('checkbox').or(dialog.getByRole('button', { name: 'Bring the missing files' })).first()
+      .waitFor({ timeout: 30000 }),
     error.waitFor({ timeout: 30000 }),
   ]);
 
   if (await error.isVisible()) {
     return error.textContent();
+  }
+
+  if (missing) {
+    await dialog.getByRole('button', { name: 'Bring the missing files' }).click();
+    await dialog.getByRole('button', { name: 'Done' }).click({ timeout: 180000 });
+    await closeDialogs(page);
+    await whileComing?.();
+
+    return filesCame(page);
   }
 
   for (const name of skip) {
@@ -359,11 +405,30 @@ const importBackup = async (page, path, options = {}) => {
   if (await dialog.getByRole('button', { name: 'Done' }).isVisible()) {
     await dialog.getByRole('button', { name: 'Done' }).click();
     await closeDialogs(page);
+    await whileComing?.();
 
-    return null;
+    return filesCame(page);
   }
 
   return dialog.locator('p').filter({ hasText: /stopped|damaged|space|missing/i }).first().textContent();
+};
+
+// Waits until a restore's files came or stopped coming: null, or what the notice says (and closes it).
+const filesCame = async (page) => {
+  await page.getByRole('button', { name: 'Settings' }).waitFor();
+  await jobBar(page, 'Restoring files').waitFor({ state: 'detached', timeout: 300000 });
+
+  const notice = page.getByText('Not everything is restored yet.');
+
+  if (!await notice.isVisible()) {
+    return null;
+  }
+
+  const said = await notice.locator('..').textContent();
+
+  await closeNotice(page);
+
+  return said;
 };
 
 // Escape until no window is left: each one steps back to the window it replaced, then Settings closes.
@@ -481,29 +546,40 @@ const roundTrip = async (engine) => {
   return { a, before, full };
 };
 
+// The first bytes of a backup: its text, the first part of the file, is longer here.
+const IN_TEXT = 3000;
+
+const fileOf = (name, bytes) => {
+  const path = join(dir, `${name}.p2pchat`);
+
+  writeFileSync(path, bytes);
+
+  return path;
+};
+
+const withChange = (bytes, at) => {
+  const changed = Buffer.from(bytes);
+
+  changed[at] ^= 1;
+
+  return changed;
+};
+
 // 2. Errors change nothing.
 const errors = async ({ a, before, full }) => {
   const { engine, page } = a;
-  const random = join(dir, 'random.p2pchat');
-  const cut = join(dir, `cut-${engine}.p2pchat`);
-  const flipped = join(dir, `flipped-${engine}.p2pchat`);
   const bytes = readFileSync(full);
-
-  writeFileSync(random, Buffer.from('this is not a backup at all'));
-  writeFileSync(cut, bytes.subarray(0, Math.floor(bytes.length * 0.7)));
-
-  const changed = Buffer.from(bytes);
-
-  changed[Math.floor(changed.length / 2)] ^= 1;
-  writeFileSync(flipped, changed);
+  const random = fileOf('random', Buffer.from('this is not a backup at all'));
+  const cut = fileOf(`cut-${engine}`, bytes.subarray(0, IN_TEXT));
+  const flipped = fileOf(`flipped-${engine}`, withChange(bytes, IN_TEXT));
 
   check(/not a P2P Chat backup/.test(await importBackup(page, random, { password: 'x' }) ?? ''), `[${engine}] a file that isn't a backup is refused`);
   await closeDialogs(page);
   check(/Wrong password/.test(await importBackup(page, full, { password: 'wrong password' }) ?? ''), `[${engine}] a wrong password is refused`);
   await closeDialogs(page);
-  check(/damaged/.test(await importBackup(page, cut, { password: 'correct horse battery staple' }) ?? ''), `[${engine}] a cut-off backup is refused`);
+  check(/damaged/.test(await importBackup(page, cut, { password: 'correct horse battery staple' }) ?? ''), `[${engine}] a backup cut off in its text is refused`);
   await closeDialogs(page);
-  check(/damaged/.test(await importBackup(page, flipped, { password: 'correct horse battery staple' }) ?? ''), `[${engine}] a changed byte is noticed`);
+  check(/damaged/.test(await importBackup(page, flipped, { password: 'correct horse battery staple' }) ?? ''), `[${engine}] a byte changed in its text is noticed`);
   await closeDialogs(page);
 
   const after = await snapshot(page);
@@ -511,7 +587,64 @@ const errors = async ({ a, before, full }) => {
   check(same(after.chats, before.chats) && !after.paused, `[${engine}] after failed restores nothing changed`);
 };
 
-// 3. Restoring into a device that has chats: same entry replaced, name clashes answered.
+// 3. A backup damaged or cut off in its files, or a tab closed while they come: the messages are here, the files that
+// aren't say so, and the same backup chosen again brings only those.
+const interrupted = async ({ engine, before, full }) => {
+  const password = 'correct horse battery staple';
+  const bytes = readFileSync(full);
+  const files = Object.values(before.chats).flat().filter(message => message.hash);
+
+  const here = async page => Object.values((await snapshot(page)).chats).flat()
+    .filter(({ hash }) => hash && !hash.startsWith('error')).length;
+
+  const cases = {
+    'cut off': bytes.subarray(0, Math.floor(bytes.length * 0.7)),
+    'changed': withChange(bytes, Math.floor(bytes.length / 2)),
+  };
+
+  for (const [what, damaged] of Object.entries(cases)) {
+    const { page } = await device(engine);
+    const path = fileOf(`${what}-${engine}`, damaged);
+    const said = await importBackup(page, path, { password, protection: 'No protection' });
+
+    const told = /damaged/.test(said ?? '') && /n't here yet/.test(said ?? '');
+
+    check(told, `[${engine}] ${what} in its files: ${said}`);
+
+    const some = await here(page);
+
+    check(some < files.length, `[${engine}] ${what}: ${some} of ${files.length} files are here`);
+    await page.reload();
+    await page.getByRole('button', { name: 'Settings' }).waitFor();
+    check(await here(page) === some, `[${engine}] ${what}: the same after a reload`);
+
+    // The biggest one, in the first chat, isn't here in either.
+    await page.getByRole('button', { name: /^Bob/ }).first().click();
+    await page.getByText('Not restored yet').first().waitFor({ timeout: 10000 }).catch(() => undefined);
+    check(await page.getByText('Not restored yet').first().isVisible(), `[${engine}] ${what}: its bubble says so`);
+    await openSettings(page);
+    await page.getByRole('button', { name: 'Chats and backup' }).click();
+
+    const inSettings = page.getByText(/from the backup made on .* here yet/);
+
+    check(await inSettings.isVisible(), `[${engine}] ${what}: Settings says so`);
+    await closeDialogs(page);
+
+    // Only the files come: a message written since stays.
+    await page.locator('form textarea').fill('written since');
+    await page.keyboard.press('Enter');
+
+    const rest = await importBackup(page, full, { password, missing: true });
+    const after = await snapshot(page);
+
+    check(rest === null, `[${engine}] ${what}: the same backup brings the rest (${rest})`);
+    check(after.chats.Bob.at(-1).text === 'written since', `[${engine}] ${what}: a newer message stays`);
+    after.chats.Bob.pop();
+    check(same(after.chats, before.chats), `[${engine}] ${what}: every file is here now`);
+  }
+};
+
+// 4. Restoring into a device that has chats: same entry replaced, name clashes answered.
 const clashes = async ({ engine, full, before }) => {
   for (const [answer, expect] of [
     ['This device\'s', { names: ['Bob', 'Carol', 'Dave'], bobFromBackup: false }],
@@ -583,7 +716,7 @@ const clashes = async ({ engine, full, before }) => {
   check(same(names, ['Bob', 'Dave']), `[${engine}] a chat unchecked at restore is left out`);
 };
 
-// 4. Protection changes keep chats and files; one tab at a time; a file cut off by a reload; saving fails loudly.
+// 5. Protection changes keep chats and files; one tab at a time; a file cut off by a reload; saving fails loudly.
 const device2 = async (engine) => {
   const a = await device(engine);
 
@@ -689,7 +822,23 @@ const device2 = async (engine) => {
   check(notes === 1, `[${engine}] a full device is reported once (${notes})`);
 };
 
-// 5. Cancelling a backup; a big backup streams to disk without filling the memory (Chromium).
+// Which storage this device uses, how many contents it keeps, and its saved map's piece names.
+const stored = page => page.evaluate(async () => {
+  const { kv } = await import('/web-rtc-chat/src/core/storage/kv.ts');
+  const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
+  const { mapStore } = await import('/web-rtc-chat/src/core/map/mapStore.ts');
+
+  return {
+    // StoreKind: 0 IndexedDB, 1 SQLite.
+    kind: await kv.get('store'),
+    blobs: (await data.blobs()).length,
+    attachments: (await data.attachments()).length,
+    pieces: Object.keys(await mapStore.all()).sort(),
+  };
+});
+
+// 6. Cancelling a backup; a big backup streams to disk without filling the memory, and is made and restored while the
+// app is used (Chromium).
 // A new Chromium device with its profile on disk: throwaway profiles get too little storage for a big backup.
 const diskDevice = async () => {
   const context = await chromium.launchPersistentContext(tempDir('backup-profile'), {
@@ -743,9 +892,10 @@ const big = async () => {
   await Promise.all(browsers.splice(0).map(browser => browser.close().catch(() => undefined)));
 
   const a = await diskDevice();
+  // Of a type a chat shows no preview of: the chat is opened meanwhile, and a video near the screen is read whole.
   const files = Array.from({ length: Math.ceil(BIG_MB / 256) }, (_, i) => ({
-    name: `big-${i}.mp4`,
-    mime: 'video/mp4',
+    name: `big-${i}.zip`,
+    mime: 'application/zip',
     size: Math.min(256, BIG_MB - i * 256) * 1024 * 1024,
   }));
 
@@ -755,64 +905,85 @@ const big = async () => {
   await a.page.reload();
   await a.page.getByRole('button', { name: 'Settings' }).waitFor();
 
-  await exportBackup(a.page, { password: 'cancel me now please', cancelAfterMs: 1500, whileRunning: async () => {
-    const state = await a.page.evaluate(async () => {
-      const { store } = await import('/web-rtc-chat/src/store/store.ts');
-      const { relayStatus } = await import('/web-rtc-chat/src/core/nostr/relayStatus.ts');
-      const { connectContact } = await import('/web-rtc-chat/src/store/thunks/contact/connectContact.ts');
-      const { sessions } = await import('/web-rtc-chat/src/core/webrtc/state.ts');
-      const key = store.getState().contacts.list[0].id;
+  const before = await snapshot(a.page);
 
-      await store.dispatch(connectContact(key));
-
-      return { paused: store.getState().app.paused, relays: relayStatus().connected, sessions: sessions.size };
-    });
-
-    const offline = state.paused && state.relays === 0 && state.sessions === 0;
-
-    check(offline, `[chromium] offline while it runs: no relays, no connections (${JSON.stringify(state)})`);
+  await exportBackup(a.page, { password: 'cancel me now please', cancel: true, whileRunning: async () => {
+    check(!(await snapshotState(a.page)).paused, '[chromium] online while a backup is made');
   } });
 
-  const stopped = await a.page.getByText(/Backup stopped/).waitFor({ timeout: 30000 }).then(() => true, () => false);
+  const stopped = await a.page.getByText('It was stopped.').waitFor({ timeout: 30000 }).then(() => true, () => false);
 
   check(stopped, '[chromium] a backup can be cancelled');
-  check(!(await snapshot(a.page)).paused, '[chromium] online again after cancelling');
-  await closeDialogs(a.page);
+  await closeNotice(a.page);
 
   const started = Date.now();
-  const made = await peakMemory(() => exportBackup(a.page, { password: 'big backup password', file: 'big.p2pchat' }));
+  const made = await peakMemory(() => exportBackup(a.page, {
+    password: 'big backup password',
+    file: 'big.p2pchat',
+    whileRunning: async () => {
+      await jobBar(a.page, 'Making a backup').waitFor();
+      await a.page.getByRole('button', { name: /^Big/ }).first().click();
+      await a.page.locator('form textarea').fill('written meanwhile');
+      await a.page.keyboard.press('Enter');
+      // The oldest file: its content is the last to be written.
+      await deleteFile(a.page, 'big-0.zip');
+
+      const { job, texts, names } = await snapshotState(a.page);
+
+      const changed = job && texts.includes('written meanwhile') && !names.includes('big-0.zip');
+
+      check(changed, `[chromium] a message written and a file deleted while the backup is made (${names})`);
+    },
+  }));
   const seconds = (Date.now() - started) / 1000;
 
   check(statSync(made.result).size > BIG_MB * 1024 * 1024, `[chromium] ${BIG_MB} MB backup made in ${seconds} s`);
   note(`memory grew by at most ${Math.round(made.growth / 1024 / 1024)} MB while making it`);
   check(made.growth < BIG_MB * 1024 * 1024 / 2, '[chromium] the backup streams to disk, not memory');
+  check((await stored(a.page)).blobs === files.length - 1, '[chromium] the deleted file\'s bytes are gone after it');
 
   const b = await diskDevice();
+  const restoreStarted = Date.now();
+  let opened = 0;
+
   const restored = await peakMemory(() => importBackup(b.page, made.result, {
     password: 'big backup password',
     protection: 'No protection',
+    whileComing: async () => {
+      await b.page.getByRole('button', { name: 'Settings' }).waitFor();
+      opened = (Date.now() - restoreStarted) / 1000;
+      await jobBar(b.page, 'Restoring files').waitFor();
+      await b.page.getByRole('button', { name: /^Big/ }).first().click();
+      await b.page.getByText('Still being restored').first().waitFor({ timeout: 5000 }).catch(() => undefined);
+
+      const messagesHere = await b.page.getByText('big files').last().isVisible();
+
+      check(messagesHere, '[chromium] the messages are here while files come');
+      check(await b.page.getByText('Still being restored').first().isVisible(), '[chromium] a file on its way says so');
+      check(!(await snapshotState(b.page)).paused, '[chromium] online while files come');
+      // The tab closes while they come.
+      await b.page.reload();
+      await b.page.getByRole('button', { name: 'Settings' }).waitFor();
+    },
   }));
 
   check(restored.result === null, '[chromium] the big backup restores');
+  note(`the app opened after ${opened} s`);
   note(`memory grew by at most ${Math.round(restored.growth / 1024 / 1024)} MB while restoring it`);
-  check(restored.growth < BIG_MB * 1024 * 1024 / 2, '[chromium] the restore reads the file piece by piece');
-  check(same((await snapshot(b.page)).chats, (await snapshot(a.page)).chats), '[chromium] big files restored exactly');
+
+  const rest = await peakMemory(() => importBackup(b.page, made.result, {
+    password: 'big backup password',
+    missing: true,
+  }));
+
+  check(rest.result === null, '[chromium] the files a closed tab missed come from the same backup');
+  note(`memory grew by at most ${Math.round(rest.growth / 1024 / 1024)} MB while bringing them`);
+  check(
+    Math.max(restored.growth, rest.growth) < BIG_MB * 1024 * 1024 / 2,
+    '[chromium] the restore reads the file piece by piece',
+  );
+  check(same((await snapshot(b.page)).chats, before.chats), '[chromium] the chats as they were when the backup began');
 };
-
-// Which storage this device uses, how many contents it keeps, and its saved map's piece names.
-const stored = page => page.evaluate(async () => {
-  const { kv } = await import('/web-rtc-chat/src/core/storage/kv.ts');
-  const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
-  const { mapStore } = await import('/web-rtc-chat/src/core/map/mapStore.ts');
-
-  return {
-    // StoreKind: 0 IndexedDB, 1 SQLite.
-    kind: await kv.get('store'),
-    blobs: (await data.blobs()).length,
-    attachments: (await data.attachments()).length,
-    pieces: Object.keys(await mapStore.all()).sort(),
-  };
-});
 
 // A backup keeps a content once however many messages hold it, and the saved map only when asked; restored into a
 // device with SQLite, one where SQLite wasn't downloaded (IndexedDB) and a WebKit private window (IndexedDB).
@@ -990,6 +1161,7 @@ const whole = async (engine, next) => {
   const made = await roundTrip(engine);
 
   await errors(made);
+  await interrupted({ engine, ...made });
   await clashes({ engine, ...made });
   await device2(engine);
 

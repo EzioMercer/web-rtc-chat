@@ -4,17 +4,20 @@ import { type FileMessage, FileStatus } from '../../../core/chat/types.ts';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import styles from './VideoNoteBubble.module.css';
 import { useT } from '../../../hooks/useT.ts';
+import { useRestoringText } from '../../../hooks/useRestoringText.ts';
 import { fileErrorText } from '../../chat/fileErrorText.ts';
 import { useFormat } from '../../../hooks/useFormat.ts';
 import { cx } from '../../../utils/cx.ts';
 
 type Props = {
+  chat: string;
   file: FileMessage;
 };
 
 // A round video message. Like chat apps, it plays silently on a loop while on screen; a tap plays it from the start
 // with sound (another tap pauses), and a ring shows how far it got.
-export const VideoNoteBubble = ({ file }: Props) => {
+export const VideoNoteBubble = ({ chat, file }: Props) => {
+  const restoring = useRestoringText(chat, file.id);
   const t = useT();
   const format = useFormat();
   const { url, note, status, transferred, size, from, error } = file;
@@ -102,6 +105,10 @@ export const VideoNoteBubble = ({ file }: Props) => {
   };
 
   const meta = () => {
+    if (restoring !== null) {
+      return restoring;
+    }
+
     if (file.queued) {
       return `◷ ${t('file.turn')}`;
     }
@@ -165,8 +172,7 @@ export const VideoNoteBubble = ({ file }: Props) => {
         : (
             // Nothing to play yet, or ever: what it is, not a button.
             <span className={cx(styles.circle, styles.waiting)} role="img" aria-label={t('quote.video')}>
-              {percent}
-              %
+              {restoring === null ? `${percent}%` : null}
             </span>
           )}
       <span className={styles.meta}>{meta()}</span>

@@ -9,4 +9,7 @@ attachReceived), loadHistory, historySaver (debounced, one queue; read: a read a
 mergeRows (rows read put among the loaded messages, the gap marks moved), placedMessages, readChat (a whole chat, page
 by page), savedFrom / savedPeriods / savedSpan (dates in the saved data), PAGE_MESSAGES, memoryFiles (this session's
 files), fileIndex (which content each message has, content by fingerprint, the messages using a content, a chat's files:
-each a map of its own, so no question goes through every file)
+each a map of its own, so no question goes through every file; which are still to come from a backup). For backups:
+readSavedChat, heldContent (contents a backup being made still reads), restores (which files of which backup are still
+to come), attachRestored / keepRestored / dropAwaited / takeAwaited (one of them came, for good or in memory, never
+will, came another way), keepAwaited (they stay through a change of protection), contentArrivals (tells the store)

@@ -2,12 +2,13 @@ import { useId, useRef, useState, type ChangeEvent, type FormEvent } from 'react
 import { BACKUP_SPEED } from '../../../core/backup/BACKUP_SPEED.ts';
 import { openBackup } from '../../../core/backup/openBackup.ts';
 import { readBackupPreview } from '../../../core/backup/readBackupPreview.ts';
-import type { RestorePlan } from '../../../core/backup/restoreBackup.ts';
+import type { RestorePlan } from '../../../core/backup/RestorePlan.ts';
 import { type ProtectionChoice, ProtectionMode } from '../../../core/identity/types.ts';
 import { NOTES_KEY } from '../../../core/chat/config.ts';
 import { hasMessages } from '../../../store/chat/hasMessages.ts';
 import type { Contact } from '../../../core/contacts/types.ts';
 import { errorMessage } from '../../../store/thunks/app/errorMessage.ts';
+import { bringMissing } from '../../../store/thunks/backup/bringMissing.ts';
 import { importBackup } from '../../../store/thunks/backup/importBackup.ts';
 import { openRestored } from '../../../store/thunks/backup/openRestored.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
@@ -19,12 +20,14 @@ import { Dialog } from '../../../ui/Dialog/Dialog.tsx';
 import { SegmentedControl } from '../../../ui/SegmentedControl/SegmentedControl.tsx';
 import { TextField } from '../../../ui/TextField/TextField.tsx';
 import { formatWait } from '../../../utils/formatWait.ts';
+import { resultText } from '../resultText.ts';
 import { ProtectionPicker } from '../../setup/ProtectionPicker/ProtectionPicker.tsx';
 import styles from '../backup.module.css';
 import { ButtonType } from '../../../ui/Button/ButtonType.ts';
 import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
 import { CallStatus } from '../../../store/call/types.ts';
 import { TextFieldType } from '../../../ui/TextField/TextFieldType.ts';
+import { useFormat } from '../../../hooks/useFormat.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { Rich } from '../../../ui/Rich/Rich.tsx';
 import type { PlainKey, TextRef } from '../../../core/i18n/types.ts';
@@ -66,7 +69,8 @@ const sameName = (a: string, b: string) => a.trim() !== '' && a.trim().toLowerCa
 
 // Restores a backup file: choose the file, open it with its password, choose which chats (and whether with media),
 // and answer for chats whose name is already taken here. Chats from the backup replace the same chats here; other
-// chats on this device stay.
+// chats on this device stay. Once the messages are here, the files come in the background (see BackupJob) and the
+// window can be closed. A backup restored here before whose files didn't all come can bring only those.
 export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();
@@ -93,6 +97,15 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
   const [error, setError] = useState<TextRef | null>(null);
   // Restored; on the setup screen, with this protection.
   const [done, setDone] = useState<{ mode: ProtectionMode | null } | null>(null);
+  const format = useFormat();
+  const missing = useAppSelector(state => state.backup.missing);
+  // This backup was restored here before, and some of its files aren't here yet.
+  const unfinished = missing.find(({ id }) => id === preview?.info.id);
+  // Restore all of it again all the same.
+  const [everything, setEverything] = useState(false);
+  const filesComing = useAppSelector(state => state.backup.job !== null);
+  // Some of its files didn't come.
+  const result = useAppSelector(state => state.backup.result);
 
   const pick = async (e: ChangeEvent<HTMLInputElement>) => {
     const picked = e.target.files?.[0] ?? null;
@@ -187,7 +200,7 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
     setBusy(true);
     setError(null);
 
-    const failed = await dispatch(importBackup(file, preview.key, plan, choice));
+    const failed = await dispatch(importBackup(file, preview, plan, choice));
 
     setBusy(false);
 
@@ -195,6 +208,25 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
       setError(failed);
     } else {
       setDone({ mode: choice?.mode ?? null });
+    }
+  };
+
+  const bring = async () => {
+    if (!file || !preview) {
+      return;
+    }
+
+    setBusy(true);
+    setError(null);
+
+    const failed = await dispatch(bringMissing(file, preview));
+
+    setBusy(false);
+
+    if (failed) {
+      setError(failed);
+    } else {
+      setDone({ mode: null });
     }
   };
 
@@ -224,7 +256,9 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
     if (done) {
       return (
         <>
-          <p className={styles.text}>{t('import.restored')}</p>
+          {result && !filesComing
+            ? <p className={styles.text}>{Object.values(resultText(t, result)).join(' ')}</p>
+            : <p className={styles.text}>{t(filesComing ? 'import.filesComing' : 'import.restored')}</p>}
           <p className={styles.notice}>
             <Rich text={t('import.oneDevice')} parts={{ bold: <b>{t('import.oneDeviceBold')}</b> }} />
           </p>
@@ -258,6 +292,21 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
       );
     }
 
+    if (unfinished && !everything) {
+      const { files, bytes } = unfinished;
+
+      return (
+        <>
+          <p className={styles.text}>{t('import.unfinished', { count: files, size: { bytes } })}</p>
+          {error && <ErrorText>{t(error)}</ErrorText>}
+          <Button wide disabled={busy} onClick={() => void bring()}>{t('import.bringFiles')}</Button>
+          <Button variant={ButtonVariant.Ghost} disabled={busy} onClick={() => setEverything(true)}>
+            {t('import.everything')}
+          </Button>
+        </>
+      );
+    }
+
     const wait = formatWait(2000 + (file?.size ?? 0) / BACKUP_SPEED);
 
     return (
@@ -265,6 +314,9 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
         <p className={styles.text}>
           {t('import.summary', { count: chats.length, size: { bytes: file?.size ?? 0 }, time: wait })}
         </p>
+        {missing.length > 0 && !unfinished && (
+          <p className={styles.notice}>{t('import.otherBackup', { date: format.date(missing[0].at, true) })}</p>
+        )}
         <div className={styles.chats}>
           {chats.map(chat => (
             <div key={chat.id} className={styles.chat}>

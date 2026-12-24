@@ -78,7 +78,7 @@ export const useAnnouncements = () => {
       }
 
       // A restore puts whole chats back: nothing new came.
-      if (backup.running) {
+      if (backup.cover) {
         window.clearTimeout(timer);
         timer = 0;
         chats = chat;

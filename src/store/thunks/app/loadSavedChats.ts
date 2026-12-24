@@ -8,6 +8,7 @@ import { requestPersistence } from '../../../core/storage/requestPersistence.ts'
 import { AppError } from '../../../core/i18n/AppError.ts';
 import { addNotice, historyLoaded } from '../../chat/chatSlice.ts';
 import type { AppThunk } from '../../store.ts';
+import { syncRestores } from '../backup/syncRestores.ts';
 import type { TextRef } from '../../../core/i18n/types.ts';
 
 // Chats that already said they couldn't be saved (or are kept only in memory), so a full device doesn't fill the
@@ -54,6 +55,7 @@ export const loadSavedChats = (): AppThunk<Promise<void>> => async (dispatch, ge
 
   dispatch(historyLoaded(history ?? {}));
   historySaver.loaded(getState().chat);
+  dispatch(syncRestores());
 
   if (!history) {
     chats.forEach((chat) => {

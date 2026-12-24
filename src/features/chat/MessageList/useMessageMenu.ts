@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MessageKind, type Message, type Pins } from '../../../core/chat/types.ts';
 import { canReact } from '../../../core/chat/canReact.ts';
+import { isAwaited } from '../../../store/backup/isAwaited.ts';
 import { ChatReach } from '../../../store/contacts/ChatReach.ts';
 import { findMessage } from '../../../store/thunks/chat/findMessage.ts';
 import { reactToMessage } from '../../../store/thunks/reaction/reactToMessage.ts';
@@ -37,8 +38,9 @@ export const useMessageMenu = (key: string, reach: ChatReach, pins: Pins | undef
   // What it offers is read from the store as it opens: a timer may open it.
   const openMenu = (id: string, at?: Point) => {
     const message = dispatch(findMessage(key, id));
+    const awaited = dispatch((_, getState) => isAwaited(getState().backup, key, id));
 
-    show(message ? { id, at, actions: messageActions(message, reach, pins) } : null);
+    show(message ? { id, at, actions: messageActions(message, reach, pins, awaited) } : null);
   };
 
   const toggleMenu = (id: string, at?: Point) => {

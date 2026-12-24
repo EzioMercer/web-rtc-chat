@@ -40,10 +40,14 @@ export const measureBackup = async (scans: Record<string, ChatScan>, sample: str
 
   Object.entries(scans).forEach(([id, scan]) => {
     // Text-like files are zipped too (about as well as the chat text, as a guess); the rest go as they are.
-    const contents = Object.fromEntries(scan.files.map(file => [contentKey(id, file.id), {
-      size: isCompressible(new File([], file.name, { type: file.mime })) ? Math.ceil(file.size * ratio) : file.size,
-      work: file.size,
-    }]));
+    const contents = Object.fromEntries(scan.files.flatMap((file) => {
+      const key = contentKey(id, file.id);
+      const zips = isCompressible(new File([], file.name, { type: file.mime }));
+
+      return key === undefined
+        ? []
+        : [[key, { size: zips ? Math.ceil(file.size * ratio) : file.size, work: file.size }] as const];
+    }));
 
     sizes[id] = { text: Math.ceil(scan.text * ratio), textWork: scan.text, contents };
   });

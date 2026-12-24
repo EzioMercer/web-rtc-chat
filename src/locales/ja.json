@@ -195,6 +195,8 @@
   "file.again": "再送信されます",
   "file.waiting": "送信待ち",
   "file.turn": "順番待ち",
+  "file.restoring": "まだ復元中です",
+  "file.notRestored": "まだ復元されていません。設定で同じバックアップをもう一度復元してください。",
   "file.sentZipped": "圧縮して送信、{size}",
   "voice.play": "ボイスメッセージを再生",
   "voice.pause": "一時停止",
@@ -885,9 +887,24 @@
   "map.offlineFirst": "オフライン: 本物の地図はオンラインに戻るとダウンロードされます",
   "backup.making": "バックアップを作成中",
   "backup.restoring": "バックアップを復元中",
-  "backup.stopped": "バックアップを中止しました。作りかけのファイルは不完全です。",
+  "backup.stopped": "中止しました。ダウンロードフォルダにファイルがあれば、それは不完全です。削除してください。",
+  "backup.made": "バックアップができました。",
+  "backup.saved": "ダウンロードフォルダにあります。安全な場所に保管してください。パスワードがあれば、含まれるすべてのチャットを開けます。",
+  "backup.notMade": "バックアップは作成されませんでした。",
+  "backup.filesLost": {
+    "other": "{count} 個のファイルは読み取れず、バックアップに含まれていません。"
+  },
+  "backup.busy": "バックアップの作成中または復元中です。終わるまでお待ちください。",
   "restore.stopped": "復元を中止しました。何も変更されていません。",
   "restore.noSpace": "このデバイスの空き容量が足りません：あと約 {size} 必要です。",
+  "restore.files": "ファイルを復元中",
+  "restore.unfinished": "まだすべては復元されていません。",
+  "restore.filesMissing": {
+    "other": "{count} 個のファイルがまだここにありません。取り込むには、設定で同じバックアップをもう一度復元してください。"
+  },
+  "restore.missing": {
+    "other": "{date} のバックアップのファイル {count} 個（{size}）がまだここにありません。取り込むには、同じバックアップをもう一度選んでください。"
+  },
   "progress.left": "残り {time}",
   "progress.note": "終わるまでアプリはオフラインです。このタブを開いたまま、画面をつけたままにしてください。",
   "storage.moving": "保存したデータをより速いストレージに移動しています",
@@ -900,7 +917,7 @@
   "export.media": "メディア",
   "export.estimate": "{size} · {time}",
   "export.noMessages": "メッセージなし",
-  "export.saving": "バックアップをダウンロードフォルダに保存しています。安全な場所に保管してください。パスワードがあれば、含まれるすべてのチャットを開けます。",
+  "export.making": "バックアップを作成し、ダウンロードフォルダに保存しています。アプリはそのまま使えますが、終わるまでこのタブを開いたままにしてください。進み具合は、チャットの上の小さなバーに表示されます。",
   "export.oneDevice": "{bold}復元したバックアップは、このデバイスと同じ鍵を持ちます。両方を開いていると、両方が連絡先に応答し、チャットが 2 つに分かれてしまいます。",
   "export.oneDeviceBold": "一度に使うデバイスは 1 台だけにしてください。",
   "export.done": "完了",
@@ -908,16 +925,14 @@
   "export.map": "保存済みの地図を含める（{size}）",
   "export.perChat": "チャットごとに選ぶ",
   "export.chosen": "選択中：{total}",
-  "export.offline": "{bold}送受信中のファイルは止まり、終わるまで新しいものは届きません。このタブを開いたまま、画面をつけたままにしてください。",
-  "export.offlineCall": "{bold}通話は終了し、送受信中のファイルは止まり、終わるまで新しいものは届きません。このタブを開いたまま、画面をつけたままにしてください。",
-  "export.offlineBold": "バックアップの作成中、アプリはオフラインになります。",
+  "export.meanwhile": "バックアップの作成中もアプリを使えます。バックアップには、作成を始めた時点のチャットが入ります。その後に届いたものや変わったものは含まれません。",
+  "export.missing": {
+    "other": "復元したバックアップのファイル {count} 個がまだここにないため、このバックアップには含まれません。"
+  },
   "export.make": "バックアップを作成",
   "export.nothing": "バックアップするチャットはまだありません。",
   "export.manual": "手動接続のチャットは保存されないため、バックアップには含まれません。",
   "export.title": "チャットのバックアップ",
-  "export.endCall.title": "通話を終了しますか？",
-  "export.endCall.confirm": "バックアップを作成",
-  "export.endCall.text": "バックアップを作成すると、通話と接続が終了します。",
   "confirmId.text": "バックアップにはすべてのチャットが含まれるので、まず本人確認をしてください。",
   "confirmId.passphrase": "パスフレーズ",
   "confirmId.confirm": "確認",
@@ -939,12 +954,19 @@
   "import.chooseFile": "ファイルを選ぶ",
   "import.fileInfo": "{name} · {size}",
   "import.restored": "バックアップを復元しました。",
+  "import.filesComing": "メッセージはここにあります。続いてファイルを取り込みます。アプリはそのまま使えますが、すべて揃うまでこのタブを開いたままにしてください。進み具合は、チャットの上の小さなバーに表示されます。",
   "import.oneDevice": "{bold}バックアップの作成元のデバイスも同じ鍵を持っています。両方を開いていると、両方が連絡先に応答し、チャットが 2 つに分かれてしまいます。",
   "import.oneDeviceBold": "一度に使うデバイスは 1 台だけにしてください。",
   "import.done": "完了",
   "import.password": "バックアップのパスワード",
   "import.opening": "開いています…",
   "import.open": "開く",
+  "import.unfinished": {
+    "other": "このバックアップは以前ここで復元されましたが、{count} 個のファイル（{size}）がまだありません。それらのファイルだけを取り込み、メッセージはそのまま残ります。"
+  },
+  "import.bringFiles": "足りないファイルを取り込む",
+  "import.everything": "すべてもう一度復元する",
+  "import.otherBackup": "足りないファイルは、このバックアップではなく {date} のバックアップにあります。",
   "import.summary": {
     "other": "チャット {count} 件 · {size} · {time}"
   },

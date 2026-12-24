@@ -27,6 +27,7 @@ export const createDevice = async (name: string, seed: number, { clock, network,
     problems: [],
     downloads: [],
     position: { lat: 40, lng: 50 },
+    full: false,
   };
   let page: Page | null = null;
 
@@ -103,6 +104,10 @@ export const createDevice = async (name: string, seed: number, { clock, network,
     move: (lat: number, lng: number) => {
       machine.position = { lat, lng };
       page?.moved();
+    },
+    // Its storage is full, or has room again.
+    fill: (full: boolean) => {
+      machine.full = full;
     },
     show: (visible: boolean) => here().show(visible),
     get isOpen() {

@@ -71,8 +71,10 @@ const allActions = (message: Message, pins: Pins | undefined, chat: ChatReach): 
 // Writes in the chat: one where nothing can be written now (a blocked contact's) offers it not.
 const WRITES = new Set([MessageAction.Reply, MessageAction.Edit, MessageAction.SendAgain]);
 
-export const messageActions = (message: Message, chat: ChatReach, pins?: Pins): MessageAction[] => {
-  const actions = allActions(message, pins, chat);
+// Needs a file's content: not offered while it is still to come from a backup (`awaited`, see isAwaited).
+const READS = new Set([MessageAction.Open, MessageAction.Download, MessageAction.Forward]);
 
-  return chat === ChatReach.Closed ? actions.filter(action => !WRITES.has(action)) : actions;
-};
+export const messageActions = (message: Message, chat: ChatReach, pins?: Pins, awaited = false): MessageAction[] => (
+  allActions(message, pins, chat)
+    .filter(action => (chat !== ChatReach.Closed || !WRITES.has(action)) && (!awaited || !READS.has(action)))
+);

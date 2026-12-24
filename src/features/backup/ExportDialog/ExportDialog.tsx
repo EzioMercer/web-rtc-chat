@@ -11,16 +11,13 @@ import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { Button } from '../../../ui/Button/Button.tsx';
 import { Checkbox } from '../../../ui/Checkbox/Checkbox.tsx';
-import { ConfirmDialog } from '../../../ui/ConfirmDialog/ConfirmDialog.tsx';
 import { Dialog } from '../../../ui/Dialog/Dialog.tsx';
 import { SegmentedControl } from '../../../ui/SegmentedControl/SegmentedControl.tsx';
 import { formatWait } from '../../../utils/formatWait.ts';
 import { ConfirmIdentity } from '../ConfirmIdentity/ConfirmIdentity.tsx';
 import { NewPasswordFields } from '../NewPasswordFields/NewPasswordFields.tsx';
 import styles from '../backup.module.css';
-import { CallStatus } from '../../../store/call/types.ts';
 import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
-import { ManualStatus } from '../../../store/manual/types.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { Rich } from '../../../ui/Rich/Rich.tsx';
 import type { TextRef } from '../../../core/i18n/types.ts';
@@ -43,7 +40,8 @@ type Choice = { include: boolean; media: boolean };
 const START_MS = 2000;
 
 // Chooses what goes into a backup and makes it: text only or with media (files, voice and video messages), for
-// all chats or each on its own, and the password that locks the file.
+// all chats or each on its own, and the password that locks the file. Once its download has begun, the rest is done in
+// the background (see BackupJob) and the window can be closed.
 export const ExportDialog = ({ onClose, onBack }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();
@@ -56,8 +54,8 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
     ...(hasMessages(chatOf(loaded, NOTES_KEY)) ? [{ id: NOTES_KEY, name: t('notes.title') }] : []),
     ...contacts.map(contact => ({ id: contact.id, name: contactName(contact, t) })),
   ];
-  const inCall = useAppSelector(state => state.call.status !== CallStatus.Idle);
-  const manual = useAppSelector(state => state.manual.status === ManualStatus.Connected);
+  // Files of a restore that aren't here yet: they can't be in this backup.
+  const missing = useAppSelector(state => state.backup.missing.reduce((sum, { files }) => sum + files, 0));
   const [confirmed, setConfirmed] = useState(mode !== ProtectionMode.Passkey && mode !== ProtectionMode.Passphrase);
   const [estimate, setEstimate] = useState<Estimate | null>(null);
   // The saved map's size (0: none), and whether it goes in: off unless chosen, as it is only pictures of places.
@@ -69,12 +67,10 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
   const [busy, setBusy] = useState(false);
-  // Asking first, when a call or connection would end.
-  const [asking, setAsking] = useState(false);
-  // undefined: not made yet; null: made; text: what went wrong.
+  // undefined: not begun yet; null: it is being made, in the background; text: what went wrong.
   const [result, setResult] = useState<TextRef | null | undefined>(undefined);
 
-  // Measured once, when the dialog opens: the app goes offline before the backup, so nothing changes meanwhile.
+  // Measured once, when the dialog opens: what comes meanwhile hardly changes the size.
   const measureChats = useEffectEvent(() => {
     void scanChats(chats.map(({ id }) => id), loaded)
       .then(({ scans, sample }) => measureBackup(scans, sample))
@@ -145,7 +141,6 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
   };
 
   const start = async () => {
-    setAsking(false);
     setBusy(true);
     setResult(await dispatch(exportBackup(
       chosen.map(({ id }) => ({ id, media: choiceFor(id).media })),
@@ -163,7 +158,7 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
     if (result === null) {
       return (
         <>
-          <p className={styles.text}>{t('export.saving')}</p>
+          <p className={styles.text}>{t('export.making')}</p>
           <p className={styles.notice}>
             <Rich text={t('export.oneDevice')} parts={{ bold: <b>{t('export.oneDeviceBold')}</b> }} />
           </p>
@@ -233,17 +228,13 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
             setRepeat(again);
           }}
         />
-        <p className={styles.notice}>
-          <Rich
-            text={t(inCall ? 'export.offlineCall' : 'export.offline')}
-            parts={{ bold: <b>{t('export.offlineBold')}</b> }}
-          />
-        </p>
+        <p className={styles.notice}>{t('export.meanwhile')}</p>
+        {missing > 0 && <p className={styles.notice}>{t('export.missing', { count: missing })}</p>}
         {result && <ErrorText>{t(result)}</ErrorText>}
         <Button
           wide
           disabled={busy || !estimate || !chosen.length || !password || password !== repeat}
-          onClick={() => (inCall || manual ? setAsking(true) : void start())}
+          onClick={() => void start()}
         >
           {t('export.make')}
         </Button>
@@ -255,20 +246,8 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
   };
 
   return (
-    <>
-      <Dialog title={t('export.title')} onClose={onClose} onBack={onBack} busy={busy}>
-        <div className={styles.form}>{body()}</div>
-      </Dialog>
-      {asking && (
-        <ConfirmDialog
-          title={t('export.endCall.title')}
-          confirmLabel={t('export.endCall.confirm')}
-          onConfirm={() => void start()}
-          onCancel={() => setAsking(false)}
-        >
-          {t('export.endCall.text')}
-        </ConfirmDialog>
-      )}
-    </>
+    <Dialog title={t('export.title')} onClose={onClose} onBack={onBack} busy={busy}>
+      <div className={styles.form}>{body()}</div>
+    </Dialog>
   );
 };

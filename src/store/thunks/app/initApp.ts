@@ -1,9 +1,11 @@
 import { readMeta } from '../../../core/identity/readMeta.ts';
 import { failureOf } from '../../../core/failure/failureOf.ts';
+import { contentArrivals } from '../../../core/history/contentArrivals.ts';
 import { claimTab } from '../../../core/tab/claimTab.ts';
 import { lockedFound, otherTabFound, setupNeeded, startFailed } from '../../app/appSlice.ts';
 import { AppPhase } from '../../app/types.ts';
 import type { AppThunk } from '../../store.ts';
+import { filesArrived } from '../backup/filesArrived.ts';
 import { startLanguage } from './startLanguage.ts';
 import { takeInviteFromUrl } from './takeInviteFromUrl.ts';
 import { unlockApp } from './unlockApp.ts';
@@ -18,6 +20,7 @@ const start = (): AppThunk<Promise<void>> => async (dispatch, getState) => {
   await dispatch(startLanguage());
   await claimTab(() => dispatch(otherTabFound()));
   dispatch(startTime());
+  contentArrivals.listen(files => dispatch(filesArrived(files)));
 
   const meta = await readMeta();
 

@@ -1,10 +1,9 @@
 // The first bytes of every backup file: "P2PCHAT" and a zero byte.
 export const MAGIC = new Uint8Array([0x50, 0x32, 0x50, 0x43, 0x48, 0x41, 0x54, 0x00]);
 
-// The file layout's version: 4 keeps each file's content once, our whole profile (with what is hidden) in the
-// Info record and each chat's pins. An older app refuses newer layouts; this one reads only its own (there is no
-// older layout anyone kept).
-export const BACKUP_FORMAT = 4;
+// The file layout's version: 5 has all the text first, then the files' contents and the saved map (see writeBackup). An
+// older app refuses newer layouts; this one reads only its own (there is no older layout anyone kept).
+export const BACKUP_FORMAT = 5;
 
 export const EXTENSION = 'p2pchat';
 
@@ -20,6 +19,13 @@ export const MAX_UNZIPPED_BYTES = 64 * 1024 * 1024;
 
 // Messages per Page record: a chat's messages are written in records of this many.
 export const MESSAGES_PER_PAGE = 200;
+
+// Files listed in one Files record, and contents in one Contents record.
+export const LIST_PER_RECORD = 500;
+
+// Pieces of files read, zipped and encrypted (or decrypted) at once while one is written: a few keep all of a device's
+// cores busy, and more would only fill the memory.
+export const PIECES_AHEAD = 4;
 
 // How often progress is reported to the screen.
 export const PROGRESS_MS = 250;

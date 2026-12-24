@@ -195,6 +195,8 @@
   "file.again": "将重新发送",
   "file.waiting": "等待发送",
   "file.turn": "等待轮到它",
+  "file.restoring": "仍在恢复",
+  "file.notRestored": "尚未恢复。请在设置中再次恢复同一个备份。",
   "file.sentZipped": "已压缩发送，{size}",
   "voice.play": "播放语音消息",
   "voice.pause": "暂停",
@@ -885,9 +887,24 @@
   "map.offlineFirst": "离线：恢复联网后会下载真实地图",
   "backup.making": "正在创建备份",
   "backup.restoring": "正在恢复备份",
-  "backup.stopped": "备份已停止。已开始的文件不完整。",
+  "backup.stopped": "已停止。如果下载文件夹中已有它的文件，那个文件不完整，请删除。",
+  "backup.made": "备份已完成。",
+  "backup.saved": "它在你的下载文件夹中。请妥善保管：有了它的密码，就能打开其中的所有聊天。",
+  "backup.notMade": "备份没有创建成功。",
+  "backup.filesLost": {
+    "other": "有 {count} 个文件无法读取，不在备份中。"
+  },
+  "backup.busy": "正在创建或恢复备份，请等它完成。",
   "restore.stopped": "恢复已停止。没有做任何更改。",
   "restore.noSpace": "此设备空间不足：还需要约 {size}。",
+  "restore.files": "正在恢复文件",
+  "restore.unfinished": "还没有全部恢复。",
+  "restore.filesMissing": {
+    "other": "还有 {count} 个文件不在这里。要取回它们，请在设置中再次恢复同一个备份。"
+  },
+  "restore.missing": {
+    "other": "{date} 的备份中还有 {count} 个文件（{size}）不在这里。要取回它们，请再次选择同一个备份。"
+  },
   "progress.left": "剩余 {time}",
   "progress.note": "完成前应用处于离线状态。请保持此标签页打开、屏幕常亮。",
   "storage.moving": "正在将保存的数据移到更快的存储中",
@@ -900,7 +917,7 @@
   "export.media": "媒体",
   "export.estimate": "{size} · {time}",
   "export.noMessages": "无消息",
-  "export.saving": "备份正在保存到你的下载文件夹。请妥善保管：有了它的密码，就能打开其中的所有聊天。",
+  "export.making": "正在创建备份，并保存到你的下载文件夹。你可以继续使用应用，但在完成之前请保持此标签页打开：聊天上方的小进度条会显示进度。",
   "export.oneDevice": "{bold}恢复后的备份与此设备的密钥相同：如果两台设备同时打开，它们都会回复你的联系人，聊天也会分散在两台设备上。",
   "export.oneDeviceBold": "同一时间只使用一台设备。",
   "export.done": "完成",
@@ -908,16 +925,14 @@
   "export.map": "包含已保存的地图（{size}）",
   "export.perChat": "为每个聊天单独选择",
   "export.chosen": "已选择：{total}",
-  "export.offline": "{bold}正在传输的文件会停止，完成前不会收到新内容。请保持此标签页打开、屏幕常亮。",
-  "export.offlineCall": "{bold}你的通话会结束，正在传输的文件会停止，完成前不会收到新内容。请保持此标签页打开、屏幕常亮。",
-  "export.offlineBold": "创建备份期间，应用会离线。",
+  "export.meanwhile": "创建备份时，你可以继续使用应用。备份中是开始那一刻的聊天：之后收到或更改的内容不在其中。",
+  "export.missing": {
+    "other": "恢复的备份中还有 {count} 个文件不在这里，因此不会包含在这个备份中。"
+  },
   "export.make": "创建备份",
   "export.nothing": "还没有可备份的聊天。",
   "export.manual": "手动连接的聊天从不保存，所以不会被备份。",
   "export.title": "备份聊天",
-  "export.endCall.title": "结束通话？",
-  "export.endCall.confirm": "创建备份",
-  "export.endCall.text": "创建备份会结束你的通话和连接。",
   "confirmId.text": "备份包含你的所有聊天，所以请先确认是你本人。",
   "confirmId.passphrase": "密码短语",
   "confirmId.confirm": "确认",
@@ -939,12 +954,19 @@
   "import.chooseFile": "选择文件",
   "import.fileInfo": "{name} · {size}",
   "import.restored": "备份已恢复。",
+  "import.filesComing": "你的消息已经在这里了。现在正在恢复文件：你可以继续使用应用，但在文件全部到齐之前请保持此标签页打开。聊天上方的小进度条会显示进度。",
   "import.oneDevice": "{bold}备份来源设备的密钥与此相同：如果两台设备同时打开，它们都会回复你的联系人，聊天也会分散在两台设备上。",
   "import.oneDeviceBold": "同一时间只使用一台设备。",
   "import.done": "完成",
   "import.password": "备份密码",
   "import.opening": "正在打开…",
   "import.open": "打开",
+  "import.unfinished": {
+    "other": "这个备份以前在这里恢复过，但还有 {count} 个文件（{size}）不在这里。只会取回这些文件，你的消息保持不变。"
+  },
+  "import.bringFiles": "取回缺少的文件",
+  "import.everything": "重新恢复全部内容",
+  "import.otherBackup": "缺少的文件不在这个备份中，而在 {date} 的备份中。",
   "import.summary": {
     "other": "{count} 个聊天 · {size} · {time}"
   },

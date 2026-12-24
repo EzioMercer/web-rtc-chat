@@ -16,6 +16,8 @@ export enum ValueName {
   MapList = 5,
   // The latest world time known (see core/time): times stamped while it isn't known can't be before it.
   Clock = 6,
+  // The backups whose files are still to come (see core/history/restores).
+  Restores = 7,
 }
 
 // A message of a chat: `pos` sorts it among the chat's others, `at` is its time, `data` the message as JSON.

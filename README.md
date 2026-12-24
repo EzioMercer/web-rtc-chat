@@ -449,19 +449,28 @@ them, your own profile and your chats (with their pins and reactions). Restore t
 - **Locked with its own password.** A random key encrypts the file, and the password (through Argon2id, like the
   passphrase) encrypts that key. It works on any device, whatever protection either device uses. Before a backup,
   the app asks for the passkey or passphrase again, so someone holding your unlocked phone can't take your chats.
-- **Nothing can be changed unnoticed.** Every piece of the file is encrypted together with its place in it, and the
-  file ends with an end mark. A changed, reordered or cut-off file is refused.
+- **Nothing can be changed unnoticed.** Every piece of the file is encrypted together with its place in it, and both
+  its text and the whole file end with a mark. A file whose text part is changed, reordered or cut off is refused; damage
+  further on costs only the files it is in, and the app says which aren't here.
 - **Small.** Messages and text-like files are zipped before they are encrypted. Photos, videos and voice are
   compressed already, so they go in as they are.
 - **Big backups don't fill the memory.** The app's service worker streams the file to disk piece by piece. Without
   it, for example in some private windows, the file is built in memory.
-- **Offline meanwhile.** While a backup is made or restored, the app stops the relays and closes its connections,
-  so nothing changes halfway. Then it reconnects by itself.
+- **Made while you go on.** A backup holds your chats as they were the moment you pressed Back up. The app stays
+  online and usable: what is written, received, changed or deleted after that moment isn't in the backup (a file
+  deleted meanwhile still is), and a small bar above the chats shows how far it is and can stop it. Close the tab before
+  it is done, and the file is incomplete.
+- **Text first, then the files.** The text of all chats comes first in the file. While it is restored, the app is
+  covered and offline, so nothing changes halfway. Then the app opens, and the files come one after another while you
+  use it, newest first; a file not here yet says so in its bubble.
+- **Interrupted?** If the tab closes, the device is full or you stop it, the files that came stay, and the others say
+  in their bubbles that they aren't restored yet. Choose the same backup again (Settings → Chats and backup shows which
+  one) and only the missing files come: your messages stay as they are.
 - **Restoring adds and replaces.** A chat from the backup replaces the same chat on the device; others are added;
   chats only on the device stay. A saved map is joined to the device's, the newer of each piece kept. Your picture, and your name, mood, phone number, description and birthday, come back from the backup only
   if the device has none, hidden as they were in it. If a
-  different contact here has the same name, you choose: keep this device's, the backup's, or both. A restore is all or nothing: the whole file is checked and written first, and only then
-  switched in at once.
+  different contact here has the same name, you choose: keep this device's, the backup's, or both. The text of a restore is all or nothing:
+  it is read and checked whole first, and only then switched in at once.
 - **One device at a time.** A restored device has the same keys as the one the backup came from. There is no
   automatic sync: if both are open, both answer your contacts and the chats split between them.
 - **An old backup on a new device can't reach everyone.** The mailbox secret you share with a contact changes each

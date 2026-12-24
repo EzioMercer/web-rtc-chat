@@ -1,6 +1,7 @@
 import type { Message } from '../../../core/chat/types.ts';
 import { historySaver } from '../../../core/history/historySaver.ts';
 import { readChat } from '../../../core/history/readChat.ts';
+import { keepAwaited } from '../../../core/history/keepAwaited.ts';
 import { keepFilesInMemory } from '../../../core/history/keepFilesInMemory.ts';
 import { saveAllChats } from '../../../core/history/saveAllChats.ts';
 import { changeProtection } from '../../../core/identity/changeProtection.ts';
@@ -15,10 +16,20 @@ import { errorMessage } from './errorMessage.ts';
 
 // Switches how the identity is protected. Returns whether it worked. Going temporary keeps the chats in this tab
 // only, so every chat is read whole into memory first (only a part of it is loaded); leaving temporary saves them.
+// Neither while a backup is made or restored.
 export const updateProtection = (choice: ProtectionChoice): AppThunk<Promise<boolean>> => async (
   dispatch,
   getState,
 ) => {
+  const { backup, app } = getState();
+
+  // What is made or restored now goes on as it began: into storage, or into memory.
+  if (backup.job && (choice.mode === ProtectionMode.Temporary) !== (app.mode === ProtectionMode.Temporary)) {
+    dispatch(failed({ key: 'backup.busy' }));
+
+    return false;
+  }
+
   dispatch(busyStarted());
 
   try {
@@ -40,10 +51,12 @@ export const updateProtection = (choice: ProtectionChoice): AppThunk<Promise<boo
       await keepFilesInMemory(chats);
     }
 
+    const awaited = keepAwaited();
     const startsSaving = await changeProtection(choice, contacts.list, settings, profile);
 
     if (choice.mode === ProtectionMode.Temporary) {
       historySaver.reset();
+      awaited.putBack();
       Object.entries(chats).forEach(([key, { messages, gaps }]) => dispatch(messagesLoaded({ key, messages, gaps })));
     } else if (startsSaving) {
       await saveAllChats(chats);

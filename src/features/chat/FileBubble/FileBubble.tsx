@@ -7,6 +7,7 @@ import { VoiceBubble } from '../../recording/VoiceBubble/VoiceBubble.tsx';
 import { parseFrame } from '../../../core/chat/parseFrame.ts';
 import styles from './FileBubble.module.css';
 import { useT } from '../../../hooks/useT.ts';
+import { useRestoringText } from '../../../hooks/useRestoringText.ts';
 import { frameSeen } from '../../../store/chat/chatSlice.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { fileErrorText } from '../fileErrorText.ts';
@@ -34,6 +35,7 @@ export const FileBubble = ({ chat, file: message }: Props) => {
   const t = useT();
   const dispatch = useAppDispatch();
   const format = useFormat();
+  const restoring = useRestoringText(chat, message.id);
   const kind = previewOf(message);
   const { ref, url: openedUrl, error: openError, openable } = useFileUrl(chat, message, kind !== null);
   const [wholeName, setWholeName] = useState(false);
@@ -100,11 +102,11 @@ export const FileBubble = ({ chat, file: message }: Props) => {
   };
 
   if (kind === Preview.Voice) {
-    return <div ref={ref}><VoiceBubble file={file} /></div>;
+    return <div ref={ref}><VoiceBubble chat={chat} file={file} /></div>;
   }
 
   if (kind === Preview.VideoNote) {
-    return <div ref={ref}><VideoNoteBubble file={file} /></div>;
+    return <div ref={ref}><VideoNoteBubble chat={chat} file={file} /></div>;
   }
 
   const shownName = wholeName ? name : shortFileName(name);
@@ -140,10 +142,11 @@ export const FileBubble = ({ chat, file: message }: Props) => {
           </span>
         )}
         <span className={styles.meta}>
+          {restoring !== null && `${restoring} · `}
           {file.queued && `${t('file.turn')} · `}
           {status === FileStatus.Transferring && !file.queued
             && `${t(from === 'me' ? 'file.sending' : 'file.receiving', { percent })} · `}
-          {status === FileStatus.Waiting && `${t(file.tried ? 'file.again' : 'file.waiting')} · `}
+          {status === FileStatus.Waiting && restoring === null && `${t(file.tried ? 'file.again' : 'file.waiting')} · `}
           {status === FileStatus.Failed && (
             <span className={styles.failed}>
               {fileErrorText(t, error)}

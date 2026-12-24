@@ -1,50 +1,31 @@
-import { type RestorePlan, restoreBackup } from '../../../core/backup/restoreBackup.ts';
-import { removeLostContent } from '../../../core/history/removeLostContent.ts';
-import { isSaving } from '../../../core/history/isSaving.ts';
-import { contactKeys } from '../../../core/identity/contactKeys.ts';
+import type { RecordReader } from '../../../core/backup/createRecordReader.ts';
+import { openRecords } from '../../../core/backup/openRecords.ts';
+import type { RestorePlan } from '../../../core/backup/RestorePlan.ts';
+import { restoreText } from '../../../core/backup/restoreText.ts';
+import type { BackupInfo } from '../../../core/backup/types.ts';
 import { createIdentity } from '../../../core/identity/createIdentity.ts';
+import { forgetIdentity } from '../../../core/identity/forgetIdentity.ts';
 import type { ProtectionChoice } from '../../../core/identity/types.ts';
-import { vault } from '../../../core/identity/vault.ts';
-import { data } from '../../../core/storage/data.ts';
-import { storageUsage } from '../../../core/storage/storageUsage.ts';
+import type { TextRef } from '../../../core/i18n/types.ts';
 import { keepScreenOn } from '../../../utils/keepScreenOn.ts';
-import { backupEnded, backupStarted } from '../../backup/backupSlice.ts';
-import { historyLoaded } from '../../chat/chatSlice.ts';
-import { contactsLoaded } from '../../contacts/contactsSlice.ts';
-import { tellSeenChosen } from '../../settings/settingsSlice.ts';
-import { profileRestored } from '../../profile/profileSlice.ts';
+import { coverEnded, coverProgress, coverStarted } from '../../backup/backupSlice.ts';
 import type { AppThunk } from '../../store.ts';
 import { errorMessage } from '../app/errorMessage.ts';
-import { loadSavedChats } from '../app/loadSavedChats.ts';
 import { backupRun } from './backupRun.ts';
+import { bringFiles } from './bringFiles.ts';
 import { goOffline } from './goOffline.ts';
 import { goOnline } from './goOnline.ts';
-import { settleTimes } from '../time/settleTimes.ts';
 import { progressReporter } from './progressReporter.ts';
-import type { TextRef } from '../../../core/i18n/types.ts';
-import { restoredProfile } from '../../profile/restoredProfile.ts';
+import { takeRestored } from './takeRestored.ts';
 
-// Room to spare beyond the backup's size: storage needs a little more than the file.
-const SPACE_MARGIN = 1.1;
-
-// Forgets a new identity whose restore failed, so the setup screen starts clean (what it saved is deleted when the
-// next identity is made).
-const forgetIdentity = () => {
-  data.close();
-  vault.mode = null;
-  vault.meta = null;
-  vault.vaultKey = null;
-  vault.wrapKey = null;
-  contactKeys.clear();
-};
-
-// Restores chats from a backup opened with readBackupPreview. On the setup screen `fresh` is the protection for
-// the new identity, which is created first and saved only if the restore works (then openRestored opens the app).
-// The app is offline meanwhile.
-// Resolves with an error message, or null when it worked.
+// Restores chats from a backup opened with readBackupPreview. Its text first: the app is covered and offline until all
+// of it is read, checked and saved, and nothing changes if that fails or is stopped. Resolves then, with null, or with
+// what went wrong; the files come after, while the app is used (see bringFiles). On the setup screen `fresh` is the
+// protection for the new identity, which is created first and saved only if the text is restored (then openRestored
+// opens the app).
 export const importBackup = (
   file: Blob,
-  key: CryptoKey,
+  { key, info }: { key: CryptoKey; info: BackupInfo },
   plan: RestorePlan,
   fresh: ProtectionChoice | null,
 ): AppThunk<Promise<TextRef | null>> => async (dispatch, getState) => {
@@ -58,75 +39,43 @@ export const importBackup = (
     }
   }
 
-  const space = isSaving() ? await storageUsage() : null;
-
-  if (space && space.free < file.size * SPACE_MARGIN) {
-    if (fresh) {
-      forgetIdentity();
-    }
-
-    return { key: 'restore.noSpace', values: { size: { bytes: file.size * SPACE_MARGIN - space.free } } };
-  }
-
-  const controller = new AbortController();
-  const release = await keepScreenOn();
+  const signal = backupRun.begin();
+  const letSleep = await keepScreenOn();
+  let records: RecordReader | null = null;
   let error: TextRef | null = null;
 
-  backupRun.controller = controller;
-  dispatch(backupStarted({ title: 'backup.restoring', total: file.size }));
+  dispatch(coverStarted({ title: 'backup.restoring', total: info.textBytes }));
 
   try {
     if (!fresh) {
       await dispatch(goOffline());
     }
 
-    const { contacts, chat } = getState();
-    const result = await restoreBackup(
-      file,
-      key,
-      plan,
-      { contacts: contacts.list },
-      progressReporter(dispatch),
-      controller.signal,
-    );
+    records = await openRecords(file, key);
 
-    dispatch(contactsLoaded(result.contacts));
+    const report = progressReporter(done => dispatch(coverProgress(done)));
+    const restored = await restoreText(records, plan, getState().contacts.list, report, signal);
 
-    const { profile } = getState();
-    const restored = restoredProfile(profile, result.profile);
-
-    if (restored !== profile) {
-      dispatch(profileRestored(restored));
-    }
-
-    if (isSaving()) {
-      await dispatch(loadSavedChats());
-      removeLostContent().catch((err: unknown) => console.warn('Leftover files go after the next unlock', err));
-    } else {
-      const replaced = new Set([...plan.include, ...plan.remove]);
-      const kept = Object.entries(chat).filter(([id]) => !replaced.has(id));
-
-      dispatch(historyLoaded({ ...Object.fromEntries(kept), ...result.chats }));
-    }
-
-    // Off in the backup: off here too. A restore never turns it on.
-    if (!result.tellSeen) {
-      dispatch(tellSeenChosen(false));
-    }
-
-    dispatch(settleTimes());
+    await dispatch(takeRestored(restored));
   } catch (err) {
-    error = controller.signal.aborted ? { key: 'restore.stopped' } : errorMessage(err);
-  } finally {
-    backupRun.controller = null;
-    release();
-    dispatch(backupEnded());
+    records?.cancel();
+    records = null;
+    error = signal.aborted ? { key: 'restore.stopped' } : errorMessage(err);
   }
+
+  letSleep();
+  dispatch(coverEnded());
 
   if (!fresh) {
     await dispatch(goOnline());
   } else if (error) {
     forgetIdentity();
+  }
+
+  if (records) {
+    void dispatch(bringFiles(records, info.id, info.map ?? 0, signal));
+  } else {
+    backupRun.end();
   }
 
   return error;

@@ -51,6 +51,30 @@ describe('fileIndex', () => {
     expect(fileIndex.detach('b', 'm2')).toBeUndefined();
   });
 
+  it('content still to come from a backup is known, and never taken for one that is here', () => {
+    fileIndex.attach('a', 'm1', row('b1'), true);
+    fileIndex.attach('b', 'm2', row('b1'), true);
+
+    expect(fileIndex.isAwaited('a', 'm1')).toBe(true);
+    expect(fileIndex.toCome('b1')?.id).toBe('b1');
+    expect(fileIndex.awaiting('h-b1', 10)).toEqual(['b1']);
+    expect(fileIndex.of('a', 'm1')).toBeUndefined();
+    expect(fileIndex.find('h-b1', 10)).toBeUndefined();
+    expect(fileIndex.messagesWith('a', 'h-b1', 10)).toEqual([]);
+    // Its message has a file all the same: Delete chat finds it.
+    expect(fileIndex.filesOf('a')).toEqual(['m1']);
+    expect(fileIndex.usersOf('b1')).toEqual([{ chat: 'a', id: 'm1' }, { chat: 'b', id: 'm2' }]);
+    // The same content that is here already.
+    fileIndex.attach('c', 'm3', row('b2', 'h-b1'));
+    expect(fileIndex.find('h-b1', 10)?.id).toBe('b2');
+
+    fileIndex.detach('a', 'm1');
+    expect(fileIndex.toCome('b1')?.id).toBe('b1');
+    fileIndex.detach('b', 'm2');
+    expect(fileIndex.toCome('b1')).toBeUndefined();
+    expect(fileIndex.isAwaited('b', 'm2')).toBe(false);
+  });
+
   it('detachFiles deletes the rows of content no message uses any more', () => {
     fileIndex.attach('a', 'm1', row('b1'));
     fileIndex.attach('a', 'm2', row('b2'));

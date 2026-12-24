@@ -1,6 +1,8 @@
 import { newChat } from '../chat/newChat.ts';
 import { type ChatState, FileStatus, MessageAuthor, MessageKind } from '../chat/types.ts';
+import { data } from '../storage/data.ts';
 import { historySaver } from './historySaver.ts';
+import { keepAwaited } from './keepAwaited.ts';
 import { memoryFileKey } from './memoryFileKey.ts';
 import { memoryFiles } from './memoryFiles.ts';
 import { saveFileBytes } from './saveFileBytes.ts';
@@ -8,7 +10,10 @@ import { writeMessages } from './writeMessages.ts';
 
 // Saves these chats and their files from scratch (a temporary identity starts saving).
 export const saveAllChats = async (chats: ChatState) => {
+  const awaited = keepAwaited();
+
   historySaver.reset();
+  awaited.putBack();
 
   for (const [key, chat] of Object.entries(chats)) {
     await historySaver.run(() => writeMessages(key, newChat(), new Map(), chat));
@@ -24,5 +29,7 @@ export const saveAllChats = async (chats: ChatState) => {
     }
   }
 
+  // Files still to come from a backup go on waiting, now also after a reload.
+  await data.write(awaited.changes());
   historySaver.loaded(chats);
 };

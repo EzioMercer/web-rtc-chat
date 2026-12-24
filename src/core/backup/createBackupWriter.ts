@@ -35,27 +35,46 @@ export const createBackupWriter = async (sink: ByteSink, password: string) => {
   start.set(headerBytes, MAGIC.length + 6);
   await sink.write(start);
 
-  let seq = 0;
+  let next = 0;
 
-  const record = async (type: RecordType, plain: Uint8Array<ArrayBuffer>) => {
-    const sealed = await sealBytes(key, plain, recordContext(seq, type));
+  // The next record's place in the file. Records can be made side by side (see ahead), but each is bound to its place
+  // and written there.
+  const place = () => {
+    next += 1;
+
+    return next - 1;
+  };
+
+  // The record as it goes into the file at `at`.
+  const seal = async (at: number, type: RecordType, plain: Uint8Array<ArrayBuffer>) => {
+    const sealed = await sealBytes(key, plain, recordContext(at, type));
     const frame = new Uint8Array(5 + sealed.length);
 
-    seq += 1;
     frame[0] = type;
     new DataView(frame.buffer).setUint32(1, sealed.length);
     frame.set(sealed, 5);
-    await sink.write(frame);
 
-    return frame.length;
+    return frame;
   };
 
+  const record = async (type: RecordType, plain: Uint8Array<ArrayBuffer>) => (
+    sink.write(await seal(place(), type, plain))
+  );
+
   return {
-    // Writes a record; resolves with how many bytes it took in the file.
+    place,
+    // The places from `at` on are free again: the records made for them are not written.
+    goBack: (at: number) => {
+      next = at;
+    },
+    seal,
+    // Writes a record made by `seal`.
+    write: (frame: Uint8Array<ArrayBuffer>) => sink.write(frame),
+    // Makes and writes the next record.
     record,
     // A record of JSON, zipped.
     json: async (type: RecordType, value: unknown) => record(type, await zipBytes(utf8(JSON.stringify(value)))),
     // Records written so far.
-    count: () => seq,
+    count: () => next,
   };
 };

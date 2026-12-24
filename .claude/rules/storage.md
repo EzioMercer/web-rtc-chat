@@ -34,20 +34,36 @@ paths:
   (`fingerprints`, `createFingerprinter` as bytes come), saved only inside the encrypted rows (`BlobRow.hash`). Same
   fingerprint and size: the message only points to it (`Attach`); otherwise the content is written first, then its
   row, and content no row names (`newContent`: not one still being written) is removed once the app shows after an
-  unlock (`removeLostContent`, in the queue of file writes). The last message that names a content deletes it. Every
-  file is sent with its fingerprint (`FileMeta.hash`, `fileFingerprint`) and waits for `go` or `have`: the receiver
-  (once a copy it may have and the message it answers are loaded: `loadMessages`) answers `have` when this contact and
-  we already exchanged it (`exchanged`: only this chat's messages with that content, from `fileIndex.messagesWith`), or
-  when it has the content from anywhere and "Skip files I already have" is on (`settings.skipKnownFiles`, off by
-  default: the sender then learns we had it), and `go` otherwise; content we have from elsewhere otherwise still comes,
-  checked against the fingerprint and thrown away (`discard`), and a mismatch arrives damaged.
-- **Backups** (`core/backup`, `store/thunks/backup`): `goOffline` (calls, connections and relays stop; `app.paused`
-  blocks new ones) → write or read the file → `goOnline`; chats are written from the saved data (`readChat`). The file:
-  magic, format (`BACKUP_FORMAT`; any other is refused), a plain header (Argon2id salt, the backup key encrypted with
-  the password), then records (Info, Contact… (Notes have none), per chat: Content + Chunk… before the first File that
-  uses it, File (which content), Page…, Pins; then, if ticked, Map and MapPiece + Chunk…; End), each encrypted with its
-  index and type bound in. A content held by several messages is in the file once. A restore writes the content
-  (deduplicated against the device and the backup) and map pieces first, then switches rows, contacts and the map's list
-  in one `data.write`; on the setup screen the new identity is created first and saved only then. A contact restored
-  over itself keeps the mailbox secrets of whichever connected last (`keepReachable`): each connection swaps them, and
-  with old ones neither side finds the other.
+  unlock (`removeLostContent`, in the queue of file writes). The last message that names a content deletes it. Every file is
+  sent with its fingerprint (`FileMeta.hash`, `fileFingerprint`) and waits for `go` or `have`: the receiver (once a
+  copy it may have and the message it answers are loaded: `loadMessages`) answers `have`
+  when this contact and we already exchanged it (`exchanged`: only this chat's messages with that content, from
+  `fileIndex.messagesWith`), or when it has the content from anywhere and "Skip files I already have" is on
+  (`settings.skipKnownFiles`, off by default: the sender then learns we had it), and `go` otherwise; content we have
+  from elsewhere otherwise still comes, checked against the fingerprint and thrown away (`discard`), and a mismatch
+  arrives damaged.
+- **The backup file** (`core/backup`): magic, format (`BACKUP_FORMAT`; any other is refused), a plain header (Argon2id
+  salt, the backup key encrypted with the password), then records, each encrypted with its index and type bound in. All
+  text first: Info (its random `id`, how long the text is), Contact… (Notes have none), per chat Page…, Pins and Files…
+  (which content each message has), then Contents… (each one's size and fingerprint), `TextEnd`; then the files' bytes,
+  newest first (Content + Chunk…, or Lost for one that couldn't be read), if ticked the map (Map, MapPiece +
+  Chunk…), End. A content is in the file once, under a number.
+- **Making one** (`exportBackup`) goes on in the background, online, one job at a time (`backupRun`, `state.backup.job`,
+  the sidebar's BackupJob bar): `collectBackup` reads, behind every write asked for before, the chats' rows (kept zipped
+  in memory) and which contents they use, so the backup is the chats as they were at that moment. The contents are read
+  as they are written, `PIECES_AHEAD` prepared at once; `heldContent` keeps the bytes of one deleted meanwhile until the
+  backup is done.
+- **Restoring** has two halves. `importBackup`: covered and offline (`goOffline`: calls, connections and relays stop,
+  `app.paused` blocks new ones; `goOnline` after), `restoreText` reads and checks everything up to `TextEnd`, then
+  switches messages, contacts, the files' rows and the list of what is still to come (`restores`) in one `data.write`;
+  on the setup screen the new identity is created first and saved only then. `bringFiles`: the app opens and is used
+  while `restoreFiles` goes on through the same file. A content is attached to its messages once it is whole and matches
+  its fingerprint, so stopping at any moment leaves only whole files.
+- **Still to come** (`fileIndex.toCome`, `isAwaited`): a row whose bytes aren't here. Such a file can be deleted (then
+  it isn't brought any more) but not opened, forwarded or sent (ours still waiting go once it is here: `filesArrived`),
+  is never offered as one we `have`, and the same content coming another way settles it (`takeAwaited`).
+  `state.backup.awaited` tells the bubbles, `missing` Settings. The same backup chosen again is known by its `id`, and
+  `bringMissing` steps over the text and brings only what `restores` still lists. While a job runs, the protection can't
+  change between a temporary identity and a saved one, and Delete everything stops the job first.
+- A contact restored over itself keeps the mailbox secrets of whichever connected last (`keepReachable`): each
+  connection swaps them, and with old ones neither side finds the other.

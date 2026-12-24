@@ -17,7 +17,8 @@
   `stampWithZone`, `pickToggled`), the chat list's order (`newestAt`, `chatList`), what selected chats offer
   (`contactActions`) and selecting them (`chatPickToggled`, one selection at a time), pins (`pinReach`, the menu, the
   reducers, `pinnedMessages`, `parseControl` and the confirmations, `keepPins`), reactions (`isEmoji`, `canReact`,
-  `parseControl`, the reducers and confirmations, `needsCare`, backups), read marks (`parseControl`, the
+  `parseControl`, the reducers and confirmations, `needsCare`, backups), the backup file (`backupFormat`: its order, cut
+  or damaged at every record), what is still to come of one (`fileIndex`, `restores`), read marks (`parseControl`, the
   reducers, what is told and when, telling off and on again, saving), the emoji grid (the list and its words,
   `searchEmoji`, `drawableEmojis`), the profile's hidden parts
   (`shownProfile`, `parseProfile`, `restoredProfile`), Notes (`isSavedChat`, `reachOf`, the menu and marks, what is added
@@ -38,8 +39,9 @@
   `network.keepNotes` (the relays keep notes for who listens later). Tests of what goes
   between two people belong here: every kind of change at every awkward moment (`changes`: a new kind gets an entry
   there), files that break anywhere (`files`), what waits, Delete chat, blocking, live locations and read marks
-  (`chats`), backups through the app's own functions (`backup`), that two contacts find each other again wherever the
-  swap of their mailbox secret broke (`reaching`).
+  (`chats`), backups through the app's own functions (`backup`: used while one is made or its files come, damaged and cut
+  anywhere, stopped, a full device), that two contacts find each other again wherever the swap of their mailbox secret
+  broke (`reaching`).
 - `random`: two people do random things while connections break and apps close, and their chats must agree in the end
   (`harness/disagreements.ts` says what that means). A few short runs each time; after a change of how things are sent or
   saved, many long ones: `SEEDS=1-200 STEPS=1000 npx vitest run --project devices random`. A failure names its seed and

@@ -20,6 +20,28 @@ const forget = (target: Partial<Handled>) => {
   });
 };
 
+// A device whose storage is full: what this transaction saves fails, what it reads or deletes doesn't.
+const refuse = (transaction: IDBTransaction) => {
+  const open = transaction.objectStore.bind(transaction);
+
+  transaction.objectStore = (name) => {
+    const store = open(name);
+    const put = store.put.bind(store);
+
+    store.put = (...what) => {
+      const request = put(...what);
+
+      request.addEventListener('success', () => transaction.abort());
+
+      return request;
+    };
+
+    return store;
+  };
+
+  return transaction;
+};
+
 // IndexedDB for a test's devices (fake-indexeddb), working in the test's own time.
 export const createDatabases = async (clock: Clock) => {
   const run = await loadScript<FakeDb>('fake-indexeddb', ['globalThis', 'setImmediate']);
@@ -30,8 +52,8 @@ export const createDatabases = async (clock: Clock) => {
     // One device's storage: it stays when its page goes.
     storage: () => new IDBFactory(),
     // `storage` as one page of the device sees it. `leave`: the page is gone, and as in a browser what it was still
-    // writing is not written.
-    forPage: (storage: InstanceType<FakeDb['IDBFactory']>, page: Owner) => {
+    // writing is not written. `isFull`: whether nothing more fits on the device now.
+    forPage: (storage: InstanceType<FakeDb['IDBFactory']>, page: Owner, isFull: () => boolean) => {
       const connections: Connection[] = [];
       const requests: Opening[] = [];
 
@@ -51,6 +73,13 @@ export const createDatabases = async (clock: Clock) => {
               const connection = request.result as unknown as Connection;
 
               if (page.alive) {
+                const begin = request.result.transaction.bind(request.result);
+
+                request.result.transaction = (stores, mode, options) => {
+                  const transaction = begin(stores, mode, options);
+
+                  return mode === 'readwrite' && isFull() ? refuse(transaction) : transaction;
+                };
                 connections.push(connection);
               } else {
                 connection.close();

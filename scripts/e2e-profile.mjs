@@ -516,6 +516,7 @@ const testMaking = async (type, name) => {
   // Into a backup and out again: the backup's picture comes back only when the device has none.
   const restored = await page.evaluate(async () => {
     const { store } = await import('/web-rtc-chat/src/store/store.ts');
+    const { collectBackup } = await import('/web-rtc-chat/src/core/backup/collectBackup.ts');
     const { writeBackup } = await import('/web-rtc-chat/src/core/backup/writeBackup.ts');
     const { readBackupPreview } = await import('/web-rtc-chat/src/core/backup/readBackupPreview.ts');
     const { importBackup } = await import('/web-rtc-chat/src/store/thunks/backup/importBackup.ts');
@@ -532,17 +533,18 @@ const testMaking = async (type, name) => {
     store.dispatch(hiddenChosen([3]));
 
     const { profile } = store.getState();
-    const source = { contacts: [], loaded: {}, scans: {}, choices: [], profile };
+    const source = { contacts: [], loaded: {}, choices: [], profile, tellSeen: true };
+    const backup = await collectBackup(() => source);
 
-    await writeBackup(sink, 'test password', source, () => {}, new AbortController().signal);
+    await writeBackup(sink, 'test password', backup, null, () => {}, new AbortController().signal);
 
     const file = new Blob(parts);
 
     const restore = async () => {
-      const { key } = await readBackupPreview(file, 'test password');
+      const preview = await readBackupPreview(file, 'test password');
       const plan = { include: new Set(), media: true, remove: new Set() };
 
-      return store.dispatch(importBackup(file, key, plan, null));
+      return store.dispatch(importBackup(file, preview, plan, null));
     };
 
     const none = { firstName: '', lastName: '', mood: '', phone: '', about: '', birthday: '' };

@@ -3,7 +3,7 @@
 // focus back on what opened it (not a text field on a phone: no keyboard popping up), Escape, the X, a tap beside
 // (not a press that started inside), a window that replaces another (Back, the X closing both, no opening
 // animation), a question over a window (no X, only it closes), a second Escape the browser won't let a page stop,
-// the backup's progress over a window (nothing closes it), and a window over a full-screen element. In Chromium,
+// a restore's progress over a window (nothing closes it), and a window over a full-screen element. In Chromium,
 // Firefox and WebKit.
 //   npm run e2e -- dialog [--shots=folder]
 import { chromium, devices, firefox, webkit } from 'playwright';
@@ -22,9 +22,9 @@ const check = (what, ok) => report.check(ok, what);
 
 const backup = (page, running) => page.evaluate(async (running) => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const { backupStarted, backupEnded } = await import('/web-rtc-chat/src/store/backup/backupSlice.ts');
+  const { coverStarted, coverEnded } = await import('/web-rtc-chat/src/store/backup/backupSlice.ts');
 
-  store.dispatch(running ? backupStarted({ title: 'backup.making', total: 100 }) : backupEnded());
+  store.dispatch(running ? coverStarted({ title: 'backup.restoring', total: 100 }) : coverEnded());
 }, running);
 
 // What has the focus: its label, text or tag, and whether it is inside the open window named `name`.
@@ -207,8 +207,8 @@ const run = async (type) => {
   check('a fourth Escape: Settings closed', !(await settings.count()));
   check('no window left open by the browser alone', await page.evaluate(() => !document.querySelector('dialog')));
 
-  // The backup's progress over a window: on top, nothing closes it but the backup's end.
-  const progress = page.getByRole('alertdialog', { name: 'Making a backup' });
+  // A restore's progress over a window: on top, nothing closes it but the restore's end.
+  const progress = page.getByRole('alertdialog', { name: 'Restoring a backup' });
 
   await openSettings(page);
   await backup(page, true);
@@ -223,7 +223,7 @@ const run = async (type) => {
   await page.waitForTimeout(200);
   check('progress: Escape and a tap beside leave it open', await progress.count() === 1 && await onTop(progress));
   await backup(page, false);
-  check('progress: gone when the backup ends', !(await progress.count()));
+  check('progress: gone when the restore ends', !(await progress.count()));
   await page.keyboard.press('Escape');
 
   // A field with autoFocus inside a window takes the focus.
