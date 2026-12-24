@@ -10,10 +10,12 @@ import { saveContacts } from '../core/identity/saveContacts.ts';
 import { saveProfile } from '../core/identity/saveProfile.ts';
 import { saveSettings } from '../core/identity/saveSettings.ts';
 import {
+  chatsRead,
   conversationCleared,
   conversationEmptied,
   fileAdded,
   fileCompleted,
+  fileRestarted,
   locationAdded,
   messageDeleted,
   messageEdited,
@@ -21,6 +23,8 @@ import {
   messageQueued,
   messageReacted,
   messageUnpinned,
+  messagesSeen,
+  messagesSent,
 } from './chat/chatSlice.ts';
 import { type ChatState, MessageAuthor, MessageKind } from '../core/chat/types.ts';
 import {
@@ -143,8 +147,11 @@ const changedChats = (before: ChatState, now: ChatState): string[] => {
 };
 
 // What we write or change in a chat ourselves, and tell the other side: it must not be lost here once they have it.
+// Also that it left (messagesSent, fileRestarted): an edit of one that never did isn't told (see editMessage).
 const isOurs = isAnyOf(
+  chatsRead,
   fileAdded,
+  fileRestarted,
   locationAdded,
   messageDeleted,
   messageEdited,
@@ -152,6 +159,8 @@ const isOurs = isAnyOf(
   messageQueued,
   messageReacted,
   messageUnpinned,
+  messagesSeen,
+  messagesSent,
   // What was still to be told as seen is dropped (see chatSlice): it must not go once telling is on again.
   tellSeenChosen,
 );

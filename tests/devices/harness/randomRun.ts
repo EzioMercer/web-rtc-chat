@@ -13,6 +13,8 @@ type Action = { weight: number; run: (scene: Scene) => Promise<string | null> | 
 
 const WORDS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
 const EMOJIS = ['👍', '❤️', '🎉', ''];
+// From the last thing done to closing the app.
+const CLOSE_MS = 20;
 
 const said = ({ pick, random }: Scene) => Array.from({ length: 1 + Math.floor(random() * 6) }, () => pick(WORDS))
   .join(' ');
@@ -280,7 +282,9 @@ const ACTIONS: Record<string, Action> = {
   },
   reload: {
     weight: 4,
-    run: async ({ side }) => {
+    run: async ({ side, pair }) => {
+      // Nobody closes the app in the very instant they write.
+      await pair.clock.pass(CLOSE_MS);
       await side.reload();
 
       return 'opens the app again';

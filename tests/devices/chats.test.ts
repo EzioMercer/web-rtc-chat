@@ -159,6 +159,26 @@ describe('what waited', () => {
     expect(found(anna, anna, id)).toMatchObject({ text: '1 2 3', edited: 3 });
   });
 
+  it('left just before the app closed: an edit of it goes too, as they may have it', async () => {
+    const pair = await createPair();
+    const { anna, boris } = pair;
+
+    anna.goOffline();
+    await pair.clock.pass(MINUTE);
+
+    const id = write(anna, 'Written offline');
+
+    // It comes, but the app closes before it hears so.
+    pair.breakAt(boris, isAck, Fault.Before);
+    anna.goOnline();
+    await pair.eventually('it came', () => texts(boris).includes('Written offline'));
+    await anna.reload();
+    await anna.finish(app => app.editMessage(anna.chat, id, 'Edited'));
+    await pair.connect();
+    await settled(pair);
+    expect(texts(boris)).toEqual(['Edited']);
+  });
+
   it('a message deleted before it left never comes; deleted for everyone after, it goes there too', async () => {
     const pair = await createPair();
     const { anna, boris } = pair;
@@ -403,6 +423,18 @@ describe('read marks', () => {
     expect(anna.state.sessions.log[anna.chat] ?? []).toEqual([]);
     write(boris, 'Another');
     await pair.eventually('told', () => Boolean((found(boris, boris, id) as TextMessage).seen));
+  });
+
+  it('are kept here too, also when the app closes right after telling them', async () => {
+    const pair = await createPair();
+    const { anna, boris } = pair;
+    const id = write(boris, 'Read it');
+
+    await settled(pair);
+    anna.do(app => app.seeMessages(anna.chat, `p.${id}`));
+    await pair.eventually('they know', () => Boolean((found(boris, boris, id) as TextMessage).seen));
+    await anna.reload();
+    expect(anna.state.chat.unread[anna.chat]).toBeUndefined();
   });
 
   it('are never told for what was read while telling was off', async () => {

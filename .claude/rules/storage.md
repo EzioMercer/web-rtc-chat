@@ -16,8 +16,8 @@ paths:
   passphrase or device key. Changing protection only re-encrypts that (`changeProtection`).
 - **Saved chats** (`core/history`): `persistence.ts` schedules a save of each chat whose messages, waiting list or
   unread changed, whatever the action (no list of actions to keep up to date), `SAVE_DELAY_MS` after it, so what
-  follows is the same write; what we write or change ourselves (`isOurs`) and what comes from the other side
-  (`saveChatNow`, before it is confirmed) is saved at once (`historySaver.saveNow`); `writeMessages` writes only the
+  follows is the same write; what we write or change ourselves, that it left, what we have seen (`isOurs`), and what
+  comes from the other side (`saveChatNow`, before it is confirmed) is saved at once (`historySaver.saveNow`); `writeMessages` writes only the
   messages whose objects changed (the store never mutates in place) and save differently (`sameStored`: `sent`, a
   file's progress and its `url` aren't saved), each a row (`id`, `pos`, `at`, `data`) of its chat; it only ever
   looks at loaded messages (`historySaver.adopt`: a page read is saved as it is). A new or moved message gets a `pos`
