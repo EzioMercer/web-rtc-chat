@@ -1,7 +1,7 @@
 import type { StoredMessage } from '../history/types.ts';
 import { needsCare } from './needsCare.ts';
 
-// A chat's waiting list worked out from all its messages (see ChatState): only where every message is read anyway,
+// A chat's waiting list worked out from all its messages (see Chat): only where every message is read anyway,
 // as when a backup is restored.
 export const waitingOf = (messages: StoredMessage[], now: number): string[] => messages
   .filter(message => needsCare(message, now))

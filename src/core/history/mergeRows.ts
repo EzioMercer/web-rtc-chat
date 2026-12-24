@@ -15,7 +15,7 @@ export type Merged = {
   added: PlacedMessage[];
 };
 
-// Puts a stretch of saved messages into a chat's loaded ones (`list`, `gaps`: see ChatState), each where its place
+// Puts a stretch of saved messages into a chat's loaded ones (`list`, `gaps`: see Chat), each where its place
 // sorts it. `known` has the place of every loaded message that is saved, and of one deleted here whose deletion
 // isn't written yet: those are never added again, and what is loaded always wins over what was read. The stretch is
 // whole, so the gaps inside it close; its first message starts a gap unless what comes before it is known.
