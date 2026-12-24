@@ -172,10 +172,14 @@ const NO_CACHE = ['reload', 'no-store'];
 const asksFresh = (request, address) => NO_CACHE.includes(request.cache)
   || (Boolean(address) && new URL(address).searchParams.has(FRESH));
 
-// The site's answer, or the kept copy when it can't be reached or has none (or, with a kept copy, takes too long).
+// The site's answer, or the kept copy when it can't be reached or has none (or, with a kept copy, doesn't answer in
+// time: once it does, a big file on a slow network takes as long as it needs).
 const fromSite = async (ask, kept) => {
+  const late = new AbortController();
+  const timer = kept && setTimeout(() => late.abort(), FRESH_WAIT_MS);
+
   try {
-    const response = await ask(kept ? AbortSignal.timeout(FRESH_WAIT_MS) : undefined);
+    const response = await ask(late.signal);
 
     return response.ok ? response : kept ?? response;
   } catch (err) {
@@ -184,6 +188,8 @@ const fromSite = async (ask, kept) => {
     }
 
     throw err;
+  } finally {
+    clearTimeout(timer);
   }
 };
 
