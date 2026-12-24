@@ -15,8 +15,8 @@ paths:
   theirs when it arrives, with `stamp()`'s time, never before the one above it (a time stamped earlier stays in
   `unsure.at`); nobody's clock decides the order and nothing carries a time across. `now()` is the world's time:
   `checkTime` asks `TIME_SOURCES` (Cloudflare's trace, jsDelivr's Date header through Fastly, G-Core and Cloudflare,
-  timeapi.io) at once and takes the fastest that agree (`pickAnswer`), at start, back online, after a while hidden,
-  when `watchClock` sees the device clock jump, every `RECHECK_MS`; then it is kept with the stopwatch. The
+  timeapi.io) at once and takes the fastest that agree (`pickAnswer`), at start, back online, when `watchClock` sees
+  the device clock jump (also after a sleep), every `RECHECK_MS`; then it is kept with the stopwatch. The
   difference to the device clock is saved in kv (`clock`, `saveClock`: only while an identity is saved, so the setup
   screen, temporary identities and Delete everything leave nothing), the last world time known in the data
   (`ValueName.Clock`).

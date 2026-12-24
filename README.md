@@ -218,7 +218,7 @@ the build follows.
      time of that moment; nobody's clock decides where it goes. Files sent together are announced in order on the
      same channel before their bytes, so they stay in the order chosen. Times are the world's, not your device's: the
      app asks Cloudflare, jsDelivr (through Fastly, G-Core and Cloudflare) and timeapi.io at once, at the start, when
-     the device is back online, after a while away, when the device clock jumps and every 6 hours, leaves out one that
+     the device is back online, when the device clock jumps (or the device slept) and every 6 hours, leaves out one that
      is far from the others and takes the fastest of the rest, then keeps time with a stopwatch the device clock
      doesn't move.
      The difference to the device clock is saved, so the time is right offline too. If the clock is changed while no

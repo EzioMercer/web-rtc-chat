@@ -38,7 +38,5 @@ export const RETRY_MOST_MS = 10 * 60_000;
 // changed or the device slept, and the time is checked again.
 export const WATCH_EVERY_MS = 5_000;
 export const JUMP_MS = 2_000;
-// Coming back to the app after it was hidden this long checks the time again.
-export const HIDDEN_RECHECK_MS = 60_000;
 // The device clock is this far off the world's: a bar says so (see ClockNotice).
 export const CLOCK_OFF_WARN_MS = 2 * 60_000;
