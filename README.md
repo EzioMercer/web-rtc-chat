@@ -167,7 +167,9 @@ the build follows.
      address that changes every day and that only the two of you can compute. Your app asks the relays for today's
      addresses only, and for a few minutes around midnight (UTC) also for the neighbouring day's, so they are rarely
      shown which addresses of two days belong to the same person.
-   - The events are *ephemeral*: relays forward them without storing them.
+   - The events are *ephemeral*: relays pass them on and needn't store them. Many keep them for a few minutes (up to 5
+     in the relay program all four use now), so someone who opens the app just after you tried still finds your note. The
+     app ignores one more than 5 minutes old.
 5. **Then the browsers connect directly** using WebRTC:
    - text and files travel over data channels;
    - audio and video travel over media tracks.
@@ -344,7 +346,8 @@ says the map is drawn, with a link to the real one.
   - The request carries the certificate fingerprint of the direct connection, so a relay can't swap in its own.
   - The safety code proves that the keys are the right ones.
 - **Relays see almost nothing.** They see encrypted, throwaway-signed notes addressed to random-looking mailboxes
-  that change daily. They don't see who talks to whom, or any content, and they don't store the notes.
+  that change daily. They don't see who talks to whom, or any content, and the four the app uses forget the notes within
+  minutes. One that kept them would hold only encrypted text.
 - **Messages never touch a server.** No server or relay ever stores (or sees) them. Only your own device keeps
   them, and only encrypted.
   - What is saved: your contact list (names, their profiles, both public keys, mailbox secrets), your private key for
