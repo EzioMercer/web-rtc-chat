@@ -373,6 +373,12 @@ const back = async (type, name) => {
   const { page } = a;
 
   await createIdentity(page);
+
+  let versions = 0;
+
+  page.on('request', (request) => {
+    versions += request.url().includes('version.json') ? 1 : 0;
+  });
   // An invite is something to listen for, so the relays stay connected.
   await page.getByRole('button', { name: 'Add contact' }).click();
   await page.getByLabel('Invite link').waitFor();
@@ -384,6 +390,7 @@ const back = async (type, name) => {
   const away = async (ms) => {
     const mark = relays.mark();
     const times = a.times.count;
+    const asked = versions;
 
     await setHidden(page, true);
     await ahead(relays, [a], ms, ms);
@@ -397,6 +404,7 @@ const back = async (type, name) => {
       opened: relays.done('Alice', mark, 'open').map(entry => entry.url),
       subscribed: relays.done('Alice', mark, 'subscribe').length,
       times: a.times.count - times,
+      versions: versions - asked,
     };
   };
 
@@ -405,6 +413,7 @@ const back = async (type, name) => {
   check(quiet.opened.length === 0 && quiet.subscribed === 0, 'relay connections that work are kept as they are '
   + `(${quiet.opened.length} opened, ${quiet.subscribed} subscriptions)`);
   check(quiet.times === 0, `the time isn't asked again (${quiet.times} services)`);
+  check(quiet.versions === 0, `nor the app's version (${quiet.versions})`);
 
   const [first, second] = relays.connected('Alice');
 
@@ -441,6 +450,10 @@ const back = async (type, name) => {
   });
 
   check(again !== null, 'and it is listened on again once it is back');
+
+  const later = await away(11 * MINUTE);
+
+  check(later.versions === 1, `the version is asked after more than 10 minutes (${later.versions})`);
 
   // The device clock jumps, as after sleep.
   const times = a.times.count;

@@ -166,6 +166,16 @@ describe('renewRelays', () => {
     expect(fake.opened).toEqual([RELAYS[0]]);
   });
 
+  it('listens again on one that answers but closed our subscription', async () => {
+    openOn(RELAYS[2])[0].params.onclose?.([]);
+    openOn(RELAYS[2])[0].open = false;
+    await renewRelays();
+    await settle();
+    expect(fake.opened).toEqual([]);
+    expect(fake.subs).toHaveLength(RELAYS.length + 1);
+    RELAYS.forEach(url => expect(openOn(url)).toHaveLength(1));
+  });
+
   it('tests once when asked twice, and doesn\'t start over with one being opened', async () => {
     fake.drop(RELAYS[0]);
     void renewRelays();
