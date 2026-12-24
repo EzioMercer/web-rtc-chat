@@ -53,6 +53,14 @@ describe('searchEmoji', () => {
     expect(searchEmoji(emojiIndex([{ '☕': 'café' }]), ['☕'], 'cafe')).toEqual(['☕']);
   });
 
+  it('makes its index once for the same words', () => {
+    const both = emojiIndex([russian, english]);
+
+    expect(emojiIndex([russian, english])).toBe(both);
+    expect(emojiIndex([english])).not.toBe(both);
+    expect(emojiIndex([])).toEqual(new Map());
+  });
+
   it('finds nothing for nothing typed or unknown words', () => {
     expect(search('   ')).toEqual([]);
     expect(search('xyzzy')).toEqual([]);

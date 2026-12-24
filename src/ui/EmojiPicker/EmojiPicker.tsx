@@ -93,8 +93,7 @@ export const EmojiPicker = ({ onPick }: Props) => {
     };
   }, [language]);
 
-  const index = emojiIndex(words);
-  const found = groups && query.trim() ? searchEmoji(index, groups.flat(), query) : null;
+  const found = groups && query.trim() ? searchEmoji(emojiIndex(words), groups.flat(), query) : null;
 
   // Its name in the app's language (English where it has none), for screen readers and as its tooltip.
   const nameOf = (emoji: string) => {
