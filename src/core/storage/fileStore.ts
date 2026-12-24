@@ -90,6 +90,11 @@ const runInPlace = async (ops: ReturnType<typeof createFileOps>, request: FileRe
 };
 
 const send = async <T extends FileAnswer>(request: FileRequest): Promise<T> => {
+  // A read still asked for after everything was deleted would make the database again, empty. A fingerprint needs none.
+  if (!opened && request.op !== FileOp.Fingerprint) {
+    throw new Error('Saved files: closed');
+  }
+
   const running = start();
 
   if (!running) {

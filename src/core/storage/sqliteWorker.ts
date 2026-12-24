@@ -15,10 +15,8 @@ import {
   SQLITE_CIPHER_CHECK,
   SQLITE_CIPHER_SETUP,
   SQLITE_FILE,
-  SQLITE_OPEN_TRIES,
   SQLITE_POOL,
   SQLITE_POOL_FILES,
-  SQLITE_RETRY_MS,
   SQLITE_SCHEMA,
 } from './config.ts';
 import {
@@ -37,6 +35,7 @@ import {
   type SqliteReply,
   type SqliteRequest,
 } from './sqliteTypes.ts';
+import { whileHeld } from './whileHeld.ts';
 
 const SQL = {
   // The key can't be bound in a PRAGMA: it is written in only after checking it is exactly 64 hex digits.
@@ -164,8 +163,6 @@ const row = (value: MessageRow): SqlValue[] => {
   return [id(value.id), value.pos, value.at, value.data];
 };
 
-const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-
 // SQLite, or a failure at once when its code can't be downloaded or run (its own loader would never answer then).
 const load = (): Promise<Sqlite3> => new Promise((resolve, reject) => {
   sqlite3InitModule({
@@ -181,8 +178,8 @@ const load = (): Promise<Sqlite3> => new Promise((resolve, reject) => {
   }).then(resolve, reject);
 });
 
-// SQLite and its file pool. A tab closed a moment ago may still hold the files, so opening them is tried a few
-// times; no file storage at all (Safari's private windows) is not tried again.
+// SQLite and its file pool. A tab closed a moment ago may still hold the files (see whileHeld); no file storage at all
+// (Safari's private windows) is not tried again.
 const start = async (): Promise<Sqlite3> => {
   if (sqlite3 && pool) {
     return sqlite3;
@@ -193,17 +190,10 @@ const start = async (): Promise<Sqlite3> => {
   sqlite3 = loaded;
   await navigator.storage.getDirectory();
 
-  for (let attempt = 1; !pool; attempt += 1) {
-    try {
-      pool = await loaded.installOpfsSAHPoolVfs({ name: SQLITE_POOL, initialCapacity: SQLITE_POOL_FILES });
-    } catch (err) {
-      if (attempt >= SQLITE_OPEN_TRIES) {
-        throw err;
-      }
-
-      await wait(SQLITE_RETRY_MS);
-    }
-  }
+  pool ??= await whileHeld(() => loaded.installOpfsSAHPoolVfs({
+    name: SQLITE_POOL,
+    initialCapacity: SQLITE_POOL_FILES,
+  }));
 
   if (loaded.capi.sqlite3mc_vfs_create(pool.vfsName, 0) !== 0) {
     throw new Error('Saved data: encryption could not start');

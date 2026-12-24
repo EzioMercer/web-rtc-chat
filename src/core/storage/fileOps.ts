@@ -2,10 +2,19 @@ import { sealBytes } from '../crypto/sealBytes.ts';
 import { unsealBytes } from '../crypto/unsealBytes.ts';
 import { FILE_CHUNK } from '../history/config.ts';
 import { filePieceContext } from '../history/filePieceContext.ts';
-import { FILES_DIR, IDB_FILES_NAME, IDB_FILES_VERSION, PIECE_SEAL_EXTRA, PIECES_PER_WRITE } from './config.ts';
+import {
+  FILE_OPEN_MS,
+  FILES_DIR,
+  IDB_FILES_NAME,
+  IDB_FILES_VERSION,
+  MAX_OPEN_FILES,
+  PIECE_SEAL_EXTRA,
+  PIECES_PER_WRITE,
+} from './config.ts';
 import type { FileShape } from './fileTypes.ts';
 import { MissingPiece } from './MissingPiece.ts';
 import { StoreKind } from './StoreKind.ts';
+import { whileHeld } from './whileHeld.ts';
 
 // The browser's synchronous file access, only in workers (not in TypeScript's page types).
 type SyncHandle = {
@@ -39,6 +48,8 @@ const committed = (tx: IDBTransaction): Promise<void> => new Promise((resolve, r
   tx.onabort = () => reject(tx.error ?? new Error('Saving was cancelled.'));
 });
 
+const isMissing = (err: unknown) => (err as DOMException | null)?.name === 'NotFoundError';
+
 // Every piece of a content: [blob] sorts before [blob, n], and [blob, []] after it.
 const under = (blob: string) => IDBKeyRange.bound([blob], [blob, []]);
 
@@ -54,6 +65,9 @@ export const createFileOps = () => {
   const removed = new Set<string>();
   let idb: Promise<IDBDatabase> | null = null;
   const locks = new Map<string, Promise<unknown>>();
+  // Contents' files left open for a moment (see FILE_OPEN_MS), the one used last at the end. While a file is open
+  // nothing else can open or delete it, so whatever deletes one lets go of it first.
+  const openFiles = new Map<string, { handle: SyncHandle; timer: ReturnType<typeof setTimeout> }>();
 
   const locked = <T>(blob: string, job: () => Promise<T>): Promise<T> => {
     const result = (locks.get(blob) ?? Promise.resolve()).then(job);
@@ -67,6 +81,27 @@ export const createFileOps = () => {
     });
 
     return result;
+  };
+
+  const letGo = (blob: string) => {
+    const entry = openFiles.get(blob);
+
+    if (entry) {
+      clearTimeout(entry.timer);
+      openFiles.delete(blob);
+      entry.handle.close();
+    }
+  };
+
+  // Keeps `handle` open for the next piece, and closes the one used longest ago when there are too many.
+  const keepOpen = (blob: string, handle: SyncHandle) => {
+    clearTimeout(openFiles.get(blob)?.timer);
+    openFiles.delete(blob);
+    openFiles.set(blob, { handle, timer: setTimeout(() => letGo(blob), FILE_OPEN_MS) });
+
+    if (openFiles.size > MAX_OPEN_FILES) {
+      letGo([...openFiles.keys()][0]);
+    }
   };
 
   const dataKey = () => key ?? (() => {
@@ -101,25 +136,33 @@ export const createFileOps = () => {
   const folder = async (create: boolean) => (await navigator.storage.getDirectory())
     .getDirectoryHandle(FILES_DIR, { create });
 
+  // Uses a content's file (null: there is none). `use` never waits for anything, so a file is only ever closed
+  // between two uses.
   const withFile = async <T>(blob: string, create: boolean, use: (handle: SyncHandle) => T): Promise<T | null> => {
-    let file: SyncFile;
+    let handle = openFiles.get(blob)?.handle;
 
-    try {
-      file = await (await folder(create)).getFileHandle(blob, { create }) as SyncFile;
-    } catch (err) {
-      if (!create && (err as DOMException)?.name === 'NotFoundError') {
-        return null;
+    if (!handle) {
+      try {
+        const file = await (await folder(create)).getFileHandle(blob, { create }) as SyncFile;
+
+        handle = await whileHeld(() => file.createSyncAccessHandle());
+      } catch (err) {
+        if (!create && isMissing(err)) {
+          return null;
+        }
+
+        throw err;
       }
-
-      throw err;
     }
 
-    const handle = await file.createSyncAccessHandle();
+    keepOpen(blob, handle);
 
     try {
       return use(handle);
-    } finally {
-      handle.close();
+    } catch (err) {
+      // No room left, or the file is gone: the next use starts afresh.
+      letGo(blob);
+      throw err;
     }
   };
 
@@ -205,17 +248,18 @@ export const createFileOps = () => {
 
       return null;
     }),
-    read: (shape: FileShape, n: number) => locked(shape.blob, async () => {
+    // Pieces asked for together are decrypted side by side: only the reading runs one step at a time.
+    read: async (shape: FileShape, n: number) => {
       const valid = n >= 0 && n < shape.count;
-      const sealed = (valid ? await sealedPiece(shape, n, place) : null)
-        ?? (valid && moving ? await sealedPiece(shape, n, StoreKind.IndexedDb) : null);
+      const sealed = await locked(shape.blob, async () => (valid ? await sealedPiece(shape, n, place) : null)
+        ?? (valid && moving ? await sealedPiece(shape, n, StoreKind.IndexedDb) : null));
 
       if (!sealed) {
         throw new MissingPiece(`Saved files: piece ${n} missing`);
       }
 
       return unsealBytes(dataKey(), sealed, filePieceContext(shape.blob, n, shape.count));
-    }),
+    },
     // How many whole pieces of a content are saved in `where`, from the first (they are written in order).
     have: (shape: FileShape, where: StoreKind) => locked(shape.blob, async () => {
       if (where === StoreKind.IndexedDb) {
@@ -307,17 +351,19 @@ export const createFileOps = () => {
         } else {
           const dir = await folder(false).catch(() => null);
 
-          await dir?.removeEntry(blob).catch((err: unknown) => {
-            if ((err as DOMException)?.name !== 'NotFoundError') {
+          letGo(blob);
+          await whileHeld(async () => dir?.removeEntry(blob).catch((err: unknown) => {
+            if (!isMissing(err)) {
               throw err;
             }
-          });
+          }));
         }
       })));
 
       return null;
     },
     close: () => {
+      [...openFiles.keys()].forEach(letGo);
       key = null;
       void idb?.then(db => db.close()).catch(() => undefined);
       idb = null;

@@ -12,4 +12,6 @@ screen (`moveSavedData`), then moveFiles moves the files in the background (`mov
 bar), MOVE_PIECES at a time, each batch written to OPFS then deleted from IndexedDB in one locked step (fileOps.copy),
 alongside new files; fileOps reads a piece not yet moved from IndexedDB meanwhile. fileStore: files' content in 1 MB
 sealed pieces, through fileWorker (fileOps, on the page without workers): one OPFS file per content with SQLite,
-IndexedDB otherwise. wipe: both databases and every OPFS file
+IndexedDB otherwise. A file stays open for a moment after its last piece (FILE_OPEN_MS; while open nothing else can open
+or delete it: whatever deletes one lets go of it first), and opening or deleting one that a worker just stopped or a tab
+just closed still holds is tried again (whileHeld). wipe: both databases and every OPFS file

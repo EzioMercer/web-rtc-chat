@@ -1,9 +1,7 @@
-import { SQLITE_OPEN_TRIES, SQLITE_RETRY_MS } from './config.ts';
+import { whileHeld } from './whileHeld.ts';
 
-const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-
-// Deletes everything in the browser's private file storage (only the app's saved data is there). A worker that was
-// just stopped may hold its files a moment longer, so it is tried a few times. No file storage: nothing to delete.
+// Deletes everything in the browser's private file storage (only the app's saved data is there), also what a worker
+// that was just stopped still holds (see whileHeld). No file storage: nothing to delete.
 export const wipeFiles = async () => {
   let root: FileSystemDirectoryHandle;
 
@@ -13,25 +11,15 @@ export const wipeFiles = async () => {
     return;
   }
 
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      const names: string[] = [];
+  await whileHeld(async () => {
+    const names: string[] = [];
 
-      for await (const name of (root as unknown as { keys: () => AsyncIterable<string> }).keys()) {
-        names.push(name);
-      }
-
-      for (const name of names) {
-        await root.removeEntry(name, { recursive: true });
-      }
-
-      return;
-    } catch (err) {
-      if (attempt >= SQLITE_OPEN_TRIES) {
-        throw err;
-      }
-
-      await wait(SQLITE_RETRY_MS);
+    for await (const name of (root as unknown as { keys: () => AsyncIterable<string> }).keys()) {
+      names.push(name);
     }
-  }
+
+    for (const name of names) {
+      await root.removeEntry(name, { recursive: true });
+    }
+  });
 };

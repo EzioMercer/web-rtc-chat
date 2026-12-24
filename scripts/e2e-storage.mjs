@@ -1071,6 +1071,13 @@ const filesOnce = async (engine, { wasm = true } = {}) => {
     const { mapStore } = await import('/web-rtc-chat/src/core/map/mapStore.ts');
 
     await mapStore.write('14/1/1', new Uint8Array(1000), 'build');
+
+    // The last file keeps being read, so it is open while everything is deleted.
+    const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
+    const { fileStore } = await import('/web-rtc-chat/src/core/storage/fileStore.ts');
+    const [{ id: blob, size, count }] = await data.blobs();
+
+    window.setInterval(() => void fileStore.read({ blob, size, count }, 0).catch(() => undefined), 100);
   });
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Chats and backup' }).click();

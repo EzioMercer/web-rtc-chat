@@ -26,9 +26,10 @@ export const SQLITE_CIPHER_CHECK: [string, number][] = [
   ['PRAGMA legacy', SQLITE_LEGACY],
 ];
 
-// While a closed tab's worker still holds the files, opening them fails: tried again this many times, this far apart.
-export const SQLITE_OPEN_TRIES = 6;
-export const SQLITE_RETRY_MS = 250;
+// While a closed tab's worker still holds a file (SQLite's, or a saved file's content), opening or deleting it fails:
+// tried again this many times, this far apart.
+export const HELD_TRIES = 6;
+export const HELD_RETRY_MS = 250;
 
 // Opening the database gives up after this long (then IndexedDB is used, for a new identity). Generous, for a slow
 // phone compiling SQLite the first time.
@@ -53,6 +54,11 @@ export const MAX_READ_ROWS = 5000;
 export const FILES_DIR = 'files';
 export const IDB_FILES_NAME = 'web-rtc-chat-files';
 export const IDB_FILES_VERSION = 1;
+
+// A content's file stays open this long after its last use: reading or writing it goes piece by piece, and opening and
+// closing it for each piece takes most of the time. At most this many are open at once.
+export const FILE_OPEN_MS = 500;
+export const MAX_OPEN_FILES = 8;
 
 // What encryption adds to each piece: its 12-byte IV and 16-byte tag (see sealBytes). Pieces lie one after another
 // in a file, each at a place worked out from its number.
