@@ -1,7 +1,8 @@
 // The build the browser tests run against, in dist-e2e: the same settings as the real one (vite.config.ts), so what is
-// tested is what ships. Only three things differ, all of them here, none in the app:
+// tested is what ships. Only four things differ, all of them here, none in the app:
 // - The app's modules that the tests import can be asked for at their own addresses (/web-rtc-chat/src/….ts), as in the
 //   dev server: each is a file that hands out the app's own instance.
+// - Connecting waits less for addresses that never come (see quickGathering).
 // - No TURN credentials are asked for: a test connects two browsers on the same machine.
 // - The service worker keeps no files, as in the dev server: a test that answers or stops a request itself has to see
 //   it. e2e-offline.mjs tests the worker, with real builds.
@@ -71,6 +72,26 @@ const testModules = (modules, atStart) => ({
   },
 });
 
+// In a container Chromium never says that it has found all its addresses, so the app waits its whole limit, twice for
+// each connection. The ones on the same machine are there within a few ms.
+const quickGathering = () => ({
+  name: 'quick-gathering',
+  // The code as written, not as TypeScript's step leaves it.
+  enforce: 'pre',
+  transform: {
+    filter: { id: /[\\/]src[\\/]core[\\/]webrtc[\\/]config\.ts$/ },
+    handler: (code) => {
+      const quick = code.replace(/(ICE_GATHERING_TIMEOUT_MS) = [\d_]+;/, '$1 = 500;');
+
+      if (quick === code) {
+        throw new Error('core/webrtc/config.ts: ICE_GATHERING_TIMEOUT_MS not found');
+      }
+
+      return { code: quick, map: null };
+    },
+  },
+});
+
 // Makes the build if anything it is made of has changed since the last one. Returns its folder. Runs in the project's
 // folder, as vite.config.ts reads package.json there.
 export const buildApp = async () => {
@@ -88,7 +109,7 @@ export const buildApp = async () => {
     root: ROOT,
     configFile: false,
     logLevel: 'error',
-    plugins: [testModules(modules, atStart)],
+    plugins: [testModules(modules, atStart), quickGathering()],
     build: {
       outDir: DIR,
       emptyOutDir: true,
