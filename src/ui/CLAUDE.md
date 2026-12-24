@@ -13,7 +13,7 @@ back; placeMenu), Hidden (words only for screen readers) with announce (said now
 that comes and goes, "Nothing found", said when it does), ErrorText (what went wrong, said at once), EmojiPicker (every
 emoji in Unicode's groups and order, only those this device draws (drawableEmojis), tabs that jump to a group and follow
 the scroll, a search by their words in the app's language and English, an emoji put in the search picked at once; loaded
-when opened), MediaVideo (plays a MediaStream), QrCode, QrScanner (the browser's own code reader where it reads QR
+when opened), MediaVideo (shows a MediaStream, never heard) and MediaSound (its sound), QrCode, QrScanner (the browser's own code reader where it reads QR
 codes, else jsQR: loadQrReader; only the square shown is looked through: scanArea), Logo, Avatar (a picture, letter or
 icon), MessageMeta (a message's time and DeliveryMark, in the bubble's corner), Picture (a picture sent or about to be:
 with animations off, the first frame of one that moves), Rich (a translated sentence with a link, button or bold word

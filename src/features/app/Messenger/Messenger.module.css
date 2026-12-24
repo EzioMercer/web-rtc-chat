@@ -9,13 +9,27 @@
   grid-template-rows: auto minmax(0, 1fr);
 }
 
-/* Under the bar of a call elsewhere (CallBanner), if there is one. */
+/* As wide as both: a call elsewhere (CallBanner). */
+.bar {
+  grid-row: 1;
+  grid-column: 1 / -1;
+}
+
+/* What is said when the small video can't be drawn. */
+.under {
+  grid-column: 1 / -1;
+}
+
+/* Under that bar, if there is one. Their columns are written out, as the small video lies over both of them
+   (SmallVideo), and what has no column of its own goes beside it. */
 .layout > .side,
 .pane {
   grid-row: 2;
+  grid-column: 1;
 }
 
 .pane {
+  grid-column: 2;
   min-width: 0;
   min-height: 0;
   background: linear-gradient(160deg, var(--surface-chat), var(--surface-chat-end));
@@ -35,6 +49,10 @@
   /* Never wider than the screen, whatever is in it: a long name is cut, not pushing the list out. */
   .layout {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pane {
+    grid-column: 1;
   }
 
   .layout[data-open="true"] > .side,

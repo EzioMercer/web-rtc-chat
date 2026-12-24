@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react';
 import { AWAY_MS } from '../../core/webrtc/config.ts';
 
-// Somebody may be looking: the app is on screen, or one of its videos is, in the browser's floating window. (Browsers
-// that don't tell about that window: see PauseVideoSection.)
-const inSight = () => document.visibilityState === 'visible' || Boolean(document.pictureInPictureElement);
-
-// Nobody has looked at the app for a while: another tab or app is in front of it, or the screen is off. Back in sight,
-// that is over at once.
-export const useAway = (): boolean => {
+// Nobody has looked at their video for a while: another tab or app is in front of this one, the screen is off, or it
+// isn't `shown` anywhere in the app (another chat is open, and the small video closed). Back in sight, that is over at
+// once. In the browser's floating window it is always in sight. (Browsers that don't tell about that window: see
+// PauseVideoSection.)
+export const useAway = (shown: boolean): boolean => {
   const [away, setAway] = useState(false);
 
   useEffect(() => {
     let timer = 0;
+
+    const inSight = () => (
+      (shown && document.visibilityState === 'visible') || Boolean(document.pictureInPictureElement)
+    );
 
     const look = () => {
       window.clearTimeout(timer);
@@ -35,7 +37,7 @@ export const useAway = (): boolean => {
       document.removeEventListener('enterpictureinpicture', look);
       document.removeEventListener('leavepictureinpicture', look);
     };
-  }, []);
+  }, [shown]);
 
   return away;
 };

@@ -8,7 +8,10 @@
 //   npm run e2e -- watching
 import { chromium, webkit } from 'playwright';
 import { answerEcho } from './lib/answerEcho.mjs';
+import { arriving } from './lib/arriving.mjs';
+import { callVideo } from './lib/callVideo.mjs';
 import { connect } from './lib/connect.mjs';
+import { madeUpMedia } from './lib/madeUpMedia.mjs';
 import { newUser } from './lib/newUser.mjs';
 import { pause } from './lib/pause.mjs';
 import { runParts } from './lib/runParts.mjs';
@@ -21,9 +24,8 @@ const { check, note, problem, section } = report;
 const AWAY = 10_000;
 const ROOM = 2500;
 
-// Runs in the page before the app: `lookAway` and `lookBack` hide and show it, and a made-up camera, microphone and
-// screen where the browser has none for tests.
-const prepare = (fakeMedia) => {
+// Runs in the page before the app: `lookAway` and `lookBack` hide and show it.
+const prepare = () => {
   let hidden = false;
 
   Object.defineProperty(document, 'hidden', { get: () => hidden });
@@ -36,57 +38,16 @@ const prepare = (fakeMedia) => {
 
   window.lookAway = show(true);
   window.lookBack = show(false);
-
-  // A picture that changes all the time, in one colour (`hue`), and a tone.
-  const picture = (hue) => {
-    const canvas = document.createElement('canvas');
-    const brush = canvas.getContext('2d');
-    let count = 0;
-
-    canvas.width = 640;
-    canvas.height = 480;
-    setInterval(() => {
-      count += 1;
-      brush.fillStyle = `hsl(${hue} 90% ${40 + (count % 20)}%)`;
-      brush.fillRect(0, 0, 640, 480);
-      brush.fillStyle = 'white';
-      brush.fillRect((count * 9) % 600, 200, 40, 40);
-    }, 40);
-
-    return canvas.captureStream(25).getVideoTracks()[0];
-  };
-
-  const tone = () => {
-    const audio = new AudioContext();
-    const source = audio.createOscillator();
-    const out = audio.createMediaStreamDestination();
-    const volume = audio.createGain();
-
-    volume.gain.value = 0.05;
-    source.connect(volume).connect(out);
-    source.start();
-    void audio.resume();
-
-    return out.stream.getAudioTracks()[0];
-  };
-
-  // On the prototype: WebKit forgets what is set on navigator.mediaDevices itself.
-  if (fakeMedia) {
-    MediaDevices.prototype.getUserMedia = ({ audio, video }) => Promise.resolve(new MediaStream([
-      ...(audio ? [tone()] : []),
-      ...(video ? [picture(200)] : []),
-    ]));
-  }
-
-  // Asking for a real screen needs a click and a window to choose from.
-  MediaDevices.prototype.getDisplayMedia = () => Promise.resolve(new MediaStream([picture(20)]));
 };
 
 const user = (type, name) => newUser(type, name, {
   // The second of Chromium's made-up cameras can't be sent, so the test goes on to the third.
   media: 3,
   viewport: { width: 420, height: 800 },
-  ready: context => context.addInitScript(prepare, type === webkit),
+  ready: async (context) => {
+    await context.addInitScript(prepare);
+    await context.addInitScript(madeUpMedia, type === webkit);
+  },
 });
 
 // Runs `fn` in the page with the manual session and the app's modules at hand.
@@ -103,31 +64,6 @@ const inApp = (page, fn, arg) => page.evaluate(async ([source, value]) => {
   return new Function('ctx', `return (${source})(ctx)`)(ctx);
 }, [fn.toString(), arg]);
 
-// What of theirs came in the next second, in bytes, on the connection the call uses.
-const arriving = page => inApp(page, async ({ session }) => {
-  const { peer } = session;
-
-  const count = async () => {
-    const total = { audio: 0, video: 0 };
-
-    (await peer.getStats()).forEach((stat) => {
-      if (stat.type === 'inbound-rtp') {
-        total[stat.kind] += stat.bytesReceived ?? 0;
-      }
-    });
-
-    return total;
-  };
-
-  const before = await count();
-
-  await new Promise(resolve => setTimeout(resolve, 1000));
-
-  const after = await count();
-
-  return { audio: after.audio - before.audio, video: after.video - before.video };
-});
-
 // Their video comes: more than the odd packet that keeps the connection known.
 const comes = async page => (await arriving(page)).video > 2000;
 
@@ -136,8 +72,7 @@ const stopped = async page => (await arriving(page)).video < 500;
 const away = page => page.evaluate(() => window.lookAway());
 
 // Shows the page again. Returns how long their next picture took (ms), or null if none came.
-const back = page => page.evaluate(() => new Promise((resolve) => {
-  const video = [...document.querySelectorAll('video')].find(v => !v.muted && v.srcObject?.getVideoTracks().length);
+const back = async page => page.evaluate(video => new Promise((resolve) => {
   const canvas = document.createElement('canvas');
   const brush = canvas.getContext('2d', { willReadFrequently: true });
 
@@ -167,7 +102,7 @@ const back = page => page.evaluate(() => new Promise((resolve) => {
 
   window.lookBack();
   look();
-}));
+}), await callVideo(page));
 
 // The offers and answers made so far, and what the connection log says.
 const log = page => inApp(page, ({ store }) => (
@@ -344,12 +279,10 @@ const moved = async (a, b) => {
 };
 
 const floating = async (a, b) => {
-  const pip = (page, on) => page.evaluate((value) => {
-    const video = [...document.querySelectorAll('video')].find(v => !v.muted);
-
+  const pip = async (page, on) => page.evaluate(([video, value]) => {
     Object.defineProperty(document, 'pictureInPictureElement', { configurable: true, value: value ? video : null });
     video.dispatchEvent(new Event(value ? 'enterpictureinpicture' : 'leavepictureinpicture', { bubbles: true }));
-  }, on);
+  }, [await callVideo(page), on]);
 
   await pip(b, true);
   await away(b);

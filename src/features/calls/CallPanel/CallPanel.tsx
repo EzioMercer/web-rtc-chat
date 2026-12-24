@@ -10,8 +10,6 @@ import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { useEffect, useRef, useState } from 'react';
 import { useCallStats } from '../useCallStats.ts';
 import { useCameraCount } from '../useCameraCount.ts';
-import { useEchoDetector } from '../useEchoDetector.ts';
-import { useEchoGuard } from '../useEchoGuard.ts';
 import { useFullScreen } from '../../../hooks/useFullScreen.ts';
 import { echoGuardToggled } from '../../../store/call/callSlice.ts';
 import { cx } from '../../../utils/cx.ts';
@@ -20,10 +18,9 @@ import { Hidden } from '../../../ui/Hidden/Hidden.tsx';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
 import { CallStage } from '../CallStage/CallStage.tsx';
-import { EchoPrompt } from '../EchoPrompt/EchoPrompt.tsx';
 import styles from './CallPanel.module.css';
 import { darkLook } from '../../../core/theme/darkLook.ts';
-import { CallStatus, EchoPromptState } from '../../../store/call/types.ts';
+import { CallStatus } from '../../../store/call/types.ts';
 import { IconButtonVariant } from '../../../ui/IconButton/IconButtonVariant.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { useCallStreams } from '../useCallStreams.ts';
@@ -47,7 +44,7 @@ export const CallPanel = () => {
   const { full, toggleFull } = useFullScreen(panelRef);
   const call = useAppSelector(state => state.call);
   const { status, video, mic, cam, remoteMic, remoteCam, remoteStreamVersion, key } = call;
-  const { screen, remoteScreen, echoGuard, echoPrompt, rearCamera, localStreamVersion } = call;
+  const { screen, remoteScreen, echoGuard, rearCamera, localStreamVersion } = call;
   const contact = useAppSelector(state => state.contacts.list.find(c => c.id === key));
   const look = useAppSelector(state => state.theme.look);
   const streams = useCallStreams(key, screen);
@@ -56,9 +53,6 @@ export const CallPanel = () => {
   // Switching cameras is offered while ours is on and shown.
   const canSwitch = status === CallStatus.Active && cam && !screen;
   const cameras = useCameraCount(canSwitch);
-
-  useEchoGuard(key, status === CallStatus.Active && echoGuard && mic);
-  useEchoDetector(key, status === CallStatus.Active);
 
   const [controlsShown, setControlsShown] = useState(true);
   const hideTimer = useRef(0);
@@ -112,7 +106,6 @@ export const CallPanel = () => {
       }}
     >
       <div className={cx(styles.stage, !videoStage && styles.audioStage)}>
-        {/* Mounted for the whole call: it also plays the peer's audio. */}
         {active && (
           <CallStage
             remoteStream={streams.remote}
@@ -270,8 +263,6 @@ export const CallPanel = () => {
               )}
         </div>
       </div>
-      {/* Opens inside the full-screen element when in full screen (see Dialog). */}
-      {echoPrompt === EchoPromptState.Open && <EchoPrompt />}
     </section>
   );
 };

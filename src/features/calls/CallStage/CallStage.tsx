@@ -1,15 +1,17 @@
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { useId, useRef, useState, type CSSProperties } from 'react';
 import { cx } from '../../../utils/cx.ts';
 import { MediaVideo } from '../../../ui/MediaVideo/MediaVideo.tsx';
 import styles from './CallStage.module.css';
-import { usePip } from './usePip.ts';
+import { pipSize } from '../pipSize.ts';
+import { useBoxSize } from '../useBoxSize.ts';
+import { usePip } from '../usePip.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { Hidden } from '../../../ui/Hidden/Hidden.tsx';
 
 type Props = {
   remoteStream: MediaStream | null;
   remoteVersion: number;
-  // Their video is on (camera or screen). Their element stays mounted anyway: it also plays their audio.
+  // Their video is on (camera or screen).
   showRemote: boolean;
   localStream: MediaStream | null;
   // Changes when our camera's track in `localStream` is replaced (another camera).
@@ -21,31 +23,16 @@ type Props = {
   bottomInset: number;
 };
 
-// The small picture's longer side, as a share of the stage's longer side (about what video call apps use), with
-// a minimum in px, and never more than this share of the stage's width or height.
-const PIP_SHARE = 0.25;
-const PIP_MIN_PX = 100;
-const PIP_MAX_SHARE = 0.4;
-
-// Width and height (px) of a picture shaped `ratio` (width / height) for a stage of `w` x `h`.
-const pipSize = (ratio: number, w: number, h: number) => {
-  const long = Math.max(Math.max(w, h) * PIP_SHARE, PIP_MIN_PX);
-  const width = ratio >= 1 ? long : long * ratio;
-  const height = ratio >= 1 ? long / ratio : long;
-  const scale = Math.min(1, (w * PIP_MAX_SHARE) / width, (h * PIP_MAX_SHARE) / height);
-
-  return { width: width * scale, height: height * scale };
-};
-
-// Their video big and ours small (tap the small one to swap). Both <video> elements stay in place and only
-// change size, so swapping never interrupts their audio.
+// Their video big and ours small (tap the small one to swap). Both <video> elements stay in place and only change size,
+// so neither picture stops while they swap. Their voice isn't here: see CallSound.
 export const CallStage = (props: Props) => {
   const t = useT();
   const { remoteStream, remoteVersion, showRemote, localStream, localVersion, showLocal, mirrorLocal } = props;
   const { bottomInset } = props;
   const [swapped, setSwapped] = useState(false);
   const [shapes, setShapes] = useState({ remote: 16 / 9, local: 4 / 3 });
-  const [stage, setStage] = useState({ w: 0, h: 0 });
+  const stageRef = useRef<HTMLDivElement>(null);
+  const stage = useBoxSize(stageRef);
   const remoteRef = useRef<HTMLDivElement>(null);
   const localRef = useRef<HTMLDivElement>(null);
   const keysId = useId();
@@ -66,25 +53,10 @@ export const CallStage = (props: Props) => {
     }
   };
 
-  const pip = usePip(swap, bottomInset);
-
-  // The stage's size (it changes in full screen, or when the phone is turned).
-  useEffect(() => {
-    const element = remoteRef.current?.parentElement;
-
-    if (!element) {
-      return;
-    }
-
-    const observer = new ResizeObserver(() => setStage({ w: element.clientWidth, h: element.clientHeight }));
-
-    observer.observe(element);
-
-    return () => observer.disconnect();
-  }, []);
+  const pip = usePip({ onTap: swap, bottom: bottomInset });
 
   // The small picture keeps its video's own shape, so the whole frame is visible.
-  const small = (shape: number): CSSProperties => ({ ...pip.style, ...pipSize(shape, stage.w, stage.h) });
+  const small = (shape: number): CSSProperties => ({ ...pip.style, ...pipSize(shape, stage) });
 
   const smallProps = {
     ...pip.handlers,
@@ -96,11 +68,13 @@ export const CallStage = (props: Props) => {
   };
 
   return (
-    <>
+    <div ref={stageRef} className={styles.stage}>
       <Hidden id={keysId}>{t(canSwap ? 'call.keysSwap' : 'call.keysMove')}</Hidden>
+      {/* There while their camera is off too: WebKit doesn't always start a new video on a stream already running. */}
       <div
         ref={remoteRef}
-        className={cx(styles.frame, !showRemote && styles.hidden, localBig ? styles.small : styles.big)}
+        hidden={!showRemote}
+        className={cx(styles.frame, localBig ? styles.small : styles.big)}
         style={localBig ? small(shapes.remote) : undefined}
         {...(localBig ? smallProps : {})}
       >
@@ -122,11 +96,10 @@ export const CallStage = (props: Props) => {
             stream={localStream}
             version={localVersion}
             className={cx(styles.video, mirrorLocal && styles.mirror)}
-            muted
             onShape={local => setShapes(s => (s.local === local ? s : { ...s, local }))}
           />
         </div>
       )}
-    </>
+    </div>
   );
 };

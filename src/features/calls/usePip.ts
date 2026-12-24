@@ -13,22 +13,35 @@ const MARGIN = 10;
 // How far an arrow key moves it, as a share of the free space.
 const KEY_STEP = 0.25;
 
-// The small picture over the big one: drag it anywhere inside the stage, except the bottom `bottom` px (where
-// the buttons float in full screen); a tap (no drag) calls `onTap`. By keyboard: the arrow keys, Enter or Space.
-export const usePip = (onTap: () => void, bottom: number) => {
+// The mark of the box that moves, when the handlers are on something inside it (which leaves it room for a button).
+const BOX = 'data-pip';
+
+const boxOf = (element: HTMLElement) => element.closest<HTMLElement>(`[${BOX}]`) ?? element;
+
+type Options = {
+  onTap: () => void;
+  // Kept free at the bottom of its place (px): where the buttons float in full screen.
+  bottom?: number;
+  // Where it sits at first (see `pos`).
+  start?: { x: number; y: number };
+};
+
+// A small picture to drag anywhere inside the element it is in; a tap (no drag) calls `onTap`. By keyboard: the arrow
+// keys, Enter or Space.
+export const usePip = ({ onTap, bottom = MARGIN, start = { x: 1, y: 1 } }: Options) => {
   // Where it sits, from 0 (left/top) to 1 (right/bottom) of the free space.
-  const [pos, setPos] = useState({ x: 1, y: 1 });
+  const [pos, setPos] = useState(start);
   const drag = useRef<Drag | null>(null);
 
   const onPointerDown = (e: PointerEvent<HTMLElement>) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    const area = e.currentTarget.parentElement?.getBoundingClientRect();
+    const element = boxOf(e.currentTarget);
+    const box = element.getBoundingClientRect();
+    const area = element.parentElement?.getBoundingClientRect();
 
     if (!area) {
       return;
     }
 
-    e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = {
       x: e.clientX,
       y: e.clientY,
@@ -38,6 +51,8 @@ export const usePip = (onTap: () => void, bottom: number) => {
       freeH: Math.max(area.height - MARGIN - bottom - box.height, 1),
       moved: false,
     };
+    // Last: it fails for a tap made by a screen reader, which is still one.
+    e.currentTarget.setPointerCapture(e.pointerId);
   };
 
   const onPointerMove = (e: PointerEvent<HTMLElement>) => {
@@ -94,5 +109,9 @@ export const usePip = (onTap: () => void, bottom: number) => {
     transform: `translate(${-pos.x * 100}%, ${-pos.y * 100}%)`,
   };
 
-  return { style, handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onKeyDown } };
+  return {
+    style,
+    box: { [BOX]: true },
+    handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onKeyDown },
+  };
 };

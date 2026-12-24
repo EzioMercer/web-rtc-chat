@@ -4,7 +4,9 @@
 // on the other side.
 //   npm run e2e -- camera
 import { chromium } from 'playwright';
+import { callVideo } from './lib/callVideo.mjs';
 import { connect } from './lib/connect.mjs';
+import { videoPlays } from './lib/videoPlays.mjs';
 import { waitFor } from './lib/waitFor.mjs';
 import { newUser } from './lib/newUser.mjs';
 import { runParts } from './lib/runParts.mjs';
@@ -28,22 +30,11 @@ const inApp = (page, fn, arg) => page.evaluate(async ([source, value]) => {
   return new Function('ctx', `return (${source})(ctx)`)(ctx);
 }, [fn.toString(), arg]);
 
-// Whether the page's video (`muted`: our own preview, otherwise theirs) is shown and its picture moves on.
-const videoPlays = (page, muted) => page.evaluate(async (own) => {
-  const video = [...document.querySelectorAll('video')].find(v => v.muted === own && v.offsetWidth > 0);
-  const before = video?.currentTime ?? 0;
-
-  await new Promise(resolve => setTimeout(resolve, 600));
-
-  return Boolean(video && video.videoWidth > 0 && video.currentTime > before);
-}, muted);
-
 const cameraId = page => inApp(page, ({ media }) => media.localStream?.getVideoTracks()[0]?.getSettings().deviceId);
 
 // The camera device that their side receives frames of: its picture changes when the camera does, so compare a
 // tiny copy of a frame before and after.
-const theirFrame = page => page.evaluate(() => {
-  const video = [...document.querySelectorAll('video')].find(v => !v.muted);
+const theirFrame = async page => page.evaluate((video) => {
   const canvas = document.createElement('canvas');
 
   canvas.width = 8;
@@ -51,7 +42,7 @@ const theirFrame = page => page.evaluate(() => {
   canvas.getContext('2d').drawImage(video, 0, 0, 8, 8);
 
   return canvas.toDataURL();
-});
+}, await callVideo(page));
 
 // An audio call: either side turns its camera on and off, and the call grows into a video one and back.
 const testAudioCall = async (a, b) => {
@@ -62,29 +53,29 @@ const testAudioCall = async (a, b) => {
   await a.getByRole('button', { name: 'End', exact: true }).waitFor();
   await a.waitForTimeout(2000);
 
-  check(!(await videoPlays(a, false)) && !(await videoPlays(b, false)), 'audio call: no video on either side');
+  check(!(await videoPlays(a)) && !(await videoPlays(b)), 'audio call: no video on either side');
   check(await fullButton(a) === 0, 'audio call: no full screen');
   check(await a.getByRole('button', { name: 'Turn camera on' }).count() === 1
     && await b.getByRole('button', { name: 'Turn camera on' }).count() === 1, 'both can turn the camera on');
 
   await a.getByRole('button', { name: 'Turn camera on' }).click();
-  check(await waitFor('their video', 15, () => videoPlays(b, false)), 'the other side sees the camera turned on');
-  check(await videoPlays(a, true), 'the one who turned it on sees their preview');
+  check(await waitFor('their video', 15, () => videoPlays(b)), 'the other side sees the camera turned on');
+  check(await videoPlays(a, { ours: true }), 'the one who turned it on sees their preview');
   check(await fullButton(a) === 1 && await fullButton(b) === 1, 'the call grows into a video one on both sides');
 
   await b.getByRole('button', { name: 'Turn camera on' }).click();
-  check(await waitFor('their video', 15, () => videoPlays(a, false)), 'then both see each other');
+  check(await waitFor('their video', 15, () => videoPlays(a)), 'then both see each other');
 
   await a.getByRole('button', { name: 'Turn camera off' }).click();
   await b.getByRole('button', { name: 'Turn camera off' }).click();
 
-  const noVideo = async () => !(await videoPlays(a, false)) && !(await videoPlays(b, false));
+  const noVideo = async () => !(await videoPlays(a)) && !(await videoPlays(b));
 
   check(await waitFor('no video', 10, noVideo), 'both cameras off: no video shown');
   check(await waitFor('audio stage', 5, async () => await fullButton(a) === 0), 'and it is an audio call again');
 
   await a.getByRole('button', { name: 'Turn camera on' }).click();
-  check(await waitFor('their video', 10, () => videoPlays(b, false)), 'a camera turned off comes back on');
+  check(await waitFor('their video', 10, () => videoPlays(b)), 'a camera turned off comes back on');
 
   await a.getByRole('button', { name: 'End', exact: true }).click();
   await b.getByRole('button', { name: 'End', exact: true }).waitFor({ state: 'detached' });
@@ -96,14 +87,14 @@ const testAudioAnswer = async (a, b) => {
   await a.getByRole('button', { name: 'End', exact: true }).waitFor();
   await a.waitForTimeout(2000);
 
-  check(!(await videoPlays(a, false)), 'answered with audio only: the caller sees no video from them');
+  check(!(await videoPlays(a)), 'answered with audio only: the caller sees no video from them');
   check(await b.getByRole('button', { name: 'Turn camera on' }).count() === 1, 'the answerer can turn the camera on');
 
   await b.getByRole('button', { name: 'Turn camera on' }).click();
 
-  check(await waitFor('their video', 15, () => videoPlays(a, false)), 'the caller now sees the answerer\'s camera');
-  check(await videoPlays(b, true), 'the answerer sees their own preview');
-  check(await videoPlays(b, false), 'the answerer still sees the caller');
+  check(await waitFor('their video', 15, () => videoPlays(a)), 'the caller now sees the answerer\'s camera');
+  check(await videoPlays(b, { ours: true }), 'the answerer sees their own preview');
+  check(await videoPlays(b), 'the answerer still sees the caller');
   check(await b.getByRole('button', { name: 'Turn camera off' }).count() === 1, 'the button now turns it off');
 };
 
@@ -119,8 +110,8 @@ const testSwitch = async (a, b) => {
 
   check(await waitFor('other camera', 10, async () => (await cameraId(a)) !== before), 'the other camera is used');
   check(await waitFor('their picture', 10, async () => (await theirFrame(b)) !== frame), 'their side gets its picture');
-  check(await videoPlays(a, true), 'our preview shows it');
-  check(await videoPlays(b, false), 'their video goes on');
+  check(await videoPlays(a, { ours: true }), 'our preview shows it');
+  check(await videoPlays(b), 'their video goes on');
   check(await inApp(a, ({ session, media }) => {
     const track = media.localStream.getVideoTracks()[0];
 
@@ -134,7 +125,7 @@ const testSwitch = async (a, b) => {
   await a.getByRole('button', { name: 'Turn camera off' }).click();
   check(await button.count() === 0, 'no switching while the camera is off');
   await a.getByRole('button', { name: 'Turn camera on' }).click();
-  check(await waitFor('their video', 10, () => videoPlays(b, false)), 'camera back on');
+  check(await waitFor('their video', 10, () => videoPlays(b)), 'camera back on');
 };
 
 // A video call without a mouse: the small picture, and full screen's buttons, which hide by themselves.
@@ -144,7 +135,10 @@ const testKeys = async (page) => {
   const box = () => small.boundingBox();
 
   // Whether our own picture is the small one.
-  const oursSmall = () => small.locator('video').evaluate(video => video.muted);
+  const oursSmall = async () => small.locator('video').evaluate(
+    (video, ours) => video === ours,
+    await callVideo(page, { ours: true }),
+  );
 
   const focused = () => small.evaluate(element => element === document.activeElement);
 

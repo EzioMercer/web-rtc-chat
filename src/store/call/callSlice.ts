@@ -1,4 +1,5 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { conversationSelected } from '../ui/uiSlice.ts';
 import { type CallState, CallStatus, EchoPromptState } from './types.ts';
 
 const initialState: CallState = {
@@ -13,6 +14,7 @@ const initialState: CallState = {
   screen: false,
   remoteScreen: false,
   watching: true,
+  smallClosed: false,
   remoteStreamVersion: 0,
   localStreamVersion: 0,
   echoGuard: false,
@@ -68,6 +70,9 @@ const callSlice = createSlice({
     watchingTold: (state, { payload }: PayloadAction<boolean>) => {
       state.watching = payload;
     },
+    smallVideoClosed: (state) => {
+      state.smallClosed = true;
+    },
     screenChanged: (state, { payload }: PayloadAction<boolean>) => {
       state.screen = payload;
     },
@@ -88,6 +93,14 @@ const callSlice = createSlice({
       state.remoteStreamVersion += 1;
     },
   },
+  extraReducers: (builder) => {
+    // The call's own chat is open again: leaving it shows the small video once more.
+    builder.addCase(conversationSelected, (state, { payload }) => {
+      if (payload === state.key) {
+        state.smallClosed = false;
+      }
+    });
+  },
 });
 
 export const {
@@ -101,6 +114,7 @@ export const {
   remoteMediaChanged,
   remoteStreamChanged,
   screenChanged,
+  smallVideoClosed,
   watchingTold,
   echoGuardToggled,
   echoReported,

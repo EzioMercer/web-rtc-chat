@@ -9,6 +9,7 @@ import { connect } from './lib/connect.mjs';
 import { waitFor } from './lib/waitFor.mjs';
 import { newUser } from './lib/newUser.mjs';
 import { runParts } from './lib/runParts.mjs';
+import { videoPlays } from './lib/videoPlays.mjs';
 import { report } from './report.mjs';
 
 const { check, fail, note } = report;
@@ -84,15 +85,6 @@ const watchAudio = page => inApp(page, ({ session }) => {
 });
 
 const stopAudio = page => page.evaluate(() => window.stopAudioWatch());
-
-const videoPlays = page => page.evaluate(async () => {
-  const video = [...document.querySelectorAll('video')].find(v => !v.muted);
-  const before = video?.currentTime ?? 0;
-
-  await new Promise(resolve => setTimeout(resolve, 600));
-
-  return Boolean(video && video.videoWidth > 0 && video.currentTime > before);
-});
 
 const testMove = async (a, b) => {
   await pretendRelay(a);

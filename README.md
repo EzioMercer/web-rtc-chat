@@ -10,7 +10,8 @@ Live: https://eziomercer.github.io/web-rtc-chat/
 ## Features
 
 - 💬 **Private chat**, straight from your browser to theirs. A long message shows its first lines and Show more
-- 📞 **Audio and video calls**, with front and back camera; turn your camera on in an audio call too
+- 📞 **Audio and video calls**, with front and back camera; turn your camera on in an audio call too. A call goes on
+  while you are in other chats: a bar says so, with mute and hang up, and their video stays in a small window
 - 🖥️ **Screen sharing**
 - 🎙️ **Voice and round video messages**: hold the microphone to record, let go to send. Without holding: a click on it
   with a mouse, or Voice message and Video message under the paper clip, then Send
@@ -297,11 +298,12 @@ the app searches for a new one right away, direct or through TURN. The request g
 because the broken connection can't carry it (the app checks its connections to them first, as those often broke too).
 If nothing is found within 15 seconds, it reconnects from scratch.
 
-**Video you don't look at isn't sent.** When the app has been out of sight for 10 seconds in a call (another tab or app
-is in front, or the screen is off), your app asks the other one to stop sending its camera or screen; the sound goes
-on, and the picture is back within a moment of you looking again. A video in the browser's floating window counts as
-looking, where the browser tells the app about it. The other person's app doesn't show them any of this, but they
-could find out that way whether you are looking. It is on by default; Settings → Calls turns it off.
+**Video you don't look at isn't sent.** When their video has been out of sight for 10 seconds in a call (another tab or
+app is in front, the screen is off, or you closed the small video in another chat), your app asks the other one to stop
+sending its camera or screen; the sound goes on, and the picture is back within a moment of you looking again. A video
+in the browser's floating window counts as looking, where the browser tells the app about it. The other person's app
+doesn't show them any of this, but they could find out that way whether you are looking. It is on by default; Settings →
+Calls turns it off.
 
 A **manual mode** is still there (Settings → Connections → Connect manually). Two people copy connection codes to
 each other by hand, without contacts or relays.

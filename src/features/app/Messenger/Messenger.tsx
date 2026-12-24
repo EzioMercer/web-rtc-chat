@@ -22,6 +22,8 @@ import { Button } from '../../../ui/Button/Button.tsx';
 import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
 import { PartBoundary } from '../../../ui/PartBoundary/PartBoundary.tsx';
 import { CallBanner } from '../../calls/CallBanner/CallBanner.tsx';
+import { CallSound } from '../../calls/CallSound/CallSound.tsx';
+import { SmallVideo } from '../../calls/SmallVideo/SmallVideo.tsx';
 import { ChatPane } from '../../chat/ChatPane/ChatPane.tsx';
 import { EmptyPane } from '../EmptyPane/EmptyPane.tsx';
 import { NotesPane } from '../../notes/NotesPane/NotesPane.tsx';
@@ -116,7 +118,11 @@ export const Messenger = () => {
 
   return (
     <div className={styles.layout} data-open={Boolean(selected)}>
-      <CallBanner />
+      {/* A call goes on whichever chat is open: heard, and with a bar and a small video while its own isn't. */}
+      <div className={styles.bar}>
+        <PartBoundary><CallSound /></PartBoundary>
+        <PartBoundary><CallBanner /></PartBoundary>
+      </div>
       {/* The list and the open chat each on its own: when one can't be drawn, the other works on. */}
       <PartBoundary className={styles.side}>
         {/* With no chat open, the list is the page's main part (on a phone, all of it). */}
@@ -135,6 +141,7 @@ export const Messenger = () => {
           {pane()}
         </PartBoundary>
       </div>
+      <PartBoundary className={styles.under}><SmallVideo /></PartBoundary>
       <ReceivedInviteDialog />
       <RequestDialog />
     </div>

@@ -2,9 +2,6 @@
 
 Only open items. Everything done is described in the README.
 
-- [ ] A call goes on while another chat or the list is open: today its sound and picture stop there, as they are drawn
-  inside the open chat (`Conversation` shows `CallPanel`). The sound plays from a place that is always there, and a small
-  bar over the chats leads back to the call.
 - [ ] Custom themes: colours chosen by the user (a theme is one list of names, see `src/styles/themes`).
 - [ ] Settings per contact.
 - [ ] A setting "Let contacts delete my messages for everyone" (off: Delete for everyone stays on one's own messages

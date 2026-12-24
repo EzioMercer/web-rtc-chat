@@ -1,24 +1,44 @@
 /* A bar over the list and the chat, not on top of them: it would hide the chat's name and buttons. */
-.place {
-  grid-column: 1 / -1;
+.banner {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-tap);
+  background: var(--fill-success);
+  color: var(--text-on-fill);
 }
 
-.banner {
-  width: 100%;
+.open {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  align-self: stretch;
+  justify-content: center;
+  min-width: 0;
   min-height: var(--size-tap);
   padding: var(--space-s) var(--space-xl);
   border: none;
-  background: var(--fill-success);
-  color: var(--text-on-fill);
+  background: none;
+  color: inherit;
   cursor: pointer;
 }
 
-/* As wide as the screen, so its outline is inside, in the colour of its words. */
-.banner:focus-visible {
+/* As tall as the bar, so its outline is inside, in the colour of its words. */
+.open:focus-visible {
   outline-color: var(--text-on-fill);
   outline-offset: -5px;
 }
 
-.banner:hover {
+.open:hover {
   background: var(--fill-success-hover);
+}
+
+.seen {
+  font-size: var(--font-xs);
+}
+
+.buttons {
+  display: flex;
+  gap: var(--space-s);
+  padding: var(--space-2xs) var(--space-s);
 }

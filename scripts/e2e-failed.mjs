@@ -343,13 +343,14 @@ const partFailures = async (type, name) => {
   await again.click();
   check(await shows(box) && await box.inputValue() === 'Half a sentence', 'and comes back with its words');
 
-  // The call's panel: still heard, and it can be ended.
+  // An answered call's panel: still heard, and it can be ended.
   await open('bob');
+  await run(page, 'does(call.callActive());');
   await breakIt('CallPanel');
   await open('anna');
   await page.getByRole('button', { name: 'Hang up' }).waitFor();
   check(
-    await failed.isVisible() && await page.locator('video').count() === 1 && await list.isVisible(),
+    await failed.isVisible() && await page.locator('audio').count() === 1 && await list.isVisible(),
     'a call\'s panel that can\'t be drawn: the call goes on, still heard',
   );
   await shot(page, `${name}-call`);

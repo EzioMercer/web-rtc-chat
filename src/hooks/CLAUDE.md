@@ -2,5 +2,5 @@
 
 Generic hooks (useT, useFormat (both read the one Format and `t` that FormatProvider, around the whole app, makes for
 the page: no component makes a formatter or follows the language by itself), useRtl, useTimeZone (looked at as the app
-comes back into view), useElapsed, useFullScreen, useToday, useHasKeyboard, useRoving (many buttons as one Tab stop,
+comes back into view), useElapsed, useFullScreen, useMediaStream (plays a stream in an <audio> or <video>), useToday, useHasKeyboard, useRoving (many buttons as one Tab stop,
 arrows between them)). Feature hooks live in their feature.

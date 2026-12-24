@@ -39,9 +39,9 @@ const COVERS = {
   'src/core/update/': 'offline connect',
   'src/core/worker/': 'offline backup',
 
-  'src/features/app/': 'a11y archive connect dialog failed pick pick-chats time storage',
+  'src/features/app/': 'a11y archive connect dialog elsewhere failed pick pick-chats time storage',
   'src/features/backup/': 'backup dialog a11y',
-  'src/features/calls/': 'watching camera media move archive block theme a11y',
+  'src/features/calls/': 'elsewhere watching camera media move archive block theme a11y',
   'src/features/contacts/': 'a11y archive block contacts delete-everyone drafts last-connected notes pick-chats '
     + 'profile real-relays remove-chat unread',
   'src/features/language/': 'language a11y',
@@ -68,7 +68,7 @@ const COVERS = {
 
   'src/store/app/': 'failed language storage time delete backup',
   'src/store/backup/': 'backup',
-  'src/store/call/': 'watching camera media move archive block',
+  'src/store/call/': 'elsewhere watching camera media move archive block',
   'src/store/contacts/': 'archive block contacts last-connected notes pick-chats profile real-relays remove-chat',
   'src/store/invites/': 'real-relays archive block',
   'src/store/manual/': 'media batches',
@@ -77,7 +77,7 @@ const COVERS = {
   'src/store/theme/': 'theme',
   'src/store/thunks/app/': 'backup connect failed language storage time',
   'src/store/thunks/backup/': 'backup notes profile pin read',
-  'src/store/thunks/call/': 'watching camera media move archive block',
+  'src/store/thunks/call/': 'elsewhere watching camera media move archive block',
   'src/store/thunks/contact/': 'connect block last-connected profile real-relays delete delete-everyone',
   'src/store/thunks/invite/': 'real-relays archive block',
   'src/store/thunks/location/': 'location forward notes',
