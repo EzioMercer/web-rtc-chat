@@ -1246,7 +1246,7 @@ const moving = async () => {
   check(!(await idbNames(page2)).includes('web-rtc-chat-data'), 'the old rows are deleted');
 
   // The files follow in the background.
-  const bar = page2.getByRole('status').filter({ hasText: MOVING_FILES });
+  const bar = page2.getByText(MOVING_FILES);
 
   await bar.waitFor({ timeout: 30000 });
 
@@ -1290,8 +1290,8 @@ const moving = async () => {
 
   await page3.goto(APP_URL);
   await unlocked(page3);
-  await page3.getByRole('status').filter({ hasText: MOVING_FILES }).waitFor({ timeout: 30000 });
-  await page3.getByRole('status').filter({ hasText: MOVING_FILES }).waitFor({ state: 'detached', timeout: 120000 });
+  await page3.getByText(MOVING_FILES).waitFor({ timeout: 30000 });
+  await page3.getByText(MOVING_FILES).waitFor({ state: 'detached', timeout: 120000 });
 
   const copied2 = await page3.evaluate(() => window.__pieces);
   const pieces = BIG / 1024 / 1024;
@@ -1313,7 +1313,7 @@ const moving = async () => {
   await pause(1000);
 
   const again = await page3.getByRole('alertdialog', { name: MOVING }).isVisible()
-    || await page3.getByRole('status').filter({ hasText: MOVING_FILES }).isVisible();
+    || await page3.getByText(MOVING_FILES).isVisible();
 
   check(!again, 'and nothing moves again');
   check(same(await contentOf(page3, key), before), 'kept after a reload');
