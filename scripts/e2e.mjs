@@ -7,7 +7,6 @@
 //                                      --changed=HEAD~2: since then
 //   --jobs=2         how many parts at once (E2E_JOBS; one less than the processor's cores)
 //   --internet=no    without those that need the real internet; --internet=only: just those
-//   --shard=2/8      the second of 8 equal shares of the work, for 8 machines
 //   --shots=folder   screenshots, in a folder for each script
 //   --list           only says what would run
 //   --serve          only builds and serves the app at port 5173 (or PORT), to run scripts by hand:
@@ -43,7 +42,6 @@ const { values: options, positionals: words } = parseArgs({
     'list': { type: 'boolean' },
     'save-times': { type: 'boolean' },
     'serve': { type: 'boolean' },
-    'shard': { type: 'string' },
     'shots': { type: 'string' },
   },
   // `--changed` alone, without a commit.
@@ -110,27 +108,8 @@ const partsOf = async (name) => {
   return JSON.parse(text).map(part => ({ name, part, seconds: times[name]?.[part] ?? NEW_PART_S }));
 };
 
-// The longest first, so none is left to run alone at the end; each machine's share gets the next one as it is the
-// least loaded so far.
-const pickParts = async (names) => {
-  const parts = (await Promise.all(names.map(partsOf))).flat().sort((a, b) => b.seconds - a.seconds);
-
-  if (!options.shard) {
-    return parts;
-  }
-
-  const [index, count] = options.shard.split('/').map(Number);
-  const shares = Array.from({ length: count }, () => ({ seconds: 0, parts: [] }));
-
-  for (const part of parts) {
-    const share = shares.reduce((least, other) => (other.seconds < least.seconds ? other : least));
-
-    share.parts.push(part);
-    share.seconds += part.seconds;
-  }
-
-  return shares[index - 1].parts;
-};
+// The longest first, so none is left to run alone at the end.
+const pickParts = async names => (await Promise.all(names.map(partsOf))).flat().sort((a, b) => b.seconds - a.seconds);
 
 const running = new Set();
 

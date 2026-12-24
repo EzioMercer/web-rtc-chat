@@ -20,7 +20,7 @@ you changed).
   `VERBOSE=1` prints every check, not only the failures; `--shots=folder` keeps screenshots.
 - By hand, for a closer look: `npm run e2e -- --serve`, then `node scripts/e2e-pin.mjs`. Both take another port from
   `PORT`, so each copy of the project can have its own at the same time.
-- On GitHub they run after each push to master, on several machines (`.github/workflows/e2e.yml`).
+- They never run on GitHub: it only publishes (the owner's choice).
 - Scripts import `playwright`. In the cloud container it is preinstalled outside the project: link it with
   `ln -sfn /opt/node-tools/node_modules/playwright node_modules/playwright` (never run `playwright install`).
   Firefox and WebKit (Safari's engine) are installed too, by the environment's setup script.
