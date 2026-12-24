@@ -9,7 +9,9 @@
   the clock (`pickAnswer`, `now`, `watchClock`, `readTime`), unsure times settled (`settledTimes`, `keptInOrder`),
   `clockOffText`, and what a save writes (`planMessageWrites`,
   `sameStored`, `chatInfoData`, `needsCare`), pages (`mergeRows`, gap marks in the reducers), `firstWeekday`,
-  `periodStart` / `periodAfter` (clock changes), `fileIndex`, the address search (`parsePlaces`, `roughArea`,
+  `periodStart` / `periodAfter` (clock changes), `fileIndex`, `fingerprints` (each worked out once), `removeLostContent`,
+  `sendFile` (what goes over the wire), `fileOps` (files kept open, still deleted), the passphrase's key (never
+  changing, the worker failing), scanning (`scanArea`, invite codes read at that size, `loadQrReader`), the address search (`parsePlaces`, `roughArea`,
   `searchPlaces`' requests, gap and memory, `Format.distance`), the lists (`findLinks`, `shelfOf`, `chatShelves`) and
   `shortFileName`, forwarding (`canForward`, `marksForwarded`, the mark kept and saved), copied messages (`copyText`,
   `stampWithZone`, `pickToggled`), the chat list's order (`newestAt`, `chatList`), what selected chats offer

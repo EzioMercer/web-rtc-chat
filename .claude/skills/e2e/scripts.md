@@ -162,6 +162,9 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
 - `scripts/e2e-drafts.mjs`: the text being written in Chromium and WebKit, then as an iPhone: kept
   per chat while another one is open, through a reply started, switched and ended, gone once sent, the Send files
   window's caption, forgotten by Delete chat and Delete contact, never saved (a reload); screenshots.
+- `scripts/e2e-qr.mjs`: an invite's QR code scanned in Chromium, Firefox and WebKit, held in front of a wide, an
+  upright and a small camera (a canvas's stream): opened, only the square shown looked through (at most 640 px), the
+  browser's own reader used, ours once it fails, a code that is no invite, the camera off after; screenshots.
 - `scripts/e2e-long-text.mjs`: in Chromium, Firefox and WebKit, an iPhone and an Android phone, a
   long text (many lines or many words) showing 20 lines and Show more, which shows the rest without opening the menu,
   a short one without it, a file name over 100 characters cut in the middle (its end, extension and icon kept, the

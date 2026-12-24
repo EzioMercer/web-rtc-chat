@@ -98,8 +98,8 @@ const COVERS = {
   'src/ui/Menu/': 'a11y archive file-open pin reaction',
   'src/ui/PartBoundary/': 'failed',
   'src/ui/PartFailed/': 'failed',
-  'src/ui/QrCode/': 'real-relays',
-  'src/ui/QrScanner/': 'a11y',
+  'src/ui/QrCode/': 'qr real-relays',
+  'src/ui/QrScanner/': 'qr a11y',
   'src/ui/WindowBoundary/': 'failed',
 };
 
