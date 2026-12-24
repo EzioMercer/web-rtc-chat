@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { playOne } from '../../../core/media/playOne.ts';
 import { type FileMessage, FileStatus } from '../../../core/chat/types.ts';
 import { cx } from '../../../utils/cx.ts';
@@ -11,6 +11,8 @@ import { useFormat } from '../../../hooks/useFormat.ts';
 type Props = {
   chat: string;
   file: FileMessage;
+  // Keeps the words under the bars clear of the time in the bubble's corner.
+  room: ReactNode;
 };
 
 // Bars shown when the sender's app sent no waveform.
@@ -20,7 +22,7 @@ const FLAT = Array.from({ length: 40 }, () => 4);
 const JUMP_SECONDS = 5;
 
 // A voice message: play button, waveform (tap it to jump; by keyboard, the arrow keys, Home and End), and the time.
-export const VoiceBubble = ({ chat, file }: Props) => {
+export const VoiceBubble = ({ chat, file, room }: Props) => {
   const restoring = useRestoringText(chat, file.id);
   const t = useT();
   const format = useFormat();
@@ -170,7 +172,10 @@ export const VoiceBubble = ({ chat, file }: Props) => {
             />
           ))}
         </div>
-        <span className={styles.meta}>{meta()}</span>
+        <span className={styles.meta}>
+          {meta()}
+          {room}
+        </span>
       </div>
     </div>
   );

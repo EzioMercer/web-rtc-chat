@@ -1,4 +1,4 @@
-import { type MouseEvent, useState } from 'react';
+import { type MouseEvent, type ReactNode, useState } from 'react';
 import { type FileMessage, FileStatus } from '../../../core/chat/types.ts';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { Picture } from '../../../ui/Picture/Picture.tsx';
@@ -22,6 +22,8 @@ import { useFileUrl } from './useFileUrl.ts';
 type Props = {
   chat: string;
   file: FileMessage;
+  // Keeps a voice message's words clear of the time in the corner.
+  room: ReactNode;
 };
 
 // Playing a video or audio stays there: the bubble's own tap opens its menu (see useRowPress).
@@ -31,7 +33,7 @@ const keepTap = (e: MouseEvent) => e.stopPropagation();
 // the file (its icon, name or picture) opens it (see openFile); the rest of the bubble opens its menu, which can also
 // download it. A very long name is cut in the middle, with Show more under it for the whole name (not kept, like a
 // long text's). A saved file with something to show is opened from storage near the screen (see useFileUrl).
-export const FileBubble = ({ chat, file: message }: Props) => {
+export const FileBubble = ({ chat, file: message, room }: Props) => {
   const t = useT();
   const dispatch = useAppDispatch();
   const format = useFormat();
@@ -102,7 +104,7 @@ export const FileBubble = ({ chat, file: message }: Props) => {
   };
 
   if (kind === Preview.Voice) {
-    return <div ref={ref}><VoiceBubble chat={chat} file={file} /></div>;
+    return <div ref={ref}><VoiceBubble chat={chat} file={file} room={room} /></div>;
   }
 
   if (kind === Preview.VideoNote) {
