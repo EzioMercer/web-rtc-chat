@@ -1,7 +1,7 @@
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { messageById } from '../../core/chat/messageById.ts';
 import { messageIndex } from '../../core/chat/messageIndex.ts';
-import { type ChatState, MessageAuthor, MessageKind } from '../../core/chat/types.ts';
+import { type ChatState, FileStatus, MessageAuthor, MessageKind } from '../../core/chat/types.ts';
 import { ControlType, type KeptSignal } from '../../core/webrtc/types.ts';
 import { changePins } from './changePins.ts';
 import { changeReactions } from './changeReactions.ts';
@@ -71,6 +71,30 @@ const delivered = (state: ChatState, key: string, signal: KeptSignal) => {
 
       break;
     }
+    // A file has a confirmation of its own. One that failed since shows there from now on: it still has to be taken
+    // back, whatever stop of an earlier try they confirmed meanwhile.
+    case ControlType.FileOffer: {
+      const message = ourMessage(state, key, signal.id)?.message;
+
+      if (message?.kind === MessageKind.File && message.status === FileStatus.Failed) {
+        message.withdraw = true;
+        track(state, key, message);
+      }
+
+      break;
+    }
+    case ControlType.FileStop: {
+      const found = ourMessage(state, key, signal.id);
+
+      if (found?.message.kind === MessageKind.File) {
+        delete found.message.withdraw;
+        track(state, key, found.message);
+      } else if (found?.message.kind === MessageKind.Deleted && found.message.withdraw) {
+        markerDone(state, key, signal.id, found.index);
+      }
+
+      break;
+    }
     case ControlType.Delete: {
       const found = ourMessage(state, key, signal.id);
 
@@ -119,7 +143,7 @@ const delivered = (state: ChatState, key: string, signal: KeptSignal) => {
 
       break;
     }
-    // A file has a confirmation of its own, and a whole chat's is handled with the contact (see batchConfirmed).
+    // A whole chat's is handled with the contact (see batchConfirmed).
     default:
       break;
   }

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { FileStatus, type FileMessage, MessageKind } from '../../src/core/chat/types.ts';
 import { TURN_FILE_LIMIT } from '../../src/core/webrtc/config.ts';
+import { ControlType } from '../../src/core/webrtc/types.ts';
 import { Fault } from './harness/createNetwork.ts';
-import { createPair, found, type Pair, type Side } from './harness/createPair.ts';
+import { createPair, found, isAck, isBatchWith, MINUTE, type Pair, type Side } from './harness/createPair.ts';
 import { createRandom } from './harness/createRandom.ts';
 import { stillWaits } from './harness/stillWaits.ts';
 
@@ -133,7 +134,6 @@ describe('a file', () => {
     const ids = await send(anna, files, { caption: 'Three of them' });
 
     anna.do(app => app.sendMessage(anna.chat, 'And this'));
-    await Promise.all(ids.map(() => undefined));
 
     for (const id of ids) {
       await arrived(pair, id);
@@ -216,5 +216,167 @@ describe('a file', () => {
     anna.do(app => app.sendAgain(anna.chat, id));
     await arrived(pair, id);
     expect(boris.messages(boris.chat)).toHaveLength(2);
+  });
+});
+
+describe('a file taken back before it arrived', () => {
+  // They show it from its offer, half of it there, when the connection breaks.
+  const half = async (pair: Pair) => {
+    const { anna, boris } = pair;
+
+    breakFile(pair, anna, 4, Fault.Before);
+
+    const [id] = await send(anna, [anna.file('photo.jpg', noise(90_000), 'image/jpeg')], { caption: 'Look' });
+
+    await pair.eventually('it broke', () => !pair.isConnected());
+    expect(statusOf(boris, anna, id)).toBeDefined();
+
+    return id;
+  };
+
+  const gone = (pair: Pair) => pair.eventually('gone on both', () => [pair.anna, pair.boris]
+    .every(side => side.isOpen && !side.messages(side.chat).some(({ kind }) => kind === MessageKind.File))
+    && !stillWaits(pair.anna));
+
+  it('while they are away goes there too, once they are back', async () => {
+    const pair = await createPair();
+    const { anna, boris } = pair;
+    const id = await half(pair);
+
+    boris.close();
+    await anna.finish(app => app.deleteMessage(anna.chat, id));
+    await pair.clock.pass(MINUTE);
+    await anna.reload();
+    await boris.open();
+    await pair.connect(boris);
+    await gone(pair);
+    await pair.clock.pass(MINUTE);
+    await boris.reload();
+    expect(boris.messages(boris.chat)).toEqual([]);
+    expect(anna.messages(anna.chat)).toEqual([]);
+  });
+
+  it('while we are offline makes us connect as soon as we are back', async () => {
+    const pair = await createPair();
+    const { anna } = pair;
+    const id = await half(pair);
+
+    anna.goOffline();
+    await anna.finish(app => app.deleteMessage(anna.chat, id));
+    await pair.clock.pass(20 * MINUTE);
+    anna.goOnline();
+    await gone(pair);
+  });
+
+  const isStop = isBatchWith(ControlType.FileStop);
+
+  it.each([
+    ['breaks before they hear it', (pair: Pair) => pair.breakAt(pair.anna, isStop, Fault.Before)],
+    ['breaks before their answer', (pair: Pair) => pair.breakAt(pair.boris, isAck, Fault.Before)],
+  ])('goes there though the connection %s', async (_name, breaks) => {
+    const pair = await createPair();
+    const { anna, clock } = pair;
+    let id = '';
+
+    // Deleted while it goes.
+    breakFile(pair, anna, 4, Fault.After);
+    pair.network.watch((device, _data, label) => {
+      if (device === 'anna' && label === 'file' && id && anna.messages(anna.chat).length) {
+        pair.network.watch(null);
+        breaks(pair);
+        clock.task(() => void anna.do(app => app.deleteMessage(anna.chat, id)));
+      }
+
+      return null;
+    });
+    anna.do(app => app.sendFiles(anna.chat, [anna.file('photo.jpg', noise(90_000), 'image/jpeg')]));
+    await clock.finish();
+    id = anna.messages(anna.chat)[0].id;
+    await pair.eventually('it broke', () => !pair.isConnected());
+    await pair.eventually('connected again', pair.isConnected);
+    await gone(pair);
+  });
+
+  it('never offered, needs nothing', async () => {
+    const pair = await createPair();
+    const { anna, boris } = pair;
+
+    anna.goOffline();
+    await pair.clock.pass(MINUTE);
+
+    const [id] = await send(anna, [anna.file('a.bin', noise(10))]);
+
+    await anna.finish(app => app.deleteMessage(anna.chat, id));
+    expect(stillWaits(anna)).toBe(false);
+    anna.goOnline();
+    await pair.connect();
+    expect(boris.messages(boris.chat)).toEqual([]);
+  });
+
+  it('that arrived after all stays theirs', async () => {
+    const pair = await createPair();
+    const { anna, boris } = pair;
+
+    // Their "I have it all" is lost, so we don't know.
+    breakFile(pair, boris, 2, Fault.Before);
+
+    const [id] = await send(anna, [anna.file('a.bin', noise(100))]);
+
+    await pair.eventually('it broke', () => !pair.isConnected());
+    await anna.finish(app => app.deleteMessage(anna.chat, id));
+    await pair.eventually('connected again', pair.isConnected);
+    await pair.eventually('nothing waits', () => !stillWaits(anna));
+    expect(statusOf(boris, anna, id)).toBe(FileStatus.Done);
+    expect(anna.messages(anna.chat)).toEqual([]);
+  });
+
+  it('with its whole chat goes there too', async () => {
+    const pair = await createPair();
+    const { anna } = pair;
+
+    await half(pair);
+    anna.do(app => app.removeChat(anna.chat));
+    await gone(pair);
+  });
+
+  it('as too big for the relay, then sent again, comes once, at the end', async () => {
+    const pair = await createPair();
+    const { anna, boris, network } = pair;
+
+    network.throughRelay(true);
+    network.cut();
+    await pair.clock.pass(10);
+
+    const [id] = await send(anna, [anna.file('big.bin', new Uint8Array(TURN_FILE_LIMIT + 1))]);
+
+    await pair.connect();
+    await pair.eventually('too big', () => statusOf(anna, anna, id) === FileStatus.Failed);
+    // Before they hear that it is taken back.
+    anna.goOffline();
+    network.throughRelay(false);
+    boris.do(app => app.sendMessage(boris.chat, 'Where is it?'));
+    await pair.clock.pass(MINUTE);
+    anna.do(app => app.sendAgain(anna.chat, id));
+    anna.goOnline();
+    await pair.connect();
+    await arrived(pair, id);
+    expect(boris.messages(boris.chat).map(({ kind }) => kind)).toEqual([MessageKind.Text, MessageKind.File]);
+  });
+
+  it('its caption, edited while it is being prepared, is the new one there', async () => {
+    const pair = await createPair();
+    const { anna, boris } = pair;
+
+    anna.do(app => app.sendFiles(anna.chat, [anna.file('a.txt', 'word '.repeat(30_000), 'text/plain')], {
+      caption: 'Old',
+    }));
+    // Its offer has just gone; its bytes haven't.
+    await pair.eventually('offered', () => boris.messages(boris.chat).length === 1);
+
+    const { id } = anna.messages(anna.chat)[0];
+
+    await anna.finish(app => app.editMessage(anna.chat, id, 'New'));
+    await arrived(pair, id);
+    expect(found(boris, anna, id)).toMatchObject({ caption: 'New' });
   });
 });

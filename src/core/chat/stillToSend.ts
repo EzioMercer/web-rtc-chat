@@ -28,8 +28,10 @@ const ownSignals = (message: StoredMessage): KeptSignal[] => {
           : []),
         ...editSignals(message.id, message.edits),
       ];
+    // Taken back first, if they never heard so: offered again, it comes as new.
     case MessageKind.File:
       return [
+        ...(message.withdraw ? [{ t: ControlType.FileStop as const, id: message.id }] : []),
         ...editSignals(message.id, message.edits),
         ...(message.status === FileStatus.Waiting || message.status === FileStatus.Transferring
           ? [fileOffer(message)]
@@ -56,6 +58,7 @@ export const stillToSend = (message: StoredMessage): KeptSignal[] => {
   if (message.kind === MessageKind.Deleted) {
     return [
       ...(message.stop ? [{ t: ControlType.LocationStop as const, id: message.id, ...message.stop }] : []),
+      ...(message.withdraw ? [{ t: ControlType.FileStop as const, id: message.id }] : []),
       ...(message.tell ? [{ t: ControlType.Delete as const, id: message.id }] : []),
     ];
   }

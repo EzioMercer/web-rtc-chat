@@ -357,6 +357,17 @@ describe('a live location', () => {
     expect(anna.messages(anna.chat)).toEqual([]);
   });
 
+  it('stops there when we delete its chat', async () => {
+    const pair = await createPair();
+    const { anna, boris } = pair;
+    const id = await share(pair, 60 * MINUTE);
+
+    anna.do(app => app.removeChat(anna.chat));
+    await pair.eventually('it stopped', () => (place(boris, anna, id)?.liveUntil ?? 0) <= pair.world.time());
+    await settled(pair);
+    expect(anna.messages(anna.chat)).toEqual([]);
+  });
+
   it('shared until stopped ends with our app, and they hear it', async () => {
     const pair = await createPair();
     const { anna, boris, clock } = pair;

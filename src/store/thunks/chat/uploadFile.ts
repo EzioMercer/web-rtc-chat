@@ -58,11 +58,14 @@ export const uploadFile = (key: string, id: string, prepared?: Prepared): AppThu
     deleted = true;
   };
 
+  // Told again until they confirm it (see FileMessage.withdraw).
   const withdraw = () => sendKept(key, { t: ControlType.FileStop, id });
 
   // From now on it can be deleted (see deleteMessage), also while it is being read or zipped.
   fileTransfers.set(transfer, stop);
   sendKept(key, fileOffer(message));
+  // On its way: they show it now, so from here on an edit is told, and deleting it takes it away there.
+  dispatch(fileRestarted({ key, id }));
 
   try {
     if (session.route === null) {

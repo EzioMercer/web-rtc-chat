@@ -368,6 +368,13 @@ export const createNetwork = (clock: Clock) => {
       const path = ends.every(peer => peer.owner.alive && peer.owner.online())
         && !ends.some(peer => peer.dead || peer.connectionState === 'failed');
 
+      // Closed with no path: what was on its way never gets there, whenever the path comes back.
+      if (!path && ends.some(peer => peer.connectionState === 'closed')) {
+        ends.forEach((peer) => {
+          peer.dead = true;
+        });
+      }
+
       if (path === this.path && path === other.path) {
         return;
       }

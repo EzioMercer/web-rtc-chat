@@ -4,24 +4,19 @@ import { memoryFiles } from '../../../core/history/memoryFiles.ts';
 import { fileTransfers } from '../../../core/webrtc/fileTransfers.ts';
 import { messageDeleted } from '../../chat/chatSlice.ts';
 import { editEnded } from '../../ui/uiSlice.ts';
-import { FileStatus, MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
-import { sendKept } from '../../../core/webrtc/sendKept.ts';
-import { ControlType } from '../../../core/webrtc/types.ts';
+import { stillToSend } from '../../../core/chat/stillToSend.ts';
+import { MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
 import type { AppThunk } from '../../store.ts';
-import { stopLiveLocation } from '../location/stopLiveLocation.ts';
 import { stopLiveWatch } from '../location/stopLiveWatch.ts';
-import { connectContact } from '../contact/connectContact.ts';
-import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
 import { findMessage } from './findMessage.ts';
+import { sendOrConnect } from './sendOrConnect.ts';
 
 // Deletes one message on this device ("Delete for me", or "Don't send" for ours still going out): the other side
-// keeps theirs. A file still travelling stops, and its content is freed and deleted from storage; one of ours that
-// hasn't arrived is withdrawn on their side too, if the connection is open (they show it from its offer). Our live
-// location stops being shared first; if they haven't confirmed the stop, it is sent when the connection opens, until
-// their side would end it anyway (see messageDeleted).
-// `everyone`: one of ours goes from their device too (Delete for everyone): they are told, again whenever a connection
-// opens, until they confirm it (see DeletedMessage.tell); a live location of ours then just stops following us, as
-// theirs ends with the message.
+// keeps theirs. A file still travelling stops, and its content is freed and deleted from storage. Our live location
+// stops following us.
+// `everyone`: one of ours goes from their device too (Delete for everyone).
+// What they must still hear of ours (that, a half-sent file taken back, a live location's stop) is in the marker it
+// leaves (see markerLeft), sent now and again until they confirm it.
 // Its replies and the message it answers forget it (see unlink): they must be loaded (see deleteMessages). One being
 // edited stops being edited: the box gets back what was written before.
 export const deleteLoadedMessage = (key: string, id: string, everyone = false): AppThunk => (
@@ -46,30 +41,18 @@ export const deleteLoadedMessage = (key: string, id: string, everyone = false): 
     }
 
     void deleteFileBytes(key, id).catch((err: unknown) => console.error('File not deleted', err));
-
-    // Ours, not arrived: they may show it already (see FileOfferSignal), and it won't come.
-    if (message.from === MessageAuthor.Me && message.status !== FileStatus.Done) {
-      sendKept(key, { t: ControlType.FileStop, id });
-    }
   }
 
-  const tell = everyone && message.from === MessageAuthor.Me;
-
-  if (message.kind === MessageKind.Location && message.from === MessageAuthor.Me) {
-    if (tell) {
-      stopLiveWatch(id);
-    } else {
-      dispatch(stopLiveLocation(key, id));
-    }
-  }
-
-  dispatch(messageDeleted({ key, id, everyone: tell }));
+  stopLiveWatch(id);
+  dispatch(messageDeleted({ key, id, everyone: everyone && message.from === MessageAuthor.Me }));
 
   if (getState().ui.editing[key]?.id === id) {
     dispatch(editEnded(key));
   }
 
-  if (tell && !sendKept(key, { t: ControlType.Delete, id }) && key !== MANUAL_KEY) {
-    void dispatch(connectContact(key));
+  const marker = dispatch(findMessage(key, id));
+
+  if (marker) {
+    dispatch(sendOrConnect(key, stillToSend(marker)));
   }
 };

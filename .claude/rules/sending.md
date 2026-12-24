@@ -32,8 +32,9 @@ paths:
   channel (`FileOffer`: name, size, type, note, frame, caption, reply; `uploadFile` sends it before anything else, so files
   sent together keep their order), where the receiver puts the message at once (`receiveFileOffer`), then their
   bytes come on a data channel of their own (`sendFile` / `receiveFile`, its first message `FileStart`: the id, the
-  fingerprint, `packed`). An offer withdrawn (`FileStop`: missing on the device, too big for the relay, Don't send)
-  takes it away on their side. They show in `SendFilesDialog` first, and its caption (`FileMessage.caption`, the
+  fingerprint, `packed`). An offer withdrawn (`FileStop`: missing on the device, too big for the relay, Don't send or
+  Delete before it arrived) takes it away on their side, unless it arrived; it is sent until confirmed (`withdraw`, on the
+  failed file or on the marker of a deleted one), also before the same file is offered again (Send again). They show in `SendFilesDialog` first, and its caption (`FileMessage.caption`, the
   same rules as a text, refused whole otherwise; never on voice or video messages) goes with the first one that
   goes, as a reply does (`sendFiles`), in the order chosen. A picture's or video's own size (`FileMessage.frame`,
   `measureFrame` when chosen) goes with the offer, so its place in the chat is as big before it comes and nothing moves
@@ -59,8 +60,11 @@ paths:
   the device, too big for the relay) offers Send again (`sendAgain`, to the end). `deleteMessage` is Delete
   / "Don't send": theirs leaves a `MessageKind.Deleted` marker, so copies are dropped (a file copy is just
   confirmed), until a connection that opened after it has been open `MARKER_KEEP_MS` (`markersAfterOpen`,
-  `markersPassed`: their copies come as it opens; a copy of a file waits for its channel, `awaitedFiles`); our live
-  location keeps its unconfirmed stop in one, until `stopUntil` (its `until`). `deleteMessage(…, everyone)` is
+  `markersPassed`: their copies come as it opens; a copy of a file waits for its channel, `awaitedFiles`). Ours leaves
+  one only while they must still hear of it (`markerLeft`, for one message and for Delete chat alike): a half-sent file
+  taken back (`withdraw`), a live location's stop (`stop`, until `until`: their side ends it then anyway), a delete for
+  everyone (`tell`, instead of the two). Whatever it has to bring them goes now, or a connection is opened for it
+  (`sendOrConnect`). `deleteMessage(…, everyone)` is
   Delete with "Delete for everyone" ticked (`ConfirmDialog`'s `option`; offered by `deletesForEveryone`: only ours,
   at any time, not while blocked): ours leaves a marker with `tell`, whose
   `ControlType.Delete` is sent now and by `sendPending` until confirmed (that takes the marker off); `receiveDelete`

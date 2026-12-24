@@ -195,6 +195,9 @@ export type FileMessage = ReplyLinks & ForwardMark & Edits & Reacted & SeenMark 
   unsure?: Unsure;
   // Ours: a transfer of it broke, so it may have arrived (as for texts, see TextMessage).
   tried?: boolean;
+  // Ours, failed: it won't come after all, but they show it from its offer. They are told until they confirm it (see
+  // FileStopSignal), also before it is offered again (Send again).
+  withdraw?: true;
 };
 
 // A place on Earth, in degrees; `accuracy` is in metres (how far off it may be).
@@ -234,10 +237,11 @@ export type LocationMessage = GeoPoint & ReplyLinks & ForwardMark & Reacted & Se
 
 // A message we deleted on our side, never shown. Theirs leaves only its id and time, so a copy they send again (when
 // our confirmation was lost) is known and dropped: they send copies when a connection opens, so it goes once a
-// connection that opened after it came has been open a while (see MARKER_KEEP_MS). Ours leaves one only for a live
-// location whose stop they haven't confirmed yet (`stop`: its last place, sent when the connection opens, until
-// `until`, when their side ends it anyway), and for one deleted for everyone until they confirm it (`tell`: its
-// Delete is sent whenever a connection opens, however long it takes); other messages of ours are simply removed.
+// connection that opened after it came has been open a while (see MARKER_KEEP_MS). Ours leaves one only while they must
+// still hear of it, sent whenever a connection opens until they confirm it (see markerLeft): one deleted for everyone
+// (`tell`), a file offered that won't come (`withdraw`: gone there too, unless it arrived), a live location's stop
+// (`stop`: its last place, only until `until`, when their side ends it anyway). Other messages of ours are simply
+// removed.
 export type DeletedMessage = {
   kind: MessageKind.Deleted;
   id: string;
@@ -248,6 +252,7 @@ export type DeletedMessage = {
   until?: number;
   stop?: GeoPoint;
   tell?: true;
+  withdraw?: true;
 };
 
 export type Message = TextMessage | FileMessage | LocationMessage | DeletedMessage;

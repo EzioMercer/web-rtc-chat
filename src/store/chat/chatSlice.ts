@@ -1,18 +1,20 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import { messageById } from '../../core/chat/messageById.ts';
-import { type ChatState, type DeletedMessage, type Message, MessageKind } from '../../core/chat/types.ts';
+import type { ChatState, Message } from '../../core/chat/types.ts';
+import { now } from '../../core/time/now.ts';
 import { tellSeenChosen } from '../settings/settingsSlice.ts';
 import type { Keyed } from './Keyed.ts';
 import { changesDeliveredReducer } from './changesDeliveredReducer.ts';
 import { editReducers } from './editReducers.ts';
 import { fileReducers } from './fileReducers.ts';
 import { locationReducers } from './locationReducers.ts';
+import { markerLeft } from './markerLeft.ts';
 import { messageReducers } from './messageReducers.ts';
 import { pinReducers } from './pinReducers.ts';
 import { reactionReducers } from './reactionReducers.ts';
 import { seenReducers } from './seenReducers.ts';
 import { timesSettledReducer } from './timesSettledReducer.ts';
 import { unreadReducers } from './unreadReducers.ts';
+import { waitingMessages } from './waitingMessages.ts';
 
 const initialState: ChatState = {
   conversations: {},
@@ -67,12 +69,13 @@ const chatSlice = createSlice({
       delete state.pins[payload];
       delete state.telling[payload];
     },
-    // Delete chat: like conversationCleared, but our deletes for everyone they haven't confirmed stay (hidden markers,
-    // see DeletedMessage.tell), so they still go. The pins and what was still to be told as seen go with the messages.
+    // Delete chat: like conversationCleared, but what they must still hear of ours stays, as hidden markers (see
+    // markerLeft), so it still goes. The pins and what was still to be told as seen go with the messages.
     conversationEmptied: (state, { payload }: PayloadAction<string>) => {
-      const kept = (state.waiting[payload] ?? [])
-        .map(id => messageById(state.conversations[payload], id))
-        .filter((message): message is DeletedMessage => message?.kind === MessageKind.Deleted && Boolean(message.tell));
+      const time = now();
+      const kept = waitingMessages(state, payload)
+        .map(message => markerLeft(message, time))
+        .filter(marker => marker !== null);
 
       delete state.unread[payload];
       delete state.gaps[payload];

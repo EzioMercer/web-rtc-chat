@@ -17,6 +17,7 @@ import {
   conversationEmptied,
   fileAdded,
   fileCompleted,
+  fileFailed,
   fileProgress,
   fileWaiting,
   historyLoaded,
@@ -344,6 +345,49 @@ describe('files', () => {
     expect(byId(state, 'f')).toMatchObject({ status: FileStatus.Waiting });
     expect(state.waiting[K]).toEqual(['f']);
   });
+
+  const offer = { t: ControlType.FileOffer as const, id: 'f', name: 'a.txt', size: 10, mime: 'text/plain' };
+  const stop = { t: ControlType.FileStop as const, id: 'f' };
+
+  const failed = () => run(empty(), file(FileStatus.Transferring), fileFailed({ key: K, id: 'f' }));
+
+  it('ours that failed waits until they confirm that it is taken back', () => {
+    let state = failed();
+
+    expect(byId(state, 'f')).toMatchObject({ status: FileStatus.Failed, withdraw: true });
+    expect(state.waiting[K]).toEqual(['f']);
+
+    state = run(state, changesDelivered({ key: K, signals: [stop] }));
+    expect(byId(state, 'f')).not.toHaveProperty('withdraw');
+    expect(state.waiting[K]).toBeUndefined();
+  });
+
+  it('failed again meanwhile: a confirmation of the try before doesn\'t count for it', () => {
+    const state = run(failed(), changesDelivered({ key: K, signals: [stop, offer] }));
+
+    expect(byId(state, 'f')).toMatchObject({ withdraw: true });
+    expect(state.waiting[K]).toEqual(['f']);
+  });
+
+  it('ours deleted half-sent leaves a marker until they confirm it; one never offered or there leaves none', () => {
+    const removed = messageDeleted({ key: K, id: 'f' });
+    let state = run(empty(), file(FileStatus.Transferring), removed);
+
+    expect(byId(state, 'f')).toMatchObject({ kind: MessageKind.Deleted, withdraw: true });
+    state = run(state, changesDelivered({ key: K, signals: [stop] }));
+    expect(messages(state)).toEqual([]);
+
+    expect(messages(run(empty(), file(FileStatus.Waiting), removed))).toEqual([]);
+    expect(messages(run(empty(), file(FileStatus.Done), removed))).toEqual([]);
+  });
+
+  it('theirs that failed has nothing to take back', () => {
+    const theirs = { ...file(FileStatus.Transferring).payload.file, id: 'p.f', from: MessageAuthor.Peer };
+    const state = run(empty(), fileAdded({ key: K, file: theirs }), fileFailed({ key: K, id: 'p.f' }));
+
+    expect(byId(state, 'p.f')).not.toHaveProperty('withdraw');
+    expect(state.waiting[K]).toBeUndefined();
+  });
 });
 
 describe('live locations', () => {
@@ -444,7 +488,48 @@ describe('live locations', () => {
 });
 
 describe('whole chats', () => {
-  it('Delete chat keeps only our deletes for everyone not confirmed yet', () => {
+  it('Delete chat keeps what they must still hear of ours: a file taken back, a live location\'s stop', () => {
+    const state = run(
+      empty(),
+      fileAdded({ key: K, file: {
+        id: 'f',
+        from: MessageAuthor.Me,
+        name: 'a.txt',
+        size: 10,
+        mime: '',
+        url: null,
+        transferred: 5,
+        status: FileStatus.Transferring,
+        at: NOW,
+      } }),
+      locationAdded({ key: K, message: {
+        kind: MessageKind.Location,
+        id: 'l',
+        from: MessageAuthor.Me,
+        lat: 1,
+        lng: 2,
+        at: NOW,
+        liveUntil: NOW + 1000,
+      } }),
+      messageQueued({ key: K, id: 'a', text: 'hi' }),
+      conversationEmptied(K),
+    );
+
+    expect(messages(state)).toEqual([
+      { kind: MessageKind.Deleted, id: 'f', from: MessageAuthor.Me, at: NOW, withdraw: true },
+      {
+        kind: MessageKind.Deleted,
+        id: 'l',
+        from: MessageAuthor.Me,
+        at: NOW,
+        until: NOW + 1000,
+        stop: { lat: 1, lng: 2 },
+      },
+    ]);
+    expect(state.waiting[K]).toEqual(['f', 'l']);
+  });
+
+  it('Delete chat keeps our deletes for everyone not confirmed yet, and no text', () => {
     let state = run(
       empty(),
       messageQueued({ key: K, id: 'a', text: 'hi' }),

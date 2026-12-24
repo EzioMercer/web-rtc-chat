@@ -78,6 +78,7 @@ export const fileReducers = {
       file.transferred = file.size;
       file.status = FileStatus.Done;
       delete file.tried;
+      delete file.withdraw;
     });
   },
   // A picture's or video's own size as it was read when shown, which wins over the one sent with it: one saved or sent
@@ -87,10 +88,15 @@ export const fileReducers = {
       file.frame = payload.frame;
     });
   },
+  // Ours: it won't come, so they are told to take it away (see FileMessage.withdraw).
   fileFailed: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; error?: FileError }>>) => {
     changeFile(state, payload.key, payload.id, (file) => {
       file.status = FileStatus.Failed;
       file.error = payload.error;
+
+      if (file.from === MessageAuthor.Me) {
+        file.withdraw = true;
+      }
     });
   },
 };

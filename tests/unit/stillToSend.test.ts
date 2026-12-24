@@ -46,6 +46,12 @@ describe('what a message still has to bring them', () => {
     ['a file', { ...file, status: FileStatus.Waiting }, [ControlType.FileOffer]],
     ['a file on its way', { ...file, status: FileStatus.Transferring }, [ControlType.FileOffer]],
     ['a caption edited', { ...file, caption: 'c', edited: 2, edits: EDITS }, [ControlType.Edit, ControlType.Edit]],
+    ['a file taken back', { ...file, status: FileStatus.Failed, withdraw: true }, [ControlType.FileStop]],
+    ['a file taken back, sent again', { ...file, status: FileStatus.Waiting, withdraw: true }, [
+      ControlType.FileStop,
+      ControlType.FileOffer,
+    ]],
+    ['a half-sent file deleted', { ...deleted, withdraw: true }, [ControlType.FileStop]],
     ['a place', { ...place, pending: true }, [ControlType.Location]],
     ['a live location\'s stop', { ...place, liveUntil: NOW - 1, stopUntil: NOW + 1 }, [ControlType.LocationStop]],
     ['the stop of one deleted', { ...deleted, until: NOW + 1, stop: { lat: 1, lng: 2 } }, [ControlType.LocationStop]],

@@ -17,7 +17,7 @@ import { answerOf } from '../../core/chat/answerOf.ts';
 import type { Keyed } from './Keyed.ts';
 import { forgetPin } from './forgetPin.ts';
 import { moveUnreadPast } from './moveUnreadPast.ts';
-import { placeOf } from './placeOf.ts';
+import { markerLeft } from './markerLeft.ts';
 import { pushMessage } from './pushMessage.ts';
 import { removeMessage } from './removeMessage.ts';
 import { track } from './track.ts';
@@ -192,11 +192,9 @@ export const messageReducers = {
       }
     });
   },
-  // Deleted on this device. Theirs leaves a marker for a while (see DeletedMessage); ours goes completely, except a
-  // live location whose stop isn't confirmed yet: it waits to be sent until `stopUntil` (when the other side ends it
-  // anyway). `everyone`: ours deleted on their device too, so it leaves a marker until they confirm it (its live
-  // location ends there with it, so no stop is needed). Its replies become normal messages here (see unlink), and it
-  // is no longer pinned here (see forgetPin).
+  // Deleted on this device, and with `everyone` ours on theirs too. Theirs leaves a marker for a while (see
+  // DeletedMessage); ours goes completely, unless they must still hear of it (see markerLeft). Its replies become
+  // normal messages here (see unlink), and it is no longer pinned here (see forgetPin).
   messageDeleted: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; everyone?: boolean }>>) => {
     const list = state.conversations[payload.key];
     const index = messageIndex(list, payload.id);
@@ -208,27 +206,20 @@ export const messageReducers = {
     }
 
     const { id, from, at, unsure } = message;
-    const timed = { at, ...(unsure ? { unsure } : {}) };
+    const marker = from === MessageAuthor.Peer
+      ? { kind: MessageKind.Deleted as const, id, from, at, ...(unsure ? { unsure } : {}) }
+      : markerLeft(message, time, payload.everyone);
 
     unlink(list, message);
     moveUnreadPast(state, payload.key, list, index);
     forgetPin(state, payload.key, id);
 
-    if (from === MessageAuthor.Peer) {
-      list[index] = { kind: MessageKind.Deleted, id, from, ...timed };
-    } else if (from === MessageAuthor.Me && payload.everyone) {
-      list[index] = { kind: MessageKind.Deleted, id, from, ...timed, tell: true };
-    } else if (message.kind === MessageKind.Location && (message.stopUntil ?? 0) > time) {
-      const until = message.stopUntil ?? time;
-
-      list[index] = { kind: MessageKind.Deleted, id, from, ...timed, until, stop: placeOf(message) };
+    if (marker) {
+      list[index] = marker;
+      track(state, payload.key, marker, time);
     } else {
       removeMessage(state, payload.key, index);
       untrack(state, payload.key, id);
-
-      return;
     }
-
-    track(state, payload.key, list[index], time);
   },
 };
