@@ -13,72 +13,48 @@ import { chromium, firefox, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
 import { breakablePath } from './lib/breakablePath.mjs';
 import { fakeRelays } from './lib/fakeRelays.mjs';
+import { newUser } from './lib/newUser.mjs';
+import { pause } from './lib/pause.mjs';
 import { runParts } from './lib/runParts.mjs';
-import { newContext } from './newContext.mjs';
+import { waitFor } from './lib/waitFor.mjs';
 import { report } from './report.mjs';
 import { fakeWorldTime } from './worldTime.mjs';
 
-const { check, note, problem, section } = report;
+const { check, problem, section } = report;
 const RELAYS = 4;
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 
-const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-
-const waitFor = async (what, seconds, test) => {
+// How long it took (ms) until `test` came true; null if it didn't within `seconds`.
+const timed = async (what, seconds, test) => {
   const start = performance.now();
 
-  while (performance.now() - start < seconds * SECOND) {
-    if (await test()) {
-      return performance.now() - start;
-    }
-
-    await pause(50);
-  }
-
-  problem(`timed out: ${what}`);
-
-  return null;
+  return await waitFor(what, seconds, test) ? performance.now() - start : null;
 };
 
-// A browser window of `who`, whose clock the test can move (see ahead).
-const user = async (type, who, relays, paths) => {
-  // Chromium hides its addresses behind names WebKit can't look up.
-  const browser = await type.launch(type === chromium
-    ? {
-        args: [
-          '--disable-features=WebRtcHideLocalIpsWithMdns',
-          '--use-fake-device-for-media-stream',
-          '--use-fake-ui-for-media-stream',
-        ],
-      }
-    : {});
-  const context = await newContext(browser, {
+// The app with a new identity, in a browser of `who`, whose clock the test can move (see ahead). `media`: with a
+// made-up microphone, allowed. Not where requests are counted: once it is allowed, Chromium finds more addresses, and
+// an attempt sends them in a second note.
+const user = async (type, who, relays, { paths, media } = {}) => {
+  let times;
+
+  const opened = await newUser(type, who, {
+    media,
     viewport: { width: 1000, height: 800 },
     locale: 'en-US',
     serviceWorkers: 'block',
+    ready: async (context) => {
+      times = await fakeWorldTime(context, () => Date.now() + relays.state.ahead);
+      await relays.attach(context, who);
+      await paths?.attach(context);
+      await context.clock.install({ time: Date.now() + relays.state.ahead });
+    },
   });
-  const times = await fakeWorldTime(context, () => Date.now() + relays.state.ahead);
 
-  await relays.attach(context, who);
-  await paths?.attach(context);
-
-  const page = await context.newPage();
-
-  page.on('pageerror', err => note(`[${who} error] ${err.message}`));
-  await page.clock.install({ time: Date.now() + relays.state.ahead });
-
-  return { browser, context, page, who, times };
+  return { ...opened, who, times };
 };
 
 const open = page => page.goto(APP_URL);
-
-const createIdentity = async (page) => {
-  await open(page);
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await page.getByRole('button', { name: 'Add contact' }).waitFor();
-};
 
 const status = page => page.evaluate(async () => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
@@ -141,7 +117,7 @@ const befriend = async ([a, b]) => {
   await a.page.getByRole('textbox', { name: 'Name' }).fill(b.who);
   await a.page.getByRole('button', { name: 'Accept' }).click();
 
-  return waitFor('they connect after the invite', 40, () => bothConnected([a, b]));
+  return timed('they connect after the invite', 40, () => bothConnected([a, b]));
 };
 
 // Everyone's clock goes ahead together, `step` ms at a time, with a moment in between for what isn't a timer.
@@ -169,8 +145,6 @@ const waiting = async (type, name) => {
   const b = await user(type, 'Bob', relays);
   const users = [a, b];
 
-  await createIdentity(a.page);
-  await createIdentity(b.page);
   check(await befriend(users) !== null, 'they connect with an invite');
 
   // Bob closes the app; Alice writes to them and closes the chat.
@@ -191,7 +165,7 @@ const waiting = async (type, name) => {
     await open(b.page);
     await b.page.getByRole('button', { name: 'Add contact' }).waitFor();
 
-    const took = await waitFor(`"${text}" arrives`, seconds, () => has(b.page, text));
+    const took = await timed(`"${text}" arrives`, seconds, () => has(b.page, text));
 
     if (took === null) {
       await showLogs(users);
@@ -235,7 +209,7 @@ const waiting = async (type, name) => {
   await pause(2 * SECOND);
 
   const start = relays.state.ahead;
-  const arrived = await waitFor('it arrives with relays that keep nothing', 60, async () => {
+  const arrived = await timed('it arrives with relays that keep nothing', 60, async () => {
     if (await has(b.page, 'three')) {
       return true;
     }
@@ -267,7 +241,7 @@ const waiting = async (type, name) => {
 
   check(inHalf >= 6 && inHalf <= 9, `with only the chat open, a request every 4 minutes (${inHalf} in half an hour)`);
   await open(b.page);
-  took = await waitFor('they connect as Bob opens the app', 15, () => bothConnected(users));
+  took = await timed('they connect as Bob opens the app', 15, () => bothConnected(users));
   check(took !== null && took < 8 * SECOND, `Alice sees them online at once (${Math.round(took)} ms)`);
 
   // The chat closed and nothing waiting: nobody is asked.
@@ -290,7 +264,7 @@ const waiting = async (type, name) => {
   await pause(3 * SECOND);
   await close(b);
   await Promise.all(users.map(({ page }) => open(page)));
-  took = await waitFor('both texts arrive', 40, async () => (
+  took = await timed('both texts arrive', 40, async () => (
     await has(a.page, 'from Bob') && await has(b.page, 'from Alice')
   ));
   check(took !== null, `both open the app at once: both texts arrive (${Math.round(took)} ms)`);
@@ -316,12 +290,10 @@ const rescue = async (type, name) => {
 
   const relays = fakeRelays();
   const paths = breakablePath();
-  const a = await user(chromium, 'Alice', relays, paths);
-  const b = await user(type, 'Bob', relays, paths);
+  const a = await user(chromium, 'Alice', relays, { paths, media: true });
+  const b = await user(type, 'Bob', relays, { paths, media: true });
   const users = [a, b];
 
-  await createIdentity(a.page);
-  await createIdentity(b.page);
   check(await befriend(users) !== null, 'they connect with an invite');
   await Promise.all(users.map(({ page }) => session(page)));
 
@@ -331,7 +303,7 @@ const rescue = async (type, name) => {
     relays.silence('Bob', dead);
     await write(a.page, text);
 
-    const took = await waitFor(`"${text}" arrives over a new path`, 70, () => has(b.page, text));
+    const took = await timed(`"${text}" arrives over a new path`, 70, () => has(b.page, text));
     const { same } = await session(b.page);
 
     if (took === null || !same) {
@@ -371,8 +343,6 @@ const back = async (type, name) => {
   const relays = fakeRelays();
   const a = await user(type, 'Alice', relays);
   const { page } = a;
-
-  await createIdentity(page);
 
   let versions = 0;
 
@@ -443,7 +413,7 @@ const back = async (type, name) => {
   check(others.length === 0, `one relay down: the others aren't subscribed to again (${others.length})`);
   relays.state.down.clear();
 
-  const again = await waitFor('all relays are connected again', 10, async () => {
+  const again = await timed('all relays are connected again', 10, async () => {
     await ahead(relays, [a], SECOND, SECOND);
 
     return relays.connected('Alice').length === RELAYS;

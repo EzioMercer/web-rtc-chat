@@ -7,8 +7,12 @@
 // Chromium and with WebKit (Firefox can't connect in the cloud container).
 //   npm run e2e -- watching
 import { chromium, webkit } from 'playwright';
-import { APP_URL } from './lib/address.mjs';
+import { answerEcho } from './lib/answerEcho.mjs';
+import { connect } from './lib/connect.mjs';
+import { newUser } from './lib/newUser.mjs';
+import { pause } from './lib/pause.mjs';
 import { runParts } from './lib/runParts.mjs';
+import { waitFor } from './lib/waitFor.mjs';
 import { report } from './report.mjs';
 
 const { check, note, problem, section } = report;
@@ -16,15 +20,6 @@ const { check, note, problem, section } = report;
 // The app's own wait before it counts as away (AWAY_MS), and some room.
 const AWAY = 10_000;
 const ROOM = 2500;
-
-// The second of Chromium's made-up cameras can't be sent, so the test goes on to the third.
-const CHROMIUM = [
-  '--use-fake-ui-for-media-stream',
-  '--use-fake-device-for-media-stream=device-count=3',
-  '--autoplay-policy=no-user-gesture-required',
-  // It hides its addresses behind names WebKit can't look up.
-  '--disable-features=WebRtcHideLocalIpsWithMdns',
-];
 
 // Runs in the page before the app: `lookAway` and `lookBack` hide and show it, and a made-up camera, microphone and
 // screen where the browser has none for tests.
@@ -87,42 +82,12 @@ const prepare = (fakeMedia) => {
   MediaDevices.prototype.getDisplayMedia = () => Promise.resolve(new MediaStream([picture(20)]));
 };
 
-const user = async (type, name) => {
-  const browser = await type.launch(type === chromium ? { args: CHROMIUM } : {});
-  const context = await browser.newContext({
-    ...(type === chromium ? { permissions: ['microphone', 'camera'] } : {}),
-    viewport: { width: 420, height: 800 },
-  });
-  const page = await context.newPage();
-
-  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
-  await page.addInitScript(prepare, type === webkit);
-  // The made-up microphones can sound like an echo: its question would cover the buttons.
-  await page.addLocatorHandler(
-    page.getByRole('alertdialog', { name: 'They hear an echo' }),
-    dialog => dialog.getByRole('button', { name: 'No', exact: true }).click(),
-  );
-  await page.goto(APP_URL);
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('button', { name: 'Connections', exact: true }).click();
-  await page.getByRole('button', { name: 'Connect manually' }).click();
-
-  return { browser, page };
-};
-
-const connect = async (a, b) => {
-  const code = page => page.waitForFunction(() => document.querySelectorAll('textarea')[1]?.value.length > 10)
-    .then(() => page.locator('textarea').nth(1).inputValue());
-
-  await a.getByRole('button', { name: 'Host' }).click();
-  await b.locator('textarea').first().fill(await code(a));
-  await b.getByRole('button', { name: 'Join' }).click();
-  await a.locator('textarea').first().fill(await code(b));
-  await a.getByRole('button', { name: 'Connect' }).click();
-  await a.getByText('Connected. Say hi!').waitFor({ timeout: 30000 });
-};
+const user = (type, name) => newUser(type, name, {
+  // The second of Chromium's made-up cameras can't be sent, so the test goes on to the third.
+  media: 3,
+  viewport: { width: 420, height: 800 },
+  ready: context => context.addInitScript(prepare, type === webkit),
+});
 
 // Runs `fn` in the page with the manual session and the app's modules at hand.
 const inApp = (page, fn, arg) => page.evaluate(async ([source, value]) => {
@@ -137,22 +102,6 @@ const inApp = (page, fn, arg) => page.evaluate(async ([source, value]) => {
 
   return new Function('ctx', `return (${source})(ctx)`)(ctx);
 }, [fn.toString(), arg]);
-
-const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-
-const waitFor = async (what, seconds, test) => {
-  for (let i = 0; i < seconds * 5; i += 1) {
-    if (await test()) {
-      return true;
-    }
-
-    await pause(200);
-  }
-
-  problem(`timed out: ${what}`);
-
-  return false;
-};
 
 // What of theirs came in the next second, in bytes, on the connection the call uses.
 const arriving = page => inApp(page, async ({ session }) => {
@@ -499,6 +448,8 @@ const inCall = (part, typeA, typeB) => async () => {
     const [a, b] = people.map(person => person.page);
     const failed = report.failures.length;
 
+    await answerEcho(a);
+    await answerEcho(b);
     await connect(a, b);
     await call(a, b, 'Video call');
     check(await waitFor('both videos', 15, async () => await comes(a) && await comes(b)), 'both videos come');

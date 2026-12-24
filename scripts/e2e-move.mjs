@@ -4,6 +4,7 @@
 // On one machine every path is direct, so the "relay" is only pretended (the route is set by hand).
 //   npm run e2e -- move
 import { chromium } from 'playwright';
+import { answerEcho } from './lib/answerEcho.mjs';
 import { connect } from './lib/connect.mjs';
 import { waitFor } from './lib/waitFor.mjs';
 import { newUser } from './lib/newUser.mjs';
@@ -20,11 +21,7 @@ const user = async (name) => {
     ready: context => context.clock.install(),
   });
 
-  // The made-up microphones can sound like an echo: its question would cover the message box.
-  await opened.page.addLocatorHandler(
-    opened.page.getByRole('alertdialog', { name: 'They hear an echo' }),
-    dialog => dialog.getByRole('button', { name: 'No', exact: true }).click(),
-  );
+  await answerEcho(opened.page);
 
   return opened;
 };
