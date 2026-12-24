@@ -1,19 +1,25 @@
 import { b64ToBytes } from '../../crypto/b64ToBytes.ts';
 import { importAesKey } from '../../crypto/importAesKey.ts';
+import { askWorker } from '../../worker/askWorker.ts';
+import type { PassphraseQuestion } from './stretchPassphrase.ts';
 
-// Argon2id is deliberately slow and memory-hungry, so guessing passphrases offline is expensive.
+const startWorker = () => new Worker(new URL('./passphraseWorker.ts', import.meta.url), { type: 'module' });
+
+// The key made from a passphrase (see stretchPassphrase), in a worker, as it takes long enough to freeze the page; on
+// the page where the worker can't run. What it needs is loaded only when a passphrase is used.
 export const derivePassphraseKey = async (passphrase: string, salt: string): Promise<CryptoKey> => {
-  // Loaded only when a passphrase is used.
-  const { argon2id } = await import('hash-wasm');
-  const raw = await argon2id({
-    password: passphrase.normalize('NFKC'),
-    salt: b64ToBytes(salt),
-    parallelism: 1,
-    iterations: 3,
-    memorySize: 64 * 1024,
-    hashLength: 32,
-    outputType: 'binary',
+  const question: PassphraseQuestion = { passphrase: passphrase.normalize('NFKC'), salt: b64ToBytes(salt) };
+  const raw = await askWorker<Uint8Array<ArrayBuffer>>(startWorker, question).catch(async (err: unknown) => {
+    console.warn('The passphrase is worked out on the page', err);
+
+    const { stretchPassphrase } = await import('./stretchPassphrase.ts');
+
+    return stretchPassphrase(question);
   });
 
-  return importAesKey(new Uint8Array(raw));
+  const key = await importAesKey(raw);
+
+  raw.fill(0);
+
+  return key;
 };

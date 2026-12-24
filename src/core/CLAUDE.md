@@ -12,7 +12,8 @@ Folders without a CLAUDE.md of their own:
   each relay (subscribeTo), a relay that dropped or closed it subscribed to again alone (checkRelays); renewRelays (each
   connection tested by a small question, relayAnswers, only the dead ones opened again: after a while in the background,
   or when no relay took what we sent)
-- `identity/` keys, the encrypted vault (a data key under the protection's key), contacts, settings
+- `identity/` keys, the encrypted vault (a data key under the protection's key), contacts, settings; passphrase/ (the
+  key made from a passphrase: Argon2id in a worker, on the page where it can't run)
 - `backup/` the .p2pchat file: createBackupWriter / createRecordReader, writeBackup, restoreBackup, scanChats (each
   chat's count, files and a sample of text, read from the saved data, for the plan and the estimate), openStreamDownload
   (+ public/sw.js, which streams it to disk)
@@ -22,7 +23,8 @@ Folders without a CLAUDE.md of their own:
 - `worker/` registerWorker: public/sw.js keeps the app's own files (the page network-first, the rest by hashed name;
   vite.config.ts writes the file list into it at build), the downloaded languages' (their texts and emoji words;
   keepLanguages tells it which, at start and on a change) and MapLibre's while the real map is on (keepMapFiles), and
-  streams backups
+  streams backups. askWorker and answerPage: one heavy question answered in a worker of its own, so the page never
+  freezes; whoever asks does it on the page when the worker can't run
 - `crypto/` small WebCrypto helpers
 - `theme/` what is chosen (ThemeChoice, ContrastChoice, AnimationsChoice) and what is shown (Look: the names in
   styles/themes; Motion): lookFor, motionFor, watchDevice (the device's own settings), showLook (puts them on the page),
