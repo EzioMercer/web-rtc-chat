@@ -196,7 +196,7 @@ const kept = page => page.evaluate(async () => Promise.all((await caches.keys())
 
 // Whether a version's set is here whole: the page is put there last.
 const whole = (page, version) => page.evaluate(async (end) => {
-  const name = (await caches.keys()).find(name => name.endsWith(end));
+  const name = (await caches.keys()).find(name => name.includes(end));
 
   return Boolean(name && await caches.match(new URL('./', location.href).href, { cacheName: name }));
 }, `-test-${version}`);
@@ -205,7 +205,22 @@ const whole = (page, version) => page.evaluate(async (end) => {
 const onlySet = async (page, version, files) => {
   const caches = await kept(page);
 
-  return caches.length === 1 && caches[0].name.endsWith(`-test-${version}`) && caches[0].files === files;
+  return caches.length === 1 && caches[0].name.includes(`-test-${version}-`) && caches[0].files === files;
+};
+
+// Reloads the page. With Playwright attached, Chromium's page sometimes stands still for good while a new version's
+// worker takes over (about one update in four; never in 452 updates without it): its address is then opened again.
+const reload = async (page) => {
+  try {
+    await page.reload({ timeout: 10_000 });
+  } catch (err) {
+    if (!err.message.includes('Timeout')) {
+      throw err;
+    }
+
+    note('a reload stood still and was done again');
+    await page.goto(page.url());
+  }
 };
 
 const appShows = page => page.getByRole('button', { name: 'Settings' }).isVisible().catch(() => false);
@@ -249,15 +264,15 @@ const run = async (type, name) => {
   note(`${name}: first visit asked for: ${describe(network())}`);
 
   // A reload: the page opens from the kept copy; only the worker and the version are asked for, after it.
-  await page.reload();
+  await reload(page);
   await page.getByRole('button', { name: 'Settings' }).waitFor();
   await page.waitForTimeout(1500);
 
-  const reload = network();
+  const again = network();
 
-  note(`${name}: reload asked for: ${describe(reload)}`);
+  note(`${name}: reload asked for: ${describe(again)}`);
   check(
-    reload.every(r => ['sw.js', 'version.json'].includes(r.path)),
+    again.every(r => ['sw.js', 'version.json'].includes(r.path)),
     `${name}: a reload asks for neither the page nor its files`,
   );
   check((await state(page)).controlled, `${name}: the worker serves the page`);
@@ -279,7 +294,7 @@ const run = async (type, name) => {
 
   // Offline: the app opens, and so does Profile info, from the kept files.
   await setOffline(context, type, true);
-  await page.reload();
+  await reload(page);
   check(await soon(() => appShows(page), 10000), `${name}: offline, the app opens`);
   await openLanguages(page);
 
@@ -351,7 +366,7 @@ const run = async (type, name) => {
   check(await notice.count() === 0, `${name}: and it isn't said again`);
 
   await setOffline(context, type, true);
-  await page.reload();
+  await reload(page);
   check(
     await opens('v2'),
     `${name}: offline after the update, the new version opens`,
@@ -404,7 +419,7 @@ const run = async (type, name) => {
     check(!(await state(page)).controlled, `${name}: a full reload isn't served by the worker`);
 
     // The next ordinary reload is the worker's again.
-    await page.reload();
+    await reload(page);
     await page.getByRole('button', { name: 'Settings' }).waitFor();
     check((await state(page)).controlled, `${name}: the next reload is the worker's again`);
     note(`${name}: reload after it asked for: ${describe(network())}`);
@@ -412,7 +427,7 @@ const run = async (type, name) => {
     // DevTools' "Disable cache": the worker is still asked, and asks the site for everything.
     await cdp.send('Network.enable');
     await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
-    await page.reload();
+    await reload(page);
     await page.getByRole('button', { name: 'Settings' }).waitFor();
 
     const disabled = network();
@@ -427,7 +442,7 @@ const run = async (type, name) => {
 
   // Several versions in a row, never waited for: each opening shows the newest one that is here whole.
   served = builds.v3;
-  await page.reload();
+  await reload(page);
   check(await opens('v2'), `${name}: the kept version opens while a newer one is out`);
   check(
     await whole(page, 'v2') && await soon(() => whole(page, 'v3'), 20000),
@@ -440,7 +455,7 @@ const run = async (type, name) => {
   await other.goto(address);
   await other.getByRole('heading', { name: 'Open in another tab' }).waitFor();
   served = builds.v4;
-  await page.reload();
+  await reload(page);
   check(await soon(() => runs('v3'), 10000), `${name}: the next opening shows it`);
   check(
     await soon(() => whole(page, 'v4'), 20000),
@@ -451,7 +466,7 @@ const run = async (type, name) => {
     `${name}: with another tab open, no version it could need is deleted (${JSON.stringify(await kept(page))})`,
   );
   await other.close();
-  await page.reload();
+  await reload(page);
   check(await opens('v4'), `${name}: and opens next`);
   check(
     await soon(() => onlySet(page, 'v4', keptCount('v4')), 20000),
@@ -465,7 +480,7 @@ const run = async (type, name) => {
   served = builds.v5;
   await comeBack();
   check(await soon(() => notice.isVisible(), 20000), `${name}: a version whose files aren't all there is said`);
-  await page.reload();
+  await reload(page);
   check(await opens('v4'), `${name}: a reload doesn't open it`);
   check(await soon(() => notice.isVisible(), 20000), `${name}: it is said again`);
   await page.getByRole('button', { name: 'Reload' }).click();
@@ -474,7 +489,7 @@ const run = async (type, name) => {
   check(new URL(page.url()).search === '', `${name}: with the ordinary address (${page.url()})`);
   missing = [];
   await comeBack();
-  await page.reload();
+  await reload(page);
   check(
     await soon(() => whole(page, 'v5'), 20000),
     `${name}: it is kept once its files are all there`,
@@ -482,9 +497,9 @@ const run = async (type, name) => {
 
   // One that can't start: the page's own words, whose Reload asks the site, which has a better one by then.
   served = builds.v6;
-  await page.reload();
+  await reload(page);
   await soon(() => whole(page, 'v6'), 20000);
-  await page.reload();
+  await reload(page);
   check(
     await soon(() => page.getByRole('heading', { name: 'P2P Chat couldn\'t open' }).isVisible(), 10000),
     `${name}: a version that can't start says so`,
@@ -498,7 +513,7 @@ const run = async (type, name) => {
     `${name}: which is the only one kept (${JSON.stringify(await kept(page))})`,
   );
   await setOffline(context, type, true);
-  await page.reload();
+  await reload(page);
   check(await opens('v7'), `${name}: also offline`);
   await setOffline(context, type, false);
 

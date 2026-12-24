@@ -4,9 +4,10 @@ import babel from '@rolldown/plugin-babel';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
-// Identifies this build: the commit on GitHub Actions, else the build time.
+// Identifies this build: the commit on GitHub Actions, and the build time, as one commit can be built again (its files
+// then have other names).
 const builtAt = Date.now();
-const version = process.env.GITHUB_SHA ?? String(builtAt);
+const version = [process.env.GITHUB_SHA, builtAt].filter(Boolean).join('-');
 
 // Publishes version.json next to the app, so an open tab can see that a newer build is out (src/core/update/), and
 // writes the version into the page, so the worker keeps it only with its own files.
