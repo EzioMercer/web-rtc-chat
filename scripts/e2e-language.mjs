@@ -7,11 +7,12 @@
 // to the device's language, a window, its typed text and scroll kept through switches, every language in Settings on
 // a phone-sized window (its text, <html dir>, nothing wider than the screen), an Arabic device mirrored (contacts on
 // the right, arrows turned round), and in Chromium a change of the browser's languages followed while following the
-// device. It reaches into the app's modules, which only the dev server serves, so run it against that:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-language.mjs [screenshot folder]
+// device.
+//   npm run e2e -- language [--shots=folder]
 import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { chromium, devices, firefox, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
 const SHOTS = process.argv[2];
@@ -24,14 +25,21 @@ const LOCALES = Object.fromEntries(readdirSync(new URL('../src/locales/', import
   ]));
 const RIGHT_TO_LEFT = ['ar'];
 
-const { check, finish, note, section } = report;
+// The language whose texts a request is for (/web-rtc-chat/assets/ru-<hash>.js), or null.
+const languageOf = (url) => {
+  const code = new URL(url).pathname.match(/\/assets\/([\w-]+)-[\w-]{8}\.js$/)?.[1];
+
+  return code in LOCALES ? code : null;
+};
+
+const { check, note, section } = report;
 
 const same = (got, want, what) => check(
   JSON.stringify(got) === JSON.stringify(want),
   `${what}: ${JSON.stringify(got)}`,
 );
 
-// The engine, in a page of the app (the dev server serves its modules).
+// The engine, in a page of the app.
 const engine = async () => {
   section('engine');
 
@@ -40,14 +48,14 @@ const engine = async () => {
   const asked = [];
 
   page.on('request', (request) => {
-    if (request.url().includes('/src/locales/')) {
-      asked.push(new URL(request.url()).pathname);
+    if (languageOf(request.url())) {
+      asked.push(languageOf(request.url()));
     }
   });
   await page.goto(APP_URL);
   await page.getByText('No protection', { exact: true }).waitFor();
 
-  same(asked.filter(path => !path.endsWith('/en.json')), [], 'no other language file is loaded for an English device');
+  same(asked, [], 'no other language file is loaded for an English device');
 
   const result = await page.evaluate(async () => {
     const { translate } = await import('/web-rtc-chat/src/core/i18n/translate.ts');
@@ -156,7 +164,7 @@ const engine = async () => {
     'ru ru ru en en en ru ru en pt-BR pt-BR zh-Hans zh-Hans zh-Hans ja az ar bn uk es de'.split(' '),
     'the device\'s language picked',
   );
-  same(asked.filter(path => !path.endsWith('/en.json')).length, 1, 'Russian\'s file loaded once, when asked');
+  same(asked, ['ru'], 'Russian\'s file loaded once, when asked');
 
   await browser.close();
 };
@@ -205,8 +213,8 @@ const run = async (type, name) => {
   const asked = [];
 
   page.on('request', (request) => {
-    if (request.url().includes('/src/locales/')) {
-      asked.push(new URL(request.url()).pathname.split('/').pop());
+    if (languageOf(request.url())) {
+      asked.push(languageOf(request.url()));
     }
   });
   await page.getByRole('button', { name: 'Language: English' }).click();
@@ -246,7 +254,7 @@ const run = async (type, name) => {
     ['На этом устройстве', ['Как на устройстве (English)', 'English Английский', 'Русский ✓']],
     `${name}: Russian is on this device now`,
   );
-  same(asked, ['ru.json'], `${name}: only Russian's file downloaded`);
+  same(asked, ['ru'], `${name}: only Russian's file downloaded`);
   await page.getByRole('button', { name: 'Закрыть' }).click();
 
   // The setup screen itself is in Russian, and the choice is kept for after the setup.
@@ -276,11 +284,13 @@ const run = async (type, name) => {
   // A download that fails: the row says so and the language stays; a second tap works. (WebKit's request hook
   // doesn't see a module being loaded, so it can't be made to fail there.)
   if (type !== webkit) {
-    await page.route('**/src/locales/de.json*', route => route.abort());
+    const isGerman = url => languageOf(url) === 'de';
+
+    await page.route(isGerman, route => route.abort());
     await languageRow(page, 'de').click();
     await page.getByText('Не удалось скачать. Нажмите, чтобы повторить.').waitFor();
     same(await html(page), { lang: 'ru', dir: 'ltr' }, `${name}: a failed download keeps the language shown`);
-    await page.unroute('**/src/locales/de.json*');
+    await page.unroute(isGerman);
   }
 
   await languageRow(page, 'de').click();
@@ -480,10 +490,9 @@ const run = async (type, name) => {
   await browser.close();
 };
 
-await engine();
-
-for (const [type, name] of [[chromium, 'Chromium'], [firefox, 'Firefox'], [webkit, 'WebKit']]) {
-  await run(type, name);
-}
-
-finish();
+await runParts({
+  engine,
+  'window chromium': () => run(chromium, 'Chromium'),
+  'window firefox': () => run(firefox, 'Firefox'),
+  'window webkit': () => run(webkit, 'WebKit'),
+});

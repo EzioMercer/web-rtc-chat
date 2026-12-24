@@ -5,12 +5,12 @@
 // marked as unread by hand); the archived contacts open in the sidebar, a chat opens from there, and back (the
 // button or the phone's back gesture) returns, a chat's back first; Mark all as read covers them; a call from them
 // still rings (Chromium with Chromium); kept after a reload; a favourite stays one; unarchiving the last one returns
-// to the list. Chromium with Chromium, then Chromium with WebKit. It reaches into the app's modules, which only the
-// dev server serves, so run it against that:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-archive.mjs [screenshot folder]
+// to the list. Chromium with Chromium, then Chromium with WebKit.
+//   npm run e2e -- archive [--shots=folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
@@ -18,7 +18,7 @@ const SHOTS = process.argv[2];
 const WIDE = { width: 1000, height: 700 };
 const PHONE = { width: 390, height: 760 };
 
-const { check, finish, note, problem, section } = report;
+const { check, note, problem, section } = report;
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -170,11 +170,11 @@ const run = (page, source) => page.evaluate(async (code) => {
   return store.dispatch(module[code.name](...code.args));
 }, source);
 
-const thunk = (path, name, ...args) => ({ path: `/web-rtc-chat/src/store/thunks/${path}.ts`, name, args });
+const thunk = (path, name, ...args) => ({ path: `/web-rtc-chat/src/${path}`, name, args });
 
-const select = (page, key) => run(page, thunk('chat/selectConversation', 'selectConversation', key));
+const select = (page, key) => run(page, thunk('store/thunks/chat/selectConversation.ts', 'selectConversation', key));
 
-const sendText = (page, text) => run(page, thunk('chat/sendMessage', 'sendMessage', 'peer', text));
+const sendText = (page, text) => run(page, thunk('store/thunks/chat/sendMessage.ts', 'sendMessage', 'peer', text));
 
 const menuItem = async (page, contact, item) => {
   await page.getByRole('button', { name: `Options for ${contact}` }).click();
@@ -418,8 +418,8 @@ if (SHOTS) {
   mkdirSync(SHOTS, { recursive: true });
 }
 
-await field();
-await flow(chromium, 'chromium');
-await flow(webkit, 'webkit');
-
-finish();
+await runParts({
+  'field': field,
+  'flow chromium': () => flow(chromium, 'chromium'),
+  'flow webkit': () => flow(webkit, 'webkit'),
+});

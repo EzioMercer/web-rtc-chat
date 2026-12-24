@@ -3,16 +3,17 @@
 // and is confirmed once, only when it is saved on the other side: not while the save goes on, nor when it fails (then
 // it goes again and shows once). Everything they haven't confirmed goes in one batch, in order, with one answer; so do
 // several messages deleted together. Chromium with Chromium, then with WebKit (Firefox can't connect to another
-// browser in the cloud container). It reaches into the app's modules, which only the dev server serves:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-batches.mjs
+// browser in the cloud container).
+//   npm run e2e -- batches
 import { chromium, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
 const KEY = 'manual';
 
-const { check, finish, note, problem, section } = report;
+const { check, note, problem, section } = report;
 
 const waitFor = async (what, seconds, test) => {
   for (let i = 0; i < seconds * 4; i += 1) {
@@ -304,6 +305,7 @@ const pair = async (typeB, nameB) => {
   }
 };
 
-await pair(chromium, 'Chromium').catch(err => report.fail(`crashed: ${err.message}`));
-await pair(webkit, 'WebKit').catch(err => report.fail(`crashed: ${err.message}`));
-finish();
+await runParts({
+  'pair chromium': () => pair(chromium, 'Chromium'),
+  'pair webkit': () => pair(webkit, 'WebKit'),
+});

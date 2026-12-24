@@ -5,12 +5,13 @@
 // don't match their fingerprint (a lying sender) arrive damaged, and our copy stays as it was. Zipped files too, and
 // all of it after a reload. A received file is saved piece by piece as it comes, not kept in memory; a sender that
 // lies about the size (more bytes, fewer, an endless size, a zip bomb) gets nothing saved. Chromium sends to Chromium
-// and to WebKit. It reaches into the app's modules, which only the dev server serves:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-known-files.mjs [folder]
+// and to WebKit.
+//   npm run e2e -- known-files [--shots=folder]
 // With a folder, the receiver's chat is saved there as a screenshot.
 import { join } from 'node:path';
 import { chromium, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
@@ -21,7 +22,7 @@ const FAILED = 2;
 // FileError.Damaged.
 const DAMAGED = 7;
 
-const { check, fail, finish, note, section } = report;
+const { check, fail, note, section } = report;
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -544,11 +545,7 @@ const pair = async (typeB) => {
   await b.browser.close();
 };
 
-try {
-  await pair(chromium);
-  await pair(webkit);
-} catch (err) {
-  fail(`crashed: ${err.stack ?? err}`);
-}
-
-finish();
+await runParts({
+  'pair chromium': () => pair(chromium),
+  'pair webkit': () => pair(webkit),
+});

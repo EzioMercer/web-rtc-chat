@@ -3,16 +3,16 @@
 // and as an iPhone and an Android phone, every kind of location bubble and both share windows are drawn, and tapping
 // a place opens it the device's way; with screenshots if a folder is given. (Firefox can't connect to another
 // browser in the cloud container, so it is only drawn.)
-// It reaches into the app's modules, which only the dev server serves, so run it against that:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-location.mjs [shots folder]
+//   npm run e2e -- location [--shots=folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, devices, firefox, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
 const SHOTS = process.argv[2] ?? null;
 
-const { check, finish, note, section } = report;
+const { check, note, section } = report;
 
 const BAKU = { latitude: 40.4093, longitude: 49.8671, accuracy: 12 };
 // The app's clock is the world's (see core/time), which can be a second or two off this machine's.
@@ -458,15 +458,14 @@ if (SHOTS) {
 const PHONE = { width: 390, height: 780 };
 const DESKTOP = { width: 1280, height: 800 };
 
-await pair('chromium-chromium', chromium, chromium, PHONE);
-await pair('webkit-chromium', webkit, chromium, PHONE);
-await pair('chromium-webkit', chromium, webkit, DESKTOP);
-
-await drawn('iphone', webkit, devices['iPhone 13']);
-await drawn('android', chromium, devices['Pixel 7']);
-await drawn('firefox-phone', firefox, PHONE);
-await drawn('chromium-desktop', chromium, DESKTOP);
-await drawn('firefox-desktop', firefox, DESKTOP);
-await drawn('mac-desktop', webkit, DESKTOP);
-
-finish();
+await runParts({
+  'pair chromium chromium': () => pair('chromium-chromium', chromium, chromium, PHONE),
+  'pair webkit chromium': () => pair('webkit-chromium', webkit, chromium, PHONE),
+  'pair chromium webkit': () => pair('chromium-webkit', chromium, webkit, DESKTOP),
+  'drawn iphone': () => drawn('iphone', webkit, devices['iPhone 13']),
+  'drawn android': () => drawn('android', chromium, devices['Pixel 7']),
+  'drawn firefox phone': () => drawn('firefox-phone', firefox, PHONE),
+  'drawn computer': () => drawn('chromium-desktop', chromium, DESKTOP),
+  'drawn firefox': () => drawn('firefox-desktop', firefox, DESKTOP),
+  'drawn mac': () => drawn('mac-desktop', webkit, DESKTOP),
+});

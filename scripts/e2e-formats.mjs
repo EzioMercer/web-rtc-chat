@@ -5,19 +5,19 @@
 // part). Then the Formats window in Settings: each choice named by what it writes, a custom pattern (its errors, its
 // sample, its pieces tapped, kept after a reload), a chat's times and day labels following a change at once, Digits
 // only for a language with its own, and the phone field's countries named in the app's language. The clock is set to
-// Monday 9 February 2026, 13:05. It reaches into the app's modules, which only the dev server serves, so run it
-// against that:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-formats.mjs [screenshot folder]
+// Monday 9 February 2026, 13:05.
+//   npm run e2e -- formats [--shots=folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 import { blockWorldTime } from './worldTime.mjs';
 
 const SHOTS = process.argv[2];
 const NOW = new Date(2026, 1, 9, 13, 5);
 
-const { check, finish, note, section } = report;
+const { check, note, section } = report;
 
 // Compared without the invisible marks and the kinds of space Intl puts in (no-break, narrow, direction marks).
 const plain = value => JSON.stringify(value).replace(/[\u00a0\u202f]/g, ' ').replace(/[\u200e\u200f\u061c]/g, '');
@@ -433,7 +433,7 @@ const travel = async () => {
 
   await blockWorldTime(page);
   await goTo('America/New_York');
-  await page.goto(URL);
+  await page.goto(APP_URL);
   await page.getByText('No protection', { exact: true }).click();
   await page.getByRole('button', { name: 'Create my identity' }).click();
   await page.getByRole('button', { name: 'Settings' }).click();
@@ -467,15 +467,12 @@ const travel = async () => {
   await browser.close();
 };
 
-for (const [type, name] of [[chromium, 'Chromium'], [firefox, 'Firefox'], [webkit, 'WebKit']]) {
-  section(`engine: ${name}`);
-  await engine(type, name);
-}
-
-for (const [type, name] of [[chromium, 'Chromium'], [firefox, 'Firefox'], [webkit, 'WebKit']]) {
-  await run(type, name);
-}
-
-await travel();
-
-finish();
+await runParts({
+  'patterns chromium': () => engine(chromium, 'Chromium'),
+  'patterns firefox': () => engine(firefox, 'Firefox'),
+  'patterns webkit': () => engine(webkit, 'WebKit'),
+  'window chromium': () => run(chromium, 'Chromium'),
+  'window firefox': () => run(firefox, 'Firefox'),
+  'window webkit': () => run(webkit, 'WebKit'),
+  'travel chromium': travel,
+});

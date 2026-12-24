@@ -8,18 +8,19 @@
 // several. Then on an iPhone and an Android phone: a long press selects, a short tap opens, a finger that moves
 // scrolls; and in Arabic. Last, two browsers (the manual connection standing in for a contact, as in e2e-archive):
 // Delete chat for everyone of a connected contact and a blocked one together. Chromium with Chromium, then with
-// WebKit. It reaches into the app's modules, which only the dev server serves, so run it against that:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-pick-chats.mjs [screenshot folder]
+// WebKit.
+//   npm run e2e -- pick-chats [--shots=folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, devices, firefox, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
 const SHOTS = process.argv[2];
 const WIDE = { width: 1000, height: 700 };
 
-const { check, finish, note, problem, section } = report;
+const { check, note, problem, section } = report;
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -170,11 +171,11 @@ const run = (page, source) => page.evaluate(async (code) => {
   return store.dispatch(module[code.name](...code.args));
 }, source);
 
-const thunk = (path, name, ...args) => ({ path: `/web-rtc-chat/src/store/thunks/${path}.ts`, name, args });
+const thunk = (path, name, ...args) => ({ path: `/web-rtc-chat/src/${path}`, name, args });
 
-const select = (page, key) => run(page, thunk('chat/selectConversation', 'selectConversation', key));
+const select = (page, key) => run(page, thunk('store/thunks/chat/selectConversation.ts', 'selectConversation', key));
 
-const sendText = (page, text) => run(page, thunk('chat/sendMessage', 'sendMessage', 'peer', text));
+const sendText = (page, text) => run(page, thunk('store/thunks/chat/sendMessage.ts', 'sendMessage', 'peer', text));
 
 // A chat's row in the list, found by what it reads out ("Ali", "Ali, unread"): a button, or a checkbox while chats
 // are selected.
@@ -629,13 +630,13 @@ if (SHOTS) {
   mkdirSync(SHOTS, { recursive: true });
 }
 
-await flow(chromium, 'chromium');
-await flow(firefox, 'firefox');
-await flow(webkit, 'webkit');
-await phone('iphone', webkit, devices['iPhone 13']);
-await phone('android', chromium, devices['Pixel 7']);
-await phone('arabic', chromium, devices['Pixel 7'], 'ar');
-await together(chromium, 'chromium');
-await together(webkit, 'webkit');
-
-finish();
+await runParts({
+  'flow chromium': () => flow(chromium, 'chromium'),
+  'flow firefox': () => flow(firefox, 'firefox'),
+  'flow webkit': () => flow(webkit, 'webkit'),
+  'phone iphone': () => phone('iphone', webkit, devices['iPhone 13']),
+  'phone android': () => phone('android', chromium, devices['Pixel 7']),
+  'phone arabic': () => phone('arabic', chromium, devices['Pixel 7'], 'ar'),
+  'pair chromium': () => together(chromium, 'chromium'),
+  'pair webkit': () => together(webkit, 'webkit'),
+});

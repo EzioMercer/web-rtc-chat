@@ -2,18 +2,18 @@
 // in place without opening the message's menu; a shorter one has no button; a file name longer than 100 characters is
 // cut in the middle, its end (with the extension) kept, the whole name in its title and shown by its own Show more
 // (no menu, the file not opened); a reply's quote of it cut too; the message box takes at most 16,384 characters, and
-// a text that long is sent whole. In Chromium, Firefox and WebKit, and as a phone. It reaches into the app's modules,
-// which only the dev server serves:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-long-text.mjs [screenshot folder]
+// a text that long is sent whole. In Chromium, Firefox and WebKit, and as a phone.
+//   npm run e2e -- long-text [--shots=folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, devices, firefox, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
 const SHOTS = process.argv[2];
 const WIDE = { width: 1000, height: 760 };
 
-const { finish, note, section } = report;
+const { note, section } = report;
 
 const check = (what, ok) => report.check(ok, what);
 
@@ -180,10 +180,12 @@ if (SHOTS) {
   mkdirSync(SHOTS, { recursive: true });
 }
 
-for (const type of [chromium, firefox, webkit]) {
-  await run(type, 'a computer', { viewport: WIDE, deviceScaleFactor: SHOTS ? 2 : 1 });
-}
+const computer = type => run(type, 'a computer', { viewport: WIDE, deviceScaleFactor: SHOTS ? 2 : 1 });
 
-await run(webkit, 'an iPhone', devices['iPhone 13']);
-await run(chromium, 'an Android phone', devices['Pixel 7']);
-finish();
+await runParts({
+  chromium: () => computer(chromium),
+  firefox: () => computer(firefox),
+  webkit: () => computer(webkit),
+  iphone: () => run(webkit, 'an iPhone', devices['iPhone 13']),
+  android: () => run(chromium, 'an Android phone', devices['Pixel 7']),
+});

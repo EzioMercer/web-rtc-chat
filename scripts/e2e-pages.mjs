@@ -6,11 +6,12 @@
 // can be chosen, between the chat's first and last months, and a day chosen shows its first message; its title opens
 // the year's months and then the years, each only with messages; the first day of the week chosen in Formats. SQLite
 // in Chromium, Firefox and WebKit, and IndexedDB in Chromium without WebAssembly (its times are sealed: the halving
-// search). It reaches into the app's modules, which only the dev server serves, so run it against that:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-pages.mjs [screenshot folder]
+// search).
+//   npm run e2e -- pages [--shots=folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
@@ -30,7 +31,7 @@ const TOTAL = Math.ceil(DAYS / 2 - 1) * PER_DAY + 1 + OLD;
 const REPLY = `p.m${TOTAL - OLD - 1}`;
 const PAGE = 50;
 
-const { finish, note, section, problem } = report;
+const { note, section, problem } = report;
 
 const check = (what, ok) => report.check(ok, what);
 
@@ -490,8 +491,9 @@ if (SHOTS) {
   mkdirSync(SHOTS, { recursive: true });
 }
 
-await run(chromium, { shots: SHOTS && 'chromium' });
-await run(chromium, { wasm: false });
-await run(firefox);
-await run(webkit, { viewport: PHONE, shots: SHOTS && 'webkit-phone' });
-finish();
+await runParts({
+  'chromium sqlite': () => run(chromium, { shots: SHOTS && 'chromium' }),
+  'chromium indexeddb': () => run(chromium, { wasm: false }),
+  'firefox': () => run(firefox),
+  'webkit phone': () => run(webkit, { viewport: PHONE, shots: SHOTS && 'webkit-phone' }),
+});

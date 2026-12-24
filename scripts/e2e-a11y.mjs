@@ -5,19 +5,17 @@
 //   their fields;
 // - screens: every screen checked by axe (WCAG 2.2 A and AA, best practices) and its colours in all four themes, at
 //   AAA in the two with higher contrast.
-// It reaches into the app's modules, which only the dev server serves:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-a11y.mjs [folder for screenshots]
-// ONLY=keyboard (or spoken, screens) runs one part; ENGINE=chromium (or firefox, webkit) runs in one browser.
+//   npm run e2e -- a11y [--shots=folder]
 import axe from 'axe-core';
 import { chromium, devices, firefox, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
 const SHOTS = process.argv[2] ?? null;
-const ENGINES = { chromium, firefox, webkit };
 
-const { check, finish, note, problem, section } = report;
+const { check, note, problem, section } = report;
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -50,8 +48,7 @@ const open = async (type, device = { width: 1100, height: 820 }) => {
 
   page.setDefaultTimeout(10000);
   page.on('pageerror', err => note(`[${type.name()} error] ${err.message}`));
-  // The dev server's first page takes a while: it builds the modules as they are asked for.
-  await page.goto(APP_URL, { timeout: 60000 });
+  await page.goto(APP_URL);
   await page.getByText('No protection', { exact: true }).click();
   await page.getByRole('button', { name: 'Create my identity' }).click();
   await page.getByRole('button', { name: 'Settings' }).waitFor();
@@ -674,46 +671,31 @@ const callScreens = async (type) => {
   await browser.close();
 };
 
-const screens = async (type) => {
+const screens = (type, scanScreens) => {
   section(`Screens: ${type.name()}`);
-  await attempt(() => setupScreens(type));
-  await attempt(() => windowScreens(type));
-  await attempt(() => chatScreens(type));
-  await attempt(() => callScreens(type));
+
+  return scanScreens(type);
 };
 
-const only = process.env.ONLY;
-const engines = process.env.ENGINE ? [ENGINES[process.env.ENGINE]] : [chromium, firefox, webkit];
-
-const attempt = async (what) => {
-  try {
-    await what();
-  } catch (err) {
-    report.fail(`crashed: ${err.stack}`);
-  }
-};
-
-if (!only || only === 'keyboard') {
-  for (const type of engines) {
-    await attempt(() => keyboard(type));
-  }
-
-  if (!process.env.ENGINE) {
-    await attempt(() => phone(webkit, 'iPhone 13'));
-    await attempt(() => phone(chromium, 'Pixel 7'));
-  }
-}
-
-if (!only || only === 'spoken') {
-  for (const type of engines) {
-    await attempt(() => spoken(type));
-  }
-}
-
-if (!only || only === 'screens') {
-  for (const type of engines) {
-    await screens(type);
-  }
-}
-
-finish();
+await runParts({
+  'keyboard chromium': () => keyboard(chromium),
+  'keyboard firefox': () => keyboard(firefox),
+  'keyboard webkit': () => keyboard(webkit),
+  'keyboard iphone': () => phone(webkit, 'iPhone 13'),
+  'keyboard android': () => phone(chromium, 'Pixel 7'),
+  'spoken chromium': () => spoken(chromium),
+  'spoken firefox': () => spoken(firefox),
+  'spoken webkit': () => spoken(webkit),
+  'screens setup chromium': () => screens(chromium, setupScreens),
+  'screens setup firefox': () => screens(firefox, setupScreens),
+  'screens setup webkit': () => screens(webkit, setupScreens),
+  'screens windows chromium': () => screens(chromium, windowScreens),
+  'screens windows firefox': () => screens(firefox, windowScreens),
+  'screens windows webkit': () => screens(webkit, windowScreens),
+  'screens chats chromium': () => screens(chromium, chatScreens),
+  'screens chats firefox': () => screens(firefox, chatScreens),
+  'screens chats webkit': () => screens(webkit, chatScreens),
+  'screens calls chromium': () => screens(chromium, callScreens),
+  'screens calls firefox': () => screens(firefox, callScreens),
+  'screens calls webkit': () => screens(webkit, callScreens),
+});

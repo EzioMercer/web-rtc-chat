@@ -1,13 +1,14 @@
 // Two browsers connect by hand-copied codes and test the camera in calls: an audio call where either side turns its
 // camera on and off; a video call answered with audio only, where the camera is turned on later; switching between
 // two cameras; and that each side's word about its end of the path (the TURN relay or not) decides the route shown
-// on the other side. It reaches into the app's modules, which only the dev server serves, so run it against that:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-camera.mjs
+// on the other side.
+//   npm run e2e -- camera
 import { chromium } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
-const { check, fail, finish, note, problem } = report;
+const { check, fail, note, problem } = report;
 
 const user = async (name) => {
   const browser = await chromium.launch({
@@ -244,35 +245,37 @@ const testRoute = async (a, b) => {
   check(await waitFor('direct', 5, async () => (await route(a)) === 'Direct'), 'and direct again when it is not');
 };
 
-const A = await user('A');
-const B = await user('B');
+const calls = async () => {
+  const A = await user('A');
+  const B = await user('B');
 
-try {
-  await connect(A.page, B.page);
-  note('connected');
-  await testRoute(A.page, B.page);
-  await testAudioCall(A.page, B.page);
-  await testAudioAnswer(A.page, B.page);
-  await testSwitch(A.page, B.page);
-  await testSwitch(B.page, A.page);
-  await testKeys(A.page);
-} catch (err) {
-  fail(`crashed: ${err.stack ?? err}`);
-} finally {
-  for (const page of [A.page, B.page]) {
-    const lines = await page.evaluate(async () => {
-      const { store } = await import('/web-rtc-chat/src/store/store.ts');
+  try {
+    await connect(A.page, B.page);
+    note('connected');
+    await testRoute(A.page, B.page);
+    await testAudioCall(A.page, B.page);
+    await testAudioAnswer(A.page, B.page);
+    await testSwitch(A.page, B.page);
+    await testSwitch(B.page, A.page);
+    await testKeys(A.page);
+  } catch (err) {
+    fail(`crashed: ${err.stack ?? err}`);
+  } finally {
+    for (const page of [A.page, B.page]) {
+      const lines = await page.evaluate(async () => {
+        const { store } = await import('/web-rtc-chat/src/store/store.ts');
 
-      return store.getState().sessions.log.manual?.map(line => line.text ?? line) ?? [];
-    }).catch(() => []);
+        return store.getState().sessions.log.manual?.map(line => line.text ?? line) ?? [];
+      }).catch(() => []);
 
-    if (report.verbose || report.failures.length) {
-      console.log(lines.slice(-25).join('\n'));
+      if (report.verbose || report.failures.length) {
+        console.log(lines.slice(-25).join('\n'));
+      }
     }
+
+    await A.browser.close();
+    await B.browser.close();
   }
+};
 
-  await A.browser.close();
-  await B.browser.close();
-}
-
-finish();
+await runParts({ calls });

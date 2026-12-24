@@ -110,7 +110,7 @@ const TEXT_PROPS = 'title|subtitle|label|aria-label|placeholder|alt|hint|confirm
 
 export default tseslint.config(
   // Third-party code, kept as its authors built it (src/vendor/*/README.md).
-  { ignores: ['dist', 'node_modules', 'src/vendor/**/*.mjs'] },
+  { ignores: ['dist', 'dist-e2e', 'node_modules', 'src/vendor/**/*.mjs'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

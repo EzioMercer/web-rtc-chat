@@ -6,17 +6,18 @@
 // round video messages, a live location going as a one-time place, a message from another chat, kept after a reload.
 // Chromium with Chromium, then Chromium with WebKit (Firefox can't connect to another browser in the cloud container).
 // Then the window and the bubbles drawn on an iPhone, an Android phone and a computer, with screenshots if a folder is
-// given. It reaches into the app's modules, which only the dev server serves:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-forward.mjs [folder]
+// given.
+//   npm run e2e -- forward [--shots=folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, devices, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
 const SHOTS = process.argv[2] ?? null;
 
-const { check, finish, note, problem, section } = report;
+const { check, note, problem, section } = report;
 
 // Message kinds and file states, as saved (see MessageKind, FileStatus).
 const TEXT = 0;
@@ -479,11 +480,10 @@ if (SHOTS) {
   mkdirSync(SHOTS, { recursive: true });
 }
 
-await pair(chromium, 'Chromium');
-await pair(webkit, 'WebKit');
-
-await drawn('iphone', webkit, devices['iPhone 13']);
-await drawn('android', chromium, devices['Pixel 7']);
-await drawn('desktop', chromium, { width: 1280, height: 800 });
-
-finish();
+await runParts({
+  'pair chromium': () => pair(chromium, 'Chromium'),
+  'pair webkit': () => pair(webkit, 'WebKit'),
+  'drawn iphone': () => drawn('iphone', webkit, devices['iPhone 13']),
+  'drawn android': () => drawn('android', chromium, devices['Pixel 7']),
+  'drawn computer': () => drawn('desktop', chromium, { width: 1280, height: 800 }),
+});

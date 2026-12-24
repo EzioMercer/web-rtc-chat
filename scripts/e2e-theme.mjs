@@ -2,19 +2,18 @@
 // from the first paint and as it changes; Settings, Appearance: theme, higher contrast and animations chosen, shown at
 // once, kept after a reload with no other theme painted first, whatever the device; System again leaving nothing
 // saved; a call always dark; Delete everything and a temporary identity leaving nothing; with animations off windows
-// open at once and a GIF in a chat stands still; the names there are in a forced palette (Windows' high contrast). It
-// reaches into the app's modules, which only the dev server serves, so run it against that:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-theme.mjs [screenshot folder]
-// ENGINE=chromium (or firefox, webkit) runs one browser.
+// open at once and a GIF in a chat stands still; the names there are in a forced palette (Windows' high contrast).
+//   npm run e2e -- theme [--shots=folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
 const SHOTS = process.argv[2];
 const KEY = 'web-rtc-chat:theme';
 
-const { check, finish, note, section } = report;
+const { check, note, section } = report;
 
 const shot = async (page, name) => {
   if (SHOTS) {
@@ -273,8 +272,8 @@ if (SHOTS) {
   mkdirSync(SHOTS, { recursive: true });
 }
 
-for (const type of [chromium, firefox, webkit].filter(one => [undefined, one.name()].includes(process.env.ENGINE))) {
-  await run(type);
-}
-
-finish();
+await runParts({
+  chromium: () => run(chromium),
+  firefox: () => run(firefox),
+  webkit: () => run(webkit),
+});

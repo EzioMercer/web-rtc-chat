@@ -6,19 +6,19 @@
 // empties it; the contact still in Contacts; their next text brings the chat back with only that text, unread;
 // opened from Contacts it shows while open and leaves if nothing is written; our text brings it back; an archived
 // one leaves the Archived row; after a reload; with no chats the list says how to write to someone. Chromium with
-// Chromium, then Chromium with WebKit. It reaches into the app's modules, which only the dev server serves, so run
-// it against that:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-remove-chat.mjs [screenshot folder]
+// Chromium, then Chromium with WebKit.
+//   npm run e2e -- remove-chat [--shots=folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
 const SHOTS = process.argv[2];
 const WIDE = { width: 1000, height: 700 };
 
-const { check, finish, note, problem, section } = report;
+const { check, note, problem, section } = report;
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -146,11 +146,11 @@ const run = (page, source) => page.evaluate(async (code) => {
   return store.dispatch(module[code.name](...code.args));
 }, source);
 
-const thunk = (path, name, ...args) => ({ path: `/web-rtc-chat/src/store/thunks/${path}.ts`, name, args });
+const thunk = (path, name, ...args) => ({ path: `/web-rtc-chat/src/${path}`, name, args });
 
-const select = (page, key) => run(page, thunk('chat/selectConversation', 'selectConversation', key));
+const select = (page, key) => run(page, thunk('store/thunks/chat/selectConversation.ts', 'selectConversation', key));
 
-const sendText = (page, text) => run(page, thunk('chat/sendMessage', 'sendMessage', 'peer', text));
+const sendText = (page, text) => run(page, thunk('store/thunks/chat/sendMessage.ts', 'sendMessage', 'peer', text));
 
 const row = (page, name) => page.getByRole('navigation').getByRole('button', { name, exact: true });
 
@@ -342,7 +342,8 @@ if (SHOTS) {
   mkdirSync(SHOTS, { recursive: true });
 }
 
-await field();
-await flow(chromium, 'chromium');
-await flow(webkit, 'webkit');
-finish();
+await runParts({
+  'field': field,
+  'flow chromium': () => flow(chromium, 'chromium'),
+  'flow webkit': () => flow(webkit, 'webkit'),
+});

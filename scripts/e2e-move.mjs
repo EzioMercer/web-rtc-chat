@@ -1,14 +1,14 @@
 // Two browsers connect by hand-copied codes and test moving a call from the TURN relay to a direct connection
 // (store/thunks/move): the call moves without a gap, chat goes on, the old connection closes after a while; a
 // direct connection that breaks right after the move sends the call back; a test that fails leaves the call alone.
-// On one machine every path is direct, so the "relay" is only pretended (the route is set by hand). It reaches into
-// the app's modules, which only the dev server serves, so run it against that:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-move.mjs
+// On one machine every path is direct, so the "relay" is only pretended (the route is set by hand).
+//   npm run e2e -- move
 import { chromium } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
-const { check, fail, finish, note, problem } = report;
+const { check, fail, note, problem } = report;
 
 const user = async (name) => {
   const browser = await chromium.launch({
@@ -199,37 +199,39 @@ const testFailed = async (a, b) => {
   check(await videoPlays(a) && await videoPlays(b), 'the call goes on');
 };
 
-const A = await user('A');
-const B = await user('B');
+const moves = async () => {
+  const A = await user('A');
+  const B = await user('B');
 
-try {
-  await connect(A.page, B.page);
-  note('connected');
-  await A.page.getByRole('button', { name: 'Video call' }).click();
-  await B.page.getByRole('button', { name: 'Accept', exact: true }).click();
-  await A.page.getByRole('button', { name: 'End', exact: true }).waitFor();
-  await A.page.waitForTimeout(3000);
-  check(await videoPlays(A.page) && await videoPlays(B.page), 'the call runs');
-  await testMove(A.page, B.page);
-  await testBack(A.page, B.page);
-  await testFailed(A.page, B.page);
-} catch (err) {
-  fail(`crashed: ${err.stack ?? err}`);
-} finally {
-  for (const page of [A.page, B.page]) {
-    const lines = await page.evaluate(async () => {
-      const { store } = await import('/web-rtc-chat/src/store/store.ts');
+  try {
+    await connect(A.page, B.page);
+    note('connected');
+    await A.page.getByRole('button', { name: 'Video call' }).click();
+    await B.page.getByRole('button', { name: 'Accept', exact: true }).click();
+    await A.page.getByRole('button', { name: 'End', exact: true }).waitFor();
+    await A.page.waitForTimeout(3000);
+    check(await videoPlays(A.page) && await videoPlays(B.page), 'the call runs');
+    await testMove(A.page, B.page);
+    await testBack(A.page, B.page);
+    await testFailed(A.page, B.page);
+  } catch (err) {
+    fail(`crashed: ${err.stack ?? err}`);
+  } finally {
+    for (const page of [A.page, B.page]) {
+      const lines = await page.evaluate(async () => {
+        const { store } = await import('/web-rtc-chat/src/store/store.ts');
 
-      return store.getState().sessions.log.manual?.map(line => line.text ?? line) ?? [];
-    }).catch(() => []);
+        return store.getState().sessions.log.manual?.map(line => line.text ?? line) ?? [];
+      }).catch(() => []);
 
-    if (report.verbose || report.failures.length) {
-      console.log(lines.slice(-40).join('\n'));
+      if (report.verbose || report.failures.length) {
+        console.log(lines.slice(-40).join('\n'));
+      }
     }
+
+    await A.browser.close();
+    await B.browser.close();
   }
+};
 
-  await A.browser.close();
-  await B.browser.close();
-}
-
-finish();
+await runParts({ moves });

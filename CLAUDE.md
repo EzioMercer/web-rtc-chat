@@ -113,11 +113,11 @@ the note with the code, in the place closest to it, and add to this file only wh
 
 ## Testing
 
-- `npm run build` must pass. `npm test` (Vitest, `tests/`, a few seconds, no browser): run it before and after a change; when a
-  change of behaviour is meant, change the test with it. What goes between two people is tested there too
-  (`tests/devices`), also with the connection breaking at any moment.
-- Browser tests are `scripts/e2e-*.mjs`, one per feature. The `e2e` skill says how to run them and which script checks
-  what: use it before running, changing or adding one.
+- `npm run build` must pass. `npm test` (Vitest, `tests/`, a few seconds, no browser): run it before and after a
+  change; when a change of behaviour is meant, change the test with it. What goes between two people is tested there
+  too (`tests/devices`), also with the connection breaking at any moment.
+- Browser tests are `scripts/e2e-*.mjs`, one per feature: `npm run e2e -- --changed` runs those of the files you changed.
+  The `e2e` skill says more and which script checks what: use it before running, changing or adding one.
 
 ## Working with the owner
 

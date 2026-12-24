@@ -1,19 +1,19 @@
 // Two browsers connect by hand-copied codes (no relays) and test what is hard to check by hand: voice and video
-// messages, the TURN file limit, and echo detection with the echo guard. It reaches into the app's modules, which
-// only the dev server serves, so run it against that:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-media.mjs
+// messages, the TURN file limit, and echo detection with the echo guard.
+//   npm run e2e -- media
 // Uses the preinstalled Playwright Chromium with a fake camera, and a generated speech-like sound as the microphone.
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
+import { tempDir } from './lib/tempDir.mjs';
 import { report } from './report.mjs';
 
-const dir = mkdtempSync(join(tmpdir(), 'e2e-media-'));
+const dir = tempDir('media');
 
-const { check, fail, finish, note } = report;
+const { check, fail, note } = report;
 
 // 60 s of "syllables" (tone bursts of random pitch and length) and pauses: speech-like, and different per seed, so
 // two people don't look alike to the echo detector the way two identical beeps would.
@@ -114,7 +114,7 @@ const connect = async (a, b) => {
   await a.getByText('Connected. Say hi!').waitFor({ timeout: 30000 });
 };
 
-// The app's modules, from inside the page (the dev server serves each source file at its path).
+// The app's modules, from inside the page (the test build has each source file at its path).
 const app = (page, fn, arg) => page.evaluate(fn, arg);
 
 // `route`: 'Direct' or 'Relay' (a SessionRoute name).
@@ -407,21 +407,23 @@ const testEcho = async (a, b) => {
   await a.getByRole('button', { name: 'End', exact: true }).click();
 };
 
-const A = await user('A', speechWav(1));
-const B = await user('B', speechWav(2));
+const messages = async () => {
+  const A = await user('A', speechWav(1));
+  const B = await user('B', speechWav(2));
 
-try {
-  await connect(A.page, B.page);
-  note('connected');
-  await testMessages(A.page, B.page);
-  await testRelayLimit(A.page, B.page);
-  await testZippedFiles(A.page, B.page);
-  await testEcho(A.page, B.page);
-} catch (err) {
-  fail(`crashed: ${err.stack ?? err}`);
-} finally {
-  await A.browser.close();
-  await B.browser.close();
-}
+  try {
+    await connect(A.page, B.page);
+    note('connected');
+    await testMessages(A.page, B.page);
+    await testRelayLimit(A.page, B.page);
+    await testZippedFiles(A.page, B.page);
+    await testEcho(A.page, B.page);
+  } catch (err) {
+    fail(`crashed: ${err.stack ?? err}`);
+  } finally {
+    await A.browser.close();
+    await B.browser.close();
+  }
+};
 
-finish();
+await runParts({ messages });

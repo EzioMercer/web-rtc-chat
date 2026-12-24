@@ -4,20 +4,21 @@
 // reload, a language downloaded and kept (only then), offline (that language too, not the others), a new version (one
 // reload gets it; unchanged files aren't downloaded again; the old copy is deleted; the downloaded language comes
 // along), a language removed, the map engine kept only with the real map on, and in Chromium a full reload and
-// DevTools' "Disable cache". Needs nothing running:
-//   node scripts/e2e-offline.mjs
-import { execFileSync } from 'node:child_process';
+// DevTools' "Disable cache".
+//   npm run e2e -- offline
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 import { chromium, firefox, webkit } from 'playwright';
+import { realBuild } from './lib/realBuild.mjs';
+import { runParts } from './lib/runParts.mjs';
+import { tempDir } from './lib/tempDir.mjs';
 import { report } from './report.mjs';
 
 const BASE = '/web-rtc-chat/';
 
-const { check, finish, note, section } = report;
+const { check, note, section } = report;
 
 const waitFor = async (seconds, test) => {
   for (let i = 0; i < seconds * 4; i += 1) {
@@ -32,16 +33,14 @@ const waitFor = async (seconds, test) => {
 };
 
 // Two builds that differ only in their version, as two pushes would.
-const dir = mkdtempSync(join(tmpdir(), 'offline-'));
+const dir = tempDir('offline');
 const builds = {};
 
-for (const version of ['v1', 'v2']) {
+const build = (version) => {
   builds[version] = join(dir, version);
-  execFileSync('npx', ['vite', 'build', '--outDir', builds[version], '--emptyOutDir'], {
-    env: { ...process.env, GITHUB_SHA: `test-${version}` },
-    stdio: 'ignore',
-  });
-}
+
+  return realBuild(builds[version], { GITHUB_SHA: `test-${version}` });
+};
 
 // Like GitHub Pages: max-age=600 and an ETag on everything, 304 when the ETag still fits.
 const TYPES = {
@@ -55,7 +54,7 @@ const TYPES = {
   '.jpg': 'image/jpeg',
   '.wasm': 'application/wasm',
 };
-let served = builds.v1;
+let served = null;
 let requests = [];
 // The site can't be reached: every connection is dropped.
 let down = false;
@@ -94,10 +93,7 @@ const server = createServer((request, response) => {
   }
 });
 
-// Any free port, so it can run beside other tests.
-await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-
-const APP_URL = `http://127.0.0.1:${server.address().port}${BASE}`;
+let address = null;
 
 // What reached the server since the last call, as "file 200 12.3 KB" lines.
 const network = () => {
@@ -175,7 +171,7 @@ const run = async (type, name) => {
   const v2 = assetOf('v2', 'index');
 
   // The first visit: the app's start files, then the worker downloads the rest in the background.
-  await page.goto(APP_URL);
+  await page.goto(address);
   await page.getByText('No protection', { exact: true }).click();
   await page.getByRole('button', { name: 'Create my identity' }).click();
   await page.getByRole('button', { name: 'Settings' }).waitFor();
@@ -354,13 +350,20 @@ const run = async (type, name) => {
   await browser.close();
 };
 
-try {
-  for (const [type, name] of [[chromium, 'Chromium'], [firefox, 'Firefox'], [webkit, 'WebKit']]) {
-    await run(type, name);
-  }
-} finally {
-  server.close();
-  rmSync(dir, { recursive: true, force: true });
-}
+// One part: the browsers share the two builds, which take longer than the tests.
+const engines = async () => {
+  try {
+    await Promise.all([build('v1'), build('v2')]);
+    // Any free port, so it can run beside other tests.
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    address = `http://127.0.0.1:${server.address().port}${BASE}`;
 
-finish();
+    for (const [type, name] of [[chromium, 'Chromium'], [firefox, 'Firefox'], [webkit, 'WebKit']]) {
+      await run(type, name);
+    }
+  } finally {
+    server.close();
+  }
+};
+
+await runParts({ engines });

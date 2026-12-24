@@ -10,18 +10,18 @@
 // Chromium, then Chromium with WebKit (Firefox can't connect to another browser in the cloud container). Then the
 // bubbles, the bar and choosing words (on the newest message's last line too, which the button never hides) drawn on
 // an iPhone, an Android phone (with a real finger swipe) and three computers, with screenshots if a folder is given.
-// It reaches into the app's modules, which only the dev server serves:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-reply.mjs [folder]
+//   npm run e2e -- reply [--shots=folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, devices, firefox, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
 const KEY = 'manual';
 const SHOTS = process.argv[2] ?? null;
 
-const { check, finish, note, problem, section } = report;
+const { check, note, problem, section } = report;
 
 const waitFor = async (what, seconds, test) => {
   for (let i = 0; i < seconds * 4; i += 1) {
@@ -1137,13 +1137,12 @@ if (SHOTS) {
   mkdirSync(SHOTS, { recursive: true });
 }
 
-await pair(chromium, 'Chromium');
-await pair(webkit, 'WebKit');
-
-await drawn('iphone', webkit, devices['iPhone 13']);
-await drawn('android', chromium, devices['Pixel 7']);
-await drawn('chromium-desktop', chromium, { width: 1280, height: 800 });
-await drawn('firefox-desktop', firefox, { width: 1280, height: 800 });
-await drawn('mac-desktop', webkit, { width: 1280, height: 800 });
-
-finish();
+await runParts({
+  'pair chromium': () => pair(chromium, 'Chromium'),
+  'pair webkit': () => pair(webkit, 'WebKit'),
+  'drawn iphone': () => drawn('iphone', webkit, devices['iPhone 13']),
+  'drawn android': () => drawn('android', chromium, devices['Pixel 7']),
+  'drawn computer': () => drawn('chromium-desktop', chromium, { width: 1280, height: 800 }),
+  'drawn firefox': () => drawn('firefox-desktop', firefox, { width: 1280, height: 800 }),
+  'drawn mac': () => drawn('mac-desktop', webkit, { width: 1280, height: 800 }),
+});

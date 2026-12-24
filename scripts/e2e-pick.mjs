@@ -6,17 +6,18 @@
 // everyone" only when each is ours, and then deletes them on both sides. Chromium with Chromium, then Chromium with
 // WebKit. Then on an iPhone, an Android phone, a computer and in Arabic: a long press beside a bubble starts it, one on
 // the bubble still opens its menu; the bar, the ticks and the Delete question drawn, with screenshots (and the copied
-// text) if a folder is given. It reaches into the app's modules, which only the dev server serves:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-pick.mjs [folder]
+// text) if a folder is given.
+//   npm run e2e -- pick [--shots=folder]
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium, devices, webkit } from 'playwright';
 import { APP_URL, ORIGIN } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
 const SHOTS = process.argv[2] ?? null;
 
-const { check, finish, note, problem, section } = report;
+const { check, note, problem, section } = report;
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -435,12 +436,11 @@ if (SHOTS) {
   mkdirSync(SHOTS, { recursive: true });
 }
 
-await pair(chromium, 'Chromium');
-await pair(webkit, 'WebKit');
-
-await drawn('iphone', webkit, devices['iPhone 13']);
-await drawn('android', chromium, devices['Pixel 7']);
-await drawn('desktop', chromium, { width: 1280, height: 800 });
-await drawn('arabic', chromium, devices['Pixel 7'], 'ar');
-
-finish();
+await runParts({
+  'pair chromium': () => pair(chromium, 'Chromium'),
+  'pair webkit': () => pair(webkit, 'WebKit'),
+  'drawn iphone': () => drawn('iphone', webkit, devices['iPhone 13']),
+  'drawn android': () => drawn('android', chromium, devices['Pixel 7']),
+  'drawn computer': () => drawn('desktop', chromium, { width: 1280, height: 800 }),
+  'drawn arabic': () => drawn('arabic', chromium, devices['Pixel 7'], 'ar'),
+});

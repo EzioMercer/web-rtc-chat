@@ -4,21 +4,21 @@
 // Delete; a contact's text forwarded there and a note forwarded to them; all of it after a reload; Delete all notes.
 // Then a temporary identity, which saves nothing, and backups: restored on a new device, into a temporary identity,
 // over other notes (the window says so first), and with Notes left out. Last, the list and the chat drawn on an iPhone,
-// an Android phone, a computer and in Arabic. It reaches into the app's modules, which only the dev server serves:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-notes.mjs [folder for screenshots]
-// ONLY=chat, ONLY=backup or ONLY=drawn runs one part; ENGINE=chromium (or firefox, webkit) runs those in one browser.
-import { mkdirSync, mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+// an Android phone, a computer and in Arabic.
+//   npm run e2e -- notes [--shots=folder]
+import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, devices, firefox, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
+import { tempDir } from './lib/tempDir.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
 const SHOTS = process.argv[2] ?? null;
 const KEY = 'notes';
 
-const { check, finish, note, problem, section } = report;
+const { check, note, problem, section } = report;
 
 // Message kinds and file states, as saved (see MessageKind, FileStatus).
 const TEXT = 0;
@@ -56,8 +56,7 @@ const open = async (type, device = { width: 1100, height: 820 }, options = {}) =
 
   page.setDefaultTimeout(10000);
   page.on('pageerror', err => note(`[${type.name()} error] ${err.message}`));
-  // The dev server's first page takes a while: it builds the modules as they are asked for.
-  await page.goto(APP_URL, { timeout: 60000 });
+  await page.goto(APP_URL);
 
   return { browser, page };
 };
@@ -377,7 +376,7 @@ const makeBackup = async (page, without) => {
     page.waitForEvent('download', { timeout: 60000 }),
     page.getByRole('button', { name: 'Make backup' }).click(),
   ]);
-  const path = join(mkdtempSync(join(tmpdir(), 'notes-')), 'notes.p2pchat');
+  const path = join(tempDir('notes'), 'notes.p2pchat');
 
   await download.saveAs(path);
   await page.getByRole('button', { name: 'Done' }).click();
@@ -534,10 +533,7 @@ const drawn = async (label, type, device, language = 'en') => {
       store.dispatch(sendLocation('notes', { lat: 40.4093, lng: 49.8671, accuracy: 10 }));
     `);
 
-    const name = await run(page, `
-      const words = await import('/web-rtc-chat/src/locales/' + a + '.json');
-      return words.default['notes.title'];
-    `, language);
+    const name = JSON.parse(readFileSync(`src/locales/${language}.json`, 'utf8'))['notes.title'];
 
     await row(page, name).waitFor();
     await shot(page, `${label}-list`);
@@ -557,26 +553,18 @@ if (SHOTS) {
   mkdirSync(SHOTS, { recursive: true });
 }
 
-const only = part => !process.env.ONLY || process.env.ONLY === part;
-
-const engines = [chromium, firefox, webkit].filter(type => !process.env.ENGINE || process.env.ENGINE === type.name());
-
-for (const type of engines) {
-  if (only('chat')) {
-    await chat(type);
-    await temporary(type);
-  }
-
-  if (only('backup')) {
-    await backup(type);
-  }
-}
-
-if (only('drawn')) {
-  await drawn('iphone', webkit, devices['iPhone 13']);
-  await drawn('android', chromium, devices['Pixel 7']);
-  await drawn('desktop', chromium, { width: 1280, height: 800 });
-  await drawn('arabic', chromium, devices['Pixel 7'], 'ar');
-}
-
-finish();
+await runParts({
+  'chat chromium': () => chat(chromium),
+  'chat firefox': () => chat(firefox),
+  'chat webkit': () => chat(webkit),
+  'temporary chromium': () => temporary(chromium),
+  'temporary firefox': () => temporary(firefox),
+  'temporary webkit': () => temporary(webkit),
+  'backup chromium': () => backup(chromium),
+  'backup firefox': () => backup(firefox),
+  'backup webkit': () => backup(webkit),
+  'drawn iphone': () => drawn('iphone', webkit, devices['iPhone 13']),
+  'drawn android': () => drawn('android', chromium, devices['Pixel 7']),
+  'drawn computer': () => drawn('desktop', chromium, { width: 1280, height: 800 }),
+  'drawn arabic': () => drawn('arabic', chromium, devices['Pixel 7'], 'ar'),
+});

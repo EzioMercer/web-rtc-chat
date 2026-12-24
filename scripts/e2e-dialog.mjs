@@ -4,17 +4,18 @@
 // (not a press that started inside), a window that replaces another (Back, the X closing both, no opening
 // animation), a question over a window (no X, only it closes), a second Escape the browser won't let a page stop,
 // the backup's progress over a window (nothing closes it), and a window over a full-screen element. In Chromium,
-// Firefox and WebKit. It reaches into the app's modules, which only the dev server serves, so run it against that:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-dialog.mjs [screenshot folder]
+// Firefox and WebKit.
+//   npm run e2e -- dialog [--shots=folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, devices, firefox, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
 const SHOTS = process.argv[2];
 const WIDE = { width: 1000, height: 700 };
 
-const { finish, note, section } = report;
+const { note, section } = report;
 
 const check = (what, ok) => report.check(ok, what);
 
@@ -73,16 +74,19 @@ const onTop = dialog => dialog.evaluate((element) => {
 });
 
 // Clicks the button (found by `selector`) and tells whether the new window's card animates as it appears, in the
-// first frame it is there (the opening animation, where the browser has @starting-style). The window may come a few
-// frames later, while its code loads.
+// first frames it is there (the opening animation, where the browser has @starting-style; WebKit starts it a frame
+// later). The window may come a few frames later, while its code loads.
 const opensAnimated = (page, selector) => page.evaluate(selector => new Promise((resolve) => {
   const before = new Set(document.querySelectorAll('dialog'));
   const started = performance.now();
+  let frames = 0;
 
   const look = () => {
     const card = [...document.querySelectorAll('dialog[open]')].find(dialog => !before.has(dialog))?.firstElementChild;
 
-    if (card) {
+    frames += card ? 1 : 0;
+
+    if (card?.getAnimations().length || frames === 3) {
       resolve(card.getAnimations().length > 0);
     } else if (performance.now() - started > 5000) {
       resolve(null);
@@ -93,7 +97,7 @@ const opensAnimated = (page, selector) => page.evaluate(selector => new Promise(
 
   document.querySelector(selector).focus();
   document.querySelector(selector).click();
-  look();
+  requestAnimationFrame(look);
 }), selector);
 
 const openSettings = async (page) => {
@@ -338,9 +342,9 @@ if (SHOTS) {
   mkdirSync(SHOTS, { recursive: true });
 }
 
-for (const type of [chromium, firefox, webkit]) {
-  await run(type);
-}
-
-await phone();
-finish();
+await runParts({
+  chromium: () => run(chromium),
+  firefox: () => run(firefox),
+  webkit: () => run(webkit),
+  phone,
+});

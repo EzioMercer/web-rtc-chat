@@ -5,14 +5,14 @@
 // removals, and keep them after a reload and a backup restore; a contact left unnamed shows the name they gave
 // themselves. Parts set to Nobody in Settings, Privacy are removed on the other side (also when hidden while it was
 // away) and come back when set to My contacts again; what is hidden is kept after a reload and goes with a restore.
-// It reaches into the app's modules, which only the dev server serves, so run it against that:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-profile.mjs
+//   npm run e2e -- profile
 import { chromium, firefox, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
-const { check, finish, note, problem } = report;
+const { check, note, problem } = report;
 
 const waitFor = async (what, seconds, test) => {
   for (let i = 0; i < seconds * 4; i += 1) {
@@ -1005,11 +1005,10 @@ const testSwap = async () => {
   await b.browser.close();
 };
 
-for (const [type, name] of [[chromium, 'Chromium'], [firefox, 'Firefox'], [webkit, 'WebKit']]) {
-  await testMaking(type, name);
-}
-
-await testGuess();
-await testSwap();
-
-finish();
+await runParts({
+  'ours chromium': () => testMaking(chromium, 'Chromium'),
+  'ours firefox': () => testMaking(firefox, 'Firefox'),
+  'ours webkit': () => testMaking(webkit, 'WebKit'),
+  'country': testGuess,
+  'pair': testSwap,
+});

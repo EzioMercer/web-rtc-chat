@@ -7,18 +7,19 @@
 // with WebKit (Firefox can't connect to another browser in the cloud container). Then on an iPhone, an Android phone,
 // a computer and in Arabic: a tap's menu waiting for a second tap, a double tap reacting without a menu, the wait
 // learned from the double taps, the chips on a text, a file and a location, the menu and the + window, with
-// screenshots if a folder is given. It reaches into the app's modules, which only the dev server serves:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-reaction.mjs [folder]
+// screenshots if a folder is given.
+//   npm run e2e -- reaction [--shots=folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, devices, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
 const KEY = 'manual';
 const SHOTS = process.argv[2] ?? null;
 
-const { check, finish, note, problem, section } = report;
+const { check, note, problem, section } = report;
 
 const waitFor = async (what, seconds, test) => {
   for (let i = 0; i < seconds * 4; i += 1) {
@@ -615,16 +616,11 @@ if (SHOTS) {
   mkdirSync(SHOTS, { recursive: true });
 }
 
-if (!process.env.ONLY || process.env.ONLY === 'pair') {
-  await pair(chromium, 'Chromium');
-  await pair(webkit, 'WebKit');
-}
-
-if (!process.env.ONLY || process.env.ONLY === 'drawn') {
-  await drawn('iphone', webkit, devices['iPhone 13']);
-  await drawn('android', chromium, devices['Pixel 7']);
-  await drawn('desktop', chromium, { width: 1280, height: 800 });
-  await drawn('arabic', chromium, devices['Pixel 7'], 'ar');
-}
-
-finish();
+await runParts({
+  'pair chromium': () => pair(chromium, 'Chromium'),
+  'pair webkit': () => pair(webkit, 'WebKit'),
+  'drawn iphone': () => drawn('iphone', webkit, devices['iPhone 13']),
+  'drawn android': () => drawn('android', chromium, devices['Pixel 7']),
+  'drawn computer': () => drawn('desktop', chromium, { width: 1280, height: 800 }),
+  'drawn arabic': () => drawn('arabic', chromium, devices['Pixel 7'], 'ar'),
+});

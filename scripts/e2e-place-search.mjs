@@ -5,11 +5,12 @@
 // it to the other browser, the same search not asked again, two quick searches a second apart, nothing found, the
 // service down, offline, no search in live mode or with the drawn map; then in Firefox and WebKit, no search where
 // the drawn map shows instead. With screenshots (a phone, an iPhone and an Android phone, Arabic) if a folder is
-// given. It reaches into the app's modules, which only the dev server serves, so run it against that:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-place-search.mjs [shots folder]
+// given.
+//   npm run e2e -- place-search [--shots=folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, devices, firefox, webkit } from 'playwright';
 import { APP_URL, ORIGIN } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
 const SHOTS = process.argv[2] ?? null;
@@ -21,7 +22,7 @@ const BAKU_BOX = [40.374, 40.38, 49.835, 49.856];
 const MONUMENT_BOX = [40.3711, 40.3713, 49.8369, 49.8371];
 const NYC_BOX = [40.755, 40.761, -73.988, -73.983];
 
-const { check, finish, note, section } = report;
+const { check, note, section } = report;
 
 // What the test's Nominatim answers, by the words searched.
 const nominatim = (words) => {
@@ -438,7 +439,8 @@ if (SHOTS) {
   mkdirSync(SHOTS, { recursive: true });
 }
 
-await chromiumSearch();
-await looks();
-await otherEngines();
-finish();
+await runParts({
+  'search': chromiumSearch,
+  'looks': looks,
+  'other engines': otherEngines,
+});

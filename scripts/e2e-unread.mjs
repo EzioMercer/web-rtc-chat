@@ -6,11 +6,11 @@
 // reads what is on screen (see e2e-read for messages below it), Mark as unread (a dot, no number), Mark as read, Mark
 // all as read. Then, in a page of its own with a set clock and time zone: the day labels
 // (Today, Yesterday, a weekday, a date, a date with its year), the device's own time zone deciding the day, and Today
-// turning into Yesterday at midnight. Chromium with Chromium, then Chromium with WebKit. It reaches into the app's
-// modules, which only the dev server serves, so run it against that:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-unread.mjs [screenshot folder]
+// turning into Yesterday at midnight. Chromium with Chromium, then Chromium with WebKit.
+//   npm run e2e -- unread [--shots=folder]
 import { chromium, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { newContext } from './newContext.mjs';
 import { blockWorldTime } from './worldTime.mjs';
 import { report } from './report.mjs';
@@ -18,7 +18,7 @@ import { report } from './report.mjs';
 const KEY = 'manual';
 const SHOTS = process.argv[2];
 
-const { check, finish, note, problem, section } = report;
+const { check, note, problem, section } = report;
 
 const waitFor = async (what, seconds, test) => {
   for (let i = 0; i < seconds * 4; i += 1) {
@@ -482,9 +482,9 @@ const days = async (type, name) => {
   await a.browser.close();
 };
 
-await unread(chromium, 'Chromium');
-await unread(webkit, 'WebKit');
-await days(chromium, 'Chromium');
-await days(webkit, 'WebKit');
-
-finish();
+await runParts({
+  'pair chromium': () => unread(chromium, 'Chromium'),
+  'pair webkit': () => unread(webkit, 'WebKit'),
+  'days chromium': () => days(chromium, 'Chromium'),
+  'days webkit': () => days(webkit, 'WebKit'),
+});

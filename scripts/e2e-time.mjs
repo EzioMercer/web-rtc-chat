@@ -6,11 +6,12 @@
 // time), a year ahead and back while no service answers (a message written meanwhile shows its wrong day until the
 // world's time comes, then goes back between its neighbours, and the day labels are only Today), the same across a
 // reload, and the other side's clock a year ahead (their message takes our time when it comes). Pass a folder to get
-// screenshots. It reaches into the app's modules, which only the dev server serves, so run it against that:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-time.mjs [screenshot folder]
+// screenshots.
+//   npm run e2e -- time [--shots=folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 import { fakeWorldTime } from './worldTime.mjs';
@@ -20,7 +21,7 @@ const HOUR = 60 * 60_000;
 const DAY = 24 * HOUR;
 const YEAR = 365 * DAY;
 
-const { check, finish, note, problem, section } = report;
+const { check, note, problem, section } = report;
 
 if (SHOTS) {
   mkdirSync(SHOTS, { recursive: true });
@@ -488,29 +489,13 @@ const theirClock = async (typeB, nameB) => {
   await b.browser.close();
 };
 
-for (const [type, name] of [[chromium, 'Chromium'], [firefox, 'Firefox'], [webkit, 'WebKit']]) {
-  try {
-    await services(type, name);
-  } catch (err) {
-    report.fail(`${name} services: ${err.message}`);
-  }
-}
-
-for (const [type, name] of [[chromium, 'Chromium'], [webkit, 'WebKit']]) {
-  try {
-    await deviceClock(type, name);
-  } catch (err) {
-    report.fail(`${name} device clock: ${err.message}`);
-  }
-}
-
-// Firefox can't connect to another browser in the cloud container.
-for (const [type, name] of [[chromium, 'Chromium'], [webkit, 'WebKit']]) {
-  try {
-    await theirClock(type, name);
-  } catch (err) {
-    report.fail(`${name} their clock: ${err.message}`);
-  }
-}
-
-finish();
+// Firefox can't connect to another browser in the cloud container, so it isn't in the last ones.
+await runParts({
+  'services chromium': () => services(chromium, 'Chromium'),
+  'services firefox': () => services(firefox, 'Firefox'),
+  'services webkit': () => services(webkit, 'WebKit'),
+  'device chromium': () => deviceClock(chromium, 'Chromium'),
+  'device webkit': () => deviceClock(webkit, 'WebKit'),
+  'theirs chromium': () => theirClock(chromium, 'Chromium'),
+  'theirs webkit': () => theirClock(webkit, 'WebKit'),
+});

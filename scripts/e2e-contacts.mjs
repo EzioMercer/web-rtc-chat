@@ -1,19 +1,19 @@
 // The contact list window (the sidebar's Contacts button): everyone, archived and blocked ones too, by name from A to
 // Z in the app's language; the search over our name for them, the name they gave themselves (without case or
 // accents) and their phone number; nothing found; a tap opens the chat and closes the window; no contacts yet; a
-// phone-sized window with nothing wider than the screen. In Chromium, Firefox and WebKit. It reaches into the app's
-// modules, which only the dev server serves, so run it against that:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-contacts.mjs [screenshot folder]
+// phone-sized window with nothing wider than the screen. In Chromium, Firefox and WebKit.
+//   npm run e2e -- contacts [--shots=folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
 const SHOTS = process.argv[2];
 const WIDE = { width: 1000, height: 700 };
 const PHONE = { width: 390, height: 760 };
 
-const { finish, note, section } = report;
+const { note, section } = report;
 
 const check = (what, ok) => report.check(ok, what);
 
@@ -140,8 +140,8 @@ if (SHOTS) {
   mkdirSync(SHOTS, { recursive: true });
 }
 
-for (const type of [chromium, firefox, webkit]) {
-  await run(type);
-}
-
-finish();
+await runParts({
+  chromium: () => run(chromium),
+  firefox: () => run(firefox),
+  webkit: () => run(webkit),
+});

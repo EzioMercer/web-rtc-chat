@@ -8,19 +8,20 @@
 // request that waited going before what was written after it, a file still coming stopped. Block with Delete chat and
 // Delete for everyone ticked: their chat gone, then the connection closes; while the request waits, what they send
 // isn't heard. Chromium with Chromium, then Chromium with WebKit (Firefox can't connect to another browser in the cloud
-// container). Pass a folder to get screenshots (with a phone). Run against the dev server:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-delete-everyone.mjs [folder]
+// container). Pass a folder to get screenshots (with a phone).
+//   npm run e2e -- delete-everyone [--shots=folder]
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, devices, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
 const KEY = 'manual';
 const SHOTS = process.argv[2];
 
-const { check, finish, note, problem, section } = report;
+const { check, note, problem, section } = report;
 
 if (SHOTS) {
   mkdirSync(SHOTS, { recursive: true });
@@ -717,9 +718,9 @@ const phone = async () => {
   await b.browser.close();
 };
 
-await run(chromium, 'Chromium');
-await run(webkit, 'WebKit');
-await blockedGate();
-await phone();
-
-finish();
+await runParts({
+  'pair chromium': () => run(chromium, 'Chromium'),
+  'pair webkit': () => run(webkit, 'WebKit'),
+  'blocked': blockedGate,
+  'phone': phone,
+});

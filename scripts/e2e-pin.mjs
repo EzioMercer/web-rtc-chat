@@ -8,20 +8,20 @@
 // device bringing both lists back without the change still to send. Chromium with Chromium, then
 // Chromium with WebKit (Firefox can't connect to another browser in the cloud container). Then the bar, the menu and
 // the question drawn on an iPhone, an Android phone, a computer and in Arabic, with screenshots if a folder is given.
-// It reaches into the app's modules, which only the dev server serves:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-pin.mjs [folder]
-import { mkdirSync, mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+//   npm run e2e -- pin [--shots=folder]
+import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, devices, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
+import { tempDir } from './lib/tempDir.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
 const KEY = 'manual';
 const SHOTS = process.argv[2] ?? null;
 
-const { check, finish, note, problem, section } = report;
+const { check, note, problem, section } = report;
 
 const waitFor = async (what, seconds, test) => {
   for (let i = 0; i < seconds * 4; i += 1) {
@@ -532,7 +532,7 @@ const backup = async () => {
       a.page.waitForEvent('download', { timeout: 60000 }),
       a.page.getByRole('button', { name: 'Make backup' }).click(),
     ]);
-    const path = join(mkdtempSync(join(tmpdir(), 'pins-')), 'pins.p2pchat');
+    const path = join(tempDir('pins'), 'pins.p2pchat');
 
     await download.saveAs(path);
 
@@ -565,20 +565,12 @@ if (SHOTS) {
   mkdirSync(SHOTS, { recursive: true });
 }
 
-if (!process.env.ONLY || process.env.ONLY === 'pair') {
-  await pair(chromium, 'Chromium');
-  await pair(webkit, 'WebKit');
-}
-
-if (!process.env.ONLY || process.env.ONLY === 'backup') {
-  await backup();
-}
-
-if (!process.env.ONLY || process.env.ONLY === 'drawn') {
-  await drawn('iphone', webkit, devices['iPhone 13']);
-  await drawn('android', chromium, devices['Pixel 7']);
-  await drawn('desktop', chromium, { width: 1280, height: 800 });
-  await drawn('arabic', chromium, devices['Pixel 7'], 'ar');
-}
-
-finish();
+await runParts({
+  'pair chromium': () => pair(chromium, 'Chromium'),
+  'pair webkit': () => pair(webkit, 'WebKit'),
+  'backup': backup,
+  'drawn iphone': () => drawn('iphone', webkit, devices['iPhone 13']),
+  'drawn android': () => drawn('android', chromium, devices['Pixel 7']),
+  'drawn computer': () => drawn('desktop', chromium, { width: 1280, height: 800 }),
+  'drawn arabic': () => drawn('arabic', chromium, devices['Pixel 7'], 'ar'),
+});

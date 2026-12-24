@@ -6,17 +6,17 @@
 // sent again to one who has or deleted it, live locations (theirs keeps moving, ours stops, its stop sent later);
 // copies sent again don't come back, a reload keeps it deleted, a file's saved pieces go, left-over pieces are removed
 // at unlock, markers stay for days, and deleting an older message doesn't scroll the chat. Chromium with Chromium, then
-// Chromium with WebKit (Firefox can't connect to another browser in the cloud container). It reaches into the app's
-// modules, which only the dev server serves, so run it against that:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-delete.mjs
+// Chromium with WebKit (Firefox can't connect to another browser in the cloud container).
+//   npm run e2e -- delete
 import { chromium, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
 const KEY = 'manual';
 
-const { check, finish, note, problem, section } = report;
+const { check, note, problem, section } = report;
 
 const waitFor = async (what, seconds, test) => {
   for (let i = 0; i < seconds * 4; i += 1) {
@@ -733,7 +733,13 @@ const run = async (typeB, nameB) => {
   check((await waiting()).saved.length === 0, 'which is saved too');
 
   // The device's network: known to the app; offline nothing is tried, back online every contact with something
-  // waiting is (here a made-up contact, with a text and a file chosen while offline).
+  // waiting is (here a made-up contact, with a text and a file chosen while offline). What the test itself asks the
+  // server for comes first.
+  await b.page.evaluate(() => Promise.all([
+    import('/web-rtc-chat/src/store/contacts/contactsSlice.ts'),
+    import('/web-rtc-chat/src/store/thunks/chat/sendMessage.ts'),
+    import('/web-rtc-chat/src/store/thunks/chat/sendFiles.ts'),
+  ]));
   await b.context.setOffline(true);
   check(
     await waitFor('offline', 5, () => b.page.evaluate(async () => {
@@ -792,7 +798,7 @@ const run = async (typeB, nameB) => {
   await b.browser.close();
 };
 
-await run(chromium, 'Chromium');
-await run(webkit, 'WebKit');
-
-finish();
+await runParts({
+  'pair chromium': () => run(chromium, 'Chromium'),
+  'pair webkit': () => run(webkit, 'WebKit'),
+});

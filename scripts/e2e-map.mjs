@@ -3,11 +3,12 @@
 // encrypted under random names and never downloaded twice, the world's first levels, a moving live place, one map
 // date per screen, choosing a place to send, offline (saved pieces, and before anything was saved), removing pieces
 // unseen for a month, and deleting the saved map; then the map window in Firefox and WebKit. With screenshots if a
-// folder is given. It reaches into the app's modules, which only the dev server serves, so run it against that:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-map.mjs [shots folder]
+// folder is given.
+//   npm run e2e -- map [--shots=folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
 const SHOTS = process.argv[2] ?? null;
@@ -15,7 +16,7 @@ const MAP_HOST = 'tiles.openfreemap.org';
 const BAKU = { latitude: 40.4093, longitude: 49.8671, accuracy: 12 };
 const PHONE = { width: 390, height: 800 };
 
-const { check, finish, note, section } = report;
+const { check, note, section } = report;
 
 const user = async (engine) => {
   // Behind a proxy (as in the cloud container) the browser reaches OpenFreeMap through it; the app stays local.
@@ -122,7 +123,7 @@ const mapDrawn = page => waitFor(() => page.getByText(/^Map of /).isVisible(), 2
 const closeWindow = page => page.getByRole('button', { name: 'Close' }).last().click();
 
 // Offline as the app sees it: OpenFreeMap unreachable and the browser saying so. (The browser's own offline switch
-// would also cut off the dev server, which serves MapLibre's worker; the built app's worker file comes from sw.js.)
+// would also cut off the app's own files, as MapLibre's worker; on the web that comes from sw.js.)
 const setOffline = async ({ context, page }, offline) => {
   if (offline) {
     await context.route(new RegExp(MAP_HOST), route => route.abort('internetdisconnected'));
@@ -413,10 +414,10 @@ if (SHOTS) {
   mkdirSync(SHOTS, { recursive: true });
 }
 
-await drawnMap();
-await realMap();
-await firstOffline();
-await otherEngine('firefox', firefox);
-await otherEngine('webkit', webkit);
-
-finish();
+await runParts({
+  'drawn': drawnMap,
+  'real': realMap,
+  'first offline': firstOffline,
+  'window firefox': () => otherEngine('firefox', firefox),
+  'window webkit': () => otherEngine('webkit', webkit),
+});

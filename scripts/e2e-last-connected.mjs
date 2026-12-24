@@ -4,17 +4,18 @@
 // connection stands in for a contact, as in e2e-unread): "online" while connected, the connection log button's icon
 // and label for a direct and a relay connection, no "verified" in the header, the time renewed while connected,
 // set when the connection closes, kept after a reload, and the header for older times. Chromium with Chromium, then
-// Chromium with WebKit. It reaches into the app's modules, which only the dev server serves, so run it against that:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-last-connected.mjs [screenshot folder]
+// Chromium with WebKit.
+//   npm run e2e -- last-connected [--shots=folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
 const SHOTS = process.argv[2];
 
-const { check, finish, note, problem, section } = report;
+const { check, note, problem, section } = report;
 
 const waitFor = async (what, seconds, test) => {
   for (let i = 0; i < seconds * 4; i += 1) {
@@ -358,8 +359,8 @@ if (SHOTS) {
   mkdirSync(SHOTS, { recursive: true });
 }
 
-await words();
-await flow(chromium, 'chromium');
-await flow(webkit, 'webkit');
-
-finish();
+await runParts({
+  'words': words,
+  'flow chromium': () => flow(chromium, 'chromium'),
+  'flow webkit': () => flow(webkit, 'webkit'),
+});

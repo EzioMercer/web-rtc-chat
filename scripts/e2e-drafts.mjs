@@ -2,19 +2,19 @@
 // each, in Chromium and WebKit, then as an iPhone: text typed in one chat waits there while the other is open (by a tap
 // on its row and by the store), each chat its own; a reply started, switched to another message and ended keeps the
 // text; the reply and the text both back after a chat switch; sending empties the box for good; Send files' caption
-// is the same text; Delete chat and Delete contact forget it; a reload starts every box empty. It reaches into the
-// app's modules, which only the dev server serves, so run it against that:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-drafts.mjs [screenshot folder]
+// is the same text; Delete chat and Delete contact forget it; a reload starts every box empty.
+//   npm run e2e -- drafts [--shots=folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, devices, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
 const SHOTS = process.argv[2];
 const WIDE = { width: 1000, height: 700 };
 
-const { check, finish, note, problem, section } = report;
+const { check, note, problem, section } = report;
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -96,11 +96,11 @@ const run = (page, source) => page.evaluate(async (code) => {
   return store.dispatch(module[code.name](...code.args));
 }, source);
 
-const thunk = (path, name, ...args) => ({ path: `/web-rtc-chat/src/store/thunks/${path}.ts`, name, args });
+const thunk = (path, name, ...args) => ({ path: `/web-rtc-chat/src/${path}`, name, args });
 
-const select = (page, key) => run(page, thunk('chat/selectConversation', 'selectConversation', key));
+const select = (page, key) => run(page, thunk('store/thunks/chat/selectConversation.ts', 'selectConversation', key));
 
-const sendText = (page, key, text) => run(page, thunk('chat/sendMessage', 'sendMessage', key, text));
+const sendText = (page, key, text) => run(page, thunk('store/thunks/chat/sendMessage.ts', 'sendMessage', key, text));
 
 const ourIds = (page, key) => page.evaluate(async (chat) => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
@@ -231,7 +231,7 @@ const browserRun = async (type, label) => {
   check(await box(page).inputValue() === '', 'opened again, its box is empty');
   await openRow(page, 'Cat');
   await box(page).fill('For Cat');
-  await run(page, thunk('contact/deleteContact', 'deleteContact', 'cat'));
+  await run(page, thunk('store/thunks/contact/deleteContact.ts', 'deleteContact', 'cat'));
   await pause(300);
   check(!('cat' in (await ui(page)).drafts), 'Delete contact forgets its text');
 
@@ -278,7 +278,8 @@ if (SHOTS) {
   mkdirSync(SHOTS, { recursive: true });
 }
 
-await browserRun(chromium, 'chromium');
-await browserRun(webkit, 'webkit');
-await phoneRun();
-finish();
+await runParts({
+  chromium: () => browserRun(chromium, 'chromium'),
+  webkit: () => browserRun(webkit, 'webkit'),
+  iphone: phoneRun,
+});

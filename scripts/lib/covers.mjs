@@ -1,0 +1,123 @@
+// Which browser tests check which part of the project: `npm run e2e -- --changed` runs those of the files that changed.
+// Keep it true when a part of the app or a test is added.
+
+// The longest path a file starts with decides. ALL: whatever everything else stands on.
+const ALL = '*';
+const COVERS = {
+  'index.html': ALL,
+  'package-lock.json': ALL,
+  'vite.config.ts': ALL,
+  'public/': ALL,
+  'public/sw.js': 'offline backup language',
+  'src/': ALL,
+  'scripts/lib/': ALL,
+
+  'src/locales/': 'language formats a11y notes pick',
+  'src/locales/emoji/': 'reaction profile',
+  'src/styles/': 'theme a11y',
+
+  'src/core/backup/': 'backup archive block last-connected notes pin profile read reply',
+  'src/core/contacts/': 'contacts profile last-connected pick-chats',
+  'src/core/emoji/': 'reaction profile',
+  'src/core/format/': 'formats time unread pages',
+  'src/core/i18n/': 'language formats',
+  'src/core/location/': 'location map place-search forward notes',
+  'src/core/map/': 'map place-search location backup',
+  'src/core/media/': 'media notes forward',
+  'src/core/nostr/': 'real-relays',
+  'src/core/places/': 'place-search',
+  'src/core/profile/': 'profile contacts',
+  'src/core/settings/': 'formats theme read known-files backup',
+  'src/core/signaling/': 'real-relays batches archive block',
+  'src/core/sound/': 'camera a11y',
+  'src/core/tab/': 'backup storage',
+  'src/core/theme/': 'theme a11y',
+  'src/core/time/': 'time unread pages delete',
+  'src/core/turn/': 'real-relays move',
+  'src/core/update/': 'offline',
+  'src/core/worker/': 'offline backup',
+
+  'src/features/app/': 'a11y archive dialog pick pick-chats time storage',
+  'src/features/backup/': 'backup dialog a11y',
+  'src/features/calls/': 'camera media move archive block theme a11y',
+  'src/features/contacts/': 'a11y archive block contacts delete-everyone drafts last-connected notes pick-chats '
+    + 'profile real-relays remove-chat unread',
+  'src/features/language/': 'language a11y',
+  'src/features/location/': 'location map place-search a11y notes',
+  'src/features/manual/': 'media batches dialog a11y',
+  'src/features/notes/': 'notes a11y',
+  'src/features/recording/': 'media notes forward',
+  'src/features/settings/': 'a11y backup formats known-files language map profile read theme',
+  'src/features/setup/': 'backup language storage theme a11y',
+
+  'src/features/chat/': 'a11y caption delete delete-everyone drafts edit file-open forward last-connected long-text '
+    + 'media notes pages pick pin reaction read reply time unread',
+  'src/features/chat/DateDialog/': 'pages a11y',
+  'src/features/chat/EditBar/': 'edit',
+  'src/features/chat/FileBubble/': 'file-open caption long-text theme notes',
+  'src/features/chat/ForwardDialog/': 'forward notes pick',
+  'src/features/chat/PickBar/': 'pick',
+  'src/features/chat/PinBar/': 'pin',
+  'src/features/chat/ReactionDialog/': 'reaction a11y',
+  'src/features/chat/Reactions/': 'reaction',
+  'src/features/chat/SelectionReply/': 'reply',
+  'src/features/chat/SendFilesDialog/': 'caption drafts',
+
+  'src/store/app/': 'language storage time delete backup',
+  'src/store/backup/': 'backup',
+  'src/store/call/': 'camera media move archive block',
+  'src/store/contacts/': 'archive block contacts last-connected notes pick-chats profile real-relays remove-chat',
+  'src/store/invites/': 'real-relays archive block',
+  'src/store/manual/': 'media batches',
+  'src/store/profile/': 'profile backup',
+  'src/store/settings/': 'formats known-files media read theme',
+  'src/store/theme/': 'theme',
+  'src/store/thunks/app/': 'backup language storage time',
+  'src/store/thunks/backup/': 'backup notes profile pin read',
+  'src/store/thunks/call/': 'camera media move archive block',
+  'src/store/thunks/contact/': 'block last-connected profile real-relays delete delete-everyone',
+  'src/store/thunks/invite/': 'real-relays archive block',
+  'src/store/thunks/location/': 'location forward notes',
+  'src/store/thunks/manual/': 'media batches',
+  'src/store/thunks/move/': 'move',
+  'src/store/thunks/pages/': 'pages reply edit',
+  'src/store/thunks/pin/': 'pin batches',
+  'src/store/thunks/profile/': 'profile',
+  'src/store/thunks/reaction/': 'reaction batches',
+  'src/store/thunks/seen/': 'read unread',
+  'src/store/thunks/theme/': 'theme',
+  'src/store/thunks/time/': 'time',
+  'src/store/ui/': 'archive drafts edit notes pick pick-chats reply unread',
+
+  'src/ui/Calendar/': 'pages a11y',
+  'src/ui/Dialog/': 'dialog a11y',
+  'src/ui/EmojiPicker/': 'reaction profile a11y',
+  'src/ui/Menu/': 'a11y archive file-open pin reaction',
+  'src/ui/QrCode/': 'real-relays',
+  'src/ui/QrScanner/': 'a11y',
+};
+
+// The tests' names (of `all`) that check these files: none for what isn't in the app or its tests.
+export const coversOf = (files, all) => {
+  const wanted = new Set();
+
+  for (const file of files) {
+    const [, script] = file.match(/^scripts\/e2e-([\w-]+)\.mjs$/) ?? [];
+    const area = Object.keys(COVERS).filter(path => file.startsWith(path)).sort((a, b) => b.length - a.length)[0];
+    const names = script ?? COVERS[area] ?? '';
+
+    (names === ALL ? all : names.split(' ')).forEach(name => wanted.add(name));
+  }
+
+  return all.filter(name => wanted.has(name));
+};
+
+// What doesn't fit the tests there are (`all`): a renamed one, or a new one that no part of the app names.
+export const wrongIn = (all) => {
+  const named = new Set(Object.values(COVERS).flatMap(names => names.split(' ')));
+
+  return [
+    ...[...named].filter(name => name !== ALL && !all.includes(name)).map(name => `${name} isn't a test`),
+    ...all.filter(name => !named.has(name)).map(name => `${name} isn't in any part`),
+  ];
+};

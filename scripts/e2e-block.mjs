@@ -5,18 +5,18 @@
 // their mailboxes and connecting to them, shows the mark in the list and the bar in place of the composer, offers
 // neither Reply nor calls, keeps their messages out, and stays after a reload; unblocking listens and tries to connect
 // again, and what they sent meanwhile comes once connected; then Block with Delete chat ticked empties our chat only.
-// Chromium with Chromium, then Chromium with WebKit. It reaches into the app's modules, which only the dev server
-// serves, so run it against that:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-block.mjs [screenshot folder]
+// Chromium with Chromium, then Chromium with WebKit.
+//   npm run e2e -- block [--shots=folder]
 import { mkdirSync } from 'node:fs';
 import { chromium, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
 const SHOTS = process.argv[2];
 
-const { check, finish, note, problem, section } = report;
+const { check, note, problem, section } = report;
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -164,11 +164,11 @@ const run = (page, source) => page.evaluate(async (code) => {
   return store.dispatch(module[code.name](...code.args));
 }, source);
 
-const thunk = (path, name, ...args) => ({ path: `/web-rtc-chat/src/store/thunks/${path}.ts`, name, args });
+const thunk = (path, name, ...args) => ({ path: `/web-rtc-chat/src/${path}`, name, args });
 
-const select = page => run(page, thunk('chat/selectConversation', 'selectConversation', 'peer'));
+const select = page => run(page, thunk('store/thunks/chat/selectConversation.ts', 'selectConversation', 'peer'));
 
-const sendText = (page, text) => run(page, thunk('chat/sendMessage', 'sendMessage', 'peer', text));
+const sendText = (page, text) => run(page, thunk('store/thunks/chat/sendMessage.ts', 'sendMessage', 'peer', text));
 
 // The backup check of the field, and a contact added again (a new invite, e.g. a new device) staying blocked.
 const field = async () => {
@@ -372,7 +372,7 @@ const flow = async (type, name) => {
   await a.page.mouse.click(5, 650);
 
   // Nothing goes out, nothing comes in.
-  await run(a.page, thunk('contact/connectContact', 'connectContact', 'peer'));
+  await run(a.page, thunk('store/thunks/contact/connectContact.ts', 'connectContact', 'peer'));
   await pause(500);
   check(!(await state(a.page)).session && (await state(a.page)).status === 'Idle', 'we don\'t connect to them');
 
@@ -426,7 +426,7 @@ const flow = async (type, name) => {
   await moveSession(a.page);
   await moveSession(b.page);
   await select(a.page);
-  await run(b.page, thunk('chat/sendPending', 'sendPending', 'peer'));
+  await run(b.page, thunk('store/thunks/chat/sendPending.ts', 'sendPending', 'peer'));
   check(
     await waitFor('resent text', 15, async () => (await state(a.page)).texts.includes('While blocked')),
     'connected again: their waiting text arrives',
@@ -460,8 +460,8 @@ if (SHOTS) {
   mkdirSync(SHOTS, { recursive: true });
 }
 
-await field();
-await flow(chromium, 'chromium');
-await flow(webkit, 'webkit');
-
-finish();
+await runParts({
+  'field': field,
+  'flow chromium': () => flow(chromium, 'chromium'),
+  'flow webkit': () => flow(webkit, 'webkit'),
+});

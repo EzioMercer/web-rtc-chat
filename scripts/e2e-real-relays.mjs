@@ -1,13 +1,16 @@
 // A (Chromium) adds B (Firefox) and C (WebKit) with invites and connects, through the real public relays. Checks:
 // both sides show the same safety code, A saves one key per contact, a text arrives, and after a reload A
-// reconnects with its saved key. All run on the same machine, so the direct connection itself always works.
-// Run after `npm run build && npx vite preview --port 4173`: node scripts/e2e-real-relays.mjs
+// reconnects with its saved key. All run on the same machine, so the direct connection itself always works. The app
+// is the one that ships, built here.
+//   npm run e2e -- real-relays
 // B=chromium C=chromium picks other browsers.
 import { chromium, firefox, webkit } from 'playwright';
+import { realBuild } from './lib/realBuild.mjs';
+import { runParts } from './lib/runParts.mjs';
+import { serveApp } from './lib/serveApp.mjs';
+import { tempDir } from './lib/tempDir.mjs';
 import { report } from './report.mjs';
 
-// Firefox's WebRTC fails on pages opened as localhost in the cloud container; 127.0.0.1 works.
-const APP_URL = `http://127.0.0.1:${process.env.PORT ?? 4173}/web-rtc-chat/`;
 const BROWSERS = { chromium, firefox, webkit };
 
 const { check, note, finish } = report;
@@ -18,7 +21,7 @@ const fail = (message) => {
   finish();
 };
 
-const user = async (type, name) => {
+const user = async (type, name, appUrl) => {
   // In the cloud container the internet is reached through a proxy whose certificate only Chromium trusts, and
   // .local addresses (which browsers use to hide local IPs) can't be looked up.
   const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: '127.0.0.1' } : undefined;
@@ -28,7 +31,7 @@ const user = async (type, name) => {
   const page = await (await browser.newContext({ ignoreHTTPSErrors: type !== chromium })).newPage();
 
   page.on('pageerror', err => note(`[${name} error] ${err.message}`));
-  await page.goto(APP_URL);
+  await page.goto(appUrl);
   await page.getByText('No protection', { exact: true }).click();
   await page.getByRole('button', { name: 'Create my identity' }).click();
   await page.getByRole('button', { name: 'Add contact' }).waitFor();
@@ -92,40 +95,49 @@ const plainKeys = page => page.evaluate(() => new Promise((resolve) => {
   };
 }));
 
-const a = await user(chromium, 'Alice');
-const b = await user(BROWSERS[process.env.B ?? 'firefox'], 'Bob');
-const c = await user(BROWSERS[process.env.C ?? 'webkit'], 'Carol');
+const relays = async () => {
+  const dir = tempDir('real-relays');
 
-const codeB = await add([a, 'Alice'], [b, 'Bob']);
-const codeC = await add([a, 'Alice'], [c, 'Carol']);
+  await realBuild(dir);
 
-if (codeB === codeC) {
-  fail('two contacts have the same safety code');
-}
+  // Firefox's WebRTC fails on pages opened as localhost in the cloud container; 127.0.0.1 works.
+  const appUrl = `http://127.0.0.1:${(await serveApp(dir, 0)).address().port}/web-rtc-chat/`;
+  const a = await user(chromium, 'Alice', appUrl);
+  const b = await user(BROWSERS[process.env.B ?? 'firefox'], 'Bob', appUrl);
+  const c = await user(BROWSERS[process.env.C ?? 'webkit'], 'Carol', appUrl);
 
-// Our keys for the contacts are saved encrypted with the rest; the reconnect after the reload below signs with them.
-// Besides the protection and languages: SQLite's key (itself encrypted with the data key), which engine is used and
-// the difference between the world's time and the device clock's.
-const PLAIN = ['clock', 'dbkey', 'deviceKey', 'language', 'languages', 'meta', 'store'];
+  const codeB = await add([a, 'Alice'], [b, 'Bob']);
+  const codeC = await add([a, 'Alice'], [c, 'Carol']);
 
-if ((await plainKeys(a)).some(key => !PLAIN.includes(key))) {
-  fail('only what is needed before unlock is kept unencrypted');
-}
+  if (codeB === codeC) {
+    fail('two contacts have the same safety code');
+  }
 
-// The chat list shows chats with messages: an empty one opens from Contacts.
-await a.getByRole('button', { name: 'Contacts', exact: true }).click();
-await a.getByRole('dialog', { name: 'Contacts' }).getByRole('button', { name: /Bob/ }).click();
-await a.getByPlaceholder('Type a message…').fill('hello Bob');
-await a.keyboard.press('Enter');
-await b.getByText('hello Bob', { exact: true }).waitFor({ timeout: 15000 });
-check(true, 'a text arrived');
+  // Our keys for the contacts are saved encrypted with the rest; the reconnect after the reload below signs with them.
+  // Besides the protection and languages: SQLite's key (itself encrypted with the data key), which engine is used and
+  // the difference between the world's time and the device clock's.
+  const PLAIN = ['clock', 'dbkey', 'deviceKey', 'language', 'languages', 'meta', 'store'];
 
-await a.reload();
-await a.getByRole('button', { name: 'Contacts', exact: true }).click();
-await a.getByRole('dialog', { name: 'Contacts' }).getByRole('button', { name: /Carol/ }).click();
-await a.getByRole('status').getByText('online', { exact: true }).waitFor({ timeout: 60000 });
-await a.getByPlaceholder('Type a message…').fill('after reload');
-await a.keyboard.press('Enter');
-await c.getByText('after reload', { exact: true }).waitFor({ timeout: 15000 });
-check(true, 'after a reload, Alice reconnected with her saved key');
-finish();
+  if ((await plainKeys(a)).some(key => !PLAIN.includes(key))) {
+    fail('only what is needed before unlock is kept unencrypted');
+  }
+
+  // The chat list shows chats with messages: an empty one opens from Contacts.
+  await a.getByRole('button', { name: 'Contacts', exact: true }).click();
+  await a.getByRole('dialog', { name: 'Contacts' }).getByRole('button', { name: /Bob/ }).click();
+  await a.getByPlaceholder('Type a message…').fill('hello Bob');
+  await a.keyboard.press('Enter');
+  await b.getByText('hello Bob', { exact: true }).waitFor({ timeout: 15000 });
+  check(true, 'a text arrived');
+
+  await a.reload();
+  await a.getByRole('button', { name: 'Contacts', exact: true }).click();
+  await a.getByRole('dialog', { name: 'Contacts' }).getByRole('button', { name: /Carol/ }).click();
+  await a.getByRole('status').getByText('online', { exact: true }).waitFor({ timeout: 60000 });
+  await a.getByPlaceholder('Type a message…').fill('after reload');
+  await a.keyboard.press('Enter');
+  await c.getByText('after reload', { exact: true }).waitFor({ timeout: 15000 });
+  check(true, 'after a reload, Alice reconnected with her saved key');
+};
+
+await runParts({ relays });

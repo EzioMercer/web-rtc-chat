@@ -6,19 +6,18 @@
 // chats are kept as values. Nothing readable is on disk or in IndexedDB, and kv keeps only what unlock needs. A key
 // that doesn't open the file, or SQLite not loading, stops the unlock with a note, and the data is back once it
 // loads. A temporary identity never starts either engine. A file made by an older SQLite version still opens. Data
-// saved in IndexedDB moves to SQLite once it loads: Cancel and a closed tab stop it, the next unlock goes on. It
-// reaches into the app's modules, which only the dev server serves:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-storage.mjs
-// ENGINES=chromium,webkit limits the engines; ONLY=moving runs only the move. MAKE_FIXTURE=1 writes the old
-// version's file anew (only when the SQLite in src/vendor is the version the file is named after).
+// saved in IndexedDB moves to SQLite once it loads: Cancel and a closed tab stop it, the next unlock goes on.
+//   npm run e2e -- storage
+// MAKE_FIXTURE=1 writes the old version's file anew (only when the SQLite in src/vendor is the version the file is
+// named after).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright';
 import { APP_URL, ORIGIN } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
 const ENGINES = { chromium, firefox, webkit };
-const engines = (process.env.ENGINES ?? 'chromium,firefox,webkit').split(',');
 // No WebAssembly (and no JIT), as in Apple's Lockdown Mode.
 const NO_WASM = { args: ['--js-flags=--jitless'] };
 const SQLITE = 1;
@@ -30,7 +29,7 @@ const FIXTURE = new URL('./fixtures/sqlite3mc-2.7.1.db', import.meta.url);
 const FIXTURE_KEY = '0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0';
 const FIXTURE_TEXT = 'saved by SQLite3 Multiple Ciphers 2.7.1';
 
-const { check, fail, finish, note, section } = report;
+const { check, fail, note, section } = report;
 
 // Texts that would break a query built by gluing strings, or a page that writes HTML.
 const NASTY = [
@@ -542,12 +541,12 @@ const valueChecks = (page, { key, sqlite }) => page.evaluate(async ({ key, sqlit
   return results;
 }, { key, sqlite });
 
-// Opens (or, with no file, makes) a database with an SQLite of the dev server's version and the app's encryption
-// settings, in a file pool of its own.
+// Opens (or, with no file, makes) a database with the app's version of SQLite and its encryption settings, in a file
+// pool of its own.
 const oldFile = (page, bytes) => page.evaluate(async ({ origin, bytes, key, text }) => {
+  const config = await import('/web-rtc-chat/src/core/storage/config.ts');
   const source = `
     import init from '${origin}/web-rtc-chat/src/vendor/sqlite3mc/sqlite3.mjs';
-    import { SQLITE_CIPHER_CHECK, SQLITE_CIPHER_SETUP } from '${origin}/web-rtc-chat/src/core/storage/config.ts';
 
     onmessage = async ({ data }) => {
       try {
@@ -564,9 +563,9 @@ const oldFile = (page, bytes) => page.evaluate(async ({ origin, bytes, key, text
         const db = new sqlite3.oo1.DB({ filename: '/old.db', flags: 'c', vfs: 'multipleciphers-' + pool.vfsName });
         const read = sql => db.exec({ sql, rowMode: 'array', returnValue: 'resultRows' });
 
-        SQLITE_CIPHER_SETUP.forEach(sql => db.exec(sql));
+        data.setup.forEach(sql => db.exec(sql));
 
-        const settings = SQLITE_CIPHER_CHECK.every(([sql, want]) => Number(read(sql)[0]?.[0]) === want);
+        const settings = data.check.every(([sql, want]) => Number(read(sql)[0]?.[0]) === want);
 
         db.exec("PRAGMA hexkey = '" + data.key + "'");
 
@@ -592,7 +591,13 @@ const oldFile = (page, bytes) => page.evaluate(async ({ origin, bytes, key, text
   const answer = await new Promise((resolve) => {
     worker.onmessage = ({ data }) => resolve(data);
     worker.onerror = event => resolve({ error: event.message || 'worker error' });
-    worker.postMessage({ key, text, bytes: bytes ? new Uint8Array(bytes) : null });
+    worker.postMessage({
+      key,
+      text,
+      bytes: bytes ? new Uint8Array(bytes) : null,
+      setup: config.SQLITE_CIPHER_SETUP,
+      check: config.SQLITE_CIPHER_CHECK,
+    });
   });
 
   worker.terminate();
@@ -1340,54 +1345,19 @@ const privateWindow = async () => {
   await browser.close();
 };
 
-try {
-  if (process.env.ONLY === 'files') {
-    await filesOnce('chromium');
-    await filesOnce('chromium', { wasm: false });
-    finish();
-    process.exit();
-  }
-
-  if (process.env.ONLY === 'pages') {
-    for (const engine of engines) {
-      await run(engine);
-    }
-
-    if (engines.includes('chromium')) {
-      await run('chromium', { wasm: false });
-    }
-
-    finish();
-    process.exit();
-  }
-
-  if (process.env.ONLY === 'moving') {
-    await moving();
-    finish();
-    process.exit();
-  }
-
-  for (const engine of engines) {
-    await oldVersion(engine);
-  }
-
-  for (const engine of engines) {
-    await run(engine);
-    await filesOnce(engine);
-  }
-
-  if (engines.includes('chromium')) {
-    await run('chromium', { wasm: false });
-    await filesOnce('chromium', { wasm: false });
-    await notDownloaded();
-    await moving();
-  }
-
-  if (engines.includes('webkit')) {
-    await privateWindow();
-  }
-} catch (err) {
-  fail(`crashed: ${err.stack ?? err}`);
-}
-
-finish();
+await runParts({
+  'old chromium': () => oldVersion('chromium'),
+  'old firefox': () => oldVersion('firefox'),
+  'old webkit': () => oldVersion('webkit'),
+  'data chromium': () => run('chromium'),
+  'data firefox': () => run('firefox'),
+  'data webkit': () => run('webkit'),
+  'data chromium indexeddb': () => run('chromium', { wasm: false }),
+  'files chromium': () => filesOnce('chromium'),
+  'files firefox': () => filesOnce('firefox'),
+  'files webkit': () => filesOnce('webkit'),
+  'files chromium indexeddb': () => filesOnce('chromium', { wasm: false }),
+  'not downloaded': notDownloaded,
+  'moving': moving,
+  'private window': privateWindow,
+});

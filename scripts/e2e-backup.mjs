@@ -1,26 +1,25 @@
 // Saved chats and backups, in Chromium, Firefox and WebKit: chats and files survive a reload; backups (text only,
 // with media, per chat, skipped chats) restore on a new device and across engines; name clashes; wrong passwords and
 // damaged files change nothing; cancelling; one tab at a time; changing protection keeps everything; a big backup
-// streams to disk. It reaches into the app's modules, which only the dev server serves, so run it against that:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-backup.mjs
-// ENGINES=chromium,firefox limits the engines; BIG_MB sets the big backup's size (default 1024, Chromium only).
-// ONLY=once runs only the section on files kept once and the saved map.
+// streams to disk.
+//   npm run e2e -- backup
+// BIG_MB sets the big backup's size (default 1024).
 import { execSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, firefox, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
+import { tempDir } from './lib/tempDir.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
 const ENGINES = { chromium, firefox, webkit };
-const engines = (process.env.ENGINES ?? 'chromium,firefox,webkit').split(',');
 const BIG_MB = Number(process.env.BIG_MB ?? 1024);
-const dir = mkdtempSync(join(tmpdir(), 'e2e-backup-'));
+const dir = tempDir('backup');
 const browsers = [];
 
-const { check, fail, finish, note, section } = report;
+const { check, note, section } = report;
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -693,7 +692,7 @@ const device2 = async (engine) => {
 // 5. Cancelling a backup; a big backup streams to disk without filling the memory (Chromium).
 // A new Chromium device with its profile on disk: throwaway profiles get too little storage for a big backup.
 const diskDevice = async () => {
-  const context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'e2e-backup-profile-')), {
+  const context = await chromium.launchPersistentContext(tempDir('backup-profile'), {
     acceptDownloads: true,
   });
   const page = await context.newPage();
@@ -705,17 +704,31 @@ const diskDevice = async () => {
   return { engine: 'chromium', context, page };
 };
 
-// Memory (bytes) of all Chromium processes now.
-const chromiumMemory = () => Number(execSync('ps -eo rss,comm | grep -i chrom | awk \'{s+=$1} END {print s}\'')
-  .toString()) * 1024;
+// Memory (bytes) of this test's own browsers now: the processes it started, and theirs. Others on the machine may be
+// testing too.
+const browserMemory = () => {
+  const all = execSync('ps -eo pid=,ppid=,rss=').toString().trim().split('\n')
+    .map(line => line.trim().split(/\s+/).map(Number));
+  const own = new Set([process.pid]);
 
-// How much more memory than before all Chromium processes used at most while `run` ran.
+  // A process is listed after the one that started it, but for numbers that began again from the start.
+  for (let size = 0; size !== own.size;) {
+    size = own.size;
+    all.filter(([, parent]) => own.has(parent)).forEach(([pid]) => own.add(pid));
+  }
+
+  return all
+    .filter(([pid]) => own.has(pid) && pid !== process.pid)
+    .reduce((sum, [, , kilobytes]) => sum + kilobytes * 1024, 0);
+};
+
+// How much more memory than before this test's browsers used at most while `run` ran.
 const peakMemory = async (run) => {
-  const before = chromiumMemory();
+  const before = browserMemory();
   let peak = before;
 
   const timer = setInterval(() => {
-    peak = Math.max(peak, chromiumMemory());
+    peak = Math.max(peak, browserMemory());
   }, 200);
 
   try {
@@ -726,7 +739,7 @@ const peakMemory = async (run) => {
 };
 
 const big = async () => {
-  // Only this test's browsers, so the memory measured is theirs.
+  // Only this part's browsers, so the memory measured is theirs.
   await Promise.all(browsers.splice(0).map(browser => browser.close().catch(() => undefined)));
 
   const a = await diskDevice();
@@ -927,10 +940,6 @@ const filesOnce = async () => {
   ];
 
   for (const [name, kind, open] of targets) {
-    if (name.includes('WebKit') && !engines.includes('webkit')) {
-      continue;
-    }
-
     const b = await open();
     const noMap = await importBackup(b.page, plain, { password: 'once once once once', protection: 'No protection' });
     const first = await stored(b.page);
@@ -974,74 +983,67 @@ const filesOnce = async () => {
   check(setupOk, `the map restored on the setup screen: ${onSetup} ${JSON.stringify(setupStored)}`);
 };
 
-try {
-  // ONLY=once: only the files-once section.
-  if (process.env.ONLY !== 'once') {
-    const runs = {};
+// A backup made in one engine, restored there and in the next one.
+const whole = async (engine, next) => {
+  section(engine);
 
-    for (const engine of engines) {
-      section(`${engine}`);
-      runs[engine] = await roundTrip(engine);
-      await errors(runs[engine]);
-      await clashes({ engine, ...runs[engine] });
-      await device2(engine);
-      // Each device is a browser of its own: left open, three engines' worth run the container out of memory.
-      await Promise.all(browsers.splice(0).map(browser => browser.close().catch(() => undefined)));
-    }
+  const made = await roundTrip(engine);
 
-    // Across engines: each engine's backup restores in the next one.
-    for (const [i, from] of engines.entries()) {
-      const to = engines[(i + 1) % engines.length];
+  await errors(made);
+  await clashes({ engine, ...made });
+  await device2(engine);
 
-      if (to === from) {
-        continue;
-      }
+  const target = await device(next);
 
-      const target = await device(to);
+  const restored = await importBackup(target.page, made.full, {
+    password: 'correct horse battery staple',
+    protection: 'No protection',
+  });
 
-      const restored = await importBackup(target.page, runs[from].full, {
-        password: 'correct horse battery staple',
-        protection: 'No protection',
-      });
+  const ok = restored === null && same((await snapshot(target.page)).chats, made.before.chats);
 
-      const ok = restored === null && same((await snapshot(target.page)).chats, runs[from].before.chats);
+  check(ok, `a ${engine} backup restores in ${next}`);
+};
 
-      check(ok, `a ${from} backup restores in ${to}`);
-    }
+// Without the service worker (blocked here, as in some private windows) the backup is built in memory.
+const withoutWorker = async (engine) => {
+  const browser = await browserFor(engine);
+  const context = await browser.newContext({ acceptDownloads: true, serviceWorkers: 'block' });
+  const page = await context.newPage();
 
-    // Without the service worker (blocked here, as in some private windows) the backup is built in memory.
-    for (const engine of engines) {
-      const browser = await browserFor(engine);
-      const context = await browser.newContext({ acceptDownloads: true, serviceWorkers: 'block' });
-      const page = await context.newPage();
+  await page.goto(APP_URL);
+  await create(page);
+  await seed(page, [CHATS[1]]);
 
-      await page.goto(APP_URL);
-      await create(page);
-      await seed(page, [CHATS[1]]);
+  const before = await snapshot(page);
+  const path = await exportBackup(page, { password: 'no worker here at all' });
+  const target = await device(engine);
 
-      const before = await snapshot(page);
-      const path = await exportBackup(page, { password: 'no worker here at all' });
-      const target = await device(engine);
+  const restored = await importBackup(target.page, path, {
+    password: 'no worker here at all',
+    protection: 'No protection',
+  });
+  const ok = restored === null && same((await snapshot(target.page)).chats, before.chats);
 
-      const restored = await importBackup(target.page, path, {
-        password: 'no worker here at all',
-        protection: 'No protection',
-      });
-      const ok = restored === null && same((await snapshot(target.page)).chats, before.chats);
+  check(ok, `[${engine}] backup without service worker`);
+};
 
-      check(ok, `[${engine}] backup without service worker`);
-    }
-
-    if (engines.includes('chromium') && BIG_MB > 0) {
-      await big();
-    }
+// Each device is a browser of its own: left open, all the parts' browsers would run the container out of memory.
+const alone = part => async () => {
+  try {
+    await part();
+  } finally {
+    await Promise.all(browsers.splice(0).map(browser => browser.close().catch(() => undefined)));
   }
+};
 
-  await filesOnce();
-} catch (err) {
-  fail(`crashed: ${err.stack ?? err}`);
-} finally {
-  await Promise.all(browsers.map(browser => browser.close().catch(() => undefined)));
-}
-
-finish();
+await runParts({
+  'whole chromium': alone(() => whole('chromium', 'firefox')),
+  'whole firefox': alone(() => whole('firefox', 'webkit')),
+  'whole webkit': alone(() => whole('webkit', 'chromium')),
+  'without worker chromium': alone(() => withoutWorker('chromium')),
+  'without worker firefox': alone(() => withoutWorker('firefox')),
+  'without worker webkit': alone(() => withoutWorker('webkit')),
+  'big': alone(big),
+  'once': alone(filesOnce),
+});

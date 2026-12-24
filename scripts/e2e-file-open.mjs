@@ -2,18 +2,19 @@
 // itself (pictures but SVG, video, audio, PDF), and downloads anything else, so a received HTML or SVG never runs in
 // the app's origin; tapping the rest of the bubble (or the right button, or a long press) opens its menu: Open,
 // Download, Reply, Forward, Delete. Playing a video doesn't open the menu. In Chromium, Firefox and WebKit, and
-// as a phone. It reaches into the app's modules, which only the dev server serves, so run it against that:
-//   VITE_TURN_URL= npx vite --port 5173 --strictPort &   then   node scripts/e2e-file-open.mjs [screenshot folder]
+// as a phone.
+//   npm run e2e -- file-open [--shots=folder]
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { chromium, devices, firefox, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
 const SHOTS = process.argv[2];
 const WIDE = { width: 1000, height: 760 };
 
-const { finish, note, section } = report;
+const { note, section } = report;
 
 const check = (what, ok) => report.check(ok, what);
 
@@ -304,15 +305,10 @@ if (SHOTS) {
   mkdirSync(SHOTS, { recursive: true });
 }
 
-try {
-  for (const type of [chromium, firefox, webkit]) {
-    await computer(type);
-  }
-
-  await phone('iphone', webkit, devices['iPhone 13']);
-  await phone('android', chromium, devices['Pixel 7']);
-} catch (err) {
-  report.fail(`crashed: ${err.stack ?? err.message}`);
-}
-
-finish();
+await runParts({
+  chromium: () => computer(chromium),
+  firefox: () => computer(firefox),
+  webkit: () => computer(webkit),
+  iphone: () => phone('iphone', webkit, devices['iPhone 13']),
+  android: () => phone('android', chromium, devices['Pixel 7']),
+});
