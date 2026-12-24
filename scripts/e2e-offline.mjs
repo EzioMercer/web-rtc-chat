@@ -201,11 +201,12 @@ const whole = (page, version) => page.evaluate(async (end) => {
   return Boolean(name && await caches.match(new URL('./', location.href).href, { cacheName: name }));
 }, `-test-${version}`);
 
-// A version's set and nothing else, with this many files.
+// A version's set and nothing else, with this many files. It is opened only once it is alone: opening one that the
+// worker has just deleted would make it again, empty.
 const onlySet = async (page, version, files) => {
-  const caches = await kept(page);
+  const names = await page.evaluate(() => caches.keys());
 
-  return caches.length === 1 && caches[0].name.includes(`-test-${version}-`) && caches[0].files === files;
+  return names.length === 1 && names[0].includes(`-test-${version}-`) && (await kept(page))[0].files === files;
 };
 
 // Reloads the page. With Playwright attached, Chromium's page sometimes stands still for good while a new version's
