@@ -1,4 +1,4 @@
-# Unit tests
+# Tests without a browser
 
 - `npm test` (Vitest, `tests/unit/`, a few seconds, no browser): what isn't screens or connections, e.g.
   `parseControl` (batches, file offers too) and `parseFileStart` against odd and hostile messages, batches (what goes
@@ -27,3 +27,16 @@
   change; when a change of behaviour is meant, change the test with it. Commits and the deploy run it too.
 - Files that don't use `vi.mock` share the modules they load (`vitest.config.ts`): put back what you change in one
   (`vi.unstubAllEnvs`, `vi.useRealTimers`, `sessions.clear()`).
+- **Two devices** (`tests/devices/`, also in `npm test`): whole apps without their screens (`harness/app.ts`: the store
+  and the thunks), each with its own modules, storage and network, in one process, in a time of their own (nothing waits
+  for real) and always the same way for the same seed. `createPair()` gives two that know each other: `anna.do(app =>
+  app.sendMessage(anna.chat, 'Hi'))` does what a screen would, `finish` waits for it, `pair.eventually(what, done)` lets
+  time pass, `reload`, `close` (killed: what wasn't written is lost), `goOffline`, `pair.breakAt` (the connection dies
+  right before or after one message arrives), `network.watch` (sees and may lose every message). Tests of what goes
+  between two people belong here: every kind of change at every awkward moment (`changes`: a new kind gets an entry
+  there), files that break anywhere (`files`), what waits, Delete chat, blocking, live locations and read marks
+  (`chats`), backups through the app's own functions (`backup`).
+- `random`: two people do random things while connections break and apps close, and their chats must agree in the end
+  (`harness/disagreements.ts` says what that means). A few short runs each time; after a change of how things are sent or
+  saved, many long ones: `SEEDS=1-200 STEPS=1000 npx vitest run --project devices random`. A failure names its seed and
+  what was done before it; the same seed does the same again.

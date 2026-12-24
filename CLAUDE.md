@@ -25,7 +25,7 @@ src/
   locales/    en.json (the keys' source), one file per language, glossary.md.
   hooks/ utils/ styles/ vendor/
 worker/       The Cloudflare TURN worker.
-tests/unit/   Vitest. scripts/  browser tests (e2e-*.mjs) and generators (make-*.mjs, check-*.mjs).
+tests/        Vitest: unit/, devices/ (two whole apps talking in one process). scripts/  browser tests (e2e-*.mjs) and generators (make-*.mjs, check-*.mjs).
 ```
 
 Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
@@ -113,8 +113,9 @@ the note with the code, in the place closest to it, and add to this file only wh
 
 ## Testing
 
-- `npm run build` must pass. `npm test` (Vitest, `tests/unit/`, a few seconds, no browser): run it before and after a
-  change; when a change of behaviour is meant, change the test with it.
+- `npm run build` must pass. `npm test` (Vitest, `tests/`, a few seconds, no browser): run it before and after a change; when a
+  change of behaviour is meant, change the test with it. What goes between two people is tested there too
+  (`tests/devices`), also with the connection breaking at any moment.
 - Browser tests are `scripts/e2e-*.mjs`, one per feature. The `e2e` skill says how to run them and which script checks
   what: use it before running, changing or adding one.
 

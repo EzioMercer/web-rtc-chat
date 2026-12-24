@@ -15,6 +15,7 @@ export default defineConfig({
     projects: [
       { test: { name: 'shared', include: files.filter(file => !mocking.includes(file)), isolate: false } },
       { test: { name: 'mocking', include: mocking } },
+      { test: { name: 'devices', include: ['tests/devices/*.test.ts'], isolate: false } },
     ],
   },
 });
