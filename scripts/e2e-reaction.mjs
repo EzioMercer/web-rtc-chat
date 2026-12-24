@@ -62,6 +62,13 @@ const waiting = page => run(page, `
   return store.getState().chat.manual?.waiting ?? [];
 `);
 
+// Not whether the waiting list is empty: a message whose time isn't settled yet is on it too.
+const hasToSend = page => run(page, `
+  const { hasToSend } = await import('/web-rtc-chat/src/store/chat/hasToSend.ts');
+
+  return hasToSend(store.getState().chat.manual);
+`);
+
 const arrived = (page, test, what) => waitFor(what, 15, async () => Boolean(await find(page, test)));
 
 const dispatchChat = (page, name, payload) => run(page, `
@@ -153,7 +160,7 @@ const pair = async (typeB, nameB) => {
     check(await reacted(b.page, three, { theirs: '👍' }, 'B got it'), 'B gets it');
     check(await chipsAre(b.page, three, ['👍'], 'B\'s chip'), 'B: their chip');
     check(await reacted(a.page, `p.${three}`, { mine: '👍' }, 'confirmed'), 'B confirms it');
-    check(!(await waiting(a.page)).includes(`p.${three}`), 'nothing left waiting');
+    check(!(await hasToSend(a.page)), 'nothing left to send');
 
     await reactFromMenu(b.page, `p.${one}`, '❤️');
     check(await reacted(a.page, one, { theirs: '❤️' }, 'A got B\'s'), 'theirs on our message');
