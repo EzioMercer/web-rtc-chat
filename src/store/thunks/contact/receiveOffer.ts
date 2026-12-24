@@ -1,4 +1,5 @@
 import { isPolite } from '../../../core/signaling/isPolite.ts';
+import { OfferAge, offerAge } from '../../../core/signaling/offerAge.ts';
 import { sendSignal } from '../../../core/signaling/sendSignal.ts';
 import { type SignalMessage, SignalType } from '../../../core/signaling/types.ts';
 import { closeSession } from '../../../core/webrtc/closeSession.ts';
@@ -13,12 +14,29 @@ import { sessionDetail, sessionLogged, sessionStatusChanged } from '../../sessio
 import type { AppThunk } from '../../store.ts';
 import { endCall } from '../call/endCall.ts';
 import { armTimeout } from './armTimeout.ts';
+import { connectContact } from './connectContact.ts';
 import { SessionStatus } from '../../sessions/types.ts';
 
 type Offer = Extract<SignalMessage, { t: SignalType.Offer }>;
 
-// A contact wants to connect: answer it.
-export const receiveOffer = (id: string, offer: Offer): AppThunk<Promise<void>> => async (dispatch, getState) => {
+// A contact wants to connect (they asked at `ts`, unix seconds): answer it.
+export const receiveOffer = (id: string, offer: Offer, ts: number): AppThunk<Promise<void>> => async (
+  dispatch,
+  getState,
+) => {
+  const age = offerAge(id, offer.sid, ts);
+
+  // They no longer wait for an answer to it.
+  if (age !== OfferAge.Fresh) {
+    // But they wanted to reach us just now and are probably still there: we ask them, unless we do already.
+    if (age === OfferAge.Old && !sessions.has(id)) {
+      dispatch(sessionLogged({ key: id, text: 'They asked to connect a while ago; asking them.' }));
+      void dispatch(connectContact(id));
+    }
+
+    return;
+  }
+
   // Fetched before looking at the current state, which may change meanwhile.
   await ensureTurnServers();
 

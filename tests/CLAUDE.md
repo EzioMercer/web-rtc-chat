@@ -32,7 +32,8 @@
   for real) and always the same way for the same seed. `createPair()` gives two that know each other: `anna.do(app =>
   app.sendMessage(anna.chat, 'Hi'))` does what a screen would, `finish` waits for it, `pair.eventually(what, done)` lets
   time pass, `reload`, `close` (killed: what wasn't written is lost), `goOffline`, `pair.breakAt` (the connection dies
-  right before or after one message arrives), `network.watch` (sees and may lose every message). Tests of what goes
+  right before or after one message arrives), `network.watch` (sees and may lose every message),
+  `network.keepNotes` (the relays keep notes for who listens later). Tests of what goes
   between two people belong here: every kind of change at every awkward moment (`changes`: a new kind gets an entry
   there), files that break anywhere (`files`), what waits, Delete chat, blocking, live locations and read marks
   (`chats`), backups through the app's own functions (`backup`).

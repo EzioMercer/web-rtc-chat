@@ -5,6 +5,13 @@ export const INVITE_TTL_MS = 10 * 60 * 1000;
 // its tab), so the answer normally comes within seconds.
 export const REVEAL_TIMEOUT_MS = 30_000;
 
+// An offer signed longer ago than this comes from a relay that kept it (many do, for a few minutes): the attempt it
+// belongs to is over. Longer than an attempt waits for its answer (ANSWER_TIMEOUT_MS) and two clocks usually differ.
+export const OLD_OFFER_S = 40;
+
+// Offers a relay kept come together, within this long.
+export const KEPT_TOGETHER_MS = 10_000;
+
 // Emojis in the safety code of a contact added with an invite. 4 from 256 is 1 chance in 4.3 billion, and enough,
 // because the invite hides the inviter's key until the other side has sent theirs: someone in the middle gets one
 // blind try and can't search for a matching key (see inviteCommitment).

@@ -13,6 +13,12 @@ paths:
 
 # Contacts, the chat list, profiles, Notes
 
+- **Trying someone who isn't there** (`connectWaiting`, looked at every `RETRY_CHECK_MS`): whoever something waits for,
+  and the open chat, is asked again `retryPause` after the last try (`tries`: how many, when, whether a relay took it),
+  one every `RETRY_SPREAD_MS`; a connection that opens and opening the chat start it anew. The pauses fit how long
+  relays keep a note: their app, opened up to 5 minutes later, still gets ours. If it is `OfferAge.Old` by then (we
+  stopped waiting for that answer), it asks us instead (`receiveOffer`), as we do when an answer comes too late
+  (`receiveAnswer`).
 - **Last connected** (`Contact.lastConnected`, `noteConnected`): set when a contact's connection opens, when it
   closes, and every `LAST_CONNECTED_EVERY_MS` while open (from `watchPaths`' minute check), saved with the contacts.
   The header shows "online" or `formatLastConnected` (calendar days, weeks, months, years). Only what this device

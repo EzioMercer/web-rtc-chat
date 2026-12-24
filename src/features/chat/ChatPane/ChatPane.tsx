@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { inviteSafetyCode } from '../../../core/signaling/inviteSafetyCode.ts';
 import { verifiedSet } from '../../../store/contacts/contactsSlice.ts';
 import { connectContact } from '../../../store/thunks/contact/connectContact.ts';
@@ -19,9 +19,6 @@ import { IconButtonVariant } from '../../../ui/IconButton/IconButtonVariant.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { contactName } from '../../../store/contacts/contactName.ts';
 import { shownName } from '../../../core/contacts/shownName.ts';
-
-// While a contact's chat is open and they are offline, check again this often.
-const RETRY_MS = 20_000;
 
 type Props = {
   id: string;
@@ -44,16 +41,6 @@ export const ChatPane = ({ id }: Props) => {
   // "yesterday" and "3 days ago" move on at midnight.
   const today = useToday();
   const relay = connected && route === SessionRoute.Relay;
-
-  useEffect(() => {
-    if (status !== SessionStatus.Offline) {
-      return;
-    }
-
-    const timer = window.setInterval(() => void dispatch(connectContact(id)), RETRY_MS);
-
-    return () => window.clearInterval(timer);
-  }, [dispatch, id, status]);
 
   if (!contact) {
     return null;

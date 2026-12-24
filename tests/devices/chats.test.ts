@@ -85,6 +85,36 @@ describe('what waited', () => {
     expect(texts(anna)).toEqual(['Once']);
   });
 
+  it('goes to someone who was away once they open the app or minutes later, whichever chat is open', async () => {
+    const pair = await createPair();
+    const { anna, boris, clock } = pair;
+
+    anna.do(app => app.selectConversation(null));
+    boris.do(app => app.selectConversation(null));
+    boris.close();
+    await clock.pass(MINUTE);
+    write(anna, 'No relay keeps a note');
+    await clock.pass(37 * MINUTE);
+    await boris.open();
+    await pair.eventually('they got it with the next try', () => quiet(pair), 4 * MINUTE + 5_000);
+    expect(texts(boris)).toEqual(['No relay keeps a note']);
+
+    pair.network.keepNotes(5 * MINUTE);
+    boris.close();
+    await clock.pass(MINUTE);
+    write(anna, 'The relays keep them');
+
+    // Whatever the time since the last try: before our wait for their answer ends, and long after.
+    for (const wait of [7 * MINUTE + 10_000, 11 * MINUTE + 50_000, 21 * MINUTE + 130_000]) {
+      await clock.pass(wait);
+      await boris.open();
+      await pair.eventually(`they got it at once after ${wait} ms`, () => quiet(pair), 10_000);
+      boris.close();
+      await clock.pass(MINUTE);
+      write(anna, `After ${wait}`);
+    }
+  });
+
   it('edits are made in turn, whatever of them arrived before', async () => {
     const pair = await createPair();
     const { anna, boris } = pair;
@@ -323,6 +353,8 @@ describe('read marks', () => {
     const id = write(boris, 'Read me');
 
     await settled(pair);
+    // The open chat connects by itself.
+    anna.do(app => app.selectConversation(null));
     anna.goOffline();
     await clock.pass(MINUTE);
     anna.do(app => app.seeMessages(anna.chat, `p.${id}`));

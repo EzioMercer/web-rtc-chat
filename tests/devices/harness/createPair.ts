@@ -53,8 +53,8 @@ export const createPair = async (seed = 1) => {
         throw new Error(`Never happened: ${what}\n${logs.join('\n')}`);
       }
     },
-    // `side` opens the chat, which connects, and again each minute until it did: nobody tries again on their own when
-    // the other side didn't hear.
+    // `side` opens the chat, which connects, and again each minute until it did: with the chat closed and nothing to
+    // send, nobody tries again.
     connect: async (side: Side = anna) => {
       for (let tries = 0; tries < 10 && !pair.isConnected(); tries += 1) {
         side.do(app => app.selectConversation(side.chat));

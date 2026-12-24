@@ -1,4 +1,5 @@
-import { EXPIRE_CHECK_MS } from '../../../core/webrtc/config.ts';
+import { renewRelays } from '../../../core/nostr/renewRelays.ts';
+import { EXPIRE_CHECK_MS, RETRY_CHECK_MS } from '../../../core/webrtc/config.ts';
 import { onlineChanged } from '../../app/appSlice.ts';
 import { messagesExpired } from '../../chat/chatSlice.ts';
 import { connectWaiting } from '../chat/connectWaiting.ts';
@@ -19,8 +20,8 @@ const DAY_CHECK_MS = 60_000;
 let started = false;
 
 // Starts listening for contacts, ends live locations whose time is up and stops sending stops no longer needed,
-// connects to contacts we have something waiting for (now, and whenever the device is back online), and opens an
-// invite the page was opened with.
+// connects to contacts we have something waiting for (now, whenever the device is back online, and again every few
+// minutes while they don't answer), and opens an invite the page was opened with.
 export const afterUnlock = (): AppThunk => (dispatch) => {
   if (!started) {
     started = true;
@@ -29,8 +30,10 @@ export const afterUnlock = (): AppThunk => (dispatch) => {
     window.addEventListener('offline', () => dispatch(onlineChanged(false)));
     window.addEventListener('online', () => {
       dispatch(onlineChanged(true));
-      dispatch(connectWaiting());
+      void renewRelays();
+      dispatch(connectWaiting(0));
     });
+    window.setInterval(() => dispatch(connectWaiting()), RETRY_CHECK_MS);
   }
 
   // The world's time may have come before the unlock: what was stamped without it, on an earlier page, takes it now,
@@ -40,7 +43,7 @@ export const afterUnlock = (): AppThunk => (dispatch) => {
   saveClock();
   dispatch(onlineChanged(navigator.onLine));
   dispatch(messagesExpired(now()));
-  dispatch(connectWaiting());
+  dispatch(connectWaiting(0));
 
   void dispatch(refreshMailboxes());
 

@@ -43,7 +43,7 @@ export const handleSignal = (mailbox: string, plaintext: string): AppThunk<Promi
   }
 
   if (body.msg.t === SignalType.Offer) {
-    await dispatch(receiveOffer(contact.id, body.msg));
+    await dispatch(receiveOffer(contact.id, body.msg, body.ts));
   } else if (body.msg.t === SignalType.Answer) {
     await dispatch(receiveAnswer(contact.id, body.msg));
   } else if (body.msg.t === SignalType.Ice) {

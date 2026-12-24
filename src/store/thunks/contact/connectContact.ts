@@ -13,6 +13,7 @@ import { sessionDetail, sessionStatusChanged } from '../../sessions/sessionsSlic
 import type { AppThunk } from '../../store.ts';
 import { isCutOff } from '../../contacts/isCutOff.ts';
 import { armTimeout } from './armTimeout.ts';
+import { tries } from './tries.ts';
 import { SessionStatus } from '../../sessions/types.ts';
 import { SignalType } from '../../../core/signaling/types.ts';
 import { errorMessage } from '../app/errorMessage.ts';
@@ -36,8 +37,8 @@ export const connectContact = (id: string): AppThunk<Promise<void>> => async (di
   const contact = getState().contacts.list.find(c => c.id === id);
   const status = getState().sessions.status[id];
 
-  // Offline on purpose while a backup runs (see goOffline), or no network at all: back online, every contact with
-  // something waiting is tried (see afterUnlock).
+  // Offline on purpose while a backup runs (see goOffline), or no network at all: back online, everyone we want to
+  // reach is tried (see connectWaiting).
   if (getState().app.paused || !getState().app.online) {
     return;
   }
@@ -50,7 +51,9 @@ export const connectContact = (id: string): AppThunk<Promise<void>> => async (di
 
   const old = sessions.get(id);
   const started = performance.now();
+  const attempt = { count: (tries.get(id)?.count ?? 0) + 1, at: started, sent: false };
 
+  tries.set(id, attempt);
   preparing.set(id, started);
   dispatch(sessionStatusChanged({ key: id, status: SessionStatus.Connecting }));
   dispatch(sessionDetail({ key: id, detail: { key: 'connect.preparing' } }));
@@ -98,6 +101,8 @@ export const connectContact = (id: string): AppThunk<Promise<void>> => async (di
     session.signaled = true;
 
     const relays = await sendSignal(contact, { t: SignalType.Offer, sid: session.sid, sdp: session.sentOffer });
+
+    attempt.sent = true;
 
     // Replaced by their attempt while the request was on its way.
     if (sessions.get(id) !== session) {

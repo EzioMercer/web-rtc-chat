@@ -49,7 +49,8 @@ paths:
 - **Sending and deleting** (`store/thunks/chat`): ours is `pending` until confirmed (see Batches), `sent` while the open connection
   took it (cleared by `connectionLost`), `tried` once one did: ◷ / ↻ / ✓ / ✓✓, and a green ✓✓ once read (see Read marks; `ui/DeliveryMark`); only ◷ offers
   "Don't send". `app.online` follows the browser: offline, `connectContact` doesn't try; back online and after
-  unlock, `connectWaiting` connects every contact with something waiting. `sendPending` resends texts, locations
+  unlock, `connectWaiting` connects every contact with something waiting, and goes on trying those who don't answer
+  (see `.claude/rules/contacts.md`). `sendPending` resends texts, locations
   (a live one's start) and `FileStatus.Waiting` files (`uploadFile`, from the start, bytes saved when chosen), until
   they are confirmed, however long: there is no time after which ours stop going. A file that failed (missing on
   the device, too big for the relay) offers Send again (`sendAgain`, to the end). `deleteMessage` is Delete

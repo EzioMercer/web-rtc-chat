@@ -213,7 +213,10 @@ the build follows.
      you are both online (✓ sent, ✓✓ saved on their device, a green ✓✓ they saw it), however long that takes: there
      is no server to hold it, so it goes the next time both apps are open. Everything that waited (texts, edits,
      deletes, pins, reactions, what you read) goes together, and their app confirms it only once it is saved there. If the connection
-     breaks before ✓✓, it shows ↻ and goes again; a file starts over. When the device is back online, the app connects to everyone it has something waiting for. A file
+     breaks before ✓✓, it shows ↻ and goes again; a file starts over. When the device is back online, the app connects to everyone it
+     has something waiting for, and tries again those who don't answer: after 1, 2, then every 4 minutes, every 10 when
+     you last connected a day ago or more, every 20 after a week. When they open their app meanwhile, the two usually
+     connect at once: it finds your last try waiting, or tries you. A file
      that couldn't be sent (gone from the device, or too big for the relay) offers **Send again**, which puts it at
      the end of the chat.
    - **Order and time:** a message joins the chat at the end when you write it, and theirs when it arrives, with the
@@ -259,7 +262,7 @@ the build follows.
      were last connected to them: the time today, "yesterday", the number of days within a week, then weeks, months
      and years, counted by the calendar. It is what your device saw, saved only there (renewed every 5 minutes while
      connected), not when they were last online: nothing is sent for it, and the app connects to a contact only when
-     there is something to send or their chat is open.
+     there is something to send, their chat is open, or their app has just asked for it.
    - **Blocking** (a contact's menu): a call with them ends and the connection closes. Then the app stops listening
      on their mailboxes and never connects to them, so their notes don't even reach your device, and nothing is sent
      to them: to them you just stay offline (they keep the name and picture they already had, but get no changes).

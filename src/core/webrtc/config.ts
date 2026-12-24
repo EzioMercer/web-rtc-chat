@@ -124,6 +124,26 @@ export const RESCUE_TIMEOUT_MS = 15_000;
 // Wait this long before each automatic reconnect attempt after a connection dropped.
 export const RECONNECT_DELAYS_MS = [2000, 5000, 15_000];
 
+// Trying to reach someone who doesn't answer (their chat is open, or something waits for them): the next try starts
+// this long after the last one started, longer each time. Shorter than many relays keep a note (5 minutes, see
+// SIGNAL_KIND), so whoever opens the app usually finds one waiting and connects at once (see receiveOffer).
+export const RETRY_PAUSES_MS = [60_000, 2 * 60_000, 4 * 60_000];
+
+// Their chat isn't open and we were last connected this long ago (ms): at least this pause.
+const DAY_MS = 24 * 60 * 60_000;
+
+export const RETRY_AWAY = [{ away: DAY_MS, pause: 10 * 60_000 }, { away: 7 * DAY_MS, pause: 20 * 60_000 }];
+
+// No relay took the last request, so nobody was bothered: again after this long.
+export const RETRY_UNSENT_MS = 20_000;
+
+// Coming back to the app after a while tries everyone we want to reach whose last try is at least this long ago.
+export const RETRY_BACK_MS = 60_000;
+
+// How often we look who is to be tried again, and the time between two of them, so many aren't tried at once.
+export const RETRY_CHECK_MS = 10_000;
+export const RETRY_SPREAD_MS = 500;
+
 // A file's channel that came before its offer was handled (see receiveFile) waits this long for it, then is refused
 // (the file goes again with the next connection).
 export const FILE_OFFER_WAIT_MS = 2_000;

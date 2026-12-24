@@ -16,8 +16,9 @@ export enum Fault {
 
 export type Watcher = (from: string, data: Data, label: string) => Fault | null;
 
-type Note = { mailbox: string; event: object };
-type Subscription = { page: Page; mailboxes: Set<string>; onevent: (event: object) => void };
+type Note = { mailbox: string; event: object; at: number };
+type Listener = { onevent: (event: object) => void; oneose?: () => void; onclose?: () => void };
+type Subscription = Omit<Listener, 'oneose'> & { page: Page; urls: Set<string>; mailboxes: Set<string> };
 
 // Between two devices, and from a device to a relay and back.
 const TRAVEL_MS = 30;
@@ -497,18 +498,45 @@ export const createNetwork = (clock: Clock) => {
   }
 
   const subscriptions = new Set<Subscription>();
+  // The notes the relays still have, and how long they keep one (ms): not at all, unless told otherwise.
+  let kept: Note[] = [];
+  let keepMs = 0;
 
-  // The relays, as nostr-tools' pool shows them to `page`: a note goes to whoever listens right now and isn't kept.
+  const end = (subscription: Subscription) => {
+    if (subscriptions.delete(subscription)) {
+      subscription.onclose?.();
+    }
+  };
+
+  // The relays, as nostr-tools' pool shows them to `page`: a note goes to whoever listens right now, and to whoever
+  // begins to while it is kept.
   const poolFor = (page: Page) => class {
     private readonly urls = new Set<string>();
 
-    subscribeMany(urls: string[], filter: Record<string, string[]>, { onevent }: Pick<Subscription, 'onevent'>) {
-      const subscription = { page, mailboxes: new Set(filter['#p']), onevent };
+    subscribeMany(urls: string[], filter: Record<string, string[]>, { onevent, oneose, onclose }: Listener) {
+      const mailboxes = new Set(filter['#p']);
+      const subscription: Subscription = { page, urls: new Set(urls), mailboxes, onevent, onclose };
 
       urls.forEach(url => this.urls.add(url));
       subscriptions.add(subscription);
+      clock.start(page, () => {
+        if (!subscriptions.has(subscription)) {
+          return;
+        }
 
-      return { close: () => subscriptions.delete(subscription) };
+        if (page.online()) {
+          kept = kept.filter(({ at }) => clock.now() - at < keepMs);
+          kept.filter(({ mailbox }) => mailboxes.has(mailbox)).forEach(({ event }) => onevent(event));
+        }
+
+        oneose?.();
+
+        if (!page.online()) {
+          end(subscription);
+        }
+      }, page.online() ? 2 * TRAVEL_MS : RELAY_REFUSED_MS);
+
+      return { close: () => end(subscription) };
     }
 
     publish(urls: string[], event: Note['event'] & { tags: string[][] }) {
@@ -517,11 +545,17 @@ export const createNetwork = (clock: Clock) => {
       urls.forEach(url => this.urls.add(url));
 
       if (page.online()) {
-        clock.start(world, () => subscriptions.forEach((subscription) => {
-          if (subscription.mailboxes.has(mailbox) && subscription.page.alive && subscription.page.online()) {
-            subscription.onevent(event);
+        clock.start(world, () => {
+          if (keepMs) {
+            kept.push({ mailbox, event, at: clock.now() });
           }
-        }), 2 * TRAVEL_MS);
+
+          subscriptions.forEach((subscription) => {
+            if (subscription.mailboxes.has(mailbox) && subscription.page.alive && subscription.page.online()) {
+              subscription.onevent(event);
+            }
+          });
+        }, 2 * TRAVEL_MS);
       }
 
       return urls.map(() => new Promise<string>((resolve, reject) => {
@@ -539,8 +573,27 @@ export const createNetwork = (clock: Clock) => {
       return new Map([...this.urls].map(url => [url, page.online()]));
     }
 
+    // One relay's connection, as far as the app asks it whether it still works.
+    async ensureRelay() {
+      return {
+        connected: page.online(),
+        subscribe: (_: unknown, { oneose, onclose }: Omit<Listener, 'onevent'>) => {
+          if (page.online()) {
+            clock.start(page, () => oneose?.(), 2 * TRAVEL_MS);
+          }
+
+          return { close: () => onclose?.() };
+        },
+      };
+    }
+
     close(urls: string[]) {
       urls.forEach(url => this.urls.delete(url));
+      subscriptions.forEach((subscription) => {
+        if (subscription.page === page && urls.some(url => subscription.urls.has(url))) {
+          end(subscription);
+        }
+      });
     }
   };
 
@@ -552,6 +605,10 @@ export const createNetwork = (clock: Clock) => {
       }
     },
     poolFor,
+    // The relays keep each note this long from now on, for who begins to listen later.
+    keepNotes: (ms: number) => {
+      keepMs = ms;
+    },
     // Looks at each message just before it arrives, until told otherwise.
     watch: (look: Watcher | null) => {
       watcher = look;

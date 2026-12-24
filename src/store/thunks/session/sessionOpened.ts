@@ -13,6 +13,7 @@ import type { AppThunk } from '../../store.ts';
 import { noteConnected } from '../contact/noteConnected.ts';
 import { reconnectAttempts } from '../contact/reconnectAttempts.ts';
 import { startRotation } from '../contact/startRotation.ts';
+import { tries } from '../contact/tries.ts';
 import { offerProfile } from '../profile/offerProfile.ts';
 import { sendPending } from '../chat/sendPending.ts';
 import { checkRoute } from './checkRoute.ts';
@@ -69,6 +70,7 @@ export const sessionOpened = (session: Session): AppThunk<Promise<void>> => asyn
   }
 
   reconnectAttempts.delete(session.key);
+  tries.delete(session.key);
   dispatch(sessionStatusChanged({ key: session.key, status: SessionStatus.Connected }));
   dispatch(sessionDetail({ key: session.key, detail: null }));
   dispatch(startRotation(session.key));

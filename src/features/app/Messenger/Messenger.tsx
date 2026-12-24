@@ -7,14 +7,14 @@ import { historySaver } from '../../../core/history/historySaver.ts';
 import { renewRelays } from '../../../core/nostr/renewRelays.ts';
 import { useCallSounds } from '../../calls/useCallSounds.ts';
 import { seeConversation } from '../../../store/thunks/chat/seeConversation.ts';
-import { connectContact } from '../../../store/thunks/contact/connectContact.ts';
+import { connectWaiting } from '../../../store/thunks/chat/connectWaiting.ts';
 import { openInvite } from '../../../store/thunks/invite/openInvite.ts';
 import { revokeFiles } from '../../../store/thunks/chat/revokeFiles.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { store } from '../../../store/store.ts';
 import { NOTES_KEY } from '../../../core/chat/config.ts';
-import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
+import { MANUAL_KEY, RETRY_BACK_MS } from '../../../core/webrtc/config.ts';
 import { CallBanner } from '../../calls/CallBanner/CallBanner.tsx';
 import { ChatPane } from '../../chat/ChatPane/ChatPane.tsx';
 import { EmptyPane } from '../EmptyPane/EmptyPane.tsx';
@@ -50,20 +50,11 @@ export const Messenger = () => {
       }
     };
 
-    // The network came back (e.g. Wi-Fi to mobile data): reconnect the open conversation.
-    const reconnectSelected = () => {
-      const { ui, contacts } = store.getState();
-
-      if (ui.selected && contacts.list.some(c => c.id === ui.selected)) {
-        void dispatch(connectContact(ui.selected));
-      }
-    };
-
     let hiddenAt = 0;
 
     // Coming back to the tab, what came to the open conversation meanwhile is seen. After a while in the background
-    // (phones pause apps there, and relay connections may have died), the relay connections are tested, the dead ones
-    // opened again, and the open conversation reconnects.
+    // (phones pause apps there, and relay connections may have died), the relay connections are tested and the dead
+    // ones opened again, and whoever we want to reach is tried, unless they just were.
     const onVisible = () => {
       const key = store.getState().ui.selected;
 
@@ -79,7 +70,7 @@ export const Messenger = () => {
 
       if (hiddenAt && performance.now() - hiddenAt > BACKGROUND_RENEW_MS) {
         void renewRelays();
-        reconnectSelected();
+        dispatch(connectWaiting(RETRY_BACK_MS));
       }
 
       hiddenAt = 0;
@@ -91,13 +82,11 @@ export const Messenger = () => {
       Object.values(store.getState().chat.conversations).forEach(revokeFiles);
     };
 
-    window.addEventListener('online', reconnectSelected);
     window.addEventListener('hashchange', onHash);
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('pagehide', onHide);
 
     return () => {
-      window.removeEventListener('online', reconnectSelected);
       window.removeEventListener('hashchange', onHash);
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('pagehide', onHide);
