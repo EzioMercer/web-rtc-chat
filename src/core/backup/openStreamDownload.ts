@@ -99,7 +99,10 @@ export const openStreamDownload = async (name: string): Promise<ByteSink | null>
       port.postMessage('end');
       finish();
     },
+    // Also while a write waits for a download that stands still (paused, or the browser stopped the worker).
     abort: () => {
+      cancelled = true;
+      wake?.();
       port.postMessage('abort');
       finish();
     },

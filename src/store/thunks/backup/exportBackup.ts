@@ -77,6 +77,7 @@ export const exportBackup = (
 
     signal.throwIfAborted();
     sink = await openStreamDownload(name) ?? openMemoryDownload(name);
+    signal.addEventListener('abort', sink.abort);
     dispatch(jobStarted({ kind: KIND, total: backupWork(backup, list) }));
     void write(sink, backup, list).then(finish);
 
