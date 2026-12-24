@@ -54,6 +54,7 @@ import {
   echoGuardChosen,
   formatsChosen,
   mapChosen,
+  pauseUnseenVideoChosen,
   settingsLoaded,
   skipKnownFilesChosen,
   tellSeenChosen,
@@ -103,7 +104,14 @@ persistence.startListening({
 
 // Saves this device's (encrypted) settings whenever the user changes one.
 persistence.startListening({
-  matcher: isAnyOf(echoGuardChosen, formatsChosen, mapChosen, skipKnownFilesChosen, tellSeenChosen),
+  matcher: isAnyOf(
+    echoGuardChosen,
+    formatsChosen,
+    mapChosen,
+    pauseUnseenVideoChosen,
+    skipKnownFilesChosen,
+    tellSeenChosen,
+  ),
   effect: async (_action, api) => {
     await saveSettings((api.getState() as { settings: SettingsState }).settings);
   },

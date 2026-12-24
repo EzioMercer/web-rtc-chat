@@ -39,3 +39,4 @@ export { replyStarted } from '../../../src/store/ui/uiSlice.ts';
 export { skipKnownFilesChosen, tellSeenChosen } from '../../../src/store/settings/settingsSlice.ts';
 export { loadFileBlob } from '../../../src/core/history/loadFileBlob.ts';
 export { loadOlder } from '../../../src/store/thunks/pages/loadOlder.ts';
+export { pauseUnseenVideoChosen } from '../../../src/store/settings/settingsSlice.ts';
