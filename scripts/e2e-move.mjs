@@ -13,7 +13,12 @@ import { report } from './report.mjs';
 const { check, fail, note } = report;
 
 const user = async (name) => {
-  const opened = await newUser(chromium, name, { media: true, viewport: { width: 420, height: 800 } });
+  const opened = await newUser(chromium, name, {
+    media: true,
+    viewport: { width: 420, height: 800 },
+    // The page's clock can be moved on (see testMove).
+    ready: context => context.clock.install(),
+  });
 
   // The made-up microphones can sound like an echo: its question would cover the message box.
   await opened.page.addLocatorHandler(
@@ -114,7 +119,11 @@ const testMove = async (a, b) => {
   await b.getByPlaceholder('Type a message…').press('Enter');
   check(await waitFor('chat', 10, () => a.getByText('after the move').count()), 'chat goes on after the move');
 
-  check(await waitFor('old closed', 45, bothIn(a, b, null)), 'the move ends after the hold time');
+  // The hold time (MOVE_HOLD_MS) passes at once.
+  check(await bothIn(a, b, 'Holding')(), 'the old connection is kept for a while');
+  await a.clock.fastForward(30_000);
+  await b.clock.fastForward(30_000);
+  check(await waitFor('old closed', 15, bothIn(a, b, null)), 'the move ends after the hold time');
   check(await inApp(a, () => window.oldPeer.connectionState === 'closed'), 'the old connection is closed');
   check(await a.getByRole('button', { name: 'End', exact: true }).count() === 1, 'the call is still on');
 };

@@ -21,6 +21,7 @@ import { showConnected } from './lib/showConnected.mjs';
 import { setHidden } from './lib/setHidden.mjs';
 import { sendPendingIn } from './lib/sendPendingIn.mjs';
 import { sendText } from './lib/sendText.mjs';
+import { saveHistory } from './lib/saveHistory.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { blockWorldTime } from './worldTime.mjs';
 import { report } from './report.mjs';
@@ -218,7 +219,7 @@ const unread = async (type, name) => {
   const late = { key: KEY, id: 'late1', text: 'written first' };
 
   await dispatch(b.page, 'store/chat/chatSlice.ts', 'messageQueued', late);
-  await pause(1500);
+  await pause(300);
   await fromB(a, b, 'read before');
   await select(a.page, KEY);
   await select(a.page, null);
@@ -240,11 +241,7 @@ const unread = async (type, name) => {
 
   const before = await count(a.page);
 
-  await a.page.evaluate(async () => {
-    const { historySaver } = await import('/web-rtc-chat/src/core/history/historySaver.ts');
-
-    await historySaver.flush();
-  });
+  await saveHistory(a.page);
   await a.page.reload();
   await a.page.getByRole('button', { name: 'Settings' }).waitFor();
   await waitFor('the chat loaded', 10, async () => (await state(a.page)).messages.length > 0);
@@ -252,11 +249,7 @@ const unread = async (type, name) => {
   check(await row(a.page).getAttribute('aria-label') === `Peer, ${before} unread`, 'and the row says so');
   await menu(a.page, 'Mark as read');
   await menu(a.page, 'Mark as unread');
-  await a.page.evaluate(async () => {
-    const { historySaver } = await import('/web-rtc-chat/src/core/history/historySaver.ts');
-
-    await historySaver.flush();
-  });
+  await saveHistory(a.page);
   await a.page.reload();
   await a.page.getByRole('button', { name: 'Settings' }).waitFor();
   await waitFor('the chat loaded', 10, async () => (await state(a.page)).messages.length > 0);
@@ -299,11 +292,7 @@ const unread = async (type, name) => {
 
   check(Object.keys(await allUnread()).length === 0, 'Mark all as read clears the count and the dot');
   check(await markAll.count() === 0, 'and then it hides');
-  await a.page.evaluate(async () => {
-    const { historySaver } = await import('/web-rtc-chat/src/core/history/historySaver.ts');
-
-    await historySaver.flush();
-  });
+  await saveHistory(a.page);
   await a.page.reload();
   await a.page.getByRole('button', { name: 'Settings' }).waitFor();
   await waitFor('the chat loaded', 10, async () => (await state(a.page)).messages.length > 0);
@@ -326,10 +315,10 @@ const days = async (type, name) => {
     timezoneId,
     serviceWorkers: 'block',
     ready: async (context) => {
-      // 25 November 2026, 23:00 there.
+      // 25 November 2026, two minutes to midnight there.
       // The app goes by the page's clock only while no service tells it the world's time.
       await blockWorldTime(context);
-      await context.clock.install({ time: new Date('2026-11-25T23:00:00+14:00') });
+      await context.clock.install({ time: new Date('2026-11-25T23:58:00+14:00') });
     },
   });
 
@@ -387,7 +376,7 @@ const days = async (type, name) => {
   }
 
   // Midnight passes: Today becomes Yesterday by itself.
-  await a.page.clock.runFor(2 * 60 * 60 * 1000);
+  await a.page.clock.runFor(5 * 60 * 1000);
   await pause(300);
 
   const later = await labels();

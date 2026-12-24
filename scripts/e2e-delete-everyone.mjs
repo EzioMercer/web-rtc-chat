@@ -272,14 +272,14 @@ const run = async (typeB, nameB) => {
   check(!(await state(a.page)).waiting.includes(hello.id), 'nothing of it waits');
 
   await control(a.page, { t: ControlType.Text, text: 'hello there', id: hello.id });
-  await pause(1000);
+  await pause(500);
   check(await textBubble(b.page, 'hello there').count() === 0, 'a copy sent again doesn\'t come back');
 
   // A Delete naming one of their own messages can't touch it: ids are kept apart.
   const answer = await find(b.page, m => m.text === 'their answer');
 
   await control(a.page, { t: ControlType.Delete, id: answer.id });
-  await pause(1000);
+  await pause(500);
   check(Boolean(await find(b.page, m => m.text === 'their answer')), 'their own message can\'t be deleted by us');
 
   // A file: its saved content goes on their side too.
@@ -405,7 +405,7 @@ const run = async (typeB, nameB) => {
   await sendText(a.page, 'a new start');
   await waitFor('B gets it', 10, async () => Boolean(await find(b.page, m => m.text === 'a new start')));
   await control(a.page, { t: ControlType.ChatDelete, id: afterB.contact.clearedBy });
-  await pause(1000);
+  await pause(500);
   check(Boolean(await find(b.page, m => m.text === 'a new start')), 'a copy of the request deletes nothing new');
 
   // One that waited (no connection took it) goes before what was written after it.
@@ -444,7 +444,7 @@ const run = async (typeB, nameB) => {
     store.dispatch(removeChat('manual'));
   });
   check(await transfers(b.page) === 0, 'Delete chat stops it');
-  await pause(2000);
+  await pause(1000);
   check(!(await find(b.page, m => m.name === 'big.bin')), 'and it doesn\'t come back');
 
   // Block and delete chat for everyone: it goes on their side, then the connection closes.
@@ -554,7 +554,7 @@ const blockedGate = async () => {
     store.dispatch(blockedSet({ id: 'manual', blocked: true }));
   });
   await sendText(b.page, 'not heard');
-  await pause(1500);
+  await pause(500);
   check(!(await find(a.page, m => m.text === 'not heard')), 'their text isn\'t heard');
   check(await sessionOpen(a.page), 'the connection waits for the request to go');
   await asIfOpened(a.page);

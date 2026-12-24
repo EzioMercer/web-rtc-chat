@@ -24,6 +24,7 @@ import { showManual } from './lib/showManual.mjs';
 import { sendPendingIn } from './lib/sendPendingIn.mjs';
 import { sendText } from './lib/sendText.mjs';
 import { messages } from './lib/messages.mjs';
+import { saveHistory } from './lib/saveHistory.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
@@ -312,7 +313,7 @@ const pair = async (typeB, nameB) => {
         items: [{ t: 19, id: messageId, v: step.v, changes: step.changes }],
       }));
     }, id);
-    await pause(1000);
+    await pause(500);
     check((await byId(b.page, theirs)).edited === 2, 'one out of turn isn\'t made');
     check((await byId(a.page, id)).edits?.map(step => step.v).join() === '3,4', 'A keeps both to send');
     await unmute(a.page);
@@ -395,7 +396,7 @@ const pair = async (typeB, nameB) => {
     check(await field(a.page).inputValue() === 'kept text', 'the box gets back what was written');
 
     section(`Chromium and ${nameB}: after a reload`);
-    await pause(2500);
+    await saveHistory(a.page);
     await a.page.reload();
     await a.page.getByRole('button', { name: 'Settings' }).waitFor();
     await waitFor('history', 10, async () => (await byId(a.page, id)) !== undefined);

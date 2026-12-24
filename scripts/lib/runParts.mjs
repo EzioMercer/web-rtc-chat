@@ -6,7 +6,7 @@ import { report } from '../report.mjs';
 // ONLY picks some by the words in their names: ONLY=drawn, ONLY='pair webkit'; commas for more, ONLY=firefox,iphone.
 export const runParts = async (parts) => {
   const { LIST, ONLY, PART } = process.env;
-  const picked = ONLY?.split(',').map(words => words.trim().split(/\s+/));
+  const picked = ONLY && ONLY.split(',').map(words => words.trim().split(/\s+/));
 
   const isPicked = name => !picked || picked.some(words => words.every(word => name.split(' ').includes(word)));
 

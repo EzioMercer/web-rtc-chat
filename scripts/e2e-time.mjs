@@ -18,6 +18,7 @@ import { createIdentity } from './lib/createIdentity.mjs';
 import { addContact } from './lib/addContact.mjs';
 import { showConnected } from './lib/showConnected.mjs';
 import { dispatch } from './lib/dispatch.mjs';
+import { saveHistory } from './lib/saveHistory.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 import { fakeWorldTime } from './worldTime.mjs';
@@ -73,6 +74,13 @@ const clock = page => page.evaluate(async () => {
     device: Date.now(),
     clockOff: store.getState().app.clockOff,
   };
+});
+
+// Waits for the running check of the world's time, or makes one: until the services answered or were given up.
+const asked = page => page.evaluate(async () => {
+  const { checkTime } = await import('/web-rtc-chat/src/core/time/checkTime.ts');
+
+  await checkTime();
 });
 
 const checked = page => waitFor('a time check', 15, async () => (await clock(page)).known);
@@ -164,7 +172,7 @@ const services = async (type, name) => {
   a.services.world = () => null;
   await a.page.reload();
   await a.page.getByRole('button', { name: 'Settings' }).waitFor();
-  await pause(4000);
+  await asked(a.page);
   c = await clock(a.page);
   check(!c.known && c.everChecked, 'no service answers after a reload: not known now, but known before');
   check(near(c.now, Date.now() + ahead, 2500), 'the saved difference stands in');
@@ -223,7 +231,7 @@ const services = async (type, name) => {
   const none = await user(type, name, () => null);
 
   await createIdentity(none.page);
-  await pause(4000);
+  await asked(none.page);
   c = await clock(none.page);
   check(!c.known && !c.everChecked && near(c.now, Date.now(), 1000), 'no service: the device clock stands in');
   check(c.clockOff === null, 'and no bar');
@@ -232,10 +240,12 @@ const services = async (type, name) => {
   await none.browser.close();
 
   // All too slow (over 3 s): as if none answered.
-  const slow = await user(type, name, () => Date.now() + HOUR, () => 4500);
+  const slow = await user(type, name, () => Date.now() + HOUR, () => 3500);
 
   await createIdentity(slow.page);
-  await pause(4000);
+  await asked(slow.page);
+  // Longer than the answers still out take.
+  await pause(1000);
   c = await clock(slow.page);
   check(!c.known && !c.everChecked, 'answers later than 3 s are dropped');
   await slow.browser.close();
@@ -334,17 +344,16 @@ const deviceClock = async (type, name) => {
   await moveDeviceClock(a.page, YEAR);
   await waitFor('jump noticed', 15, async () => !(await clock(a.page)).known);
   await write(a.page, 'before reload');
-  await a.page.evaluate(async () => {
-    const { historySaver } = await import('/web-rtc-chat/src/core/history/historySaver.ts');
-
-    await historySaver.flush();
-  });
+  await saveHistory(a.page);
   await a.page.reload();
   await a.page.getByRole('button', { name: 'Settings' }).waitFor();
-  await pause(1000);
+  await waitFor('history', 10, async () => Boolean(await byText(a.page, 'before reload')));
   check((await byText(a.page, 'before reload'))?.unsure !== undefined, 'after a reload it is still unsure');
+
+  const tick = (await clock(a.page)).jumpTick;
+
   await moveDeviceClock(a.page, 0);
-  await pause(6500);
+  await waitFor('set back noticed', 15, async () => (await clock(a.page)).jumpTick !== tick);
   await a.page.evaluate(async () => {
     const { store } = await import('/web-rtc-chat/src/store/store.ts');
     const { selectConversation } = await import('/web-rtc-chat/src/store/thunks/chat/selectConversation.ts');

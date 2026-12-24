@@ -16,13 +16,18 @@ import { shot } from './lib/shot.mjs';
 import { newUser } from './lib/newUser.mjs';
 import { addContact } from './lib/addContact.mjs';
 import { messages } from './lib/messages.mjs';
+import { saveHistory } from './lib/saveHistory.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
 const { check, section } = report;
 
 // `device`: a viewport, or one of Playwright's phones.
-const user = (type, name, device = { width: 1000, height: 800 }) => newUser(type, name, { device });
+// With animations: without them a picture is a still copy, not an img (see ui/Picture).
+const user = (type, name, device = { width: 1000, height: 800 }) => newUser(type, name, {
+  device,
+  reducedMotion: 'no-preference',
+});
 
 const byName = async (page, name) => (await messages(page)).find(m => m.name === name);
 
@@ -265,7 +270,7 @@ const pair = async (typeB, nameB) => {
     check((await byName(b.page, 'waited.txt')).caption === 'it waited', 'with the caption saved on it');
 
     // Saved: the caption is there after a reload, and shows.
-    await pause(2500);
+    await saveHistory(a.page);
     await a.page.reload();
     await a.page.getByRole('button', { name: 'Settings' }).waitFor();
     await waitFor('history', 10, async () => Boolean(await byName(a.page, 'sunset.png')));

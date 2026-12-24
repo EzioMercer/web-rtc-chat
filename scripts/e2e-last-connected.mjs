@@ -14,6 +14,7 @@ import { openApp } from './lib/openApp.mjs';
 import { createIdentity } from './lib/createIdentity.mjs';
 import { addContact } from './lib/addContact.mjs';
 import { moveSession } from './lib/moveSession.mjs';
+import { pause } from './lib/pause.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
@@ -176,7 +177,8 @@ const words = async () => {
 const flow = async (type, name) => {
   section(`Chromium with ${name}`);
 
-  const a = await user(chromium, 'A');
+  // The page's clock can be moved on (see below).
+  const a = await user(chromium, 'A', { ready: context => context.clock.install() });
   const b = await user(type, 'B');
 
   await createIdentity(a.page);
@@ -206,14 +208,15 @@ const flow = async (type, name) => {
   await shot(a.page, `${name}-online-relay`);
   await setRoute(a.page, 'Direct');
 
-  // While connected the time is renewed (the path check runs once a minute).
+  // While connected the time is renewed (the path check runs once a minute: that minute passes at once).
   const old = Date.now() - 10 * 60_000;
 
   await seen(a.page, old);
+  await a.page.clock.fastForward(60_000);
 
   const fresh = async () => (await lastConnected(a.page)) > Date.now() - 90_000;
 
-  check(await waitFor('renewed while connected', 75, fresh), 'a 10 minute old time is renewed while connected');
+  check(await waitFor('renewed while connected', 15, fresh), 'a 10 minute old time is renewed while connected');
 
   const renewed = await lastConnected(a.page);
 
@@ -250,7 +253,7 @@ const flow = async (type, name) => {
   await shotWithBar(a.page, `${name}-offline`);
 
   // Saved: after a reload it is still there.
-  await new Promise(resolve => setTimeout(resolve, 1000));
+  await pause(500);
   await a.page.reload();
   await a.page.getByRole('button', { name: 'Settings' }).waitFor();
   check(await lastConnected(a.page) === closed, 'the time is kept after a reload');

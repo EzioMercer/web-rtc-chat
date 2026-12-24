@@ -16,6 +16,7 @@ import { shot } from './lib/shot.mjs';
 import { addContact } from './lib/addContact.mjs';
 import { openApp } from './lib/openApp.mjs';
 import { createIdentity } from './lib/createIdentity.mjs';
+import { saveHistory } from './lib/saveHistory.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { tempDir } from './lib/tempDir.mjs';
 import { report } from './report.mjs';
@@ -51,11 +52,6 @@ const contentOf = (page, id) => run(page, `
   const file = store.getState().chat.conversations.notes.find(m => m.id === a);
   return (await loadFileBlob('notes', file)).text();
 `, id);
-
-const save = page => run(page, `
-  const { historySaver } = await import('/web-rtc-chat/src/core/history/historySaver.ts');
-  await historySaver.flush();
-`);
 
 // `name`: "Notes" in the app's language.
 const row = (page, name = 'Notes') => page.getByRole('button', { name, exact: true });
@@ -223,7 +219,7 @@ const chat = async (type) => {
     // After a reload.
     const before = await messages(page);
 
-    await save(page);
+    await saveHistory(page);
     await page.reload();
     await page.getByRole('button', { name: 'Settings' }).waitFor();
     await row(page).waitFor();
@@ -264,7 +260,7 @@ const chat = async (type) => {
     await question.waitFor({ state: 'detached' });
     check(!(await messages(page)).length && await pins(page) === null, 'Delete all notes empties it, pins too');
     check(await field(page).isVisible() && await row(page).isVisible(), 'it stays open, and in the list');
-    await save(page);
+    await saveHistory(page);
     await page.reload();
     await page.getByRole('button', { name: 'Settings' }).waitFor();
     await waitFor('the other chat', 15, async () => (await messages(page, 'ann')).length === 2);
@@ -378,7 +374,7 @@ const backup = async (type) => {
     await run(a.page, `
       store.dispatch(chat.messagePinned({ key: 'notes', id: a, everyone: false }));
     `, (await messages(a.page))[0].id);
-    await save(a.page);
+    await saveHistory(a.page);
 
     const full = await makeBackup(a.page, false);
     const without = await makeBackup(a.page, true);
@@ -415,7 +411,7 @@ const backup = async (type) => {
     await createIdentity(c.page);
     await row(c.page).click();
     await write(c.page, 'Written here');
-    await save(c.page);
+    await saveHistory(c.page);
 
     const withoutNotes = await openBackup(c.page, without, false);
 

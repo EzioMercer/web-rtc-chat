@@ -29,6 +29,9 @@ const launchOptions = (type, media, more) => (type === chromium
 export const openApp = async (type, name, { device, media, launch = {}, ready, url = APP_URL, ...options } = {}) => {
   const browser = await type.launch(launchOptions(type, media, launch));
   const context = await newContext(browser, {
+    // Without animations nothing is caught half-way, and nothing waits for them. A test about them asks for
+    // 'no-preference'.
+    reducedMotion: 'reduce',
     ...(device?.width ? { viewport: device } : device),
     ...options,
     ...(media && type === chromium ? { permissions: ['microphone', 'camera', ...options.permissions ?? []] } : {}),

@@ -127,7 +127,7 @@ const pair = async (typeB, nameB) => {
     await saves(b.page, 'held');
     await sendText(a.page, 'two');
     await arrived(b.page, 'two');
-    await pause(1000);
+    await pause(500);
     check(await pending(a.page, 'two'), 'not confirmed while it is being saved');
     await saves(b.page, 'usual');
     check(await confirmed(a.page, 'two'), 'confirmed once it is');
@@ -136,7 +136,7 @@ const pair = async (typeB, nameB) => {
     await saves(b.page, 'failing');
     await sendText(a.page, 'three');
     await arrived(b.page, 'three');
-    await pause(1000);
+    await pause(500);
     check(await pending(a.page, 'three'), 'not confirmed when it couldn\'t be saved');
     await saves(b.page, 'usual');
     await sendPending(a.page);

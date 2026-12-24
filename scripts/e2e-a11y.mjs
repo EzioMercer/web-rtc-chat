@@ -452,7 +452,7 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-prac
 
 // One screen: everything in the light theme, the colours in all four.
 const scan = async (page, name) => {
-  await pause(250);
+  await pause(100);
 
   for (const look of LOOKS) {
     await showLook(page, look);

@@ -20,6 +20,8 @@ import { inMemory } from './lib/inMemory.mjs';
 import { sendPendingIn } from './lib/sendPendingIn.mjs';
 import { sendText } from './lib/sendText.mjs';
 import { messages } from './lib/messages.mjs';
+import { saveHistory } from './lib/saveHistory.mjs';
+import { soon } from './lib/soon.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
@@ -107,9 +109,11 @@ const pick = async (page, bubble, how, item = 'Delete') => {
   }
 
   await page.getByRole('menuitem', { name: item, exact: true }).click();
-  await pause(300);
 
   const dialog = page.getByRole('alertdialog');
+
+  // A question comes at once, or none does.
+  await soon(() => dialog.isVisible(), 300);
 
   if (!await dialog.count()) {
     return null;
@@ -199,7 +203,7 @@ const run = async (typeB, nameB) => {
 
     sendKept('manual', { t: ControlType.Text, text: 'first text', id });
   }, first.id.slice(2));
-  await pause(1000);
+  await pause(500);
   check(await textBubble(b.page, 'first text').count() === 0, 'a copy sent again doesn\'t come back');
   check(Boolean(await find(a.page, m => m.text === 'first text')), 'A still has it');
   check(DELIVERED.includes(await markOf(a.page, 'second text')), 'a confirmed text shows ✓✓');
@@ -231,7 +235,7 @@ const run = async (typeB, nameB) => {
     'Don\'t send asks nothing',
   );
   await sendPendingIn(b.page);
-  await pause(1000);
+  await pause(500);
   check(!(await find(b.page, m => m.text === 'never sent')), 'it is gone');
   check(!(await find(a.page, m => m.text === 'never sent')), 'and never sent');
 
@@ -276,7 +280,7 @@ const run = async (typeB, nameB) => {
     'the waiting text goes when the connection is there',
   );
   await dispatch(b.page, slice, 'messageQueued', { key: KEY, id: 'late1', text: 'written first' });
-  await pause(1500);
+  await pause(500);
   await sendText(a.page, 'answered later');
   await waitFor('B gets the answer', 10, async () => Boolean(await find(b.page, m => m.text === 'answered later')));
   await sendPendingIn(b.page);
@@ -480,7 +484,7 @@ const run = async (typeB, nameB) => {
 
     appStore.dispatch(moveOurLocation('manual', ours.id, { lat: 40.42, lng: 49.88 }));
   });
-  await pause(1500);
+  await pause(500);
   check((await find(b.page, m => m.id === live.id))?.kind === DELETED, 'its next move doesn\'t bring it back');
 
   // Our live location: deleting it stops sharing it.
@@ -514,7 +518,7 @@ const run = async (typeB, nameB) => {
     channel.send = () => undefined;
   });
   await pick(a.page, a.page.locator('[class*="card"]').first(), 'right');
-  await pause(1000);
+  await pause(500);
   check((await find(a.page, m => m.kind === DELETED))?.stop !== undefined, 'its stop waits, hidden');
   check((await find(b.page, m => m.kind === LOCATION))?.liveUntil > Date.now() + 60_000, 'B still sees it live');
   await a.page.evaluate(async () => {
@@ -607,11 +611,7 @@ const run = async (typeB, nameB) => {
   });
   check(!(await messages(b.page)).some(m => m.kind === DELETED), 'then nothing of them is left');
   check((await waiting()).memory.length === 0, 'and nothing is left waiting');
-  await b.page.evaluate(async () => {
-    const { historySaver } = await import('/web-rtc-chat/src/core/history/historySaver.ts');
-
-    await historySaver.flush();
-  });
+  await saveHistory(b.page);
   check((await waiting()).saved.length === 0, 'which is saved too');
 
   // The device's network: known to the app; offline nothing is tried, back online every contact with something

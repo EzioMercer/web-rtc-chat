@@ -11,6 +11,8 @@ import { SHOTS } from './lib/shots.mjs';
 import { shot } from './lib/shot.mjs';
 import { addContact } from './lib/addContact.mjs';
 import { newUser } from './lib/newUser.mjs';
+import { pause } from './lib/pause.mjs';
+import { soon } from './lib/soon.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
@@ -90,16 +92,30 @@ const menuItems = page => page.locator('[role="menu"] > [role="menuitem"]').allT
 const FILE_MENU = 'Open,Download,Reply,Forward,Pin,Select,Delete';
 
 // What tapping the file does: a new tab (its address and type) or a download (its name and bytes), or nothing.
-const outcome = async (page, act) => {
-  const popup = page.context().waitForEvent('page', { timeout: 5000 }).catch(() => null);
-  const download = page.waitForEvent('download', { timeout: 5000 }).catch(() => null);
+// `within`: how long it may take; `shows`: how long the tab may take to have the file.
+const outcome = async (page, act, { within = 5000, shows = 5000 } = {}) => {
+  let tab;
+  let saved;
 
+  const onTab = (opened) => {
+    tab = opened;
+  };
+
+  const onDownload = (download) => {
+    saved = download;
+  };
+
+  page.context().on('page', onTab);
+  page.on('download', onDownload);
   await act();
-
-  const [tab, saved] = await Promise.all([popup, download]);
+  await soon(() => tab ?? saved, within);
+  // Only one of the two: the other would come at about the same time.
+  await pause(300);
+  page.context().off('page', onTab);
+  page.off('download', onDownload);
 
   if (tab) {
-    await tab.waitForURL(/^blob:/, { timeout: 5000 }).catch(() => undefined);
+    await soon(() => tab.url().startsWith('blob:'), shows);
 
     const url = tab.url();
     const type = await tab.evaluate(() => document.contentType).catch(() => null);
@@ -122,6 +138,8 @@ const start = async (type, options) => {
   const { browser, page } = await newUser(type, type.name(), {
     acceptDownloads: true,
     locale: 'en-GB',
+    // Without animations a picture is a still copy, not an img (see ui/Picture).
+    reducedMotion: 'no-preference',
     ...options,
   });
 
@@ -143,15 +161,21 @@ const computer = async (type) => {
   check('no download button on the bubble', await page.locator('a[download]').count() === 0);
 
   for (const file of FILES) {
-    const result = await outcome(page, () => page.getByRole('button', { name: file.name, exact: true }).click());
+    // Browsers without a window download a PDF rather than showing it: its tab stays empty.
+    const pdf = file.name === 'report.pdf';
+
+    const result = await outcome(
+      page,
+      () => page.getByRole('button', { name: file.name, exact: true }).click(),
+      { shows: pdf ? 500 : 5000 },
+    );
 
     if (file.opens) {
-      // Headless Chromium downloads a PDF rather than showing it: its tab stays empty.
-      const shown = file.name === 'report.pdf' ? result.tab !== undefined : result.tab?.startsWith('blob:');
+      const shown = pdf ? result.tab !== undefined : result.tab?.startsWith('blob:');
 
       check(`${file.name}: tapping it opens a tab (${JSON.stringify(result)})`, shown);
 
-      if (result.type && file.name !== 'report.pdf') {
+      if (result.type && !pdf) {
         check(`${file.name}: shown as ${file.mime}`, result.type === file.mime);
       }
     } else {
@@ -221,7 +245,7 @@ const computer = async (type) => {
 
   await bubbleOf(page, 'clip.mp4').locator('video').click();
   // A tap's menu waits for a second tap first (see doubleTaps).
-  await new Promise(resolve => setTimeout(resolve, 700));
+  await pause(700);
   check('playing a video doesn\'t open the menu', await page.getByRole('menu').count() === 0);
 
   await beside(bubbleOf(page, 'data.bin'));
@@ -250,7 +274,7 @@ const phone = async (label, type, device) => {
 
   check(`a tap on the file opens it (${JSON.stringify(result)})`, result.tab?.startsWith('blob:'));
   // A tap's menu waits for a second tap first (see doubleTaps).
-  await new Promise(resolve => setTimeout(resolve, 700));
+  await pause(700);
   check('and no menu', await page.getByRole('menu').count() === 0);
 
   // A finger held still on the picture (pointer events as a touch screen sends them): the menu, and nothing opened.
@@ -262,7 +286,7 @@ const phone = async (label, type, device) => {
     await new Promise(resolve => setTimeout(resolve, 700));
     element.dispatchEvent(new PointerEvent('pointerup', at));
     element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-  }));
+  }), { within: 1000 });
 
   check(`a long press opens the menu, not the file (${JSON.stringify(held)})`, !held.tab && !held.download
   && (await menuItems(page)).join() === FILE_MENU);

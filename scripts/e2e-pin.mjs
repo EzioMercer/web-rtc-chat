@@ -25,6 +25,7 @@ import { showManual } from './lib/showManual.mjs';
 import { sendPendingIn } from './lib/sendPendingIn.mjs';
 import { sendText } from './lib/sendText.mjs';
 import { messages } from './lib/messages.mjs';
+import { saveHistory } from './lib/saveHistory.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { tempDir } from './lib/tempDir.mjs';
 import { report } from './report.mjs';
@@ -227,7 +228,7 @@ const pair = async (typeB, nameB) => {
     await fromMenu(b.page, `p.${three}`, 'Pin');
     await answer(b.page, true, 'Pin');
     await waitFor('A pinned three', 10, async () => Boolean((await pins(a.page)).shared?.includes(three)));
-    await pause(2500);
+    await saveHistory(a.page);
     await a.page.reload();
     await a.page.getByRole('button', { name: 'Settings' }).waitFor();
     await waitFor('history', 10, async () => (await byText(a.page, 'one')) !== undefined);
@@ -387,7 +388,7 @@ const backup = async () => {
     await dispatchChat(a.page, 'messagePinned', { key: KEY, id: 'one', everyone: false });
     await dispatchChat(a.page, 'peerPinned', { key: KEY, id: 'p.three', on: true });
     await dispatchChat(a.page, 'messagePinned', { key: KEY, id: 'p.two', everyone: true });
-    await pause(2500);
+    await saveHistory(a.page);
 
     await a.page.getByRole('button', { name: 'Settings' }).click();
     await a.page.getByRole('button', { name: 'Chats and backup' }).click();

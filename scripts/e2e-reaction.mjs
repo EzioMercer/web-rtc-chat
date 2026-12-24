@@ -24,6 +24,7 @@ import { showManual } from './lib/showManual.mjs';
 import { sendPendingIn } from './lib/sendPendingIn.mjs';
 import { sendText } from './lib/sendText.mjs';
 import { messages } from './lib/messages.mjs';
+import { saveHistory } from './lib/saveHistory.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
@@ -278,7 +279,8 @@ const pair = async (typeB, nameB) => {
     check(await reacted(b.page, three, { theirs: '🦄' }, 'B: 🦄'), 'B gets it');
 
     section(`Chromium and ${nameB}: after a reload`);
-    await pause(2500);
+    await waitFor('A: confirmed', 10, async () => same(await reactionsOf(a.page, `p.${three}`), { mine: '🦄' }));
+    await saveHistory(a.page);
     await a.page.reload();
     await a.page.getByRole('button', { name: 'Settings' }).waitFor();
     await waitFor('history', 10, async () => (await byText(a.page, 'one')) !== undefined);

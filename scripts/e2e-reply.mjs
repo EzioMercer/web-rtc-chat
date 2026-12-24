@@ -23,6 +23,7 @@ import { addContact } from './lib/addContact.mjs';
 import { sendPendingIn } from './lib/sendPendingIn.mjs';
 import { sendText } from './lib/sendText.mjs';
 import { messages } from './lib/messages.mjs';
+import { saveHistory } from './lib/saveHistory.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
@@ -542,7 +543,7 @@ const pair = async (typeB, nameB) => {
     check((await byText(a.page, 'about the doc')).replyTo === docA.id, 'here it is still a reply');
 
     // Saved: links and quotes come back after a reload.
-    await pause(2500);
+    await saveHistory(a.page);
 
     const links = m => [m.id, m.replyTo ?? '', (m.replies ?? []).join('|'), m.part ? JSON.stringify(m.part) : '']
       .join(':');

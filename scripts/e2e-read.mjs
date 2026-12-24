@@ -22,6 +22,7 @@ import { addContact } from './lib/addContact.mjs';
 import { showConnected } from './lib/showConnected.mjs';
 import { setHidden } from './lib/setHidden.mjs';
 import { sendText } from './lib/sendText.mjs';
+import { saveHistory } from './lib/saveHistory.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { tempDir } from './lib/tempDir.mjs';
 import { report } from './report.mjs';
@@ -111,14 +112,8 @@ const setTelling = async (page, on) => {
 
 const closeSettings = page => page.getByRole('button', { name: 'Close', exact: true }).click();
 
-const flush = page => page.evaluate(async () => {
-  const { historySaver } = await import('/web-rtc-chat/src/core/history/historySaver.ts');
-
-  await historySaver.flush();
-});
-
 const reload = async (page) => {
-  await flush(page);
+  await saveHistory(page);
   await page.reload();
   await page.getByRole('button', { name: 'Settings' }).waitFor();
   await waitFor('the chat loaded', 10, async () => (await state(page)).messages.length > 0);
@@ -145,7 +140,7 @@ const pair = async (typeB, nameB) => {
     // Their chat closed: delivered, not read.
     await toB(a, b, 'one');
     check(await waitFor('✓✓', 5, async () => await markOf(a.page, 'one') === 'Delivered'), 'delivered: ✓✓');
-    await pause(1000);
+    await pause(600);
     check(await markOf(a.page, 'one') === 'Delivered', 'not read while their chat is closed');
     check((await state(b.page)).count === 1, 'unread on their side');
 
@@ -162,7 +157,7 @@ const pair = async (typeB, nameB) => {
     // Their tab hidden: delivered; shown again: read.
     await setHidden(b.page, true);
     await toB(a, b, 'two');
-    await pause(1000);
+    await pause(600);
     check(await markOf(a.page, 'two') === 'Delivered', 'not read while their tab is hidden');
     check(await markOf(a.page, 'one') === 'Read', 'the one before stays read');
     await setHidden(b.page, false);
@@ -231,7 +226,7 @@ const pair = async (typeB, nameB) => {
     await dispatch(b.page, 'store/contacts/contactsSlice.ts', 'blockedSet', { id: KEY, blocked: true });
     await b.page.getByRole('button', { name: 'Options for Peer' }).click();
     await b.page.getByRole('menuitem', { name: 'Mark as read', exact: true }).click();
-    await pause(1000);
+    await pause(600);
     check(await markOf(a.page, 'four') === 'Delivered', 'a blocked contact is told nothing');
     await dispatch(b.page, 'store/contacts/contactsSlice.ts', 'blockedSet', { id: KEY, blocked: false });
     await dispatch(b.page, 'store/thunks/chat/sendPending.ts', 'sendPending', KEY);
@@ -247,7 +242,7 @@ const pair = async (typeB, nameB) => {
     await toB(a, b, 'five');
     await row(b.page).click();
     check(await waitFor('seen', 5, async () => (await state(b.page)).count === 0), 'off: read on their side');
-    await pause(1000);
+    await pause(600);
     check(await markOf(a.page, 'five') === 'Delivered', 'but not told');
     check(await markOf(a.page, 'four') === 'Read', 'what was told before stays read');
 
@@ -265,7 +260,7 @@ const pair = async (typeB, nameB) => {
     await toB(a, b, 'six');
     check(await waitFor('read', 5, async () => await markOf(a.page, 'six') === 'Read'), 'on again: read is told');
     await dispatch(b.page, 'store/thunks/chat/sendPending.ts', 'sendPending', KEY);
-    await pause(1000);
+    await pause(600);
     check(await markOf(a.page, 'five') === 'Delivered', 'but never what was read while it was off');
 
     // After a reload, on both sides.

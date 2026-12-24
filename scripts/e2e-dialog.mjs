@@ -81,6 +81,8 @@ const run = async (type) => {
   section(type.name());
 
   const { browser, page } = await newUser(type, type.name(), {
+    // The windows' opening animations are checked.
+    reducedMotion: 'no-preference',
     viewport: WIDE,
     locale: 'en-GB',
     deviceScaleFactor: SHOTS ? 2 : 1,
@@ -278,7 +280,11 @@ const run = async (type) => {
 const phone = async () => {
   section('chromium, phone');
 
-  const { browser, page } = await newUser(chromium, 'phone', { device: devices['Pixel 7'], locale: 'en-GB' });
+  const { browser, page } = await newUser(chromium, 'phone', {
+    device: devices['Pixel 7'],
+    locale: 'en-GB',
+    reducedMotion: 'no-preference',
+  });
 
   await addContact(page, { id: 'anna', name: 'Anna' });
   await page.getByRole('button', { name: 'Contacts', exact: true }).click();

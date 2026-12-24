@@ -17,6 +17,7 @@ import { shot } from './lib/shot.mjs';
 import { newUser } from './lib/newUser.mjs';
 import { addContact } from './lib/addContact.mjs';
 import { messages } from './lib/messages.mjs';
+import { saveHistory } from './lib/saveHistory.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
@@ -293,10 +294,7 @@ const pair = async (typeB, nameB) => {
     }
 
     // Kept after a reload, once saved.
-    await run(a.page, `
-      const { historySaver } = await import('/web-rtc-chat/src/core/history/historySaver.ts');
-      await historySaver.flush();
-    `);
+    await saveHistory(a.page);
     await a.page.reload();
     await a.page.getByRole('button', { name: 'Settings' }).waitFor();
     await waitFor('saved chat', 15, async () => (await messages(a.page)).length > 5);

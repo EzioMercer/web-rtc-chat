@@ -20,6 +20,7 @@ import { SHOTS } from './lib/shots.mjs';
 import { shot } from './lib/shot.mjs';
 import { newUser } from './lib/newUser.mjs';
 import { addContact } from './lib/addContact.mjs';
+import { saveHistory } from './lib/saveHistory.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
@@ -346,11 +347,7 @@ const flow = async (type, name) => {
   await addContact(page, { id: 'eda', name: 'Eda' });
   await addNote(page, 'eda');
   await addNote(page, 'dan');
-  await page.evaluate(async () => {
-    const { historySaver } = await import('/web-rtc-chat/src/core/history/historySaver.ts');
-
-    await historySaver.flush();
-  });
+  await saveHistory(page);
   await pause(500);
   await page.reload();
   await page.getByRole('button', { name: 'Settings' }).waitFor();

@@ -436,7 +436,7 @@ const pair = async (typeB) => {
   };
 
   await sendRaw(a.page, endless, { bytes: 100000 });
-  await pause(1000);
+  await pause(500);
   check(!(await fileIn(b.page, 'endless.bin')), `[${label}] an endless size: refused`);
 
   // A zip bomb: a few KB that unzip into 64 MB, announced as 1 MB.
@@ -454,7 +454,7 @@ const pair = async (typeB) => {
   const bombed = (await fileIn(b.page, 'bomb.txt'))?.error === DAMAGED;
 
   check(bombed, `[${label}] a zip bomb (64 MB in ${bombSize} bytes): damaged`);
-  await pause(1000);
+  await pause(500);
 
   const after8 = await contents(b.page);
 

@@ -32,6 +32,16 @@ you changed).
   `scripts/lib/covers.mjs` and describe it in `scripts.md`.
 - Its checks go through `scripts/report.mjs`, which prints only failures (under their section) and one last line with
   the counts.
+- What several tests need is in `scripts/lib/`, one function per file: look there before writing a helper. Mostly:
+  `newUser(webkit, 'B', { device, media, … })` opens a browser with a new identity (`openApp`: before the setup screen);
+  `connect(a, b)` joins two pages by hand-copied codes, then their chat's key is `manual`; `addContact` with that id
+  makes it a saved contact's chat; `run(page, source, arg)` runs code in the page with the store at hand; `dispatch`,
+  `sendText`, `messages`, `mute` (what is sent gets lost), `saveHistory` (before a reload), `shot`.
+- Wait for what should happen (`waitFor(what, seconds, test)`, or `soon` for a question of its own), never a set time.
+  `pause` is only for proving that something does NOT happen, as short as still proves it (what would happen takes a
+  few ms between two browsers here: 300 to 500 ms).
+- Windows open without animations (`reducedMotion: 'reduce'` in `openApp`): a test about them asks for
+  `reducedMotion: 'no-preference'`.
 - `await import('/web-rtc-chat/src/core/webrtc/state.ts')` in `page.evaluate` gives the app's own module (e.g. set
   `session.route = SessionRoute.Relay` to test the TURN limit). The build has only the modules whose whole path, or the
   path from `src/` on, is written in a script: never put a path together from pieces.
@@ -39,6 +49,7 @@ you changed).
   addresses, no TURN, and a service worker that keeps no files. What tests exactly what ships makes its own
   (`scripts/lib/realBuild.mjs`).
 - Use `firefox` / `webkit` from `playwright` to check a feature in other browsers. WebKit's ordinary test contexts have
-  no file storage (like Safari's private windows), so the app saves in IndexedDB there: a test that needs SQLite, as on
-  a normal device, opens its windows through `scripts/newContext.mjs`.
-- `--use-fake-device-for-media-stream` and `--use-file-for-fake-audio-capture=x.wav`: a fake camera and microphone.
+  no file storage (like Safari's private windows), so the app saves in IndexedDB there; `openApp` gives it a profile
+  of its own (`scripts/newContext.mjs`), so it saves in SQLite, as on a normal device.
+- `media: true` gives Chromium a fake camera and microphone (2: that many cameras);
+  `--use-file-for-fake-audio-capture=x.wav` in `launch.args` makes the microphone play a file.

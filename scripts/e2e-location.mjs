@@ -10,6 +10,7 @@ import { soon } from './lib/soon.mjs';
 import { shot } from './lib/shot.mjs';
 import { newUser } from './lib/newUser.mjs';
 import { openManual } from './lib/openManual.mjs';
+import { pause } from './lib/pause.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
@@ -139,7 +140,7 @@ const drawn = async (label, engine, device) => {
 
   try {
     await a.page.evaluate(`(async () => {${SAMPLES}})()`);
-    await a.page.waitForTimeout(300);
+    await pause(300);
     check(await a.page.getByText('ENDED', { exact: true }).isVisible(), `${label}: ended live location`);
     check(await a.page.getByRole('button', { name: 'Stop sharing' }).isVisible(), `${label}: ours can be stopped`);
     check(await a.page.getByText('LIVE', { exact: true }).count() === 2, `${label}: two running live badges`);
@@ -274,7 +275,7 @@ const pair = async (label, engineA, engineB, viewport) => {
     const stopped = (await locations(a.page))[1];
 
     await run(b.page, 'sendControl(key, { t: arg.t, id: arg.id, lat: 10, lng: 10 });', { t: MOVE, id: moved.id });
-    await a.page.waitForTimeout(1000);
+    await pause(500);
 
     const after = (await locations(a.page))[1];
 
@@ -290,7 +291,7 @@ const pair = async (label, engineA, engineB, viewport) => {
       .find(m => m.text === 'not a place').id;`);
 
     await run(b.page, 'sendControl(key, { t: arg.t, id: arg.id, lat: 10, lng: 10 });', { t: MOVE, id: textId });
-    await a.page.waitForTimeout(1000);
+    await pause(500);
     check(await run(a.page, `const text = store.getState().chat.conversations[key].find(m => m.text === 'not a place');
       return text.kind === 0 && text.lat === undefined;`), `${label}: a move with a text's id is ignored`);
 
@@ -350,7 +351,12 @@ const pair = async (label, engineA, engineB, viewport) => {
       `${label}: deleted, and its marker gone`,
     );
     await b.context.setGeolocation({ ...BAKU, latitude: BAKU.latitude + 0.009 });
-    await a.page.waitForTimeout(7000);
+    // Sent (at most once in LIVE_MIN_GAP_MS), and got: a text sent after it is here.
+    await soon(async () => (await locations(b.page)).some(m => m.lat > BAKU.latitude + 0.008));
+    await run(b.page, `const { sendMessage } = await import('/web-rtc-chat/src/store/thunks/chat/sendMessage.ts');
+      store.dispatch(sendMessage(key, 'after the move'));`);
+    await soon(() => run(a.page, `return store.getState().chat.conversations[key]
+      .some(m => m.text === 'after the move');`));
     check(
       !await run(a.page, 'return store.getState().chat.conversations[key].some(m => m.id === arg);', deleted.id),
       `${label}: its moves don't bring it back`,

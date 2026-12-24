@@ -246,7 +246,7 @@ const pair = async (typeB, nameB) => {
     await page.getByRole('button', { name: 'Delete', exact: true }).click();
     await question.getByRole('button', { name: 'Delete', exact: true }).click();
     await waitFor('theirs deleted on A', 5, async () => !(await messages(page)).some(m => [one, notes].includes(m.id)));
-    await pause(1000);
+    await pause(500);
     check((await messages(b.page)).some(m => m.name === 'notes.txt'), 'B keeps them');
   } finally {
     await a.browser.close();

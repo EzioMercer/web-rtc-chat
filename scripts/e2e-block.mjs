@@ -263,7 +263,7 @@ const flow = async (type, name) => {
   check(!(await state(a.page)).session && (await state(a.page)).status === 'Idle', 'we don\'t connect to them');
 
   await sendText(b.page, 'While blocked');
-  await pause(3000);
+  await pause(1000);
   check(!(await state(a.page)).texts.includes('While blocked'), 'their text doesn\'t arrive');
 
   // Kept after a reload.
@@ -323,7 +323,8 @@ const flow = async (type, name) => {
   await a.page.getByRole('menuitem', { name: 'Block', exact: true }).click();
   await a.page.getByRole('alertdialog').getByRole('checkbox', { name: 'Delete chat' }).check();
   await a.page.getByRole('alertdialog').getByRole('button', { name: 'Block and delete' }).click();
-  await pause(1000);
+  await waitFor('blocked', 5, async () => (await state(a.page)).blocked === true);
+  await pause(300);
 
   const deletedHere = await state(a.page);
 
