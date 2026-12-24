@@ -1,5 +1,7 @@
+import type { Contact } from '../../../core/contacts/types.ts';
+import { renewRelays } from '../../../core/nostr/renewRelays.ts';
 import { sendSignal } from '../../../core/signaling/sendSignal.ts';
-import { MANUAL_KEY, RESCUE_TIMEOUT_MS, STUN_SERVERS } from '../../../core/webrtc/config.ts';
+import { MANUAL_KEY, RESCUE_RETRY_MS, RESCUE_TIMEOUT_MS, STUN_SERVERS } from '../../../core/webrtc/config.ts';
 import { configureIce } from '../../../core/webrtc/configureIce.ts';
 import { errorText } from '../../../core/webrtc/errorText.ts';
 import { isWorking } from '../../../core/webrtc/isWorking.ts';
@@ -65,12 +67,68 @@ export const refreshIceServers = async (session: Session, policy?: RTCIceTranspo
   }
 };
 
+// One search for a new path: a request with our new addresses, sent through the relays, which are tested meanwhile, as
+// their connections are often dead by now too (the network changed). `again`: the last one couldn't be sent. Returns
+// whether that is worth trying again: false once it went out, or when another search or a call setup is half done
+// (that one carries on).
+const askForPath = (session: Session, contact: Contact, again: boolean): AppThunk<Promise<boolean>> => async (
+  dispatch,
+) => {
+  const { key, peer } = session;
+  const relaysReady = renewRelays();
+
+  // The path is broken anyway, so every kind is tried, even in a call that stayed on the relay (see watchPaths).
+  await refreshIceServers(session, 'all');
+
+  const free = peer.signalingState === 'stable' || (again && peer.signalingState === 'have-local-offer');
+
+  if (!free || sessions.get(key) !== session) {
+    return false;
+  }
+
+  try {
+    session.makingOffer = true;
+    session.signaled = false;
+    await peer.setLocalDescription(await peer.createOffer({ iceRestart: true }));
+  } catch (err) {
+    session.log(`Could not start the new path search: ${errorText(err)}`);
+
+    return false;
+  } finally {
+    session.makingOffer = false;
+  }
+
+  // The first addresses go in the request, later ones after it (see wirePeer).
+  await waitForIceGathering(peer, true);
+  await relaysReady;
+
+  if (sessions.get(key) !== session || peer.localDescription?.type !== 'offer') {
+    return false;
+  }
+
+  try {
+    const { sdp } = peer.localDescription;
+
+    session.signaled = true;
+    await sendSignal(contact, { t: SignalType.Path, sid: session.sid, type: 'offer', sdp });
+    dispatch(finishRescue(session));
+    session.log('Sent the new path search through the relays.');
+
+    return false;
+  } catch (err) {
+    session.log(`Could not send the new path search: ${errorText(err)}`);
+
+    return true;
+  }
+};
+
 // The open connection lost its network path (the browser says "disconnected"). Instead of waiting for it to fail
 // and building a new connection, search for a new path right away, direct or through TURN, keeping the
 // connection (chat and calls go on once found). The search request goes through the relays, since the broken
-// connection can't carry it. Both sides may start at once; the usual rule (the polite side yields) settles it.
+// connection can't carry it; while it can't be sent (the network isn't back yet), it is tried again. Both sides may
+// start at once; the usual rule (the polite side yields) settles it.
 export const rescuePath = (session: Session): AppThunk<Promise<void>> => async (dispatch, getState) => {
-  const { key, peer } = session;
+  const { key } = session;
   const contact = getState().contacts.list.find(c => c.id === key);
 
   if (key === MANUAL_KEY || !contact || !session.opened || sessions.get(key) !== session
@@ -78,37 +136,15 @@ export const rescuePath = (session: Session): AppThunk<Promise<void>> => async (
     return;
   }
 
-  // The path is broken anyway, so every kind is tried, even in a call that stayed on the relay (see watchPaths).
-  await refreshIceServers(session, 'all');
+  let again = false;
 
-  // Another search or a call setup is half done: it carries on, and the timeout above still applies.
-  if (peer.signalingState !== 'stable' || sessions.get(key) !== session) {
-    return;
-  }
+  while (session.rescueSince !== null && sessions.get(key) === session) {
+    again = await dispatch(askForPath(session, contact, again));
 
-  try {
-    session.makingOffer = true;
-    await peer.setLocalDescription(await peer.createOffer({ iceRestart: true }));
-  } catch (err) {
-    session.log(`Could not start the new path search: ${errorText(err)}`);
+    if (!again) {
+      return;
+    }
 
-    return;
-  } finally {
-    session.makingOffer = false;
-  }
-
-  // Every address in the request: ones found later couldn't be sent.
-  await waitForIceGathering(peer);
-
-  if (sessions.get(key) !== session || peer.localDescription?.type !== 'offer') {
-    return;
-  }
-
-  try {
-    await sendSignal(contact, { t: SignalType.Path, sid: session.sid, type: 'offer', sdp: peer.localDescription.sdp });
-    dispatch(finishRescue(session));
-    session.log('Sent the new path search through the relays.');
-  } catch (err) {
-    session.log(`Could not send the new path search: ${errorText(err)}`);
+    await new Promise(resolve => window.setTimeout(resolve, RESCUE_RETRY_MS));
   }
 };

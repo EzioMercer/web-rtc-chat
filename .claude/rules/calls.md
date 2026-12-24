@@ -20,6 +20,11 @@ paths:
   audio-only answer (`startCamera`) adds a track, which sends a new offer. `call.cam` is our camera on and sent,
   `remoteCam` theirs (their call state; at first what the call's kind says); an audio call shows as a video one while
   either camera or screen is shown.
+- **Rescue** (`rescuePath`, `receivePath`): an open connection that lost its network path looks for a new one through
+  the relays, on the same connection. The change of network that broke it usually left the relays' own connections dead
+  too, without the browser knowing: they are tested first (`renewRelays`), a request no relay took goes again every
+  `RESCUE_RETRY_MS`, and both sides send the addresses they have at once, later ones after (`relayCandidate`). Theirs
+  that come before their offer or answer, or from another search (`fitsDescription`), wait for it.
 - **Route shown** (`checkRoute`): through TURN if either end of the selected path is the relay. Their relay address
   can look ordinary to us ("prflx"), so each side tells the other about its own end (`ControlType.Route`). The chat
   header shows it as the Connection log button's icon (link or cloud).

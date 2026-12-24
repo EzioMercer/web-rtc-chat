@@ -7,7 +7,8 @@ import type { Session } from '../../../core/webrtc/types.ts';
 import type { AppThunk } from '../../store.ts';
 import { SignalType } from '../../../core/signaling/types.ts';
 
-// An address of ours found after the offer/answer went out, before the direct connection opened.
+// An address of ours found after the offer/answer went out, before the direct connection opened or while its path is
+// lost (see rescuePath).
 // Addresses found close together go through the relays in one event.
 export const relayCandidate = (session: Session, candidate: RTCIceCandidateInit): AppThunk => (_, getState) => {
   session.lateCandidates.push(candidate);
@@ -22,7 +23,9 @@ export const relayCandidate = (session: Session, candidate: RTCIceCandidateInit)
     const candidates = session.lateCandidates.splice(0);
     const contact = getState().contacts.list.find(c => c.id === session.key);
 
-    if (!contact || sessions.get(session.key) !== session || session.opened || !candidates.length) {
+    const connected = session.opened && session.rescueSince === null;
+
+    if (!contact || sessions.get(session.key) !== session || connected || !candidates.length) {
       return;
     }
 

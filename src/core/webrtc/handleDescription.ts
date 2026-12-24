@@ -31,6 +31,11 @@ export const handleDescription = async (
 
   session.log(`Call setup: got ${description.type}${collision ? ' (both offered; yielding)' : ''}`);
 
+  // Our addresses found until the answer goes out through the relays are in it (see wirePeer).
+  if (reply) {
+    session.signaled = false;
+  }
+
   try {
     // On a collision the polite peer rolls back its own offer implicitly here.
     await peer.setRemoteDescription(description);

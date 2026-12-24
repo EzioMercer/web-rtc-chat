@@ -1,5 +1,7 @@
 import { sendSignal } from '../../../core/signaling/sendSignal.ts';
 import { type SignalMessage, SignalType } from '../../../core/signaling/types.ts';
+import { addRemoteCandidates } from '../../../core/webrtc/addRemoteCandidates.ts';
+import { takeEarlyCandidates } from '../../../core/webrtc/earlyCandidates.ts';
 import { errorText } from '../../../core/webrtc/errorText.ts';
 import { handleDescription } from '../../../core/webrtc/handleDescription.ts';
 import { sessions } from '../../../core/webrtc/state.ts';
@@ -27,6 +29,7 @@ export const receivePath = (id: string, msg: PathSignal): AppThunk<Promise<void>
     if (msg.type === 'answer') {
       if (peer.signalingState === 'have-local-offer') {
         await handleDescription(id, { type: 'answer', sdp: msg.sdp });
+        await addRemoteCandidates(session, takeEarlyCandidates(id, msg.sid));
       }
 
       dispatch(finishRescue(session));
@@ -41,12 +44,14 @@ export const receivePath = (id: string, msg: PathSignal): AppThunk<Promise<void>
     dispatch(startRescue(session, 'They lost the network path. Looking for a new one together…'));
     await refreshIceServers(session, 'all');
     await handleDescription(id, { type: 'offer', sdp: msg.sdp }, async () => {
-      // Every address in the answer: ones found later couldn't be sent.
-      await waitForIceGathering(peer);
+      await addRemoteCandidates(session, takeEarlyCandidates(id, msg.sid));
+      // The first addresses go in the answer, later ones after it (see wirePeer).
+      await waitForIceGathering(peer, true);
 
       if (sessions.get(id) === session && peer.localDescription?.type === 'answer') {
         const { sdp } = peer.localDescription;
 
+        session.signaled = true;
         await sendSignal(contact, { t: SignalType.Path, sid: session.sid, type: 'answer', sdp });
         session.log('Answered their new path search through the relays.');
       }

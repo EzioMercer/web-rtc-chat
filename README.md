@@ -286,7 +286,8 @@ relay one and tests it for 10 seconds. Only if it holds does the call move over,
 (idle) for 30 more seconds: if the direct one breaks in that time, the call goes straight back. If no direct path
 works, the call stays on the relay, which gets fresh credentials so a long call doesn't drop. If an open connection loses its path (for example, Wi-Fi drops),
 the app searches for a new one right away, direct or through TURN. The request goes through the Nostr relays,
-because the broken connection can't carry it. If nothing is found within 15 seconds, it reconnects from scratch.
+because the broken connection can't carry it (the app checks its connections to them first, as those often broke too).
+If nothing is found within 15 seconds, it reconnects from scratch.
 
 A **manual mode** is still there (Settings → Connections → Connect manually). Two people copy connection codes to
 each other by hand, without contacts or relays.

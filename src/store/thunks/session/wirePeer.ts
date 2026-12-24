@@ -62,13 +62,20 @@ export const wirePeer = (session: Session, peer: RTCPeerConnection, dispatch: Ap
   };
 
   // The first addresses are inside the offer/answer. Later ones go over the control channel, or through relays
-  // while it isn't open yet: otherwise the other side never learns them (a slow network can take half a minute).
+  // while it isn't open yet, or its path is lost (it still looks open then): otherwise the other side never learns
+  // them (a slow network can take half a minute).
   peer.onicecandidate = ({ candidate }) => {
-    if (!candidate || !inUse() || sendControl(session.key, { t: ControlType.Ice, candidate: candidate.toJSON() })) {
+    if (!candidate || !inUse()) {
       return;
     }
 
-    if (session.signaled && !session.opened && session.key !== MANUAL_KEY) {
+    const lost = session.rescueSince !== null;
+
+    if (!lost && sendControl(session.key, { t: ControlType.Ice, candidate: candidate.toJSON() })) {
+      return;
+    }
+
+    if (session.signaled && (lost || !session.opened) && session.key !== MANUAL_KEY) {
       dispatch(relayCandidate(session, candidate.toJSON()));
     }
   };

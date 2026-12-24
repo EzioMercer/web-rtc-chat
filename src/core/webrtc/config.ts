@@ -121,6 +121,9 @@ export const PREPARE_TIMEOUT_MS = 15_000;
 // The open connection lost its path: if no new one is found within this time, start over from scratch.
 export const RESCUE_TIMEOUT_MS = 15_000;
 
+// Meanwhile, a search request that no relay took (the network isn't back yet) goes again after this long.
+export const RESCUE_RETRY_MS = 1000;
+
 // Wait this long before each automatic reconnect attempt after a connection dropped.
 export const RECONNECT_DELAYS_MS = [2000, 5000, 15_000];
 

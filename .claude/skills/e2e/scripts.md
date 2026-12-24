@@ -20,6 +20,11 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
 - `scripts/e2e-camera.mjs`: an audio call with each camera turned on and off; a video call
   answered with audio only, then the camera turned on;
   switching between two (fake) cameras; the small picture moved and swapped, and full screen, by keyboard; the route shown from the other side's word about its end of the path.
+- `scripts/e2e-connect.mjs` (relays made up by the test: `scripts/lib/fakeRelays.mjs`): coming back to the app (`back`:
+  working relay connections kept, only dead ones opened again, one relay down leaving the others alone, the time asked
+  only after a clock jump); trying someone who isn't there (`waiting`: how often, whichever chat is open, either side
+  opening the app, a note a relay kept); an open connection whose path breaks (`rescue`,
+  `scripts/lib/breakablePath.mjs`), with live and with dead relays: the time it takes, and that it stays the same one.
 - `scripts/e2e-move.mjs`: a call moves to a new connection, goes back when it breaks, and stays when
   the test fails.
 - `scripts/e2e-profile.mjs`: in Chromium, Firefox and WebKit pictures made, moods checked (one
