@@ -1,5 +1,6 @@
+import { clockDrift } from './clockDrift.ts';
+import { clockJumped } from './clockJumped.ts';
 import { clockState } from './clockState.ts';
-import { JUMP_MS } from './config.ts';
 
 // Compares the device clock with the stopwatch, which the device clock's changes don't move. Returns whether they
 // parted by more than JUMP_MS since the last time:
@@ -9,12 +10,13 @@ import { JUMP_MS } from './config.ts';
 //   The two can't be told apart, so the world's time isn't known until the next check, and the device clock (with
 //   the last difference, right after a sleep) stands in.
 export const watchClock = (): boolean => {
-  const drift = Date.now() - performance.now();
-  const moved = drift - clockState.drift;
+  const drift = clockDrift();
+  const jumped = clockJumped(clockState.drift);
+  const back = drift < clockState.drift;
 
   clockState.drift = drift;
 
-  if (Math.abs(moved) <= JUMP_MS) {
+  if (!jumped) {
     return false;
   }
 
@@ -23,7 +25,7 @@ export const watchClock = (): boolean => {
 
     clockState.lastWorld = Math.max(clockState.lastWorld, known);
 
-    if (moved < 0) {
+    if (back) {
       clockState.offset = known - Date.now();
 
       return true;

@@ -1,6 +1,7 @@
 import { STORAGE_KEYS } from '../identity/storageKeys.ts';
 import { kv } from '../storage/kv.ts';
 import { checkTime } from './checkTime.ts';
+import { clockDrift } from './clockDrift.ts';
 import { clockListeners } from './clockListeners.ts';
 import { clockState } from './clockState.ts';
 import { HIDDEN_RECHECK_MS, RECHECK_MS, RETRY_FIRST_MS, RETRY_MOST_MS, WATCH_EVERY_MS } from './config.ts';
@@ -19,7 +20,7 @@ export const startClock = async (onChecked: () => void): Promise<void> => {
 
   started = true;
   clockListeners.add(onChecked);
-  clockState.drift = Date.now() - performance.now();
+  clockState.drift = clockDrift();
 
   const saved = await kv.get<unknown>(STORAGE_KEYS.clock).catch(() => undefined);
 
