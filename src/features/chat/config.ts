@@ -49,3 +49,14 @@ export const SEEN_LOOK_MS = 200;
 
 // A message counts as on screen once this much of it is (of its height, or of the list's for one taller than that).
 export const SEEN_SHARE = 0.5;
+
+// A saved picture, video or voice message is opened once it is this near the screen (px)...
+export const OPEN_AHEAD = 600;
+// ...and let go of once it is this far from it (see useFileUrl).
+export const KEEP_NEAR = 3000;
+
+// A picture or video is drawn at most this high (px)...
+export const MEDIA_HEIGHT = 320;
+// ...and, however narrow or flat, at least this big both ways if it is that big itself (a finger has to hit it): what
+// doesn't fit is cut off.
+export const MEDIA_LEAST = 44;

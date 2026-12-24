@@ -132,6 +132,13 @@ export const fileStore = {
   read: (shape: FileShape, n: number) => send<Uint8Array<ArrayBuffer>>({ op: FileOp.Read, shape, n }),
   // How many whole pieces of a content are saved in `place`, from the first.
   have: (shape: FileShape, place: StoreKind) => send<number>({ op: FileOp.Have, shape, place }),
+  // Whether all of a content is saved, wherever its pieces are. What moves meanwhile (see moveFiles) is looked for
+  // first where it comes from: counted twice, never missed.
+  whole: async (shape: FileShape) => {
+    const left = opened?.moving ? await send<number>({ op: FileOp.Have, shape, place: StoreKind.IndexedDb }) : 0;
+
+    return left + await send<number>({ op: FileOp.Have, shape, place: here() }) >= shape.count;
+  },
   // Moves pieces from IndexedDB to the content's file (see moveFiles); resolves with how many were copied.
   copy: (shape: FileShape, first: number, count: number) => send<number>({ op: FileOp.Copy, shape, first, count }),
   // The contents that have something saved, where content is saved now or in `place`.

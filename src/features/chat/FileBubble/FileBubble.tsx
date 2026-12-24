@@ -1,6 +1,5 @@
 import { type MouseEvent, useState } from 'react';
-import { useFileUrl } from '../../../hooks/useFileUrl.ts';
-import { type FileMessage, NoteType, FileStatus } from '../../../core/chat/types.ts';
+import { type FileMessage, FileStatus } from '../../../core/chat/types.ts';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { Picture } from '../../../ui/Picture/Picture.tsx';
 import { VideoNoteBubble } from '../../recording/VideoNoteBubble/VideoNoteBubble.tsx';
@@ -10,8 +9,11 @@ import { useT } from '../../../hooks/useT.ts';
 import { fileErrorText } from '../fileErrorText.ts';
 import { useFormat } from '../../../hooks/useFormat.ts';
 import { openFile } from '../openFile.ts';
+import { Preview, previewOf } from '../previewOf.ts';
 import { shortFileName } from '../shortFileName.ts';
 import { ShowMore } from '../ShowMore/ShowMore.tsx';
+import { mediaBox } from './mediaBox.ts';
+import { useFileUrl } from './useFileUrl.ts';
 
 type Props = {
   chat: string;
@@ -24,16 +26,20 @@ const keepTap = (e: MouseEvent) => e.stopPropagation();
 // Voice and video messages have their own player; files get an inline preview for images, video and audio. Tapping
 // the file (its icon, name or picture) opens it (see openFile); the rest of the bubble opens its menu, which can also
 // download it. A very long name is cut in the middle, with Show more under it for the whole name (not kept, like a
-// long text's). A saved file is opened from storage once it comes into view (see useFileUrl).
+// long text's). A saved file with something to show is opened from storage near the screen (see useFileUrl); its place
+// stays as big while it is closed.
 export const FileBubble = ({ chat, file: message }: Props) => {
   const t = useT();
   const format = useFormat();
-  const { ref, url: openedUrl, error: openError } = useFileUrl(chat, message);
+  const kind = previewOf(message);
+  const { ref, url: openedUrl, error: openError, openable } = useFileUrl(chat, message, kind !== null);
   const [wholeName, setWholeName] = useState(false);
+  // The size of the picture or video, once it was read.
+  const [box, setBox] = useState<{ width: number; height: number } | null>(null);
   const file: FileMessage = openError !== null
     ? { ...message, url: null, status: FileStatus.Failed, error: openError }
     : { ...message, url: openedUrl };
-  const { name, size, mime, url, transferred, status, from, error, note, packed } = file;
+  const { name, size, mime, url, transferred, status, from, error, packed } = file;
   // `transferred` counts what travels: the zipped bytes when it was sent zipped.
   const total = packed ?? size;
   const percent = total ? Math.round((transferred / total) * 100) : 100;
@@ -44,35 +50,54 @@ export const FileBubble = ({ chat, file: message }: Props) => {
     openFile(chat, message);
   };
 
+  const sized = (width: number, height: number) => {
+    if (width && height && (box?.width !== width || box.height !== height)) {
+      setBox({ width, height });
+    }
+  };
+
+  const place = box ? mediaBox(box.width, box.height) : undefined;
+
   const preview = () => {
-    if (!url) {
+    if (!url && (!place || !openable)) {
       return null;
     }
 
-    if (mime.startsWith('image/')) {
-      return (
-        <button className={styles.picture} type="button" tabIndex={-1} aria-hidden="true" onClick={open}>
-          <Picture className={styles.media} source={url} type={mime} />
-        </button>
-      );
+    if (kind === Preview.Picture) {
+      return url
+        ? (
+            <button className={styles.picture} type="button" tabIndex={-1} aria-hidden="true" onClick={open}>
+              <Picture className={styles.media} source={url} type={mime} style={place} onSize={sized} />
+            </button>
+          )
+        : <div className={styles.media} style={place} />;
     }
 
-    if (mime.startsWith('video/')) {
-      return <video className={styles.media} src={url} aria-label={name} controls playsInline onClick={keepTap} />;
-    }
-
-    if (mime.startsWith('audio/')) {
-      return <audio className={styles.audio} src={url} aria-label={name} controls onClick={keepTap} />;
+    if (kind === Preview.Video) {
+      return url
+        ? (
+            <video
+              className={styles.media}
+              style={place}
+              src={url}
+              aria-label={name}
+              controls
+              playsInline
+              onClick={keepTap}
+              onLoadedMetadata={e => sized(e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
+            />
+          )
+        : <div className={styles.media} style={place} />;
     }
 
     return null;
   };
 
-  if (note?.type === NoteType.Voice) {
+  if (kind === Preview.Voice) {
     return <div ref={ref}><VoiceBubble file={file} /></div>;
   }
 
-  if (note?.type === NoteType.Video) {
+  if (kind === Preview.VideoNote) {
     return <div ref={ref}><VideoNoteBubble file={file} /></div>;
   }
 
@@ -87,8 +112,20 @@ export const FileBubble = ({ chat, file: message }: Props) => {
   return (
     <div ref={ref} className={styles.file}>
       {preview()}
+      {kind === Preview.Audio && openable && (
+        // Another one once it is read: the browser would keep playing the old address.
+        <audio
+          key={url}
+          className={styles.audio}
+          src={url ?? undefined}
+          aria-label={name}
+          controls
+          inert={!url}
+          onClick={keepTap}
+        />
+      )}
       <div className={styles.info}>
-        {url
+        {openable
           ? <button className={styles.open} type="button" onClick={open}>{label}</button>
           : <span className={styles.open}>{label}</span>}
         {shownName !== name && (

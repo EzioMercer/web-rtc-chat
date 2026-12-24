@@ -131,6 +131,10 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   an Android phone: a tap on the file opens a picture, video or PDF in a new tab and downloads anything else (HTML and
   SVG never run), a tap beside it, the right button or a long press opens the menu (Open, Download, Reply, Forward,
   Delete), playing a video doesn't; screenshots.
+- `scripts/e2e-previews.mjs`: what files show in a chat, in Chromium, Firefox and WebKit, saved and after a reload: a
+  picture and a sound read only near the screen, let go of far from it with their place kept, read again on the way
+  back, one being played or stopped halfway kept; a zip and a PDF never read for being on screen, one whose content is
+  missing saying so; screenshots.
 - `scripts/e2e-known-files.mjs`: a file we have sent again: by the same contact not sent (`have`),
   from another one checked and thrown away, or not sent with Skip files I already have ticked in Settings (kept after
   a reload), a sender whose bytes don't match their fingerprint (damaged); a big file

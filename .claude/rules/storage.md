@@ -26,7 +26,9 @@ paths:
   sealed under the data key (`dbkey`). Saved data that can't be opened stops the unlock with the reason. Until every
   chat was read this session (`historyState.loaded`), nothing about the chats is written: if loading fails, the app
   opens with empty chats and `notice.notLoaded` in each. Files are saved on `fileCompleted` from `memoryFiles`. A
-  saved file has `url: null`; `useFileUrl` decrypts it when it comes into view. Peer message and file ids are
+  saved file has `url: null`; `useFileUrl` decrypts one with something to show (`previewOf`: a picture, video, sound or
+  voice message) near the screen and frees it far from it, unless it is being played; any other is only checked
+  (`hasFileContent`). Peer message and file ids are
   prefixed `p.` (`peerMessageId`), so they can't collide with ours and repeats are dropped after a reload too.
 - **Files kept once** (`saveFileBytes`): a content's fingerprint is the SHA-256 of its 1 MB pieces' SHA-256s
   (`fingerprints`, `createFingerprinter` as bytes come), saved only inside the encrypted rows (`BlobRow.hash`). Same
