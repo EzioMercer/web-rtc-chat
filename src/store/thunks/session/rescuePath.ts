@@ -32,11 +32,18 @@ export const startRescue = (session: Session, reason: string): AppThunk<boolean>
     return false;
   }
 
-  session.rescueSince = performance.now();
-  session.restartedAt = performance.now();
+  const since = performance.now();
+
+  session.rescueSince = since;
+  session.restartedAt = since;
   session.log(reason);
 
   window.setTimeout(() => {
+    // This search is over; one that began since has its own time.
+    if (session.rescueSince !== since) {
+      return;
+    }
+
     // A search that finished without the browser reporting a change (the path was fine by then).
     dispatch(finishRescue(session));
 

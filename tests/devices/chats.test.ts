@@ -85,6 +85,30 @@ describe('what waited', () => {
     expect(texts(anna)).toEqual(['Once']);
   });
 
+  it('goes on over the same connection when its path is lost, also when that happens again soon', async () => {
+    const pair = await createPair();
+    const { anna, boris, clock } = pair;
+
+    const attempts = () => [anna, boris].flatMap(({ state, chat }) => state.sessions.log[chat] ?? [])
+      .filter(line => /starting over|new attempt|asking to connect/.test(line)).length;
+
+    const before = attempts();
+
+    // The second search is still going on when the first one's time (15 seconds) would have been up.
+    for (const [words, away] of [['After the first', 6_000], ['After the second', 14_000]] as const) {
+      anna.goOffline();
+      await clock.pass(away);
+      anna.goOnline();
+      write(anna, words);
+      await pair.eventually('they got it', () => texts(boris).includes(words) && quiet(pair), 14_000);
+      await clock.pass(1_000);
+    }
+
+    await clock.pass(MINUTE);
+    expect(pair.isConnected()).toBe(true);
+    expect(attempts()).toBe(before);
+  });
+
   it('goes to someone who was away once they open the app or minutes later, whichever chat is open', async () => {
     const pair = await createPair();
     const { anna, boris, clock } = pair;
