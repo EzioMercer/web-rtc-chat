@@ -1,0 +1,38 @@
+# core
+
+Engine code with no React and no Redux in it: it never imports store/, features/, ui/ or hooks/ (lint enforces it;
+store/ never imports features/, ui/ or hooks/ either). Types shared by the store and the engine live here.
+
+Folders without a CLAUDE.md of their own:
+
+- `contacts/` Contact's type, shownName
+- `settings/` the settings' types and DEFAULT_SETTINGS
+- `signaling/` what goes through relays (types.ts), sealing and invite links
+- `nostr/` relay pool, mailboxes, listen/publish
+- `identity/` keys, the encrypted vault (a data key under the protection's key), contacts, settings
+- `backup/` the .p2pchat file: createBackupWriter / createRecordReader, writeBackup, restoreBackup, scanChats (each
+  chat's count, files and a sample of text, read from the saved data, for the plan and the estimate), openStreamDownload
+  (+ public/sw.js, which streams it to disk)
+- `tab/` claimTab: one tab at a time (Web Locks)
+- `worker/` registerWorker: public/sw.js keeps the app's own files (the page network-first, the rest by hashed name;
+  vite.config.ts writes the file list into it at build), the downloaded languages' (their texts and emoji words;
+  keepLanguages tells it which, at start and on a change) and MapLibre's while the real map is on (keepMapFiles), and
+  streams backups
+- `crypto/` small WebCrypto helpers
+- `theme/` what is chosen (ThemeChoice, ContrastChoice, AnimationsChoice) and what is shown (Look: the names in
+  styles/themes; Motion): lookFor, motionFor, watchDevice (the device's own settings), showLook (puts them on the page),
+  darkLook, readTheme / saveTheme
+- `turn/, update/, map/fetchMapFile.ts, time/askSource.ts, places/searchPlaces.ts` the only modules allowed to fetch
+  (lint enforces it)
+- `places/` finding a place by its address: searchPlaces (Nominatim, one search at a time at least SEARCH_GAP_MS apart,
+  answers kept in memory by search, the site's address as referrer as its policy asks), roughArea (the area sent: a box
+  around the map's centre snapped to a grid), parsePlaces (its answer checked, anything odd left out), config.ts
+- `map/` the real map's pieces from OpenFreeMap: mapStore (zipped and encrypted under random ids, an encrypted list of
+  what each holds, when last seen; memory only when temporary), mapNetwork (4 at once, screen first, waits after
+  failures, the current build), loadPiece, loadMapFile, mapWorld (the world's first levels, once), config.ts
+- `media/` recording engine (MediaRecorder, format choice, square crop, waveform)
+- `compression/` zip/unzip (deflate-raw) for files, relay notes and manual codes; createInflater (unzips a received file
+  as it comes)
+- `location/` watching the place (watchPlace), distanceMeters, the links (googleMapsUrl, appleMapsUrl, geoUrl: built
+  when shown, never saved), config.ts (live durations, how often a live location is sent), liveWatches
+- `sound/` ringtone (Web Audio, paused when nothing rings: see the comment there)

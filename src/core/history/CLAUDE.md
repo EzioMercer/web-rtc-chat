@@ -1,0 +1,11 @@
+# core/history
+
+shareContent (a forwarded file pointing to the same content); saved chats through `data`: messages as rows
+(writeMessages: only those that changed, planMessageWrites: places that only grow), files' content kept once per device
+(saveFileBytes: fingerprints, savedAs, attachContent; fileIndex: which content each message has), createContentWriter (a
+received file's bytes, saved piece by piece as they come, or kept in memory or only checked: ContentSink; then
+attachReceived), loadHistory, historySaver (debounced, one queue; read: a read after everything waiting is saved),
+mergeRows (rows read put among the loaded messages, the gap marks moved), placedMessages, readChat (a whole chat, page
+by page), savedFrom / savedPeriods / savedSpan (dates in the saved data), PAGE_MESSAGES, memoryFiles (this session's
+files), fileIndex (which content each message has, content by fingerprint, the messages using a content, a chat's files:
+each a map of its own, so no question goes through every file)
