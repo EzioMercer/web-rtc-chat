@@ -6,6 +6,7 @@ import {
   FILE_GO,
   FILE_HAVE,
   FILE_LABEL,
+  FILE_READ_SIZE,
 } from './config.ts';
 import type { FileStart } from './types.ts';
 import { trackFileChannel } from './trackFileChannel.ts';
@@ -77,21 +78,27 @@ export const sendFile = (
         return;
       }
 
-      for (let offset = 0; offset < data.size; offset += FILE_CHUNK_SIZE) {
-        if (channel.bufferedAmount > FILE_BUFFER_HIGH) {
-          await waitForDrain(channel);
+      for (let read = 0; read < data.size; read += FILE_READ_SIZE) {
+        const piece = new Uint8Array(await data.slice(read, read + FILE_READ_SIZE).arrayBuffer());
+
+        for (let at = 0; at < piece.length; at += FILE_CHUNK_SIZE) {
+          if (channel.bufferedAmount > FILE_BUFFER_HIGH) {
+            await waitForDrain(channel);
+          }
+
+          stopped = shouldStop();
+
+          if (stopped) {
+            channel.close();
+
+            return;
+          }
+
+          const chunk = piece.subarray(at, at + FILE_CHUNK_SIZE);
+
+          channel.send(chunk);
+          onProgress(read + at + chunk.length);
         }
-
-        stopped = shouldStop();
-
-        if (stopped) {
-          channel.close();
-
-          return;
-        }
-
-        channel.send(await data.slice(offset, offset + FILE_CHUNK_SIZE).arrayBuffer());
-        onProgress(Math.min(offset + FILE_CHUNK_SIZE, data.size));
       }
     } catch (err) {
       reject(err);

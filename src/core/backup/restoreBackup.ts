@@ -9,6 +9,7 @@ import { fileIndex } from '../history/fileIndex.ts';
 import { fromStored } from '../history/fromStored.ts';
 import { chatInfoData } from '../history/chatInfoData.ts';
 import { keepPins } from '../history/keepPins.ts';
+import { newContent } from '../history/newContent.ts';
 import { isSaving } from '../history/isSaving.ts';
 import { memoryFileKey } from '../history/memoryFileKey.ts';
 import { memoryFiles } from '../history/memoryFiles.ts';
@@ -175,10 +176,9 @@ const rowsOf = (chat: string, messages: StoredMessage[]): Change => ({
 // Restores the chosen chats from a backup (opened with readBackupPreview's `key`) into this identity: into storage,
 // or into memory for a temporary one. The whole file is read and checked first (files' content is written meanwhile,
 // under new ids nothing names yet); only then, in one write, the restored chats take the place of the old ones, so a
-// damaged file or a closed tab changes nothing. The old chats' files no message uses any more go when the saved
-// chats are loaded again (see loadHistory). Reports how many
-// bytes of the file were read. Returns the new contact list, in memory the restored chats, and our profile from
-// the backup.
+// damaged file or a closed tab changes nothing. The old chats' files no message uses any more go after it (see
+// removeLostContent). Reports how many bytes of the file were read. Returns the new contact list, in memory the
+// restored chats, and our profile from the backup.
 export const restoreBackup = async (
   file: Blob,
   key: CryptoKey,
@@ -326,7 +326,7 @@ export const restoreBackup = async (
       size,
       received: 0,
       keep,
-      blob: bytesToB64(randomBytes(12)),
+      blob: newContent.id(),
       count: Math.ceil(size / FILE_CHUNK),
       pending: [],
       pendingBytes: 0,
@@ -596,6 +596,7 @@ export const restoreBackup = async (
     throw err;
   }
 
+  newBlobs.forEach(({ id }) => newContent.settled(id));
   dropMemoryFiles();
 
   if (mapList) {

@@ -3,6 +3,7 @@ import { type BlobRow, ChangeType } from '../storage/engineTypes.ts';
 import { fileStore } from '../storage/fileStore.ts';
 import { detachFiles } from './detachFiles.ts';
 import { fileIndex } from './fileIndex.ts';
+import { newContent } from './newContent.ts';
 
 // Ties a message to saved content (`fresh`: its row is new), in memory at once, so nothing deletes the content
 // meanwhile, then in storage. Content the message had before and no other message uses goes after.
@@ -16,5 +17,6 @@ export const attachContent = async (chat: string, id: string, row: BlobRow, fres
     ...(fresh ? [{ type: ChangeType.PutBlob, blob: row } as const] : []),
     { type: ChangeType.Attach, attachment: { chat, message: id, blob: row.id } },
   ]);
+  newContent.settled(row.id);
   await fileStore.remove(old.freed.filter(blob => blob !== row.id));
 };

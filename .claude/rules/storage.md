@@ -31,7 +31,8 @@ paths:
 - **Files kept once** (`saveFileBytes`): a content's fingerprint is the SHA-256 of its 1 MB pieces' SHA-256s
   (`fingerprints`, `createFingerprinter` as bytes come), saved only inside the encrypted rows (`BlobRow.hash`). Same
   fingerprint and size: the message only points to it (`Attach`); otherwise the content is written first, then its
-  row, and content no row names is removed at unlock. The last message that names a content deletes it. Every file is
+  row, and content no row names (`newContent`: not one still being written) is removed once the app shows after an
+  unlock (`removeLostContent`, in the queue of file writes). The last message that names a content deletes it. Every file is
   sent with its fingerprint (`FileMeta.hash`, `fileFingerprint`) and waits for `go` or `have`: the receiver (once a
   copy it may have and the message it answers are loaded: `loadMessages`) answers `have`
   when this contact and we already exchanged it (`exchanged`: only this chat's messages with that content, from

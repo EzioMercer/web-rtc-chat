@@ -1,19 +1,19 @@
-import { bytesToB64 } from '../crypto/bytesToB64.ts';
-import { randomBytes } from '../crypto/randomBytes.ts';
 import type { BlobRow } from '../storage/engineTypes.ts';
 import { fileStore } from '../storage/fileStore.ts';
 import type { FileShape } from '../storage/fileTypes.ts';
 import { FILE_CHUNK } from './config.ts';
 import { ContentSink } from './ContentSink.ts';
 import { createFingerprinter } from './createFingerprinter.ts';
+import { newContent } from './newContent.ts';
 
 // Takes a received file's bytes (unzipped) as they arrive and works out its fingerprint. Stored, each FILE_CHUNK piece
 // is saved under a new random content id as soon as it is full, so the memory holds a piece and what is still being
-// written, never the whole file; the content's row comes later (see attachReceived), and content no row names is
-// removed at the next unlock if the tab closes first. More bytes than announced throw at once; fewer, at `finish`.
+// written, never the whole file; the content's row comes later (see attachReceived), and a tab closed first leaves
+// content no row names, a leftover (see removeLostContent). More bytes than announced throw at once; fewer, at
+// `finish`.
 export const createContentWriter = (size: number, sink: ContentSink, type: string) => {
   const fingerprinter = createFingerprinter();
-  const shape: FileShape = { blob: bytesToB64(randomBytes(12)), size, count: Math.ceil(size / FILE_CHUNK) };
+  const shape: FileShape = { blob: newContent.id(), size, count: Math.ceil(size / FILE_CHUNK) };
   const parts: Uint8Array<ArrayBuffer>[] = [];
   let n = 0;
   let piece = new Uint8Array(Math.min(FILE_CHUNK, size));

@@ -50,7 +50,7 @@ const watch = context => context.addInitScript(() => {
     return post.call(this, message, ...rest);
   };
   RTCDataChannel.prototype.send = function (data) {
-    if (this.label === 'file' && data instanceof ArrayBuffer) {
+    if (this.label === 'file' && typeof data !== 'string') {
       window.__sent += data.byteLength;
     }
 
@@ -160,7 +160,10 @@ const sendFile = (page, file) => run(page, `${MAKE}
   const file = make(a.name, a.seed, a.text, size);
 
   if (a.lie !== undefined) {
-    fingerprints.remember(file, await fingerprints.of(make('x', a.lie, a.text, size)));
+    const { of } = fingerprints;
+    const other = await of(make('x', a.lie, a.text, size));
+
+    fingerprints.of = asked => (asked === file ? Promise.resolve(other) : of(asked));
   }
 
   window.__sent = 0;

@@ -7,6 +7,7 @@ type Handled = Record<'onsuccess' | 'onerror' | 'onabort' | 'oncomplete' | 'onup
 // The parts of fake-indexeddb's own objects this looks into.
 type Transaction = Handled & { _state: string; _requests: { request: Handled }[]; abort: () => void; db: Connection };
 type Connection = { _rawDatabase: { transactions: Transaction[] }; close: () => void };
+type Opening = Partial<Handled> & { transaction: Transaction | null };
 
 const forget = (target: Partial<Handled>) => {
   Object.assign(target, {
@@ -32,14 +33,20 @@ export const createDatabases = async (clock: Clock) => {
     // writing is not written.
     forPage: (storage: InstanceType<FakeDb['IDBFactory']>, page: Owner) => {
       const connections: Connection[] = [];
-      const requests: Partial<Handled>[] = [];
+      const requests: Opening[] = [];
 
       return {
         api: {
           open: (name: string, version?: number) => {
             const request = storage.open(name, version);
 
-            requests.push(request as unknown as Handled);
+            requests.push(request as unknown as Opening);
+            // The page went before the new database was made: it isn't.
+            request.addEventListener('upgradeneeded', () => {
+              if (!page.alive) {
+                request.transaction?.abort();
+              }
+            });
             request.addEventListener('success', () => {
               const connection = request.result as unknown as Connection;
 
@@ -57,7 +64,11 @@ export const createDatabases = async (clock: Clock) => {
           cmp: (a: unknown, b: unknown) => storage.cmp(a, b),
         },
         leave: () => {
-          requests.forEach(forget);
+          requests.forEach((request) => {
+            forget(request);
+            // One still being made is as if never begun.
+            request.transaction?.abort();
+          });
           connections.forEach((connection) => {
             connection._rawDatabase.transactions.filter(({ db }) => db === connection).forEach((transaction) => {
               forget(transaction);

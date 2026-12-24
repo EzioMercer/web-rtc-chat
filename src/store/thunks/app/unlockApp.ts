@@ -1,3 +1,4 @@
+import { removeLostContent } from '../../../core/history/removeLostContent.ts';
 import { unlockIdentity } from '../../../core/identity/unlockIdentity.ts';
 import { loadProfile } from '../../../core/identity/loadProfile.ts';
 import { loadSettings } from '../../../core/identity/loadSettings.ts';
@@ -36,4 +37,5 @@ export const unlockApp = (passphrase?: string, quiet = false): AppThunk<Promise<
   dispatch(unlocked(vault.mode ?? ProtectionMode.Device));
   dispatch(afterUnlock());
   void dispatch(moveSavedFiles());
+  removeLostContent().catch((err: unknown) => console.warn('Leftover files go after the next unlock', err));
 };

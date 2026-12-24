@@ -3,7 +3,6 @@ import { needsCare } from '../chat/needsCare.ts';
 import type { ChatState, Message, Pins, Unread } from '../chat/types.ts';
 import { data } from '../storage/data.ts';
 import { type Change, ChangeType } from '../storage/engineTypes.ts';
-import { fileStore } from '../storage/fileStore.ts';
 import { MAX_READ_ROWS } from '../storage/config.ts';
 import { fileIndex } from './fileIndex.ts';
 import { keepPins } from './keepPins.ts';
@@ -38,10 +37,10 @@ const keepWaiting = (ids: unknown, messages: Message[], time: number): string[] 
   }) as string[];
 };
 
-// Deletes what belongs to no chat (a contact deleted while the tab closed), the saved content of a message that has
-// no row (the tab closed between saving a file we chose and saving its message), content no message uses, and saved
-// content no row names (the tab closed while it was written or deleted). What is left is the file index.
-const removeLeftovers = async (strays: string[]) => {
+// Fills the file index, and deletes the rows of what belongs to no chat (a contact deleted while the tab closed), of a
+// file whose message has no row (the tab closed between saving a file we chose and saving its message), and of content
+// no message uses. The content itself goes once the app shows (see removeLostContent).
+const indexFiles = async (strays: string[]) => {
   const changes: Change[] = strays.map(chat => ({ type: ChangeType.DeleteChat, chat }));
   const gone = new Set(strays);
   const blobs = new Map((await data.blobs()).map(blob => [blob.id, blob]));
@@ -66,8 +65,9 @@ const removeLeftovers = async (strays: string[]) => {
     }
   });
 
-  await data.write(changes);
-  await fileStore.remove((await fileStore.owners()).filter(id => !fileIndex.has(id)));
+  if (changes.length) {
+    await data.write(changes);
+  }
 };
 
 // A chat's own record as saved; one that can't be read counts as empty.
@@ -190,7 +190,7 @@ export const loadHistory = async (chats: string[]): Promise<ChatState> => {
     }
   }
 
-  await removeLeftovers(strays);
+  await indexFiles(strays);
   historyState.loaded = true;
 
   return state;

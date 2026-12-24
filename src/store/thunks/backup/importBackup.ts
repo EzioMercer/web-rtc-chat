@@ -1,4 +1,5 @@
 import { type RestorePlan, restoreBackup } from '../../../core/backup/restoreBackup.ts';
+import { removeLostContent } from '../../../core/history/removeLostContent.ts';
 import { isSaving } from '../../../core/history/isSaving.ts';
 import { contactKeys } from '../../../core/identity/contactKeys.ts';
 import { createIdentity } from '../../../core/identity/createIdentity.ts';
@@ -100,6 +101,7 @@ export const importBackup = (
 
     if (isSaving()) {
       await dispatch(loadSavedChats());
+      removeLostContent().catch((err: unknown) => console.warn('Leftover files go after the next unlock', err));
     } else {
       const replaced = new Set([...plan.include, ...plan.remove]);
 
