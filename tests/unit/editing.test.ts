@@ -25,7 +25,7 @@ import {
   messageQueued,
   peerTextReceived,
 } from '../../src/store/chat/chatSlice.ts';
-import { replyField } from '../../src/store/chat/replyField.ts';
+import { replyField } from '../../src/core/chat/replyField.ts';
 import {
   chatForgotten,
   draftChanged,

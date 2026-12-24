@@ -11,7 +11,7 @@ import { type MediaNote, NoteType, MessageAuthor, FileStatus } from '../../../co
 import type { AppThunk } from '../../store.ts';
 import { connectContact } from '../contact/connectContact.ts';
 import { checkRoute } from '../session/checkRoute.ts';
-import type { Answer } from '../../chat/Answer.ts';
+import type { Answer } from '../../../core/chat/Answer.ts';
 import { takeReply } from './takeReply.ts';
 import { isMessageText } from '../../../core/chat/isMessageText.ts';
 import { uploadFile } from './uploadFile.ts';

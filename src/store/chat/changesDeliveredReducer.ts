@@ -8,7 +8,7 @@ import { changeReactions } from './changeReactions.ts';
 import type { Keyed } from './Keyed.ts';
 import { linkable } from './linkable.ts';
 import { removeMessage } from './removeMessage.ts';
-import { toTheirId } from './toTheirId.ts';
+import { toTheirId } from '../../core/chat/toTheirId.ts';
 import { track } from './track.ts';
 import { untrack } from './untrack.ts';
 

@@ -8,7 +8,7 @@ import { ManualStatus } from '../../manual/types.ts';
 import type { AppThunk } from '../../store.ts';
 import { connectContact } from '../contact/connectContact.ts';
 import { takeReply } from '../chat/takeReply.ts';
-import { locationSignal } from './locationSignal.ts';
+import { locationSignal } from '../../../core/chat/locationSignal.ts';
 import { stamp } from '../../../core/time/stamp.ts';
 import { forwardedField } from '../../../core/chat/forwardedField.ts';
 import type { Forwarding } from '../../chat/Forwarding.ts';

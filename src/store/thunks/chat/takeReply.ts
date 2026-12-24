@@ -1,7 +1,7 @@
 import { fitsPart } from '../../../core/chat/fitsPart.ts';
 import { editedOf } from '../../../core/chat/editedOf.ts';
 import { textOf } from '../../../core/chat/textOf.ts';
-import type { Answer } from '../../chat/Answer.ts';
+import type { Answer } from '../../../core/chat/Answer.ts';
 import { canReply } from '../../chat/canReply.ts';
 import type { AppThunk } from '../../store.ts';
 import { replyEnded } from '../../ui/uiSlice.ts';

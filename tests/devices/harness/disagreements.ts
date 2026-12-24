@@ -1,6 +1,6 @@
 import { FileStatus, type Message, MessageAuthor, MessageKind } from '../../../src/core/chat/types.ts';
 import { waitingOf } from '../../../src/core/chat/waitingOf.ts';
-import { toTheirId } from '../../../src/store/chat/toTheirId.ts';
+import { toTheirId } from '../../../src/core/chat/toTheirId.ts';
 import type { Pair, Side } from './createPair.ts';
 
 type Shown = Exclude<Message, { kind: MessageKind.Deleted }>;

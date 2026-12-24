@@ -63,7 +63,11 @@ paths:
   runs `deleteMessage` on their side, so they keep the usual marker. Its id
   is ours, `p.` on their side, so it can never name one of their messages. Nothing shows where it was.
 - **Waiting list** (`ChatState.waiting`): per chat, the ids of the messages that still need something done
-  (`needsCare`: ours not confirmed, our files still to go, live locations running or with a stop to send, markers).
+  (`needsCare`: anything of it still to send, live locations running, markers, a time not known yet). What a message
+  still has to send is said in one place, `stillToSend` (`core/chat`): it makes the very signals, from the message as
+  it is now, that `sendPending` sends; `needsCare` and `hasToSend` (whether `connectWaiting` connects: also a change of
+  the shared pins, never read marks alone) ask it too, so nothing can wait without being sent. A new kind of change
+  goes there.
   Every reducer that adds, changes or removes a message puts it on or takes it off (`track`). `messagesExpired`
   (every minute), `sendPending`, `connectWaiting`, `connectionLost` and `startLiveLocation` look only at it
   (`waitingMessages`, oldest first), never at the whole chat. It is saved with the chat's messages in the same write

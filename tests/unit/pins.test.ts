@@ -31,7 +31,7 @@ import {
   peerPinned,
   peerTextReceived,
 } from '../../src/store/chat/chatSlice.ts';
-import { toTheirId } from '../../src/store/chat/toTheirId.ts';
+import { toTheirId } from '../../src/core/chat/toTheirId.ts';
 import { messageDelivered } from './helpers/messageDelivered.ts';
 import { parseKept } from './helpers/parseKept.ts';
 

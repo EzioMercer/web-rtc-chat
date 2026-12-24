@@ -1,4 +1,4 @@
-import { answerOf } from '../../chat/answerOf.ts';
+import { answerOf } from '../../../core/chat/answerOf.ts';
 import { peerTextReceived, unreadArrived } from '../../chat/chatSlice.ts';
 import { peerMessageId } from '../../../core/chat/peerMessageId.ts';
 import type { AppThunk } from '../../store.ts';

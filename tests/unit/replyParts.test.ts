@@ -6,7 +6,7 @@ import { parsePart } from '../../src/core/chat/parsePart.ts';
 import { type ChatState, FileStatus, MessageAuthor, MessageKind } from '../../src/core/chat/types.ts';
 import { ControlType } from '../../src/core/webrtc/types.ts';
 import { trimPart } from '../../src/features/chat/SelectionReply/trimPart.ts';
-import { answerOf } from '../../src/store/chat/answerOf.ts';
+import { answerOf } from '../../src/core/chat/answerOf.ts';
 import {
   chatReducer,
   fileAdded,
@@ -15,7 +15,7 @@ import {
   messageQueued,
   peerTextReceived,
 } from '../../src/store/chat/chatSlice.ts';
-import { replyField } from '../../src/store/chat/replyField.ts';
+import { replyField } from '../../src/core/chat/replyField.ts';
 import { parseKept } from './helpers/parseKept.ts';
 
 const NOW = 1_800_000_000_000;

@@ -12,8 +12,8 @@ import {
   type TextMessage,
 } from '../../core/chat/types.ts';
 import type { TextRef } from '../../core/i18n/types.ts';
-import type { Answer } from './Answer.ts';
-import { answerOf } from './answerOf.ts';
+import type { Answer } from '../../core/chat/Answer.ts';
+import { answerOf } from '../../core/chat/answerOf.ts';
 import type { Keyed } from './Keyed.ts';
 import { forgetPin } from './forgetPin.ts';
 import { moveUnreadPast } from './moveUnreadPast.ts';

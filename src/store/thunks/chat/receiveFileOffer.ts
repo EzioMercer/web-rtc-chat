@@ -5,7 +5,7 @@ import { FileStatus, MessageAuthor, MessageKind } from '../../../core/chat/types
 import { stamp } from '../../../core/time/stamp.ts';
 import { forwardedField } from '../../../core/chat/forwardedField.ts';
 import type { FileOfferSignal } from '../../../core/webrtc/types.ts';
-import { answerOf } from '../../chat/answerOf.ts';
+import { answerOf } from '../../../core/chat/answerOf.ts';
 import { fileAdded, fileRestarted, unreadArrived } from '../../chat/chatSlice.ts';
 import type { AppThunk } from '../../store.ts';
 import { loadMessages } from '../pages/loadMessages.ts';

@@ -8,7 +8,7 @@ import type { AppThunk } from '../../store.ts';
 import { connectContact } from '../contact/connectContact.ts';
 import { ManualStatus } from '../../manual/types.ts';
 import { ControlType } from '../../../core/webrtc/types.ts';
-import { replyField } from '../../chat/replyField.ts';
+import { replyField } from '../../../core/chat/replyField.ts';
 import { takeReply } from './takeReply.ts';
 import type { Forwarding } from '../../chat/Forwarding.ts';
 import { forwardedField } from '../../../core/chat/forwardedField.ts';

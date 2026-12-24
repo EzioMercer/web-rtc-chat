@@ -11,11 +11,10 @@ import { ControlType } from '../../../core/webrtc/types.ts';
 import { fileCompleted, fileFailed, fileProgress, fileRestarted, fileWaiting } from '../../chat/chatSlice.ts';
 import { FileError, FileStatus, MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
 import type { AppThunk } from '../../store.ts';
-import { replyField } from '../../chat/replyField.ts';
 import { findMessage } from './findMessage.ts';
 import { checkRoute } from '../session/checkRoute.ts';
 import { AppError } from '../../../core/i18n/AppError.ts';
-import { forwardedField } from '../../../core/chat/forwardedField.ts';
+import { fileOffer } from '../../../core/chat/fileOffer.ts';
 
 // Progress is reported to the store at most this often (as a fraction of the file).
 const PROGRESS_STEP = 0.01;
@@ -63,18 +62,7 @@ export const uploadFile = (key: string, id: string, prepared?: Prepared): AppThu
 
   // From now on it can be deleted (see deleteMessage), also while it is being read or zipped.
   fileTransfers.set(transfer, stop);
-  sendKept(key, {
-    t: ControlType.FileOffer,
-    id,
-    name: message.name,
-    size: message.size,
-    mime: message.mime,
-    ...(message.note ? { note: message.note } : {}),
-    ...(message.caption === undefined ? {} : { caption: message.caption }),
-    ...(message.edited ? { edited: message.edited } : {}),
-    ...replyField(message),
-    ...forwardedField(message),
-  });
+  sendKept(key, fileOffer(message));
 
   try {
     if (session.route === null) {

@@ -111,6 +111,21 @@ const CHANGES: Change[] = [
     },
   },
   {
+    name: 'an edit of a text',
+    type: ControlType.Edit,
+    before: ourText,
+    act: async ({ from }, id) => void await from.finish(app => app.editMessage(from.chat, id, 'Our better words')),
+    there: ({ to, from }, id) => (found(to, from, id) as TextMessage).text === 'Our better words'
+      && (found(to, from, id) as TextMessage).edited === 1,
+  },
+  {
+    name: 'an edit of a caption',
+    type: ControlType.Edit,
+    before: ourFile,
+    act: async ({ from }, id) => void await from.finish(app => app.editMessage(from.chat, id, 'Caption corrected')),
+    there: ({ to, from }, id) => (found(to, from, id) as FileMessage).caption === 'Caption corrected',
+  },
+  {
     name: 'a file with a caption',
     type: ControlType.FileOffer,
     act: ({ from }) => sendFile(from, from.file('b.txt', 'x'.repeat(5_000)), { caption: 'Look' }),

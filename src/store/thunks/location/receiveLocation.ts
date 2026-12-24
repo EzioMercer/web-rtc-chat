@@ -1,6 +1,6 @@
 import { LIVE_MAX_MS } from '../../../core/location/config.ts';
 import type { LocationSignal } from '../../../core/webrtc/types.ts';
-import { answerOf } from '../../chat/answerOf.ts';
+import { answerOf } from '../../../core/chat/answerOf.ts';
 import { peerLocationReceived, unreadArrived } from '../../chat/chatSlice.ts';
 import { messageIndex } from '../../../core/chat/messageIndex.ts';
 import { MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
