@@ -618,6 +618,38 @@ describe('a backup', () => {
     }
   });
 
+  it('made without a file it could not read is a whole one: restoring it blames nothing', async () => {
+    const pair = await createPair();
+    const { anna } = pair;
+    const { photo } = await talk(pair);
+
+    await anna.wait(anna.app.fileStore.remove([anna.app.fileIndex.of(anna.chat, photo)?.id ?? '']));
+    expect(await anna.finish(app => app.exportBackup(everything(anna), PASSWORD))).toBeNull();
+    await anna.wait(anna.app.backupRun.over());
+    expect(anna.state.backup.result).toMatchObject({ error: null, files: 1 });
+
+    const next = await pair.world.device('new', 77);
+
+    expect(await restore(next, anna.downloads.at(-1)?.blob as unknown as Blob, { fresh: true })).toBeNull();
+    expect(next.state.backup.result).toBeNull();
+    expect(missingFiles(next)).toBe(0);
+  });
+
+  it('restored twice before the app opens brings its files the second time too', async () => {
+    const pair = await createPair();
+    const { anna } = pair;
+
+    await talk(pair);
+
+    const file = await makeBackup(anna, everything(anna));
+    const next = await pair.world.device('new', 77);
+
+    expect(await next.wait((await startRestore(next, file, { fresh: true })).running)).toBeNull();
+    await next.wait(next.app.backupRun.over());
+    expect(await restore(next, file, { fresh: true })).toBeNull();
+    expect(await filesOf(next, anna.chat)).toEqual([PHOTO, PHOTO.slice(0, 5_000)]);
+  });
+
   it('stops for Delete everything, which leaves nothing of it', async () => {
     const pair = await createPair();
     const { anna } = pair;

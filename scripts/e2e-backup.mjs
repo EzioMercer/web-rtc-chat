@@ -323,10 +323,11 @@ const jobBar = (page, name) => page.getByRole('progressbar', { name });
 const closeNotice = page => page.getByRole('button', { name: 'Close', exact: true }).click();
 
 // Restores a backup through the dialog. `protection` on the setup screen; `skip`: chat names; `clash`: answer;
-// `missing`: only the files that aren't here yet; `whileComing`: done once the app is open, while the files come.
-// Returns what went wrong, as the window says it, or the notice after the files came; or null.
+// `missing`: only the files that aren't here yet; `leave`: the window is closed with Escape, not Done;
+// `whileComing`: done once the app is open, while the files come. Returns what went wrong, as the window says it, or
+// the notice after the files came; or null.
 const importBackup = async (page, path, options = {}) => {
-  const { password, protection, passphrase, skip = [], media, clash, perClash, missing, whileComing } = options;
+  const { password, protection, passphrase, skip = [], media, clash, perClash, missing, whileComing, leave } = options;
 
   if (protection) {
     await page.getByRole('button', { name: 'Restore from a backup file' }).click();
@@ -403,7 +404,7 @@ const importBackup = async (page, path, options = {}) => {
   ]);
 
   if (await dialog.getByRole('button', { name: 'Done' }).isVisible()) {
-    await dialog.getByRole('button', { name: 'Done' }).click();
+    await (leave ? page.keyboard.press('Escape') : dialog.getByRole('button', { name: 'Done' }).click());
     await closeDialogs(page);
     await whileComing?.();
 
@@ -517,7 +518,12 @@ const roundTrip = async (engine) => {
 
   const c = await device(engine);
 
-  const temporary = await importBackup(c.page, textOnly, { password: 'pw2 pw2 pw2 pw2 pw2', protection: 'Temporary' });
+  // Closed with Escape: that opens the app too, as Done does.
+  const temporary = await importBackup(
+    c.page,
+    textOnly,
+    { password: 'pw2 pw2 pw2 pw2 pw2', protection: 'Temporary', leave: true },
+  );
 
   check(temporary === null, `[${engine}] text-only backup restores into a temporary identity`);
   check(same((await snapshot(c.page)).chats, withoutMedia(before.chats)), `[${engine}] text only: files say left out`);

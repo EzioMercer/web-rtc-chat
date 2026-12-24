@@ -40,3 +40,5 @@ export { skipKnownFilesChosen, tellSeenChosen } from '../../../src/store/setting
 export { loadFileBlob } from '../../../src/core/history/loadFileBlob.ts';
 export { loadOlder } from '../../../src/store/thunks/pages/loadOlder.ts';
 export { pauseUnseenVideoChosen } from '../../../src/store/settings/settingsSlice.ts';
+export { fileIndex } from '../../../src/core/history/fileIndex.ts';
+export { fileStore } from '../../../src/core/storage/fileStore.ts';

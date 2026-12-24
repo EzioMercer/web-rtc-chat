@@ -414,7 +414,13 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
 
   return (
     <>
-      <Dialog title={t('import.title')} onClose={onClose} onBack={onBack} busy={busy}>
+      <Dialog
+        title={t('import.title')}
+        // Restored on the setup screen, any way out opens the app: the identity is there.
+        onClose={done !== null && done.mode !== null ? finish : onClose}
+        onBack={onBack}
+        busy={busy}
+      >
         <div className={styles.form}>{body()}</div>
       </Dialog>
       {asking && (

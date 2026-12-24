@@ -97,6 +97,12 @@ export const restoreFiles = async (
         continue;
       }
 
+      // It couldn't be read when the backup was made, maybe halfway: what came of it goes, nothing here is damaged.
+      if (part.type === RecordType.Lost) {
+        content?.cancel();
+        content = null;
+      }
+
       await finish();
 
       // Nothing more is wanted of the file.

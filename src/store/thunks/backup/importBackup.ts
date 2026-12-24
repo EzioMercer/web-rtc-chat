@@ -5,6 +5,7 @@ import { restoreText } from '../../../core/backup/restoreText.ts';
 import type { BackupInfo } from '../../../core/backup/types.ts';
 import { createIdentity } from '../../../core/identity/createIdentity.ts';
 import { forgetIdentity } from '../../../core/identity/forgetIdentity.ts';
+import { historySaver } from '../../../core/history/historySaver.ts';
 import type { ProtectionChoice } from '../../../core/identity/types.ts';
 import type { TextRef } from '../../../core/i18n/types.ts';
 import { keepScreenOn } from '../../../utils/keepScreenOn.ts';
@@ -32,6 +33,8 @@ export const importBackup = (
   if (fresh) {
     try {
       await createIdentity(fresh, false);
+      // What was saved before is gone, also what a restore just before this one brought.
+      historySaver.reset();
     } catch (err) {
       forgetIdentity();
 
