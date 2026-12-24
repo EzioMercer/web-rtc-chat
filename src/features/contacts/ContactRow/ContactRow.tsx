@@ -19,7 +19,6 @@ import { HOLD_MS, HOLD_SLOP } from '../config.ts';
 
 type Props = {
   contact: Contact;
-  selected: boolean;
 };
 
 // The status dot's colour (grey otherwise).
@@ -32,10 +31,11 @@ const DOT_CLASSES: Partial<Record<SessionStatus, string>> = {
 // marked as unread (never a message preview). A tap opens it. Held with a finger, Ctrl- or Cmd-clicked, or from its
 // menu's Select, it starts selecting chats (see ChatPickBar); then a tap ticks or unticks it, and its menu gives way
 // to its tick.
-export const ContactRow = ({ contact, selected }: Props) => {
+export const ContactRow = ({ contact }: Props) => {
   const t = useT();
   const dispatch = useAppDispatch();
   const status = useAppSelector(state => state.sessions.status[contact.id] ?? SessionStatus.Idle);
+  const selected = useAppSelector(state => state.ui.selected === contact.id);
   const picking = useAppSelector(state => state.ui.chatPicking !== null);
   const ticked = useAppSelector(state => state.ui.chatPicking?.includes(contact.id) === true);
   const { count, dot } = useUnread(contact.id);

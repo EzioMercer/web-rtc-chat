@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { shallowEqual } from 'react-redux';
 import { selectConversation } from '../../../store/thunks/chat/selectConversation.ts';
 import { archiveShown } from '../../../store/ui/uiSlice.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
@@ -21,12 +22,14 @@ export const ContactList = () => {
   const dispatch = useAppDispatch();
   const t = useT();
   const list = useAppSelector(state => state.contacts.list);
-  const selected = useAppSelector(state => state.ui.selected);
+  const manualOpen = useAppSelector(state => state.ui.selected === MANUAL_KEY);
   const manualActive = useAppSelector(state => state.manual.status !== ManualStatus.Idle);
   const { count: manualUnread } = useUnread(MANUAL_KEY);
-  const chat = useAppSelector(state => state.chat);
-  // Chats, not contacts (see chatList).
-  const listed = chatList(list, chat, selected);
+  // Chats, not contacts (see chatList). Only who is in it and in what order: what else changes in a chat is its row's.
+  const listed = useAppSelector(
+    state => chatList(state.contacts.list, state.chat, state.ui.selected),
+    shallowEqual,
+  );
   const archived = listed.filter(contact => contact.archived);
   const shown = listed.filter(contact => !contact.archived);
   const favourites = shown.filter(contact => contact.favourite);
@@ -59,14 +62,14 @@ export const ContactList = () => {
   return (
     <nav className={styles.list} aria-label={t('contacts.label')}>
       <NotesRow />
-      {(manualActive || selected === MANUAL_KEY) && (
+      {(manualActive || manualOpen) && (
         <button
-          className={cx(styles.manual, selected === MANUAL_KEY && styles.selected)}
+          className={cx(styles.manual, manualOpen && styles.selected)}
           type="button"
           aria-label={manualUnread > 0
             ? t('contact.unreadCount', { name: t('contacts.manual'), count: manualUnread })
             : undefined}
-          aria-current={selected === MANUAL_KEY || undefined}
+          aria-current={manualOpen || undefined}
           onClick={() => dispatch(selectConversation(MANUAL_KEY))}
         >
           <Icon name="link" />
