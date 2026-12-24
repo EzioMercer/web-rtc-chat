@@ -225,6 +225,9 @@ const log = page => inApp(page, ({ store }) => (
   (store.getState().sessions.log.manual ?? []).map(line => line.text ?? line).join('\n')
 ));
 
+// The same without the echo, which the made-up microphones can sound like at any time.
+const quietLog = async page => (await log(page)).split('\n').filter(line => !/echo/i.test(line)).join('\n');
+
 const setups = async page => (await log(page)).split('\n').filter(line => line.includes('Call setup')).length;
 
 const call = async (a, b, name) => {
@@ -252,7 +255,7 @@ const looksBack = async (page, what) => {
 
 const basics = async (a, b) => {
   const before = await setups(a);
-  const logged = await log(a);
+  const logged = await quietLog(a);
 
   // The line with the call's traffic is there from the first seconds on.
   await a.getByText('Call traffic').waitFor({ state: 'attached' });
@@ -282,7 +285,7 @@ const basics = async (a, b) => {
     problem(`before:\n${shown}\nnow:\n${shownNow}`);
   }
 
-  check(await log(a) === logged, 'their connection log doesn\'t tell either');
+  check(await quietLog(a) === logged, 'their connection log doesn\'t tell either');
   await looksBack(b, 'looking again');
   check(await setups(a) === before, 'no new offer was needed');
 
