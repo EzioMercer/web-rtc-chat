@@ -48,6 +48,7 @@ import type {
 } from './types.ts';
 import { unzipBytes } from './unzipBytes.ts';
 import { validContact } from './validContact.ts';
+import { keepReachable } from './keepReachable.ts';
 import { validMessages } from './validMessages.ts';
 import { AppError } from '../i18n/AppError.ts';
 import { now } from '../time/now.ts';
@@ -131,7 +132,11 @@ const storePieces = async (file: Incoming, last: boolean) => {
 
 // Puts the restored contacts into the list: same id replaces, new ones go at the end, `remove` goes away.
 const mergeContacts = (current: Contact[], restored: Map<string, Contact>, remove: Set<string>) => {
-  const merged = current.filter(contact => !remove.has(contact.id)).map(contact => restored.get(contact.id) ?? contact);
+  const merged = current.filter(contact => !remove.has(contact.id)).map((contact) => {
+    const back = restored.get(contact.id);
+
+    return back ? keepReachable(contact, back) : contact;
+  });
 
   restored.forEach((contact) => {
     if (!merged.some(c => c.id === contact.id)) {

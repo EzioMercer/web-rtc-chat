@@ -445,6 +445,10 @@ them, your own profile and your chats (with their pins and reactions). Restore t
   switched in at once.
 - **One device at a time.** A restored device has the same keys as the one the backup came from. There is no
   automatic sync: if both are open, both answer your contacts and the chats split between them.
+- **An old backup on a new device can't reach everyone.** The mailbox secret you share with a contact changes each
+  time you connect (see above), and a backup holds the one of its day. A contact you connected with after making it is
+  restored with your chat, but the two of you find each other again only with a new invite. On the same device nothing
+  is lost: a restore keeps the newer secret.
 
 ### What it does *not* protect against
 

@@ -46,4 +46,5 @@ paths:
   ticked, Map and MapPiece + Chunk…; End), each encrypted with its index and type bound in. A content held by several
   messages is in the file once. A restore writes the content (deduplicated against the device and the backup) and
   map pieces first, then switches rows, contacts and the map's list in one `data.write`; on the setup screen the new
-  identity is created first and saved only then.
+  identity is created first and saved only then. A contact restored over itself keeps the mailbox secrets of whichever
+  connected last (`keepReachable`): each connection swaps them, and with old ones neither side finds the other.

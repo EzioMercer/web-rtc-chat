@@ -32,6 +32,9 @@ Only open items. Everything done is described in the README.
 - [ ] Without WebAssembly (Apple's Lockdown Mode) the passphrase and backups don't work: Argon2id is WebAssembly
   (hash-wasm), so opening or making a backup says "WebAssembly is not supported". A JavaScript Argon2id (slower), or
   saying so plainly and hiding what can't work.
+- [ ] A backup restored on a new device can't reach the contacts we connected with after making it (the mailbox secret
+  changed since): a second mailbox that never changes, worked out from the two sides' keys for each other, only to find
+  each other again. To decide: the promise that an old secret stops working would then not hold for it.
 - [ ] Getting a file back from a contact who still has it, when ours is lost.
 - [ ] Different accounts on one device.
 - [ ] Messages to a contact who is offline while you close the app (today they wait and go only while both apps are
