@@ -12,6 +12,7 @@ import { fileCompleted, fileFailed, fileProgress, fileRestarted } from '../../ch
 import { peerMessageId } from '../../../core/chat/peerMessageId.ts';
 import type { AppDispatch } from '../../store.ts';
 import { findMessage } from './findMessage.ts';
+import { saveChatNow } from './saveChatNow.ts';
 import { messageById } from '../../../core/chat/messageById.ts';
 import { loadMessages } from '../pages/loadMessages.ts';
 import { FILE_DONE, FILE_GO, FILE_HAVE, FILE_OFFER_WAIT_MS } from '../../../core/webrtc/config.ts';
@@ -93,6 +94,17 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
     inflater = file.packed === undefined ? null : createInflater(bytes => output.add(bytes));
   };
 
+  // We have it (FILE_DONE, FILE_HAVE), so they never send it again: like a batch (see receiveBatch), only once its
+  // message is saved, as the app may be closed right after. If that failed, or the channel closed while it was being
+  // saved, they hear nothing and send it again with the next connection.
+  const confirm = async (word: string) => {
+    if (await dispatch(saveChatNow(key)) && channel.readyState === 'open') {
+      channel.send(word);
+    } else {
+      channel.close();
+    }
+  };
+
   // The bytes matched content we have: the message points to it. Gone meanwhile: not confirmed, so it comes again.
   const finishKnown = async (file: Incoming, hash: string) => {
     if (deleted) {
@@ -107,7 +119,7 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
     }
 
     dispatch(fileCompleted({ key, id, url: null }));
-    channel.send(FILE_DONE);
+    await confirm(FILE_DONE);
   };
 
   const finish = async (file: Incoming) => {
@@ -154,7 +166,7 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
         dispatch(fileCompleted({ key, id, url: URL.createObjectURL(content) }));
       }
 
-      channel.send(FILE_DONE);
+      await confirm(FILE_DONE);
     } catch {
       drop();
       dispatch(fileFailed({ key, id, error: output?.saveFailed() ? FileError.NotSaved : FileError.Damaged }));
@@ -196,7 +208,7 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
       done = true;
       ignoring = true;
       dispatch(fileCompleted({ key, id, url: null }));
-      channel.send(FILE_HAVE);
+      await confirm(FILE_HAVE);
 
       return;
     }
@@ -225,7 +237,7 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
       || (known.kind === MessageKind.File && known.from === MessageAuthor.Peer && known.status === FileStatus.Done))) {
       awaitedFiles.get(key)?.delete(id);
       ignoring = true;
-      channel.send(FILE_DONE);
+      void confirm(FILE_DONE);
 
       return null;
     }

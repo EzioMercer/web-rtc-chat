@@ -40,7 +40,8 @@ paths:
   `TURN_FILE_LIMIT` (10 MB, counted zipped) go, checked on both sides. A received file is unzipped and saved as it
   comes (`createInflater`, `createContentWriter`), never whole in memory; its size must be a whole number, and more
   or fewer bytes than announced (also unzipped) or a wrong fingerprint make it damaged and remove what was saved.
-  Out of room: `FileError.NotSaved`.
+  Out of room: `FileError.NotSaved`. `done` and `have` go only once its message is saved too (`confirm` in `receiveFile`), as
+  for a batch: they never send it again.
 - **Zipping** (`core/compression`, the browser's own deflate-raw): files as above, the notes sent through relays
   (`sealEnvelope` / `openEnvelope`) and the manual codes. Always before encrypting; unzipping is size-capped.
   Chat text is not zipped: it is too short to gain anything.
