@@ -12,7 +12,7 @@ import { ConnectionsDialog } from '../ConnectionsDialog/ConnectionsDialog.tsx';
 import { MODE_KEYS } from './MODE_KEYS.ts';
 import styles from './SettingsDialog.module.css';
 import { Dialog } from '../../../ui/Dialog/Dialog.tsx';
-import { LanguageDialog } from '../../../ui/LanguageDialog/LanguageDialog.tsx';
+import { LanguageDialog } from '../../language/LanguageDialog/LanguageDialog.tsx';
 import { FormatsDialog } from '../FormatsDialog/FormatsDialog.tsx';
 import { THEME_KEYS } from '../AppearanceDialog/THEME_KEYS.ts';
 import { AppearanceDialog } from '../AppearanceDialog/AppearanceDialog.tsx';

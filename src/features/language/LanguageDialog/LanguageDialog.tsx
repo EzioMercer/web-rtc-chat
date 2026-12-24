@@ -1,12 +1,12 @@
-import { ENGLISH, LANGUAGES } from '../../core/i18n/languageFiles.ts';
-import { languageName } from '../../core/i18n/languageName.ts';
-import { pickLanguage } from '../../core/i18n/pickLanguage.ts';
-import { useT } from '../../hooks/useT.ts';
-import { deleteLanguage } from '../../store/thunks/app/deleteLanguage.ts';
-import { setLanguage } from '../../store/thunks/app/setLanguage.ts';
-import { useAppDispatch } from '../../store/useAppDispatch.ts';
-import { useAppSelector } from '../../store/useAppSelector.ts';
-import { Dialog } from '../Dialog/Dialog.tsx';
+import { ENGLISH, LANGUAGES } from '../../../core/i18n/languageFiles.ts';
+import { languageName } from '../../../core/i18n/languageName.ts';
+import { pickLanguage } from '../../../core/i18n/pickLanguage.ts';
+import { useT } from '../../../hooks/useT.ts';
+import { deleteLanguage } from '../../../store/thunks/app/deleteLanguage.ts';
+import { setLanguage } from '../../../store/thunks/app/setLanguage.ts';
+import { useAppDispatch } from '../../../store/useAppDispatch.ts';
+import { useAppSelector } from '../../../store/useAppSelector.ts';
+import { Dialog } from '../../../ui/Dialog/Dialog.tsx';
 import styles from './LanguageDialog.module.css';
 import { LanguageRow } from './LanguageRow.tsx';
 

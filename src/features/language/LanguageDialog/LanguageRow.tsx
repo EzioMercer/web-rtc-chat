@@ -1,8 +1,8 @@
-import { Icon } from '../Icon/Icon.tsx';
-import { IconButton } from '../IconButton/IconButton.tsx';
-import { Spinner } from '../Spinner/Spinner.tsx';
-import { cx } from '../../utils/cx.ts';
-import { useT } from '../../hooks/useT.ts';
+import { Icon } from '../../../ui/Icon/Icon.tsx';
+import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
+import { Spinner } from '../../../ui/Spinner/Spinner.tsx';
+import { cx } from '../../../utils/cx.ts';
+import { useT } from '../../../hooks/useT.ts';
 import styles from './LanguageDialog.module.css';
 
 type Props = {

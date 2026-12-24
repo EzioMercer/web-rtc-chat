@@ -5,7 +5,7 @@ import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { ImportDialog } from '../../backup/ImportDialog/ImportDialog.tsx';
 import { LegalDialog } from '../../settings/LegalDialog/LegalDialog.tsx';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
-import { LanguageDialog } from '../../../ui/LanguageDialog/LanguageDialog.tsx';
+import { LanguageDialog } from '../../language/LanguageDialog/LanguageDialog.tsx';
 import { languageName } from '../../../core/i18n/languageName.ts';
 import { Logo } from '../../../ui/Logo/Logo.tsx';
 import { ProtectionPicker } from '../ProtectionPicker/ProtectionPicker.tsx';

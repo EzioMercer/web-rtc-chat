@@ -1,4 +1,4 @@
-import { nanoid } from 'nanoid';
+import { nanoid } from '@reduxjs/toolkit';
 import { MOVE_SETUP_MS } from '../../../core/webrtc/config.ts';
 import { createMoveLink } from './createMoveLink.ts';
 import { sendMove } from '../../../core/webrtc/sendMove.ts';

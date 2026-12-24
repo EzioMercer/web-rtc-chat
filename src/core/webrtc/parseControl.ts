@@ -264,7 +264,10 @@ const kept = (fields: unknown): KeptSignal | null => {
     return null;
   }
 
-  switch (fields.t) {
+  // Whatever came: one that isn't a kind of change goes to `default`.
+  const kind = fields.t as KeptSignal['t'];
+
+  switch (kind) {
     case ControlType.Text:
       return isPeerId(fields.id) && isMessageText(fields.text) && isMark(fields.forwarded)
         ? {
@@ -294,7 +297,7 @@ const kept = (fields: unknown): KeptSignal | null => {
     case ControlType.Unpin: {
       const id = parseReplyTo(fields.id);
 
-      return id === undefined ? null : { t: fields.t, id };
+      return id === undefined ? null : { t: kind, id };
     }
     case ControlType.React: {
       const id = parseReplyTo(fields.id);
@@ -309,6 +312,9 @@ const kept = (fields: unknown): KeptSignal | null => {
     case ControlType.ChatDelete:
       return isId(fields.id) ? { t: ControlType.ChatDelete, id: fields.id } : null;
     default:
+      // A known kind without its line here doesn't pass the type check.
+      void (kind satisfies never);
+
       return null;
   }
 };
@@ -330,7 +336,10 @@ export const parseControl = (data: unknown): ControlMessage | null => {
     return null;
   }
 
-  switch (fields.t) {
+  // Whatever came: one that isn't a kind of message goes to `default`.
+  const kind = fields.t as ControlMessage['t'];
+
+  switch (kind) {
     case ControlType.Batch:
       return isBatchNumber(fields.n) && Array.isArray(fields.items)
         ? {
@@ -356,7 +365,7 @@ export const parseControl = (data: unknown): ControlMessage | null => {
     case ControlType.Rotate:
     case ControlType.RotateAck:
     case ControlType.RotateDone:
-      return isSecret(fields.secret) ? { t: fields.t, secret: fields.secret } : null;
+      return isSecret(fields.secret) ? { t: kind, secret: fields.secret } : null;
     case ControlType.Move:
       return move(fields);
     case ControlType.Route:
@@ -369,6 +378,9 @@ export const parseControl = (data: unknown): ControlMessage | null => {
         ? { t: ControlType.LocationMove, id: fields.id, ...place(fields) }
         : null;
     default:
+      // A known kind without its line here doesn't pass the type check.
+      void (kind satisfies never);
+
       return null;
   }
 };

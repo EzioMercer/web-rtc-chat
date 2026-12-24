@@ -38,5 +38,8 @@ export const receiveChange = (key: string, signal: KeptSignal): AppThunk<Promise
       return dispatch(receiveSeen(key, signal));
     case ControlType.ChatDelete:
       return dispatch(receiveChatDelete(key, signal));
+    default:
+      // A kind of change without its line here doesn't pass the type check.
+      return signal satisfies never;
   }
 };

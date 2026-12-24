@@ -26,8 +26,7 @@ src/
                 (drawableEmojis), tabs that jump to a group and follow the scroll, a search by their words in the
                 app's language and English, an emoji put in the search picked at once; loaded when opened),
                 MediaVideo (plays a MediaStream), QrCode, QrScanner, Logo, Avatar (a picture, letter or icon),
-                MessageMeta (a message's time and DeliveryMark, in the bubble's corner), LanguageDialog (the app's
-                languages: "On this device" switch at once and can be removed, the others are downloaded first),
+                MessageMeta (a message's time and DeliveryMark, in the bubble's corner),
                 Picture (a picture sent or about to be: with animations off, the first frame of one that moves),
                 Rich (a translated sentence with a link, button or bold word inside it, put where each language's
                 {placeholder} is), Spinner, Calendar (a month's days in weeks from the first weekday of Formats;
@@ -102,6 +101,8 @@ src/
                             selected: selectedWords reads the selection, trimPart; kept from pointerdown, as a phone's
                             tap can clear the selection before the click; words under it, as on the newest message's
                             last line, move up above it, the list making room at its end while it shows), config.ts
+                language/   LanguageDialog (the app's languages: "On this device" switch at once and can be removed, the
+                            others are downloaded first; opened from setup and Settings)
                 recording/  voice and round video messages: useRecording (tap/hold/slide logic; without holding, a
                             mouse's click, Enter or the paper clip's items: it runs until Send), RecordButton,
                             RecordingBar, VideoNotePreview, VoiceBubble, VideoNoteBubble
