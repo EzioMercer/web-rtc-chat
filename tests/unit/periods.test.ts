@@ -1,19 +1,17 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Period } from '../../src/utils/Period.ts';
 import { periodAfter } from '../../src/utils/periodAfter.ts';
 import { periodStart } from '../../src/utils/periodStart.ts';
 
-// Berlin moves its clocks on 29 March and 25 October 2026: those days are 23 and 25 hours long.
-const zone = process.env.TZ;
-
 const local = (y: number, m: number, d: number, h = 0) => new Date(y, m - 1, d, h).getTime();
 
+// Berlin moves its clocks on 29 March and 25 October 2026: those days are 23 and 25 hours long.
 beforeAll(() => {
-  process.env.TZ = 'Europe/Berlin';
+  vi.stubEnv('TZ', 'Europe/Berlin');
 });
 
 afterAll(() => {
-  process.env.TZ = zone;
+  vi.unstubAllEnvs();
 });
 
 describe('periodStart', () => {

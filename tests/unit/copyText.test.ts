@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { copyText } from '../../src/core/chat/copyText.ts';
 import {
   type FileMessage,
@@ -15,10 +15,8 @@ import type { TextKey, TextRef, TextValues, Translate } from '../../src/core/i18
 import { DEFAULT_SETTINGS } from '../../src/core/settings/config.ts';
 import { pickEnded, pickStarted, pickToggled, uiReducer } from '../../src/store/ui/uiSlice.ts';
 
-const zone = process.env.TZ;
-
 afterEach(() => {
-  process.env.TZ = zone;
+  vi.unstubAllEnvs();
 });
 
 const format = makeFormat('en', { ...DEFAULT_SETTINGS.formats });
@@ -51,27 +49,27 @@ const names = { me: 'Anna', them: 'Bob Smith' };
 
 describe('the time with its difference to UTC', () => {
   it('writes the local time and the offset, also behind UTC and by half hours', () => {
-    process.env.TZ = 'Asia/Baku';
+    vi.stubEnv('TZ', 'Asia/Baku');
     expect(stampWithZone(AT)).toBe('2026-12-15 14:03 +04:00');
-    process.env.TZ = 'UTC';
+    vi.stubEnv('TZ', 'UTC');
     expect(stampWithZone(AT)).toBe('2026-12-15 10:03 +00:00');
-    process.env.TZ = 'America/New_York';
+    vi.stubEnv('TZ', 'America/New_York');
     expect(stampWithZone(AT)).toBe('2026-12-15 05:03 -05:00');
-    process.env.TZ = 'Asia/Kolkata';
+    vi.stubEnv('TZ', 'Asia/Kolkata');
     expect(stampWithZone(AT)).toBe('2026-12-15 15:33 +05:30');
-    process.env.TZ = 'America/St_Johns';
+    vi.stubEnv('TZ', 'America/St_Johns');
     expect(stampWithZone(AT)).toBe('2026-12-15 06:33 -03:30');
   });
 
   it('crosses midnight into the local day', () => {
-    process.env.TZ = 'Pacific/Auckland';
+    vi.stubEnv('TZ', 'Pacific/Auckland');
     expect(stampWithZone(Date.UTC(2026, 11, 15, 20, 0))).toBe('2026-12-16 09:00 +13:00');
   });
 });
 
 describe('copied messages', () => {
   it('writes each one\'s time and who wrote it, then what it holds, an empty line between them', () => {
-    process.env.TZ = 'Asia/Baku';
+    vi.stubEnv('TZ', 'Asia/Baku');
 
     expect(copyText([
       text('a', MessageAuthor.Me, 'Hello, are you coming?'),
@@ -87,7 +85,7 @@ describe('copied messages', () => {
   });
 
   it('writes files, photos, videos, voice and video messages and locations in brackets', () => {
-    process.env.TZ = 'UTC';
+    vi.stubEnv('TZ', 'UTC');
 
     const lines = copyText([
       file({ caption: 'Here is the plan' }),
@@ -111,7 +109,7 @@ describe('copied messages', () => {
   });
 
   it('leaves out the app\'s own notes and deleted messages\' markers', () => {
-    process.env.TZ = 'UTC';
+    vi.stubEnv('TZ', 'UTC');
 
     expect(copyText([
       { ...text('n', MessageAuthor.System, ''), notice: { key: 'chat.blocked' } },
