@@ -1,6 +1,7 @@
 import { nanoid } from '@reduxjs/toolkit';
 import { NOTES_KEY } from '../../../core/chat/config.ts';
 import { packFile } from '../../../core/compression/packFile.ts';
+import { measureFrame } from '../../../core/media/measureFrame.ts';
 import { memoryFileKey } from '../../../core/history/memoryFileKey.ts';
 import { memoryFiles } from '../../../core/history/memoryFiles.ts';
 import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
@@ -55,11 +56,15 @@ export const sendFiles = (key: string, files: File[], { note, caption }: Extra =
     await dispatch(checkRoute(session));
   }
 
-  // Zipped all at once; then added one by one, so they keep their order.
-  const zipped = await Promise.all(files.map(file => (open ? packFile(file) : null)));
+  // Zipped and measured all at once; then added one by one, so they keep their order.
+  const [zipped, frames] = await Promise.all([
+    Promise.all(files.map(file => (open ? packFile(file) : null))),
+    Promise.all(files.map(file => (note ? undefined : measureFrame(file)))),
+  ]);
 
   files.forEach((file, i) => {
     const packed = zipped[i];
+    const frame = frames[i];
     // What actually travels.
     const wireSize = packed?.size ?? file.size;
 
@@ -97,6 +102,7 @@ export const sendFiles = (key: string, files: File[], { note, caption }: Extra =
           : { transferred: 0, status: FileStatus.Waiting }),
         ...stamp(),
         ...(note ? { note } : {}),
+        ...(frame ? { frame } : {}),
         ...(carries === undefined ? {} : { caption: carries }),
         ...answers,
       },

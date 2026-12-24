@@ -162,6 +162,12 @@ export type MediaNote = {
   wave?: number[];
 };
 
+// How wide and high a picture or video is, in its own pixels, turned as it is shown.
+export type Frame = {
+  width: number;
+  height: number;
+};
+
 export type FileMessage = ReplyLinks & ForwardMark & Edits & Reacted & SeenMark & {
   kind: MessageKind.File;
   id: string;
@@ -177,6 +183,9 @@ export type FileMessage = ReplyLinks & ForwardMark & Edits & Reacted & SeenMark 
   error?: FileError;
   // Set for voice and video messages.
   note?: MediaNote;
+  // A picture's or video's own size, once known: read when it was chosen, sent with it, and what it turned out to be
+  // when shown (see frameSeen). Its place in the chat is as big from the start (see mediaBox).
+  frame?: Frame;
   // Text sent with the file, shown under it (see isMessageText). Voice and video messages have none.
   caption?: string;
   // Sent zipped: this many bytes travel (and count toward the TURN limit) instead of `size`.

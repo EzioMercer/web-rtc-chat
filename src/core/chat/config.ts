@@ -11,3 +11,6 @@ export const EDIT_COMPARE_LIMIT = 4_000_000;
 // Notes: the chat with yourself. It has a key of its own, as the manual connection has, and is no contact: it never
 // connects, nothing in it is ever sent, and what is added is there at once. Saved and backed up like any chat.
 export const NOTES_KEY = 'notes';
+
+// A picture's or video's longest side the app believes, in its own pixels (see Frame): as much as a JPEG can have.
+export const MAX_FRAME_PX = 65_535;

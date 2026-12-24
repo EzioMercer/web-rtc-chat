@@ -5,6 +5,7 @@ import {
   type FileError,
   type FileMessage,
   FileStatus,
+  type Frame,
   MessageAuthor,
   MessageKind,
 } from '../../core/chat/types.ts';
@@ -77,6 +78,13 @@ export const fileReducers = {
       file.transferred = file.size;
       file.status = FileStatus.Done;
       delete file.tried;
+    });
+  },
+  // A picture's or video's own size as it was read when shown, which wins over the one sent with it: one saved or sent
+  // without a size has it from now on.
+  frameSeen: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; frame: Frame }>>) => {
+    changeFile(state, payload.key, payload.id, (file) => {
+      file.frame = payload.frame;
     });
   },
   fileFailed: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; error?: FileError }>>) => {

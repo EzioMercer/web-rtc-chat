@@ -56,7 +56,8 @@ paths:
   through `readSaved` (in the saver's queue) and `mergeRows`, which never brings back one deleted but not yet written
   (`positions` knows it) and lets what is loaded win. `pushMessage` adds at the end; `removeMessage` moves
   one to the next message. MessageList shows one stretch (`useChatPages`): `loadOlder` / `loadNewer` a screen before
-  its ends, the scroll kept by hand (`overflow-anchor: none`), `loadAround` for a message gone to (a reply's quote, a
+  its ends, the scroll kept by hand (`overflow-anchor: none`; at the end of the newest stretch it stays at the end
+  whatever grows in the list or takes its room: `settle`), `loadAround` for a message gone to (a reply's quote, a
   date: `findDay`), and a button back to the newest. Code that needs a message that may not be loaded asks
   `loadMessages` first (a repeated copy, a reply's original, a deleted message's replies); code that needs a whole
   chat reads the saved data (`readChat`, `scanChats`, `chatPeriods`, `chatSpan`), never `conversations`. A temporary

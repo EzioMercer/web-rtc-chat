@@ -119,6 +119,7 @@ export const {
   fileProgress,
   fileCompleted,
   fileFailed,
+  frameSeen,
   messageDeleted,
   unreadArrived,
   chatOpened,

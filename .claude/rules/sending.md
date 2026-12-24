@@ -29,13 +29,16 @@ paths:
   and handlers trust what they get. A text is at most `MAX_TEXT_CHARS` and never only spaces and new lines (`isMessageText`: the
   composer and `sendMessage` stop there too). Their batches are handled one at a time, in the order they came
   (`peerQueue`). **Files** are each a message of their own: first offered on the control
-  channel (`FileOffer`: name, size, type, note, caption, reply; `uploadFile` sends it before anything else, so files
+  channel (`FileOffer`: name, size, type, note, frame, caption, reply; `uploadFile` sends it before anything else, so files
   sent together keep their order), where the receiver puts the message at once (`receiveFileOffer`), then their
   bytes come on a data channel of their own (`sendFile` / `receiveFile`, its first message `FileStart`: the id, the
   fingerprint, `packed`). An offer withdrawn (`FileStop`: missing on the device, too big for the relay, Don't send)
   takes it away on their side. They show in `SendFilesDialog` first, and its caption (`FileMessage.caption`, the
   same rules as a text, refused whole otherwise; never on voice or video messages) goes with the first one that
-  goes, as a reply does (`sendFiles`), in the order chosen. Text-like files are zipped first
+  goes, as a reply does (`sendFiles`), in the order chosen. A picture's or video's own size (`FileMessage.frame`,
+  `measureFrame` when chosen) goes with the offer, so its place in the chat is as big before it comes and nothing moves
+  when it does (`mediaBox`); how it turns out to be when shown wins (`frameSeen`), also for one sent or saved without
+  it. Text-like files are zipped first
   (`core/compression/packFile.ts`). Over TURN only files up to
   `TURN_FILE_LIMIT` (10 MB, counted zipped) go, checked on both sides. A received file is unzipped and saved as it
   comes (`createInflater`, `createContentWriter`), never whole in memory; its size must be a whole number, and more

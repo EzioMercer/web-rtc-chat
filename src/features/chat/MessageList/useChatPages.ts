@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { type Message, MessageKind, type ReplyPart } from '../../../core/chat/types.ts';
 import { stretchOf } from '../../../core/chat/stretchOf.ts';
 import { loadAround } from '../../../store/thunks/pages/loadAround.ts';
@@ -17,14 +17,19 @@ const NONE: Message[] = [];
 const FLASH_MS = 1500;
 const NO_GAPS: string[] = [];
 
-// What the list knew after it was last drawn or scrolled.
-type Shape = { first?: string; last?: string; newest: boolean; height: number; top: number };
+// What the list knew after it was last drawn, scrolled or grew: its first and last message, whether the newest is one
+// of them, how high what is in it and what shows of it are, and how far it is scrolled.
+type Shape = { first?: string; last?: string; newest: boolean; height: number; view: number; top: number };
+
+// Whether its end was in view.
+const atEnd = ({ height, top, view }: Shape) => height - top - view < 2;
 
 // The part of chat `key` the list shows, and the reading of more of it as it is scrolled (see ChatState.gaps): one
 // loaded stretch at a time, the newest unless another was gone to. A page is read once the list is PRELOAD_SCREENS
 // from either end of the stretch, and one put before it leaves what is on screen where it was (by hand: Safari has no
 // scroll anchoring, so the list turns it off everywhere). A new message at the end of the newest stretch scrolls to it,
-// and the list kept at its end stays there.
+// and a list at the end of it stays there whatever grows in it (a picture whose size wasn't known, see Frame) or takes
+// its room (the message field on more lines, a phone's keyboard).
 export const useChatPages = (key: string, listRef: RefObject<HTMLDivElement | null>) => {
   const dispatch = useAppDispatch();
   const loaded = useAppSelector(state => state.chat.conversations[key] ?? NONE);
@@ -34,7 +39,7 @@ export const useChatPages = (key: string, listRef: RefObject<HTMLDivElement | nu
   // Counts the pages read, so the list checks again once one is in (it may still be short of the screen).
   const [reads, setReads] = useState(0);
   const busy = useRef(false);
-  const shape = useRef<Shape>({ newest: true, height: 0, top: 0 });
+  const shape = useRef<Shape>({ newest: true, height: 0, view: 0, top: 0 });
   // Set to put the list's end in view once it is drawn.
   const toEnd = useRef(true);
   // A message gone to, to put in view once it is drawn (a new object each time, so going to it again works).
@@ -49,12 +54,23 @@ export const useChatPages = (key: string, listRef: RefObject<HTMLDivElement | nu
   const older = start < end && gaps.includes(loaded[start].id);
   const newer = end < loaded.length;
 
-  const remember = () => {
+  // Scrolled, or something in the list or the list itself changed its size: one that was at its end is put back there,
+  // unless it was scrolled up.
+  const settle = () => {
     const list = listRef.current;
+    const before = shape.current;
 
-    if (list) {
-      shape.current = { ...shape.current, height: list.scrollHeight, top: list.scrollTop };
+    if (!list) {
+      return;
     }
+
+    const resized = list.scrollHeight !== before.height || list.clientHeight !== before.view;
+
+    if (resized && before.newest && atEnd(before) && list.scrollTop >= before.top - 1) {
+      list.scrollTop = list.scrollHeight;
+    }
+
+    shape.current = { ...before, height: list.scrollHeight, view: list.clientHeight, top: list.scrollTop };
   };
 
   const read = (thunk: AppThunk<Promise<void>>) => {
@@ -95,8 +111,6 @@ export const useChatPages = (key: string, listRef: RefObject<HTMLDivElement | nu
     const first = messages[0]?.id;
     const last = messages.at(-1)?.id;
     const newest = !newer;
-    // At the end before this change: it stays there (a quote read a moment later makes the last bubble taller).
-    const atEnd = before.height - before.top - list.clientHeight < 2;
     const kept = before.first !== undefined && first !== before.first
       && messages.some(message => message.id === before.first);
 
@@ -109,15 +123,33 @@ export const useChatPages = (key: string, listRef: RefObject<HTMLDivElement | nu
       setFlash(target);
       window.clearTimeout(flashTimer.current);
       flashTimer.current = window.setTimeout(() => setFlash(null), FLASH_MS);
-    } else if (toEnd.current || (newest && before.newest && (last !== before.last || atEnd))) {
+    } else if (toEnd.current || (newest && before.newest && (last !== before.last || atEnd(before)))) {
       list.scrollTop = list.scrollHeight;
       toEnd.current = false;
     } else if (kept) {
       list.scrollTop = before.top + list.scrollHeight - before.height;
     }
 
-    shape.current = { first, last, newest, height: list.scrollHeight, top: list.scrollTop };
+    shape.current = { first, last, newest, height: list.scrollHeight, view: list.clientHeight, top: list.scrollTop };
   }, [messages, newer, listRef, target]);
+
+  const onResize = useEffectEvent(settle);
+
+  // Told before what grew is drawn, so it never shows out of place.
+  useEffect(() => {
+    const list = listRef.current;
+
+    if (!list) {
+      return undefined;
+    }
+
+    const observer = new ResizeObserver(() => onResize());
+
+    observer.observe(list);
+    list.querySelectorAll(':scope > section').forEach(section => observer.observe(section));
+
+    return () => observer.disconnect();
+  }, [messages, listRef]);
 
   useEffect(() => () => window.clearTimeout(flashTimer.current), []);
 
@@ -147,7 +179,7 @@ export const useChatPages = (key: string, listRef: RefObject<HTMLDivElement | nu
     older,
     newer,
     onScroll: () => {
-      remember();
+      settle();
       check();
     },
     flash,

@@ -39,6 +39,7 @@ export const forwardFile = (from: string, file: FileMessage, to: string, forward
         : { transferred: 0, status: FileStatus.Waiting }),
       ...stamp(),
       ...(file.note ? { note: file.note } : {}),
+      ...(file.frame ? { frame: file.frame } : {}),
       ...(file.caption === undefined ? {} : { caption: file.caption }),
       ...forwardedField(forwarding),
     },

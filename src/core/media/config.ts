@@ -25,3 +25,7 @@ export const RELAY_STOP_MARGIN = 256 * 1024;
 // How often the microphone's loudness is measured, and how many bars a voice message's waveform has.
 export const LEVEL_SAMPLE_MS = 50;
 export const WAVE_BARS = 40;
+
+// A picture or video chosen is sent without its size if the browser needs longer than this to read it (see
+// measureFrame).
+export const MEASURE_WAIT_MS = 2000;

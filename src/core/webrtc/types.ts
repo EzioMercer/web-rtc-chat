@@ -1,4 +1,4 @@
-import type { EditChange, MediaNote, ReplyPart } from '../chat/types.ts';
+import type { EditChange, Frame, MediaNote, ReplyPart } from '../chat/types.ts';
 import type { ProfileInfo } from '../profile/types.ts';
 import type { SessionRoute } from './SessionRoute.ts';
 import type { TrackKind } from './TrackKind.ts';
@@ -156,6 +156,8 @@ export type FileOfferSignal = {
   mime: string;
   // Voice and video messages.
   note?: MediaNote;
+  // A picture's or video's own size (see Frame), so its place is as big before it comes.
+  frame?: Frame;
   // Text sent with the file (see FileMessage), as it is now, and how many times it was edited (see Edits).
   caption?: string;
   edited?: number;

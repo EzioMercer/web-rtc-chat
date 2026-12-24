@@ -12,6 +12,7 @@ import {
   type ReplyLinks,
   type SeenMark,
 } from '../chat/types.ts';
+import { parseFrame } from '../chat/parseFrame.ts';
 import { isEmoji } from '../emoji/isEmoji.ts';
 import { parsePart } from '../chat/parsePart.ts';
 import { validPoint } from '../location/validPoint.ts';
@@ -62,4 +63,5 @@ export const validMessages = (messages: unknown): StoredMessage[] => (Array.isAr
     && (m.kind !== MessageKind.Location || validPoint(m as Partial<LocationMessage>))
     && (m.kind !== MessageKind.File || (typeof m.name === 'string' && typeof m.mime === 'string'
       && Number.isSafeInteger(m.size) && (m.size ?? -1) >= 0 && FileStatus[m.status as FileStatus] !== undefined
+      && (m.frame === undefined || parseFrame(m.frame) !== undefined)
       && (m.caption === undefined || typeof m.caption === 'string'))));

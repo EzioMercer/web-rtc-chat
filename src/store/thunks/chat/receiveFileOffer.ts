@@ -47,7 +47,7 @@ export const receiveFileOffer = (key: string, offer: FileOfferSignal): AppThunk<
     return;
   }
 
-  const { name, size, mime, note, caption } = offer;
+  const { name, size, mime, note, frame, caption } = offer;
 
   dispatch(fileAdded({
     key,
@@ -62,6 +62,7 @@ export const receiveFileOffer = (key: string, offer: FileOfferSignal): AppThunk<
       status: FileStatus.Transferring,
       ...stamp(),
       ...(note ? { note } : {}),
+      ...(frame ? { frame } : {}),
       ...(caption === undefined ? {} : { caption }),
       ...(offer.edited ? { edited: offer.edited, editedAt: now() } : {}),
       ...answerOf(offer),

@@ -12,6 +12,7 @@ export const fileOffer = (file: Extract<StoredMessage, { kind: MessageKind.File 
   size: file.size,
   mime: file.mime,
   ...(file.note ? { note: file.note } : {}),
+  ...(file.frame ? { frame: file.frame } : {}),
   ...(file.caption === undefined ? {} : { caption: file.caption }),
   ...(file.edited ? { edited: file.edited } : {}),
   ...replyField(file),

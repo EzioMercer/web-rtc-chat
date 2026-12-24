@@ -1,5 +1,6 @@
 import { MAX_TEXT_CHARS } from '../chat/config.ts';
 import { isMessageText } from '../chat/isMessageText.ts';
+import { parseFrame } from '../chat/parseFrame.ts';
 import { parsePart } from '../chat/parsePart.ts';
 import { parseReplyTo } from '../chat/parseReplyTo.ts';
 import { peerMessageId } from '../chat/peerMessageId.ts';
@@ -249,6 +250,8 @@ const fileOffer = (fields: Fields): KeptSignal | null => {
     size: fields.size as number,
     mime: fields.mime as string,
     ...optional('note', note),
+    // Only how it looks: a wrong size is dropped alone.
+    ...optional('frame', note ? undefined : parseFrame(fields.frame)),
     // Voice and video messages show none.
     ...(note || fields.caption === undefined ? {} : { caption: fields.caption as string, ...edited(fields) }),
     ...reply(fields),

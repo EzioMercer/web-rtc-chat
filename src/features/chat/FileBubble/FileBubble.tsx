@@ -4,8 +4,11 @@ import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { Picture } from '../../../ui/Picture/Picture.tsx';
 import { VideoNoteBubble } from '../../recording/VideoNoteBubble/VideoNoteBubble.tsx';
 import { VoiceBubble } from '../../recording/VoiceBubble/VoiceBubble.tsx';
+import { parseFrame } from '../../../core/chat/parseFrame.ts';
 import styles from './FileBubble.module.css';
 import { useT } from '../../../hooks/useT.ts';
+import { frameSeen } from '../../../store/chat/chatSlice.ts';
+import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { fileErrorText } from '../fileErrorText.ts';
 import { useFormat } from '../../../hooks/useFormat.ts';
 import { openFile } from '../openFile.ts';
@@ -26,16 +29,14 @@ const keepTap = (e: MouseEvent) => e.stopPropagation();
 // Voice and video messages have their own player; files get an inline preview for images, video and audio. Tapping
 // the file (its icon, name or picture) opens it (see openFile); the rest of the bubble opens its menu, which can also
 // download it. A very long name is cut in the middle, with Show more under it for the whole name (not kept, like a
-// long text's). A saved file with something to show is opened from storage near the screen (see useFileUrl); its place
-// stays as big while it is closed.
+// long text's). A saved file with something to show is opened from storage near the screen (see useFileUrl).
 export const FileBubble = ({ chat, file: message }: Props) => {
   const t = useT();
+  const dispatch = useAppDispatch();
   const format = useFormat();
   const kind = previewOf(message);
   const { ref, url: openedUrl, error: openError, openable } = useFileUrl(chat, message, kind !== null);
   const [wholeName, setWholeName] = useState(false);
-  // The size of the picture or video, once it was read.
-  const [box, setBox] = useState<{ width: number; height: number } | null>(null);
   const file: FileMessage = openError !== null
     ? { ...message, url: null, status: FileStatus.Failed, error: openError }
     : { ...message, url: openedUrl };
@@ -50,16 +51,21 @@ export const FileBubble = ({ chat, file: message }: Props) => {
     openFile(chat, message);
   };
 
+  const { frame } = message;
+  const place = frame && mediaBox(frame);
+
+  // As it is, whatever was sent with it. A drawing (SVG) can say any size of itself, also an absurd one.
   const sized = (width: number, height: number) => {
-    if (width && height && (box?.width !== width || box.height !== height)) {
-      setBox({ width, height });
+    const seen = parseFrame({ width, height });
+
+    if (seen && (frame?.width !== width || frame.height !== height)) {
+      dispatch(frameSeen({ key: chat, id: message.id, frame: seen }));
     }
   };
 
-  const place = box ? mediaBox(box.width, box.height) : undefined;
-
+  // While it is coming or closed, a picture's or video's place is as big, if its size is known.
   const preview = () => {
-    if (!url && (!place || !openable)) {
+    if (!url && (!place || status === FileStatus.Failed)) {
       return null;
     }
 
