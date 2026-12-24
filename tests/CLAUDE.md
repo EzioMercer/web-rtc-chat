@@ -36,7 +36,8 @@
   `network.keepNotes` (the relays keep notes for who listens later). Tests of what goes
   between two people belong here: every kind of change at every awkward moment (`changes`: a new kind gets an entry
   there), files that break anywhere (`files`), what waits, Delete chat, blocking, live locations and read marks
-  (`chats`), backups through the app's own functions (`backup`).
+  (`chats`), backups through the app's own functions (`backup`), that two contacts find each other again wherever the
+  swap of their mailbox secret broke (`reaching`).
 - `random`: two people do random things while connections break and apps close, and their chats must agree in the end
   (`harness/disagreements.ts` says what that means). A few short runs each time; after a change of how things are sent or
   saved, many long ones: `SEEDS=1-200 STEPS=1000 npx vitest run --project devices random`. A failure names its seed and

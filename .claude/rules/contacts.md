@@ -23,6 +23,11 @@ paths:
   closes, and every `LAST_CONNECTED_EVERY_MS` while open (from `watchPaths`' minute check), saved with the contacts.
   The header shows "online" or `formatLastConnected` (calendar days, weeks, months, years). Only what this device
   saw: nothing is sent for it.
+- **Mailbox secret** (`Contact.secrets`, those we listen on, and `sendSecret`, the one we send to): swapped each time a
+  contact's connection opens, in three steps (`startRotation`, `receiveRotate`). Each side says its step only once what
+  it means is saved here (`sendRotate`), or an app closed right then would come back to a mailbox the other no longer
+  uses: they could never find each other again. A secret they haven't confirmed is proposed again, not a newer one, so
+  the one they may use stays among those we listen on (`MAX_SECRETS`), however often it breaks there.
 - **Profile** (`store/thunks/profile`): ours (first and last name, picture, mood as one emoji, phone as
   "+994501234567", description, birthday as "2001-02-28" or "--02-28" without the year) is in the `profile` slice,
   saved like the settings but put in backups (Info record). When a contact's connection opens, or we change ours, we

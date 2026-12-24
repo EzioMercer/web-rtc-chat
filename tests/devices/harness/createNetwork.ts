@@ -161,6 +161,17 @@ export const createNetwork = (clock: Clock) => {
       }, this.way[0].at - clock.now());
     }
 
+    // This end's page is gone, but what it sent is already on its way: it gets there.
+    leave() {
+      this.way.splice(0).forEach(({ data, at }) => clock.start(world, () => {
+        const there = this.other?.peer.owner;
+
+        if (there?.alive && there.online() && watcher?.(this.peer.owner.device, data, this.label) !== Fault.Before) {
+          this.other?.emit('message', { data });
+        }
+      }, at - clock.now()));
+    }
+
     private arrive() {
       const [{ data }] = this.way;
       const fault = watcher?.(this.peer.owner.device, data, this.label) ?? null;
@@ -379,6 +390,8 @@ export const createNetwork = (clock: Clock) => {
         return;
       }
 
+      ends.filter(peer => peer.path && !peer.owner.alive && peer.owner.online())
+        .forEach(peer => peer.channels.forEach(channel => channel.leave()));
       ends.forEach((peer) => {
         peer.path = path;
         peer.stopWaiting();
