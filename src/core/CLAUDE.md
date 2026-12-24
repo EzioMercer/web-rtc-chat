@@ -23,11 +23,16 @@ Folders without a CLAUDE.md of their own:
 - `failure/` what went wrong, for the screens that say so: failureOf (FailureKind, by the errors thrown for it:
   StorageClosed, MissingFile), failureReport (for a bug report: nothing anyone wrote, no name, key or invite in it)
 - `tab/` claimTab: one tab at a time (Web Locks)
-- `worker/` registerWorker: public/sw.js keeps the app's own files (the page network-first, the rest by hashed name;
-  vite.config.ts writes the file list into it at build), the downloaded languages' (their texts and emoji words;
-  keepLanguages tells it which, at start and on a change) and MapLibre's while the real map is on (keepMapFiles), and
-  streams backups. askWorker and answerPage: one heavy question answered in a worker of its own, so the page never
-  freezes; whoever asks does it on the page when the worker can't run
+- `worker/` registerWorker: public/sw.js keeps each version of the app as one whole set in a cache of its own (the page
+  put there last, so page and files are always of one version; vite.config.ts writes the file list, the version and
+  when it was built into it), with the downloaded languages' files (their texts and emoji words; keepLanguages tells it
+  which, at start and on a change) and MapLibre's while the real map is on (keepMapFiles), and streams backups. The
+  page opens from the newest whole set, asking nothing. A new version's worker downloads its set and waits; once its
+  page runs, appStarted has it take over and drop the older sets (not while another tab is open). `?fresh` in the
+  address (reloadApp, index.html's Reload) opens the app from the site instead: the way out of a kept one that can't
+  start. askWorker and answerPage: one heavy question answered in a worker of its own, so the page never freezes;
+  whoever asks does it on the page when the worker can't run
+- `update/` a new version (findUpdate: fetchVersion, then its files kept, then said by UpdateNotice), reloadApp
 - `crypto/` small WebCrypto helpers
 - `theme/` what is chosen (ThemeChoice, ContrastChoice, AnimationsChoice) and what is shown (Look: the names in
   styles/themes; Motion): lookFor, motionFor, watchDevice (the device's own settings), showLook (puts them on the page),

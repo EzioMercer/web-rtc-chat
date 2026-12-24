@@ -1,33 +1,41 @@
 // The app's service worker. Two jobs:
-// - Keeps the app's own files (code, styles, icons: never chats or anything else) so the app opens fast and offline.
-//   The page is always asked from the site first, so a new version arrives on the next open; the other files have
-//   their contents' hash in their name, so a kept one never goes stale. Each build writes its file list into FILES.
+// - Keeps the app's own files (code, styles, icons: never chats or anything else), so the app opens at once and
+//   offline. Every version of the app comes with a worker of its own (the build writes its file list into FILES), which
+//   keeps one whole set: that version's page and all its files. A page is only ever opened from a whole set, so the
+//   page and its files are always of the same version, and it opens without asking the site first. The browser looks
+//   for a new version of this file after each opening (and when the page asks, see src/core/update/): the new worker
+//   downloads its whole set beside the one in use, and the next opening or reload shows it.
 //   A language's files (LANGUAGES: its texts and its emoji words) are kept only for the languages the page says are
-//   on this device (it sends their list at each start and when it changes); a new version downloads its own files
-//   for those. The map engine's files
-//   (MAP) are kept the same way, only while the page says the real map is on.
+//   on this device; a new version downloads its own files for those. The map engine's files (MAP) are kept the same
+//   way, only while the page says the real map is on.
 // - Turns a backup the page writes piece by piece into a download that goes straight to disk, so a big backup never
 //   has to fit in memory. The page sends a MessagePort per download (see src/core/backup/openStreamDownload.ts),
 //   then opens backup-download/<id> in a hidden frame; this answers with a stream fed from that port, one piece per
 //   pull.
 
-// The app's files, relative to this worker, each language's files by its code, and the build they belong to. Written
-// by the build (see vite.config.ts); null in the dev server, where nothing is kept.
+// The app's files, relative to this worker, each language's files by its code, and the build they belong to: its name
+// and when it was made. Written by the build (see vite.config.ts); null in the dev server, where nothing is kept.
 const FILES = null;
 const LANGUAGES = null;
 const MAP = null;
 const VERSION = 'dev';
+const BUILT = 0;
 
-const CACHE = `app-${VERSION}`;
-// Where the page is kept: the app's address itself.
+// Each version's set has a cache of its own, "app-<when it was built>-<version>".
+const SET = /^app-(\d+)-/;
+const CACHE = `app-${BUILT}-${VERSION}`;
+// Where the page is kept: the app's address itself. It is put there last, so a cache that has it is a whole set.
 const PAGE = new URL('./', self.location.href).href;
 // Where the list of languages on this device is noted, in the cache only (never asked from the site).
 const LANGUAGE_NOTE = new URL('./languages-on-device', self.location.href).href;
 // Where it is noted whether the real map is on, the same way.
 const MAP_NOTE = new URL('./map-on-device', self.location.href).href;
 const BASE_PATH = new URL('./', self.location.href).pathname;
-// How long to wait for the site before opening the kept page instead (a very slow network).
-const PAGE_WAIT_MS = 4000;
+// The way out when the kept page can't run: in the page's address, it asks for the app as the site has it now (see
+// src/core/update/reloadApp.ts and index.html).
+const FRESH = 'fresh';
+// How long the site gets to answer then (ms), before the kept page opens after all.
+const FRESH_WAIT_MS = 10_000;
 
 const downloads = new Map();
 
@@ -37,152 +45,237 @@ const UNUSED_MS = 60_000;
 // A file of the app (as listed in FILES or LANGUAGES), as a full address.
 const fileUrl = file => new URL(file, self.location.href).href;
 
-// The languages on this device: as noted in this build's cache, else in an older build's (just after an update).
+const builtAt = cacheName => Number(cacheName.match(SET)?.[1] ?? 0);
+
+// Every version's cache, the newest first.
+const cacheNames = async () => (await caches.keys())
+  .filter(name => name.startsWith('app-'))
+  .sort((a, b) => builtAt(b) - builtAt(a));
+
+// What the page last said (LANGUAGE_NOTE, MAP_NOTE): as noted in this version's cache, else in the newest that has it.
+const noted = async (note) => {
+  for (const cacheName of [CACHE, ...await cacheNames()]) {
+    const found = await caches.match(note, { cacheName });
+
+    if (found) {
+      return found.json().catch(() => null);
+    }
+  }
+
+  return null;
+};
+
 const languagesOnDevice = async () => {
-  const cache = await caches.open(CACHE);
-  const note = await cache.match(LANGUAGE_NOTE) ?? await caches.match(LANGUAGE_NOTE);
-  const codes = note ? await note.json().catch(() => []) : [];
+  const codes = await noted(LANGUAGE_NOTE);
 
   return Array.isArray(codes) ? codes.filter(code => typeof code === 'string' && LANGUAGES[code]) : [];
 };
 
-// Whether the real map is on: as noted in this build's cache, else in an older build's.
-const mapOnDevice = async () => {
-  const cache = await caches.open(CACHE);
-  const note = await cache.match(MAP_NOTE) ?? await caches.match(MAP_NOTE);
+// A file for this version's set. The names under assets/ carry their contents' hash, so a copy an older version kept
+// is the same file; the others (icons, the page) keep their names while they change, so the site is asked for them.
+const download = async (url) => {
+  const hashed = url.startsWith(fileUrl('assets/'));
+  const response = (hashed && await caches.match(url)) || await fetch(url, { cache: hashed ? 'default' : 'no-cache' });
 
-  return note ? (await note.json().catch(() => false)) === true : false;
-};
-
-// Keeps this build's files, the map engine's while the real map is on, and the files of the languages on this
-// device: those an older build kept already are copied over, the rest are downloaded; languages no longer on the
-// device and the map engine with the real map off are dropped. With `dropOld` (only when this worker takes over,
-// never from an older worker still finishing a request, which would delete the newer copy while it is being made),
-// older builds' files are then deleted: only once this one has all of its own, so the app always has a complete set
-// to open offline.
-const keepFiles = async (dropOld) => {
-  const cache = await caches.open(CACHE);
-  const languages = await languagesOnDevice();
-  const map = await mapOnDevice();
-  const urls = [
-    PAGE,
-    ...FILES.map(fileUrl),
-    ...(map ? MAP.map(fileUrl) : []),
-    ...languages.flatMap(code => LANGUAGES[code].map(fileUrl)),
-  ];
-
-  await cache.put(LANGUAGE_NOTE, Response.json(languages));
-  await cache.put(MAP_NOTE, Response.json(map));
-
-  for (const file of map ? [] : MAP) {
-    await cache.delete(fileUrl(file));
+  if (!response.ok) {
+    throw new Error(`${url}: ${response.status}`);
   }
 
-  for (const [code, files] of Object.entries(LANGUAGES)) {
-    for (const file of languages.includes(code) ? [] : files) {
-      await cache.delete(fileUrl(file));
-    }
-  }
-
-  for (const url of urls) {
-    if (await cache.match(url)) {
-      continue;
-    }
-
-    const kept = url === PAGE ? null : await caches.match(url);
-    const response = kept ?? await fetch(url, { cache: url === PAGE ? 'no-cache' : 'default' });
-
-    if (!response.ok) {
-      throw new Error(`${url}: ${response.status}`);
-    }
-
-    await cache.put(url, response);
-  }
-
-  for (const name of dropOld ? await caches.keys() : []) {
-    if (name.startsWith('app-') && name !== CACHE) {
-      await caches.delete(name);
-    }
-  }
-};
-
-// The page: from the site when it answers (a new version arrives this way), else the kept one.
-const page = async () => {
-  const cache = await caches.open(CACHE);
-  const fromSite = fetch(PAGE, { cache: 'no-cache', credentials: 'same-origin' }).then(async (response) => {
-    if (response.ok) {
-      await cache.put(PAGE, response.clone());
-    }
-
-    return response;
-  });
-  const kept = await caches.match(PAGE);
-
-  if (!kept) {
-    return fromSite;
-  }
-
-  const slow = new Promise(resolve => setTimeout(() => resolve(kept), PAGE_WAIT_MS));
-
-  return Promise.race([fromSite.catch(() => kept), slow]);
-};
-
-// Any other file of the app: the kept copy, else from the site (and kept from now on).
-const appFile = async (request) => {
-  const kept = await caches.match(request.url);
-
-  if (kept) {
-    return kept;
-  }
-
-  const response = await fetch(request);
-
-  if (response.ok) {
-    await (await caches.open(CACHE)).put(request.url, response.clone());
+  // The site has the next version by now, or not yet this one everywhere: its page would ask for other files than
+  // these.
+  if (url === PAGE && !(await response.clone().text()).includes(`<meta name="version" content="${VERSION}">`)) {
+    throw new Error('The page on the site is of another version');
   }
 
   return response;
 };
 
-self.addEventListener('install', () => self.skipWaiting());
+// Keeps this version's whole set: its files, the map engine's while the real map is on, and the files of the languages
+// on this device; the map engine's with the real map off and the languages no longer on the device are dropped. Throws
+// when something couldn't be downloaded; what is there already is left for the next try.
+const keepSet = async () => {
+  const cache = await caches.open(CACHE);
+  const languages = await languagesOnDevice();
+  const map = await noted(MAP_NOTE) === true;
+  const kept = new Set((await cache.keys()).map(request => request.url));
+  const unused = [
+    ...(map ? [] : MAP),
+    ...Object.entries(LANGUAGES).flatMap(([code, files]) => (languages.includes(code) ? [] : files)),
+  ];
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
-
-  // A failure (offline) is finished on the next open; the old copies then stay until the next version.
-  if (FILES) {
-    event.waitUntil(keepFiles(true).catch(() => undefined));
+  for (const url of unused.map(fileUrl).filter(url => kept.has(url))) {
+    await cache.delete(url);
   }
-});
 
-// The page's list of the languages on this device: noted, then their files kept and the others dropped.
-const noteLanguages = async (codes) => {
-  const cache = await caches.open(CACHE);
-
-  await cache.put(LANGUAGE_NOTE, Response.json(codes.filter(code => typeof code === 'string')));
-  await keepFiles(false);
-};
-
-// The page's word on whether the real map is on: noted, then the map engine's files kept or dropped.
-const noteMap = async (on) => {
-  const cache = await caches.open(CACHE);
-
-  await cache.put(MAP_NOTE, Response.json(on === true));
-  await keepFiles(false);
-};
-
-self.addEventListener('message', (event) => {
-  if (typeof event.data?.map === 'boolean') {
-    if (FILES) {
-      event.waitUntil(noteMap(event.data.map).catch(() => undefined));
+  // The notes come along from the version before.
+  for (const [note, value] of [[LANGUAGE_NOTE, languages], [MAP_NOTE, map]]) {
+    if (!await cache.match(note)) {
+      await cache.put(note, Response.json(value));
     }
+  }
+
+  const wanted = [...FILES, ...(map ? MAP : []), ...languages.flatMap(code => LANGUAGES[code])].map(fileUrl);
+
+  for (const url of [...wanted, PAGE].filter(url => !kept.has(url))) {
+    await cache.put(url, await download(url));
+  }
+};
+
+let keeping = Promise.resolve();
+let toKeep = 0;
+
+// One at a time: what the page says comes in quick succession, and two at once would download the same files twice.
+const keepFiles = async () => {
+  toKeep += 1;
+  keeping = keeping.catch(() => undefined).then(keepSet);
+
+  try {
+    await keeping;
+  } finally {
+    toKeep -= 1;
+  }
+};
+
+// The older versions' sets, once no page needs them: another tab may still show an older version, waiting for its turn
+// (see src/core/tab/claimTab.ts).
+const dropOldSets = async () => {
+  const tabs = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
+    .filter(client => client.frameType === 'top-level');
+
+  if (tabs.length > 1) {
+    return;
+  }
+
+  for (const name of (await cacheNames()).filter(name => builtAt(name) < BUILT)) {
+    await caches.delete(name);
+  }
+};
+
+// The page of the newest whole set. It can be newer than this worker, whose turn ends once that page says it runs (see
+// `started`).
+const keptPage = async () => {
+  for (const cacheName of await cacheNames()) {
+    const found = await caches.match(PAGE, { cacheName });
+
+    if (found) {
+      return found;
+    }
+  }
+
+  return undefined;
+};
+
+// DevTools' "Disable cache", as the requests of its page say it.
+const NO_CACHE = ['reload', 'no-store'];
+
+// Whether the site is to be asked although there is a kept copy: the page's address says so, or its cache is disabled.
+const asksFresh = (request, address) => NO_CACHE.includes(request.cache)
+  || (Boolean(address) && new URL(address).searchParams.has(FRESH));
+
+// The site's answer, or the kept copy when it can't be reached or has none (or, with a kept copy, takes too long).
+const fromSite = async (ask, kept) => {
+  try {
+    const response = await ask(kept ? AbortSignal.timeout(FRESH_WAIT_MS) : undefined);
+
+    return response.ok ? response : kept ?? response;
+  } catch (err) {
+    if (kept) {
+      return kept;
+    }
+
+    throw err;
+  }
+};
+
+// The page: the kept one at once. From the site when none is kept yet (the first visit) or it is asked for.
+const page = async (request) => {
+  const kept = await keptPage();
+
+  return kept && !asksFresh(request, request.url)
+    ? kept
+    : fromSite(signal => fetch(PAGE, { cache: 'no-cache', credentials: 'same-origin', signal }), kept);
+};
+
+// Any other file of the app: the kept copy at once, whichever version's page asks (the names under assets/ are of one
+// content only). From the site when it isn't kept (and kept from now on, if there is room) or for a page that asked to
+// come from there: the kept copy could be what is broken.
+const appFile = async (request) => {
+  const kept = await caches.match(request.url, { cacheName: CACHE }) ?? await caches.match(request.url);
+  const fresh = asksFresh(request, request.referrer);
+
+  if (kept && !fresh) {
+    return kept;
+  }
+
+  const response = await fromSite(signal => fetch(request, fresh ? { cache: 'no-cache', signal } : { signal }), kept);
+
+  if (response !== kept && response.ok) {
+    const copy = response.clone();
+    const cache = await caches.open(CACHE);
+
+    await cache.put(request.url, copy).catch(() => undefined);
+  }
+
+  return response;
+};
+
+self.addEventListener('install', (event) => {
+  // The first worker on this device has nothing to wait for: it takes over at once, and downloads the files once the
+  // app has started (see `started`), out of its way.
+  if (!FILES || !self.registration.active) {
+    self.skipWaiting();
 
     return;
   }
 
-  if (Array.isArray(event.data?.languages)) {
+  // A new version: it only counts as installed once its set is whole. A failure (offline, the site between two
+  // versions) is tried again the next time the browser looks for a new version.
+  event.waitUntil(keepFiles());
+});
+
+self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
+
+// The app runs, and is of this version: this worker takes over if it was waiting, and makes sure the whole set is kept
+// (a first try that failed is finished this way), then the older ones go.
+const started = async () => {
+  void self.skipWaiting();
+  await keepFiles();
+  await dropOldSets();
+};
+
+// Notes what the page says, if it is news, then keeps and drops files by it.
+const take = async (note, value) => {
+  const cache = await caches.open(CACHE);
+  const before = await cache.match(note);
+
+  if (before && await before.text() === JSON.stringify(value)) {
+    return;
+  }
+
+  await cache.put(note, Response.json(value));
+
+  // While the app is still starting, `started` does it.
+  if (toKeep || await cache.match(PAGE)) {
+    await keepFiles();
+  }
+};
+
+// What the page says (see src/core/worker/tellWorkers.ts).
+const MESSAGES = {
+  // The app runs, of this version.
+  started: version => (version === VERSION ? started() : undefined),
+  // The languages on this device.
+  languages: codes => take(LANGUAGE_NOTE, codes.filter(code => typeof code === 'string')),
+  // Whether the real map is on.
+  map: on => take(MAP_NOTE, on === true),
+};
+
+self.addEventListener('message', (event) => {
+  const about = Object.keys(MESSAGES).find(key => event.data?.[key] !== undefined);
+
+  if (about) {
     if (FILES) {
-      event.waitUntil(noteLanguages(event.data.languages).catch(() => undefined));
+      event.waitUntil(Promise.resolve(MESSAGES[about](event.data[about])).catch(() => undefined));
     }
 
     return;
@@ -219,12 +312,7 @@ self.addEventListener('fetch', (event) => {
 
   if (!download) {
     if (FILES && isAppFile(event.request)) {
-      event.respondWith(event.request.mode === 'navigate' ? page() : appFile(event.request));
-    }
-
-    // Each open makes sure every file is kept (quick when they are): a first try that failed offline is finished.
-    if (FILES && event.request.mode === 'navigate') {
-      event.waitUntil(keepFiles(false).catch(() => undefined));
+      event.respondWith(event.request.mode === 'navigate' ? page(event.request) : appFile(event.request));
     }
 
     return;

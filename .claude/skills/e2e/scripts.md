@@ -56,10 +56,13 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   world's levels (about 30 MB), an old screen renewed, two live places moving, dark mode, choosing a place, offline with the saved
   map and before anything was saved, unused pieces removed, Delete saved map; then the map window in Firefox and
   WebKit (the drawn one, saying why, without WebGL); screenshots.
-- `scripts/e2e-offline.mjs` (builds two versions itself, serves them like GitHub Pages and logs every request):
-  the worker's copy in Chromium, Firefox and WebKit: first visit, reload, a downloaded language kept, offline, a new
-  version in one reload with only changed files downloaded (the language comes along), a language removed, the map
-  engine's files kept only while the real map is on, and in Chromium a full reload and DevTools' "Disable cache".
+- `scripts/e2e-offline.mjs` (builds two versions itself, makes more of them, serves them like GitHub Pages and logs
+  every request): the worker's copy in Chromium, Firefox and WebKit: first visit, a reload asking the site for no page
+  and no file, a downloaded language kept, offline, a new version downloaded in the background (only changed files, the
+  language comes along), said, opened by its Reload and not said again, several versions in a row, another tab still on
+  the old one, a version whose files aren't all there, a kept page that can't start (its Reload opens the site's), a
+  language removed, the map engine's files kept only while the real map is on, and in Chromium a full reload and
+  DevTools' "Disable cache"; `ENGINE=chromium` (or firefox, webkit) runs one browser.
 - `scripts/e2e-delete.mjs`: Delete (here only) / Don't send / Send again, the delivery marks, a text
   still waiting days later and going once connected, a late text joining the other side's chat where it comes, file
   retries (Don't send taking a file away on their side), markers (kept for days), the waiting list saved and read

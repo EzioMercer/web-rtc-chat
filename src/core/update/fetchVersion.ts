@@ -1,5 +1,7 @@
+import type { AppVersion } from './types.ts';
+
 // The version of the app the site serves now (see vite.config.ts).
-export const fetchVersion = async (): Promise<string | null> => {
+export const fetchVersion = async (): Promise<AppVersion | null> => {
   const response = await fetch(`${import.meta.env.BASE_URL}version.json`, {
     cache: 'no-store',
     credentials: 'omit',
@@ -10,7 +12,7 @@ export const fetchVersion = async (): Promise<string | null> => {
     return null;
   }
 
-  const body = await response.json() as { version?: unknown };
+  const { version, built } = await response.json() as { version?: unknown; built?: unknown };
 
-  return typeof body.version === 'string' ? body.version : null;
+  return typeof version === 'string' && typeof built === 'number' ? { version, built } : null;
 };

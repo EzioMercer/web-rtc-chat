@@ -5,15 +5,18 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
 // Identifies this build: the commit on GitHub Actions, else the build time.
-const version = process.env.GITHUB_SHA ?? String(Date.now());
+const builtAt = Date.now();
+const version = process.env.GITHUB_SHA ?? String(builtAt);
 
-// Publishes version.json next to the app, so an open tab can see that a newer build is out (src/core/update/).
+// Publishes version.json next to the app, so an open tab can see that a newer build is out (src/core/update/), and
+// writes the version into the page, so the worker keeps it only with its own files.
 const versionFile = (): Plugin => ({
   name: 'version-file',
   apply: 'build',
   generateBundle() {
-    this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version }) });
+    this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version, built: builtAt }) });
   },
+  transformIndexHtml: () => [{ tag: 'meta', attrs: { name: 'version', content: version }, injectTo: 'head' }],
 });
 
 // Built files the worker doesn't keep: itself, the version check (always asked from the site), the page (kept as the
@@ -74,10 +77,11 @@ const workerFiles = (): Plugin => {
         .replace('const FILES = null;', `const FILES = ${JSON.stringify(files)};`)
         .replace('const LANGUAGES = null;', `const LANGUAGES = ${JSON.stringify(languages)};`)
         .replace('const MAP = null;', `const MAP = ${JSON.stringify(mapFiles)};`)
-        .replace('const VERSION = \'dev\';', `const VERSION = ${JSON.stringify(version)};`);
+        .replace('const VERSION = \'dev\';', `const VERSION = ${JSON.stringify(version)};`)
+        .replace('const BUILT = 0;', `const BUILT = ${builtAt};`);
 
-      if (/^const (FILES|LANGUAGES|MAP) = null;|^const VERSION = 'dev';/m.test(written)) {
-        throw new Error('sw.js: FILES, LANGUAGES, MAP and VERSION not found');
+      if (/^const (FILES|LANGUAGES|MAP) = null;|^const (VERSION = 'dev'|BUILT = 0);/m.test(written)) {
+        throw new Error('sw.js: FILES, LANGUAGES, MAP, VERSION and BUILT not found');
       }
 
       writeFileSync(worker, written);
@@ -132,5 +136,5 @@ export default defineConfig({
   },
   // Workers are modules (the saved chats' database worker imports SQLite).
   worker: { format: 'es' },
-  define: { __APP_VERSION__: JSON.stringify(version) },
+  define: { __APP_VERSION__: JSON.stringify(version), __APP_BUILT__: JSON.stringify(builtAt) },
 });

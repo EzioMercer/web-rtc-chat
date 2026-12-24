@@ -49,7 +49,10 @@
         const failed = words.content.cloneNode(true).firstElementChild;
 
         failed.querySelector('pre').textContent = report;
-        failed.querySelector('[data-reload]').onclick = () => location.reload();
+        // The app as the site has it now, not as the worker kept it (see reloadApp in src/core/update).
+        failed.querySelector('[data-reload]').onclick = () => {
+          location.replace(`?fresh=${Math.random()}${location.hash}`);
+        };
         failed.querySelector('[data-copy]').onclick = event => navigator.clipboard.writeText(report).then(() => {
           event.target.textContent = 'Copied!';
         });

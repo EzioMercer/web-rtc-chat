@@ -1,6 +1,8 @@
 import { readMeta } from '../../../core/identity/readMeta.ts';
 import { failureOf } from '../../../core/failure/failureOf.ts';
 import { contentArrivals } from '../../../core/history/contentArrivals.ts';
+import { forgetFresh } from '../../../core/update/forgetFresh.ts';
+import { appStarted } from '../../../core/worker/appStarted.ts';
 import { claimTab } from '../../../core/tab/claimTab.ts';
 import { lockedFound, otherTabFound, setupNeeded, startFailed } from '../../app/appSlice.ts';
 import { AppPhase } from '../../app/types.ts';
@@ -42,6 +44,8 @@ const start = (): AppThunk<Promise<void>> => async (dispatch, getState) => {
 export const initApp = (): AppThunk<Promise<void>> => async (dispatch, getState) => {
   try {
     await dispatch(start());
+    forgetFresh();
+    appStarted().catch(() => undefined);
   } catch (err) {
     console.error('The app could not start', err);
 

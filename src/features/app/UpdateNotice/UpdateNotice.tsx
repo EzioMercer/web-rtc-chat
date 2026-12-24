@@ -3,6 +3,7 @@ import { useNewVersion } from '../useNewVersion.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { Button } from '../../../ui/Button/Button.tsx';
 import { Notice } from '../../../ui/Notice/Notice.tsx';
+import { reloadApp } from '../../../core/update/reloadApp.ts';
 import { ProtectionMode } from '../../../core/identity/types.ts';
 import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
 import { useT } from '../../../hooks/useT.ts';
@@ -16,9 +17,11 @@ export const UpdateNotice = () => {
   const working = useAppSelector(state => state.backup.job !== null);
   const [dismissed, setDismissed] = useState<string | null>(null);
 
-  if (!latest || latest === dismissed || working) {
+  if (!latest || latest.version === dismissed || working) {
     return null;
   }
+
+  const reload = () => (latest.kept ? window.location.reload() : reloadApp());
 
   const loses = t(temporary ? 'update.temporary' : 'update.stay');
 
@@ -26,8 +29,10 @@ export const UpdateNotice = () => {
     <Notice
       actions={(
         <>
-          <Button variant={ButtonVariant.Ghost} onClick={() => setDismissed(latest)}>{t('update.later')}</Button>
-          <Button onClick={() => window.location.reload()}>{t('update.reload')}</Button>
+          <Button variant={ButtonVariant.Ghost} onClick={() => setDismissed(latest.version)}>
+            {t('update.later')}
+          </Button>
+          <Button onClick={reload}>{t('update.reload')}</Button>
         </>
       )}
     >

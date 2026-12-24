@@ -9,6 +9,7 @@ interface ImportMetaEnv {
 
 // Identifies the running build (see vite.config.ts).
 declare const __APP_VERSION__: string;
+declare const __APP_BUILT__: number;
 
 interface Window {
   // What the page shows when the app can't show anything itself (see index.html).
