@@ -678,7 +678,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   A field's error goes to the field (`TextField`'s `error`, `FieldNote`), so it is read with it.
 - Axe finds nothing on any screen (`scripts/e2e-a11y.mjs`): add a new screen there.
 
-## Code style (lint enforces most of it: run `npx eslint .` and `npx tsc --noEmit`)
+## Code style (lint enforces most of it: run `npm run lint` and `npm run typecheck`)
 
 - Arrow functions only, one exported function or component per file, named like the file.
 - Comments in plain English that say why; no "removed" or history comments.
@@ -710,7 +710,10 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   only props, state and hooks: the compiler keeps a call's answer until its arguments change, so anything that
   changes outside React (the clock, a media query, a live connection's stream) comes through a hook that follows it
   (`useNow`, `useToday`, `useHasKeyboard`, `useCallStreams`, `useSyncExternalStore`), never a plain call.
-- Git hooks run eslint --fix and tsc on commit.
+- Git hooks run eslint --fix on the changed files, the type check and the unit tests on commit.
+- Two TypeScripts are installed: `typescript-7` checks the types (`npm run typecheck`), `typescript` (6) is only for
+  ESLint, whose TypeScript plugin doesn't read version 7 yet (`npx tsc` may be either: don't use it). Once it does,
+  drop version 6.
 
 ## Testing
 
