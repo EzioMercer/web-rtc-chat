@@ -54,10 +54,10 @@ const COVERS = {
   'src/features/setup/': 'backup language storage theme a11y',
 
   'src/features/chat/': 'a11y caption delete delete-everyone drafts edit file-open forward last-connected long-text '
-    + 'media notes pages pick pin previews reaction read reply time unread',
+    + 'media notes pages performance pick pin previews reaction read reply time unread',
   'src/features/chat/DateDialog/': 'pages a11y',
   'src/features/chat/EditBar/': 'edit',
-  'src/features/chat/FileBubble/': 'previews file-open caption long-text theme notes',
+  'src/features/chat/FileBubble/': 'previews file-open caption long-text theme notes performance',
   'src/features/chat/ForwardDialog/': 'forward notes pick',
   'src/features/chat/PickBar/': 'pick',
   'src/features/chat/PinBar/': 'pin',

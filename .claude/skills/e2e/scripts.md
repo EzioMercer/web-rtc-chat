@@ -182,6 +182,9 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   on a voice message, the files in the chosen order on both sides, sent again from the saved message, after a
   reload, backups; then the window and bubbles on an
   iPhone, an Android phone and two computers (the time clear of the caption, nothing wider than the screen); screenshots.
+- `scripts/e2e-performance.mjs`: how many components run (counted by `scripts/lib/countDraws.mjs`, as React's DevTools
+  do) when a chat with 300 messages opens, a text or a reaction comes, another chat gets a text and one is written, each
+  with its limit. In Chromium only: the counts are the app's, not the browser's.
 - `scripts/e2e-pick.mjs`: selecting several messages between Chromium and Chromium and WebKit: the
   menu's Select, a click beside a bubble, ticking and unticking (a file not opening), X, Escape and back (the chat
   staying open), Copy's plain text in the chat's order, Delete (Delete for everyone only when all are ours, both

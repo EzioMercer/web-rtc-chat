@@ -57,7 +57,33 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 This file holds what every task needs. The rest loads by itself when you read a file it is about: a CLAUDE.md in a
 folder says what is in it, `.claude/rules/*.md` how the parts work together (sending, calls, messages, reading,
 contacts, storage, languages, styles). Read the one you need first when you plan across folders. Keep them true: change
-the note with the code, in the place closest to it, and add to this file only what everyone needs.
+the note with the code, in the place closest to it.
+
+Every session pays for what is in this file, so keep it short: only what every task needs goes here. What is about one
+folder goes in that folder's CLAUDE.md; how several folders work together, in a rule with `paths:` (without them it
+would load every time); how to do something now and then, in a skill. One that grows too long is split the same way, and
+nothing is said twice: name the place instead. `tests/unit/projectNotes.test.ts` holds the sizes.
+
+## Performance
+
+Think of it while designing, not after. When two of these are against each other, the earlier one wins:
+
+1. **The screen never freezes.** Work of more than about 50 ms on a slow phone goes to a worker, or in pieces with
+   pauses between (keys, hashing, zipping, big lists). Long work (a backup, files) goes on in the background while the
+   app is used.
+2. **Memory doesn't grow with the size of a file or a chat.** Files are read, encrypted and sent in 1 MB pieces, chats
+   page by page, and what comes faster than it is used waits.
+3. **Then speed.** Do less before doing it faster: draw only what changed, make a costly thing (an Intl formatter, a
+   key) once. Keep something in memory for speed only when measuring shows a gain people feel, and with a limit.
+4. **Nothing repeats for ever.** Tries again wait longer each time, one note says many things, and a tab nobody looks at
+   does only what it must (messages and calls still come).
+5. **A start loads only what the first screen needs**; the rest comes when first used (`core/loading/onDemand.ts`).
+
+Try a new thing with 300 messages, a 100 MB file, a slow phone (the processor slowed 4 times) and a bad connection, and
+measure before and after instead of guessing. Limits that tests hold, so they can't slip unnoticed: what is drawn
+(`npm run e2e -- performance`), the first download (`scripts/check-size.mjs`, in the build), requests while someone is
+away (`connect`), memory during a backup (`backup`) and while a file is sent (`tests/unit/sendFile.test.ts`). A new kind
+of cost gets a limit there, counted rather than timed: counts are the same on a busy machine.
 
 ## Browser support and adaptive building blocks
 
