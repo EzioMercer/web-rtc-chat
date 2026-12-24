@@ -2,6 +2,9 @@
 
 Only open items. Everything done is described in the README.
 
+- [ ] A call goes on while another chat or the list is open: today its sound and picture stop there, as they are drawn
+  inside the open chat (`Conversation` shows `CallPanel`). The sound plays from a place that is always there, and a small
+  bar over the chats leads back to the call.
 - [ ] Custom themes: colours chosen by the user (a theme is one list of names, see `src/styles/themes`).
 - [ ] Settings per contact.
 - [ ] A setting "Let contacts delete my messages for everyone" (off: Delete for everyone stays on one's own messages
@@ -16,6 +19,12 @@ Only open items. Everything done is described in the README.
 - [ ] Search in all chats.
 - [ ] Notifications inside the app while it is open (no push yet), and snoozing a chat's (one or several selected).
 - [ ] Sending photos and videos in a lower resolution (the original is not kept).
+- [ ] Big files never whole in memory: a video or sound near the screen, a file downloaded or opened in a tab, and one
+  saved earlier that is sent are read whole today (`loadFileBlob`). They are saved in 1 MB pieces already, so only the
+  pieces asked for need decrypting. Watching and listening: the player asks the worker (`public/sw.js`) for a range
+  (Safari insists on ranges), which gets those pieces from the page. Downloading: piece by piece, as a backup is
+  (`openStreamDownload`). Pictures stay whole (the browser needs all of one to draw it), and without a worker (the
+  first moments, a full reload) it is as today.
 - [ ] Link previews, if free: a server would fetch the page (and see the link). The sender makes the preview and sends
   it, so the receiver's browser never visits the site.
 - [ ] Threads: a message's replies on their own (each message already lists them, `replies`).
@@ -32,10 +41,12 @@ Only open items. Everything done is described in the README.
 - [ ] Without WebAssembly (Apple's Lockdown Mode) the passphrase and backups don't work: Argon2id is WebAssembly
   (hash-wasm), so opening or making a backup says "WebAssembly is not supported". A JavaScript Argon2id (slower), or
   saying so plainly and hiding what can't work.
-- [ ] A backup restored on a new device can't reach the contacts we connected with after making it (the mailbox secret
-  changed since): a second mailbox that never changes, worked out from the two sides' keys for each other, only to find
-  each other again. To decide: the promise that an old secret stops working would then not hold for it.
-- [ ] Getting a file back from a contact who still has it, when ours is lost.
+- [ ] Getting a file back when ours is lost: from our own backup (restoring it over the same chat doesn't bring back a
+  file whose message is still there), or from a contact who still has it.
+- [ ] A backup restored on a new device reaches every contact: today not those we connected with after making it (the
+  mailbox secret changes at each connection), who need a new invite. To be fixed: a second mailbox that never changes,
+  worked out from the two sides' keys for each other, only to find each other again. The promise that an old secret
+  stops working doesn't hold for it, so nothing but that may go through it, and README says so.
 - [ ] Different accounts on one device.
 - [ ] Messages to a contact who is offline while you close the app (today they wait and go only while both apps are
   open at the same time), encrypted.
