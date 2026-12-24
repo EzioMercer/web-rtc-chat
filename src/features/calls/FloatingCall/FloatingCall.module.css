@@ -1,0 +1,58 @@
+/* All of the floating window, however large people make it: the picture takes what the buttons leave. */
+.call {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: var(--surface-app);
+  color: var(--text-main);
+}
+
+.picture {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  background: var(--media-back);
+}
+
+.video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.badge {
+  position: absolute;
+  top: var(--space-s);
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-2xs) var(--space-m);
+  border-radius: var(--radius-full);
+  background: var(--media-cover);
+  color: var(--media-text);
+  font-size: var(--font-xs);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.controls {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: center;
+  gap: var(--space-l);
+  padding: var(--space-s);
+}
+
+/* Drawn, or some browsers won't float it, but not to be seen. */
+.waiting {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}

@@ -33,6 +33,11 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   it says, mute, hang up), the small video (dragged by mouse and keyboard, never over the bars, a tap back to the call,
   closed: their video isn't sent after 10 seconds), a call coming in. `wide` and `phone`, Chromium and WebKit;
   screenshots.
+- `scripts/e2e-floating.mjs`: the call in a floating window. `window`: ours (its video, buttons and looks, kept from
+  chat to chat, their video coming while the app is out of sight, closed by the button, by the browser and with the
+  call, offered to the browser only while there is video); `video`: where only a `<video>` floats; `none`: no button;
+  `refused`: said in the chat. Chromium with things taken away. That Chrome opens it by itself can't be seen here: its
+  test build never does. Screenshots.
 - `scripts/e2e-watching.mjs`: video nobody looks at. `basics`: out of sight for 10 seconds, their video stops and the
   sound goes on, nothing to see on the other side, no new offer, back within a second of looking again (measured);
   `meanwhile`: another camera, the camera off and on, both away, a screen; `limit`: the relay's lower quality;

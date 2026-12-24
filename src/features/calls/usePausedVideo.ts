@@ -10,7 +10,8 @@ export const usePausedVideo = () => {
   const dispatch = useAppDispatch();
   // In the call's own chat, or in the small video over the others.
   const shown = useAppSelector(state => state.call.key === state.ui.selected || !state.call.smallClosed);
-  const away = useAway(shown);
+  const floating = useAppSelector(state => state.call.floating);
+  const away = useAway(shown, floating);
   const status = useAppSelector(state => state.call.status);
   const video = useAppSelector(state => state.call.remoteCam || state.call.remoteScreen);
   const pause = useAppSelector(state => state.settings.pauseUnseenVideo);

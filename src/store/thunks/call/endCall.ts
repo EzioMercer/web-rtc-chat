@@ -1,3 +1,4 @@
+import { closeFloat } from '../../../core/floating/closeFloat.ts';
 import { releaseMedia } from '../../../core/webrtc/releaseMedia.ts';
 import { callEnded } from '../../call/callSlice.ts';
 import { addNotice } from '../../chat/chatSlice.ts';
@@ -13,6 +14,7 @@ export const endCall = (reason: PlainKey): AppThunk => (dispatch, getState) => {
     return;
   }
 
+  closeFloat();
   releaseMedia(key);
   dispatch(callEnded());
 

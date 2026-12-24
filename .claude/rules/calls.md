@@ -24,12 +24,16 @@ paths:
   chats change, and every video is muted (`MediaVideo`; the voice is `MediaSound`'s): keep it so, or they are heard
   twice. What is seen comes and goes: `CallPanel` in the call's own chat, elsewhere the bar (`CallBanner`) and
   `SmallVideo` (`call.smallClosed`: closed, until the call's chat is opened again).
+- **The floating window** (`openFloating`, `call.floating`) takes the place of `SmallVideo`, and goes with the call.
+  Where the browser floats only a `<video>`, that is one of its own that `FloatingCall` keeps for the whole call: one in
+  a chat would close the window as it goes. What happens in a click must reach `openFloat` without waiting before it, or
+  the browser refuses.
 - **Video nobody looks at** isn't sent: once their video has been out of sight for `AWAY_MS` (`useAway`: the app hidden
-  and no floating window, or another chat open with the small video closed), `tellWatching` sends `CallAction.Watch` (`videoWanted`: never in a call without video of
-  theirs, only with `settings.pauseUnseenVideo`), and again as soon as it is back. The sender keeps it in
-  `session.unwatched`, and `tuneSenders` turns the video senders' `active` off or on (no new offer; also those of a
-  move's other connection). It runs after every offer/answer, so whatever is turned on meanwhile stays unsent. Voice is
-  never touched. Nothing tells the sender, not even their connection log: keep it so.
+  and no floating window, or another chat open with the small video closed), `tellWatching` sends `CallAction.Watch`
+  (`videoWanted`: never in a call without video of theirs, only with `settings.pauseUnseenVideo`), and again as soon as
+  it is back. The sender keeps it in `session.unwatched`, and `tuneSenders` turns the video senders' `active` off or on
+  (no new offer; also those of a move's other connection). It runs after every offer/answer, so whatever is turned on
+  meanwhile stays unsent. Voice is never touched. Nothing tells the sender, not even their connection log: keep it so.
 - **Rescue** (`rescuePath`, `receivePath`): an open connection that lost its network path looks for a new one through
   the relays, on the same connection. The change of network that broke it usually left the relays' own connections dead
   too, without the browser knowing: they are tested first (`renewRelays`), a request no relay took goes again every

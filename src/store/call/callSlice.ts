@@ -15,6 +15,7 @@ const initialState: CallState = {
   remoteScreen: false,
   watching: true,
   smallClosed: false,
+  floating: false,
   remoteStreamVersion: 0,
   localStreamVersion: 0,
   echoGuard: false,
@@ -73,6 +74,9 @@ const callSlice = createSlice({
     smallVideoClosed: (state) => {
       state.smallClosed = true;
     },
+    floatingChanged: (state, { payload }: PayloadAction<boolean>) => {
+      state.floating = payload;
+    },
     screenChanged: (state, { payload }: PayloadAction<boolean>) => {
       state.screen = payload;
     },
@@ -114,6 +118,7 @@ export const {
   remoteMediaChanged,
   remoteStreamChanged,
   screenChanged,
+  floatingChanged,
   smallVideoClosed,
   watchingTold,
   echoGuardToggled,

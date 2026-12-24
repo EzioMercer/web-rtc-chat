@@ -1,9 +1,6 @@
 import { acceptCall } from '../../../store/thunks/call/acceptCall.ts';
 import { declineCall } from '../../../store/thunks/call/declineCall.ts';
-import { hangUp } from '../../../store/thunks/call/hangUp.ts';
 import { switchCamera } from '../../../store/thunks/call/switchCamera.ts';
-import { toggleCam } from '../../../store/thunks/call/toggleCam.ts';
-import { toggleMic } from '../../../store/thunks/call/toggleMic.ts';
 import { canShareScreen, toggleScreen } from '../../../store/thunks/call/toggleScreen.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
@@ -18,6 +15,11 @@ import { Hidden } from '../../../ui/Hidden/Hidden.tsx';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
 import { CallStage } from '../CallStage/CallStage.tsx';
+import { CamButton } from '../CamButton/CamButton.tsx';
+import { FloatButton } from '../FloatButton/FloatButton.tsx';
+import { HangUpButton } from '../HangUpButton/HangUpButton.tsx';
+import { MicButton } from '../MicButton/MicButton.tsx';
+import { theirVideo } from '../../../store/call/theirVideo.ts';
 import styles from './CallPanel.module.css';
 import { darkLook } from '../../../core/theme/darkLook.ts';
 import { CallStatus } from '../../../store/call/types.ts';
@@ -43,8 +45,8 @@ export const CallPanel = () => {
   const panelRef = useRef<HTMLElement>(null);
   const { full, toggleFull } = useFullScreen(panelRef);
   const call = useAppSelector(state => state.call);
-  const { status, video, mic, cam, remoteMic, remoteCam, remoteStreamVersion, key } = call;
-  const { screen, remoteScreen, echoGuard, rearCamera, localStreamVersion } = call;
+  const { status, video, cam, remoteMic, remoteStreamVersion, key } = call;
+  const { screen, echoGuard, rearCamera, localStreamVersion } = call;
   const contact = useAppSelector(state => state.contacts.list.find(c => c.id === key));
   const look = useAppSelector(state => state.theme.look);
   const streams = useCallStreams(key, screen);
@@ -79,7 +81,7 @@ export const CallPanel = () => {
   }
 
   const active = status === CallStatus.Active;
-  const showRemoteVideo = active && (remoteCam || remoteScreen);
+  const showRemoteVideo = theirVideo(call);
   const showLocalVideo = screen || (cam && status !== CallStatus.Incoming);
   // An audio call grows into a video one while either side's camera or screen is shown.
   const videoStage = video || showRemoteVideo || showLocalVideo;
@@ -200,13 +202,7 @@ export const CallPanel = () => {
               )
             : (
                 <>
-                  <IconButton
-                    icon={mic ? 'mic' : 'micOff'}
-                    label={t(mic ? 'call.mute' : 'call.unmute')}
-                    caption={t('call.caption.mute')}
-                    variant={mic ? IconButtonVariant.Neutral : IconButtonVariant.Off}
-                    onClick={() => dispatch(toggleMic())}
-                  />
+                  <MicButton captioned />
                   <IconButton
                     icon="echo"
                     label={t(echoGuard ? 'call.echoOff' : 'call.echoOn')}
@@ -216,15 +212,7 @@ export const CallPanel = () => {
                   />
                   {/* In an audio call, or a video call answered with audio only, it turns our camera on once
                       the call is answered. */}
-                  {(video || active) && (
-                    <IconButton
-                      icon={cam ? 'video' : 'videoOff'}
-                      label={t(cam ? 'call.camOff' : 'call.camOn')}
-                      caption={t('call.caption.camera')}
-                      variant={cam ? IconButtonVariant.Neutral : IconButtonVariant.Off}
-                      onClick={() => dispatch(toggleCam())}
-                    />
-                  )}
+                  {(video || active) && <CamButton captioned />}
                   {canSwitch && cameras > 1 && (
                     <IconButton
                       icon="switchCamera"
@@ -252,13 +240,8 @@ export const CallPanel = () => {
                       onClick={toggleFull}
                     />
                   )}
-                  <IconButton
-                    icon="hangUp"
-                    label={t('call.hangUp')}
-                    caption={t('call.caption.end')}
-                    variant={IconButtonVariant.Danger}
-                    onClick={() => dispatch(hangUp())}
-                  />
+                  <FloatButton captioned />
+                  <HangUpButton captioned />
                 </>
               )}
         </div>

@@ -23,6 +23,7 @@ import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
 import { PartBoundary } from '../../../ui/PartBoundary/PartBoundary.tsx';
 import { CallBanner } from '../../calls/CallBanner/CallBanner.tsx';
 import { CallSound } from '../../calls/CallSound/CallSound.tsx';
+import { FloatingCall } from '../../calls/FloatingCall/FloatingCall.tsx';
 import { SmallVideo } from '../../calls/SmallVideo/SmallVideo.tsx';
 import { ChatPane } from '../../chat/ChatPane/ChatPane.tsx';
 import { EmptyPane } from '../EmptyPane/EmptyPane.tsx';
@@ -142,6 +143,7 @@ export const Messenger = () => {
         </PartBoundary>
       </div>
       <PartBoundary className={styles.under}><SmallVideo /></PartBoundary>
+      <PartBoundary className={styles.under}><FloatingCall /></PartBoundary>
       <ReceivedInviteDialog />
       <RequestDialog />
     </div>

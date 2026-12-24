@@ -3,16 +3,16 @@ import { AWAY_MS } from '../../core/webrtc/config.ts';
 
 // Nobody has looked at their video for a while: another tab or app is in front of this one, the screen is off, or it
 // isn't `shown` anywhere in the app (another chat is open, and the small video closed). Back in sight, that is over at
-// once. In the browser's floating window it is always in sight. (Browsers that don't tell about that window: see
-// PauseVideoSection.)
-export const useAway = (shown: boolean): boolean => {
+// once. In a floating window, ours (`floating`) or the browser's own, it is always in sight. (Browsers that don't tell
+// about their own: see PauseVideoSection.)
+export const useAway = (shown: boolean, floating: boolean): boolean => {
   const [away, setAway] = useState(false);
 
   useEffect(() => {
     let timer = 0;
 
     const inSight = () => (
-      (shown && document.visibilityState === 'visible') || Boolean(document.pictureInPictureElement)
+      floating || (shown && document.visibilityState === 'visible') || Boolean(document.pictureInPictureElement)
     );
 
     const look = () => {
@@ -37,7 +37,7 @@ export const useAway = (shown: boolean): boolean => {
       document.removeEventListener('enterpictureinpicture', look);
       document.removeEventListener('leavepictureinpicture', look);
     };
-  }, [shown]);
+  }, [shown, floating]);
 
   return away;
 };

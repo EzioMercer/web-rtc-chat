@@ -19,7 +19,7 @@ src/
   core/       Engine code, no React, no Redux; never imports store/, features/, ui/ or hooks/ (lint). chat, contacts,
               settings, webrtc, signaling, nostr, identity, history, backup, tab, worker, crypto, i18n, format, theme,
               storage (the ONLY one that touches browser storage), time (the ONLY one that reads the clock), places,
-              map, media, compression, emoji, profile, location, sound. Fetching only in turn/, update/,
+              map, media, compression, emoji, profile, location, sound, floating. Fetching only in turn/, update/,
               map/fetchMapFile.ts, time/askSource.ts, places/searchPlaces.ts.
   store/      Redux: a folder per slice; thunks/<area>/ for side effects; persistence.ts saves what changes.
   locales/    en.json (the keys' source), one file per language, glossary.md.

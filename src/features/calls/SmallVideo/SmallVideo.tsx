@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { smallVideoClosed } from '../../../store/call/callSlice.ts';
+import { theirVideo } from '../../../store/call/theirVideo.ts';
 import { CallStatus } from '../../../store/call/types.ts';
 import { selectConversation } from '../../../store/thunks/chat/selectConversation.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
@@ -17,13 +18,14 @@ import styles from './SmallVideo.module.css';
 
 // Their video, small, over the list and the other chats while the call's own chat isn't open: drag it anywhere between
 // the bars at the top and the bottom, tap it to go back to the call. Closed, only the bar says that there is a call
-// (CallBanner), and after a while they needn't send their video (usePausedVideo).
+// (CallBanner), and after a while they needn't send their video (usePausedVideo). While the floating window is open,
+// their video is there instead.
 export const SmallVideo = () => {
   const dispatch = useAppDispatch();
   const t = useT();
   const rtl = useRtl();
   const call = useAppSelector(state => state.call);
-  const { key, status, remoteCam, remoteScreen, remoteStreamVersion, smallClosed } = call;
+  const { key, status, remoteStreamVersion, smallClosed, floating } = call;
   const selected = useAppSelector(state => state.ui.selected);
   const { remote } = useCallStreams(key, false);
   const [shape, setShape] = useState(16 / 9);
@@ -35,14 +37,14 @@ export const SmallVideo = () => {
     // Over the chat rather than the list, away from what is being written.
     start: { x: rtl ? 0 : 1, y: 0 },
   });
-  const elsewhere = status === CallStatus.Active && key !== selected && !smallClosed;
+  const elsewhere = status === CallStatus.Active && key !== selected && !smallClosed && !floating;
 
   return (
     <div ref={areaRef} className={styles.area}>
       {elsewhere && (
         <section
           // Not left out while their camera is off: see CallStage.
-          hidden={!remoteCam && !remoteScreen}
+          hidden={!theirVideo(call)}
           aria-label={t('call.small')}
           className={styles.box}
           style={{ ...pip.style, ...pipSize(shape, area) }}

@@ -33,6 +33,8 @@ export type CallState = {
   // The small video over the other chats (see SmallVideo) was closed: only the bar shows the call there, until the
   // call's own chat is opened again.
   smallClosed: boolean;
+  // The call is in a floating window over all other programs (core/floating holds the window).
+  floating: boolean;
   // Echo guard in this call: our microphone is turned off while they talk, so they can't hear themselves through our
   // speaker. Starts from the setting; the call's button changes it for this call only.
   echoGuard: boolean;
