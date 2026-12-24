@@ -583,7 +583,7 @@ const drawn = async (type, device, options) => {
       const { frameSeen } = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
       const messages = store.getState().chat.notes?.messages;
 
-      for (const file of ['tower.png', 'last.png']) {
+      for (const file of ['tower.png', 'icon.png', 'receipt.png', 'horizon.png', 'last.png']) {
         store.dispatch(frameSeen({ key: 'notes', id: messages.find(m => m.name === file).id, frame: undefined }));
       }
     });
@@ -627,16 +627,13 @@ const drawn = async (type, device, options) => {
 
         await next(200);
 
-        // The one that had no size grows once, in place.
-        if (!first.textContent.includes('tower.png')) {
-          most = Math.max(most, Math.abs(first.getBoundingClientRect().top - top));
-        }
+        most = Math.max(most, Math.abs(first.getBoundingClientRect().top - top));
       }
 
       return Math.round(most);
     });
 
-    note(`${name}: moved by ${moved} px at most while scrolling up`);
+    check(`scrolling up, what is on screen stays, also past one saved without its size (${moved} px)`, moved < 2);
     await bubble(page, 'harbour.png').scrollIntoViewIfNeeded();
     await waitFor('the first picture shown', 10, () => bubble(page, 'harbour.png').locator('img')
       .evaluate(img => img.complete && img.naturalWidth > 0).catch(() => false));

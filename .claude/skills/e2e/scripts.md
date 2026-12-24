@@ -142,7 +142,7 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   missing saying so. `pair` (Chromium with Chromium and with WebKit): a picture's and a video's size sent with it, its
   place as big before it comes and both lists at their end the whole time (many shapes, a caption, one without a size
   or with a wrong one, the message field growing). `drawn`: a chat with pictures opened at its end on a phone and a
-  computer in each browser; screenshots.
+  computer in each browser, and what is on screen staying while scrolling up past them; screenshots.
 - `scripts/e2e-known-files.mjs`: a file we have sent again: by the same contact not sent (`have`),
   from another one checked and thrown away, or not sent with Skip files I already have ticked in Settings (kept after
   a reload), a sender whose bytes don't match their fingerprint (damaged); a big file

@@ -109,11 +109,9 @@ const selectAcross = (page, first, second) => page.evaluate(({ a, b }) => {
 const selectionButton = page => page.getByRole('button', { name: 'Reply to selected words' });
 
 // The words lit up in a message, or null.
-const litWords = async (page, id) => {
-  const mark = bubble(page, id).locator('mark');
-
-  return await mark.count() ? mark.innerText() : null;
-};
+// Read in one go: they are lit only for a moment.
+const litWords = (page, id) => bubble(page, id).locator('mark')
+  .evaluateAll(marks => marks[0]?.innerText ?? null);
 
 const RENT = 'The rent is 900 a month with bills included. He also wants a deposit of two months.';
 

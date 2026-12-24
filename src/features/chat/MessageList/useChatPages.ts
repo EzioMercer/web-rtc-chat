@@ -9,6 +9,8 @@ import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import type { AppThunk } from '../../../store/store.ts';
 import { PRELOAD_SCREENS } from '../config.ts';
+import { firstInView, type Held } from './firstInView.ts';
+import { holdInView } from './holdInView.ts';
 import type { Goal } from '../MessageRow/types.ts';
 import { chatOf } from '../../../core/chat/chatOf.ts';
 
@@ -16,8 +18,16 @@ import { chatOf } from '../../../core/chat/chatOf.ts';
 const FLASH_MS = 1500;
 
 // What the list knew after it was last drawn, scrolled or grew: its first and last message, whether the newest is one
-// of them, how high what is in it and what shows of it are, and how far it is scrolled.
-type Shape = { first?: string; last?: string; newest: boolean; height: number; view: number; top: number };
+// of them, how high what is in it and what shows of it are, how far it is scrolled, and the first message in view.
+type Shape = {
+  first?: string;
+  last?: string;
+  newest: boolean;
+  height: number;
+  view: number;
+  top: number;
+  held: Held | null;
+};
 
 // Whether its end was in view.
 const atEnd = ({ height, top, view }: Shape) => height - top - view < 2;
@@ -27,7 +37,7 @@ const atEnd = ({ height, top, view }: Shape) => height - top - view < 2;
 // from either end of the stretch, and one put before it leaves what is on screen where it was (by hand: Safari has no
 // scroll anchoring, so the list turns it off everywhere). A new message at the end of the newest stretch scrolls to it,
 // and a list at the end of it stays there whatever grows in it (a picture whose size wasn't known, see Frame) or takes
-// its room (the message field on more lines, a phone's keyboard).
+// its room (the message field on more lines, a phone's keyboard). Anywhere else what is on screen stays where it is.
 export const useChatPages = (key: string, listRef: RefObject<HTMLDivElement | null>) => {
   const dispatch = useAppDispatch();
   const loaded = useAppSelector(state => chatOf(state.chat, key).messages);
@@ -37,7 +47,7 @@ export const useChatPages = (key: string, listRef: RefObject<HTMLDivElement | nu
   // Counts the pages read, so the list checks again once one is in (it may still be short of the screen).
   const [reads, setReads] = useState(0);
   const busy = useRef(false);
-  const shape = useRef<Shape>({ newest: true, height: 0, view: 0, top: 0 });
+  const shape = useRef<Shape>({ newest: true, height: 0, view: 0, top: 0, held: null });
   // Set to put the list's end in view once it is drawn.
   const toEnd = useRef(true);
   // A message gone to, to put in view once it is drawn (a new object each time, so going to it again works).
@@ -53,7 +63,7 @@ export const useChatPages = (key: string, listRef: RefObject<HTMLDivElement | nu
   const newer = end < loaded.length;
 
   // Scrolled, or something in the list or the list itself changed its size: one that was at its end is put back there,
-  // unless it was scrolled up.
+  // unless it was scrolled up; in any other, what grew above the first message in view doesn't push it down.
   const settle = () => {
     const list = listRef.current;
     const before = shape.current;
@@ -66,9 +76,17 @@ export const useChatPages = (key: string, listRef: RefObject<HTMLDivElement | nu
 
     if (resized && before.newest && atEnd(before) && list.scrollTop >= before.top - 1) {
       list.scrollTop = list.scrollHeight;
+    } else if (resized) {
+      holdInView(list, before);
     }
 
-    shape.current = { ...before, height: list.scrollHeight, view: list.clientHeight, top: list.scrollTop };
+    shape.current = {
+      ...before,
+      height: list.scrollHeight,
+      view: list.clientHeight,
+      top: list.scrollTop,
+      held: firstInView(list),
+    };
   };
 
   const read = (thunk: AppThunk<Promise<void>>) => {
@@ -124,11 +142,19 @@ export const useChatPages = (key: string, listRef: RefObject<HTMLDivElement | nu
     } else if (toEnd.current || (newest && before.newest && (last !== before.last || atEnd(before)))) {
       list.scrollTop = list.scrollHeight;
       toEnd.current = false;
-    } else if (kept) {
+    } else if (!holdInView(list, before) && kept) {
       list.scrollTop = before.top + list.scrollHeight - before.height;
     }
 
-    shape.current = { first, last, newest, height: list.scrollHeight, view: list.clientHeight, top: list.scrollTop };
+    shape.current = {
+      first,
+      last,
+      newest,
+      height: list.scrollHeight,
+      view: list.clientHeight,
+      top: list.scrollTop,
+      held: firstInView(list),
+    };
   }, [messages, newer, listRef, target]);
 
   const onResize = useEffectEvent(settle);
