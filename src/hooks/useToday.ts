@@ -12,9 +12,10 @@ export const useToday = () => {
   const clockOff = useAppSelector(state => state.app.clockOff);
   const [day, setDay] = useState(() => ({ clockOff, today: startOfDay(now()) }));
 
-  // Worked out again while drawing, so the old day is never shown with the new clock.
+  // Worked out again while drawing, so the old day is never shown with the new clock. The clock is read inside a
+  // function: a plain call while drawing may be answered from what the compiler kept (React Compiler).
   if (day.clockOff !== clockOff) {
-    setDay({ clockOff, today: startOfDay(now()) });
+    setDay(() => ({ clockOff, today: startOfDay(now()) }));
   }
 
   const { today } = day;
