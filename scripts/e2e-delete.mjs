@@ -22,6 +22,8 @@ import { sendText } from './lib/sendText.mjs';
 import { messages } from './lib/messages.mjs';
 import { saveHistory } from './lib/saveHistory.mjs';
 import { soon } from './lib/soon.mjs';
+import { holdFiles } from './lib/holdFiles.mjs';
+import { releaseFiles } from './lib/releaseFiles.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
@@ -442,8 +444,9 @@ const run = async (typeB, nameB) => {
   check(!(await find(b.page, m => m.kind === FILE && m.name === 'big-in.bin')), 'and it doesn\'t come back');
 
   // A big file of A's while it goes out: Don't send, without a question; it stops on both sides.
+  await holdFiles(a.page);
   await sendFile(a.page, 'big-out.bin', 40 * 1024 * 1024, true);
-  await waitFor('sending', 10, async () => (await find(a.page, m => m.name === 'big-out.bin'))?.transferred > 0);
+  await waitFor('B has its beginning', 10, async () => Boolean(await find(b.page, m => m.name === 'big-out.bin')));
   check(
     (await menuItems(a.page, a.page.getByText('big-out.bin').first())).join()
     === 'Open,Download,Forward,Pin,Select,Don\'t send',
@@ -453,6 +456,7 @@ const run = async (typeB, nameB) => {
     await pick(a.page, a.page.getByText('big-out.bin').first(), 'right', 'Don\'t send') === null,
     'and no question',
   );
+  await releaseFiles(a.page);
   // It never arrived whole: on their side it goes as if it never came (see FileStopSignal).
   check(
     await waitFor('B drops it', 30, async () => !(await find(b.page, m => m.name === 'big-out.bin'))),
