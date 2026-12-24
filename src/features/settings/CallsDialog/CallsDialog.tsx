@@ -5,6 +5,7 @@ import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { Dialog } from '../../../ui/Dialog/Dialog.tsx';
 import { SegmentedControl } from '../../../ui/SegmentedControl/SegmentedControl.tsx';
+import { PauseVideoSection } from '../PauseVideoSection/PauseVideoSection.tsx';
 import styles from '../SettingsDialog/SettingsDialog.module.css';
 import { useT } from '../../../hooks/useT.ts';
 
@@ -21,7 +22,7 @@ const ECHO_GUARD_OPTIONS: { value: EchoGuardSetting; key: PlainKey }[] = [
   { value: EchoGuardSetting.Off, key: 'settings.echoGuard.off' },
 ];
 
-// How calls behave on this device: the echo guard.
+// How calls behave on this device: the echo guard, and their video while we don't look.
 export const CallsDialog = ({ onBack, onClose }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();
@@ -41,6 +42,7 @@ export const CallsDialog = ({ onBack, onClose }: Props) => {
         </div>
         <p>{t('settings.echoGuard.text')}</p>
       </section>
+      <PauseVideoSection />
     </Dialog>
   );
 };

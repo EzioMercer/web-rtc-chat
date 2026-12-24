@@ -19,6 +19,9 @@ const settingsSlice = createSlice({
     skipKnownFilesChosen: (state, { payload }: PayloadAction<boolean>) => {
       state.skipKnownFiles = payload;
     },
+    pauseUnseenVideoChosen: (state, { payload }: PayloadAction<boolean>) => {
+      state.pauseUnseenVideo = payload;
+    },
     // Off also drops what was still to be told (see chatSlice).
     tellSeenChosen: (state, { payload }: PayloadAction<boolean>) => {
       state.tellSeen = payload;
@@ -32,6 +35,7 @@ export const {
   formatsChosen,
   mapChosen,
   skipKnownFilesChosen,
+  pauseUnseenVideoChosen,
   tellSeenChosen,
 } = settingsSlice.actions;
 

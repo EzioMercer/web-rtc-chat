@@ -2,6 +2,7 @@ import { senderKind } from '../../../core/webrtc/senderKind.ts';
 import { sendMove } from '../../../core/webrtc/sendMove.ts';
 import { media } from '../../../core/webrtc/state.ts';
 import { type Move, type Session, MovePhase, MoveStep } from '../../../core/webrtc/types.ts';
+import { tuneSenders } from '../../../core/webrtc/tuneSenders.ts';
 import { waitForIceGathering } from '../../../core/webrtc/waitForIceGathering.ts';
 import type { AppThunk } from '../../store.ts';
 import { endMove } from './endMove.ts';
@@ -42,6 +43,8 @@ export const answerMove = (session: Session, move: Move, sdp: string, count: num
   });
 
   await peer.setLocalDescription(await peer.createAnswer());
+  // Video they don't look at isn't sent there either.
+  await tuneSenders(session);
   await waitForIceGathering(peer);
 
   if (session.move === move && peer.localDescription) {

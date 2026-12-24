@@ -49,3 +49,17 @@ describe('loadSettings: telling contacts when we read their messages', () => {
     expect((await loadSettings()).tellSeen).toBe(false);
   });
 });
+
+describe('loadSettings: pausing their video while nobody looks', () => {
+  it('is on, unless it was saved as off', async () => {
+    expect(DEFAULT_SETTINGS.pauseUnseenVideo).toBe(true);
+
+    for (const value of [undefined, true, 0, null, 'false']) {
+      saved = { pauseUnseenVideo: value };
+      expect((await loadSettings()).pauseUnseenVideo).toBe(true);
+    }
+
+    saved = { pauseUnseenVideo: false };
+    expect((await loadSettings()).pauseUnseenVideo).toBe(false);
+  });
+});

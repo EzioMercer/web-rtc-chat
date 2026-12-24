@@ -149,6 +149,10 @@ const call = (fields: Fields): ControlMessage | null => {
       : null;
   }
 
+  if (action === CallAction.Watch) {
+    return typeof fields.watching === 'boolean' ? { t: ControlType.Call, action, watching: fields.watching } : null;
+  }
+
   return { t: ControlType.Call, action };
 };
 

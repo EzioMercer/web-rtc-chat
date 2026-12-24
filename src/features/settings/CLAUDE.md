@@ -3,8 +3,8 @@
 SettingsDialog (rows in groups, each opening its own window), SettingsLink (such a row: its title, what is set now),
 PrivacyDialog (ProfilePrivacy: each part of our profile seen by My contacts or Nobody, chosen in a small window;
 SeenSection: Tell contacts when I read their messages; FilesSection), ProtectionDialog (Change protection, Lock now),
-ChatsDialog (StorageSection, Back up, Restore, Delete everything), CallsDialog (Echo guard), ConnectionsDialog (relays,
-Connect manually), AppearanceDialog (theme, higher contrast, animations: each System or chosen, by Choices), MapsDialog
+ChatsDialog (StorageSection, Back up, Restore, Delete everything), CallsDialog (Echo guard, PauseVideoSection),
+ConnectionsDialog (relays, Connect manually), AppearanceDialog (theme, higher contrast, animations: each System or chosen, by Choices), MapsDialog
 (drawn or real map, the saved map's size and Clear), FormatsDialog (time, date, digits: choices named by what they
 write, Custom's PatternField: only pattern letters and separators, typed or tapped; the week's first day: a Select,
 Automatic or any day) -> ProfileDialog (loaded when opened: PictureSection, InfoSection with first and last name, the

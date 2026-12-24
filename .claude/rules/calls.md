@@ -20,6 +20,12 @@ paths:
   audio-only answer (`startCamera`) adds a track, which sends a new offer. `call.cam` is our camera on and sent,
   `remoteCam` theirs (their call state; at first what the call's kind says); an audio call shows as a video one while
   either camera or screen is shown.
+- **Video nobody looks at** isn't sent: once the watcher's app has been out of sight for `AWAY_MS` (`useAway`: hidden,
+  and no floating window), `tellWatching` sends `CallAction.Watch` (`videoWanted`: never in a call without video of
+  theirs, only with `settings.pauseUnseenVideo`), and again as soon as it is back. The sender keeps it in
+  `session.unwatched`, and `tuneSenders` turns the video senders' `active` off or on (no new offer; also those of a
+  move's other connection). It runs after every offer/answer, so whatever is turned on meanwhile stays unsent. Voice is
+  never touched. Nothing tells the sender, not even their connection log: keep it so.
 - **Rescue** (`rescuePath`, `receivePath`): an open connection that lost its network path looks for a new one through
   the relays, on the same connection. The change of network that broke it usually left the relays' own connections dead
   too, without the browser knowing: they are tested first (`renewRelays`), a request no relay took goes again every

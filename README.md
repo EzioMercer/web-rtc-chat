@@ -111,6 +111,7 @@ Live: https://eziomercer.github.io/web-rtc-chat/
 - ➕ **Add a friend in seconds** with a QR code or a link
 - ✅ **A safety code of 4 emojis** proves nobody is in the middle
 - 🔇 **Echo guard** notices echo in a call and fixes it
+- 🪫 **Video nobody looks at isn't sent**, which saves data and battery on both sides
 - 🔁 **Reconnects by itself** after a network drop
 - 🌐 **17 languages**: English, Arabic (mirrored, right to left), Azerbaijani, Bengali, Chinese (Simplified),
   French, German, Hindi, Italian, Japanese, Korean, Polish, Portuguese (Brazil), Russian, Spanish, Turkish and
@@ -290,6 +291,12 @@ works, the call stays on the relay, which gets fresh credentials so a long call 
 the app searches for a new one right away, direct or through TURN. The request goes through the Nostr relays,
 because the broken connection can't carry it (the app checks its connections to them first, as those often broke too).
 If nothing is found within 15 seconds, it reconnects from scratch.
+
+**Video you don't look at isn't sent.** When the app has been out of sight for 10 seconds in a call (another tab or app
+is in front, or the screen is off), your app asks the other one to stop sending its camera or screen; the sound goes
+on, and the picture is back within a moment of you looking again. A video in the browser's floating window counts as
+looking, where the browser tells the app about it. The other person's app doesn't show them any of this, but they
+could find out that way whether you are looking. It is on by default; Settings → Calls turns it off.
 
 A **manual mode** is still there (Settings → Connections → Connect manually). Two people copy connection codes to
 each other by hand, without contacts or relays.

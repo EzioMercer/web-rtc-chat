@@ -12,6 +12,7 @@ const initialState: CallState = {
   remoteCam: false,
   screen: false,
   remoteScreen: false,
+  watching: true,
   remoteStreamVersion: 0,
   localStreamVersion: 0,
   echoGuard: false,
@@ -64,6 +65,9 @@ const callSlice = createSlice({
       state.remoteCam = payload.cam;
       state.remoteScreen = payload.screen;
     },
+    watchingTold: (state, { payload }: PayloadAction<boolean>) => {
+      state.watching = payload;
+    },
     screenChanged: (state, { payload }: PayloadAction<boolean>) => {
       state.screen = payload;
     },
@@ -97,6 +101,7 @@ export const {
   remoteMediaChanged,
   remoteStreamChanged,
   screenChanged,
+  watchingTold,
   echoGuardToggled,
   echoReported,
   echoPromptAnswered,

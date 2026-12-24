@@ -22,6 +22,7 @@ export const createSession = (options: Options, dispatch: AppDispatch): Session 
     remoteStream: null,
     senders: [],
     screenSender: null,
+    unwatched: false,
     closing: false,
     opened: false,
     sentOffer: null,

@@ -6,6 +6,7 @@ import { useBackFromArchive } from '../useBackFromArchive.ts';
 import { historySaver } from '../../../core/history/historySaver.ts';
 import { renewRelays } from '../../../core/nostr/renewRelays.ts';
 import { useCallSounds } from '../../calls/useCallSounds.ts';
+import { usePausedVideo } from '../../calls/usePausedVideo.ts';
 import { seeConversation } from '../../../store/thunks/chat/seeConversation.ts';
 import { connectWaiting } from '../../../store/thunks/chat/connectWaiting.ts';
 import { openInvite } from '../../../store/thunks/invite/openInvite.ts';
@@ -39,6 +40,7 @@ export const Messenger = () => {
   useBackFromArchive();
   useBackFromPick();
   useCallSounds();
+  usePausedVideo();
   useAnnouncements();
 
   useEffect(() => {

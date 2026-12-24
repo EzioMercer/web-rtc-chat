@@ -19,6 +19,9 @@ export type SettingsState = {
   // receiveFile), which tells them we had that file. Off by default; files exchanged with the same contact skip
   // anyway, as that tells them nothing.
   skipKnownFiles: boolean;
+  // In a call, the other side's app is asked for no video while nobody looks at this one (see tellWatching). On by
+  // default.
+  pauseUnseenVideo: boolean;
   // Contacts are told which of their messages we have seen (see SeenSignal). Off: not told, also not later, and they
   // aren't told that it is off; we still see what they tell us. On by default.
   tellSeen: boolean;

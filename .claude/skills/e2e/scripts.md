@@ -26,6 +26,11 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   opening the app, a note a relay kept); an open connection whose path breaks (`rescue`,
   `scripts/lib/breakablePath.mjs`), with live and with dead relays: the time it takes, and that it stays the same one.
 - `scripts/e2e-move.mjs`: a call moves to a new connection, goes back when it breaks, and stays when
+- `scripts/e2e-watching.mjs`: video nobody looks at. `basics`: out of sight for 10 seconds, their video stops and the
+  sound goes on, nothing to see on the other side, no new offer, back within a second of looking again (measured);
+  `meanwhile`: another camera, the camera off and on, both away, a screen; `limit`: the relay's lower quality;
+  `floating`: a floating window; `moved`: a move to another connection; `calls`: the next call, one answered while the
+  caller is away, an audio call; `setting`: turned off. In parts named `webkit`, WebKit watches, then sends.
   the test fails.
 - `scripts/e2e-profile.mjs`: in Chromium, Firefox and WebKit pictures made, moods checked (one
   emoji, the emoji form added) and chosen (the square opening the emoji grid, a tap choosing and closing it, Escape

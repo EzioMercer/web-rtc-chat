@@ -45,7 +45,8 @@ export const handleControlMessage = (session: Session, data: unknown, dispatch: 
       void handleCandidate(key, message.candidate);
       break;
     case ControlType.Call:
-      if (message.action !== CallAction.State) {
+      // Whether they look at our video isn't shown anywhere, here neither (see pauseOurVideo).
+      if (message.action !== CallAction.State && message.action !== CallAction.Watch) {
         session.log(`Call: they sent "${CallAction[message.action]}"`);
       }
 

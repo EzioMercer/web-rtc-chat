@@ -21,6 +21,7 @@ export const releaseMedia = (key: string | null) => {
 
   session.senders = [];
   session.screenSender = null;
+  session.unwatched = false;
   session.attachOnOffer = false;
   session.remoteStream = null;
 };

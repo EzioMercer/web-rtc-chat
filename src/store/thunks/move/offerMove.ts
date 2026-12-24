@@ -5,6 +5,7 @@ import { sendMove } from '../../../core/webrtc/sendMove.ts';
 import { media } from '../../../core/webrtc/state.ts';
 import { TrackKind } from '../../../core/webrtc/TrackKind.ts';
 import { type Move, type Session, MovePhase, MoveStep } from '../../../core/webrtc/types.ts';
+import { tuneSenders } from '../../../core/webrtc/tuneSenders.ts';
 import { waitForIceGathering } from '../../../core/webrtc/waitForIceGathering.ts';
 import type { AppThunk } from '../../store.ts';
 import { testMove } from './testMove.ts';
@@ -32,6 +33,8 @@ export const offerMove = (session: Session, move: Move, kinds: unknown[]): AppTh
     peer.addTransceiver(kind, { direction: 'sendonly', streams: stream ? [stream] : [] }).sender,
   ]);
   move.theirs = theirs.map(kind => peer.addTransceiver(kind, { direction: 'recvonly' }));
+  // Video they don't look at isn't sent there either.
+  void tuneSenders(session);
 
   const channel = peer.createDataChannel(CONTROL_LABEL);
 

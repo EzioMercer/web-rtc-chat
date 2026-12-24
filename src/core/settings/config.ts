@@ -7,5 +7,6 @@ export const DEFAULT_SETTINGS: SettingsState = {
   formats: DEFAULT_FORMATS,
   map: null,
   skipKnownFiles: false,
+  pauseUnseenVideo: true,
   tellSeen: true,
 };

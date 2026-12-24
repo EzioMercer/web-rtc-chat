@@ -105,6 +105,9 @@ export const LATE_CANDIDATE_BATCH_MS = 500;
 // At most this many addresses per relay event, so events stay small.
 export const CANDIDATES_PER_EVENT = 20;
 
+// In a call, once nobody has looked at the app for this long, their video needn't be sent (see useAway).
+export const AWAY_MS = 10_000;
+
 // Conversation key of the manual (copy-paste codes) connection.
 export const MANUAL_KEY = 'manual';
 

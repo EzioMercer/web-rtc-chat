@@ -53,6 +53,7 @@ export const loadSettings = async (): Promise<SettingsState> => {
       formats: toFormats(saved.formats),
       map: oneOf(MapChoice, saved.map, DEFAULT_SETTINGS.map),
       skipKnownFiles: saved.skipKnownFiles === true,
+      pauseUnseenVideo: saved.pauseUnseenVideo !== false,
       tellSeen: saved.tellSeen !== false,
     };
   } catch {

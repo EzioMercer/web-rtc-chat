@@ -57,13 +57,16 @@ export enum CallAction {
   State = 4,
   // They hear an echo of their own voice from our side (see useEchoDetector).
   Echo = 5,
+  // Whether they look at our video: while they don't, it isn't sent (see videoWanted, tuneSenders).
+  Watch = 6,
 }
 
 export type CallSignal =
   | { t: ControlType.Call; action: CallAction.Invite; video: boolean }
   | { t: ControlType.Call; action: CallAction.Accept | CallAction.Decline | CallAction.End | CallAction.Echo }
   // `screen`: they share their screen.
-  | { t: ControlType.Call; action: CallAction.State; mic: boolean; cam: boolean; screen?: boolean };
+  | { t: ControlType.Call; action: CallAction.State; mic: boolean; cam: boolean; screen?: boolean }
+  | { t: ControlType.Call; action: CallAction.Watch; watching: boolean };
 
 // Steps of moving a call from the TURN relay to a new, direct connection, which is tested before the call goes over
 // and kept until it holds (see store/thunks/move). The impolite side leads.
@@ -287,6 +290,8 @@ export type Session = {
   senders: RTCRtpSender[];
   // In an audio call: the video sender added for sharing our screen, reused if we share again.
   screenSender: RTCRtpSender | null;
+  // In a call: they don't look at our video now, so it isn't sent (see tuneSenders). Never shown to us.
+  unwatched: boolean;
   // We closed it on purpose, so it shouldn't reconnect.
   closing: boolean;
   // The control channel opened at least once.

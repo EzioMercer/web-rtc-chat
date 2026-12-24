@@ -5,6 +5,7 @@ import { echoGuardFor } from '../../../core/webrtc/echoGuardFor.ts';
 import { callActive, callStarted, echoReported, remoteMediaChanged } from '../../call/callSlice.ts';
 import type { AppThunk } from '../../store.ts';
 import { endCall } from './endCall.ts';
+import { pauseOurVideo } from './pauseOurVideo.ts';
 import { sendCallState } from './sendCallState.ts';
 import { CallStatus } from '../../call/types.ts';
 
@@ -55,6 +56,9 @@ export const receiveCallSignal = (key: string, signal: CallSignal): AppThunk => 
       break;
     case CallAction.Echo:
       dispatch(echoReported());
+      break;
+    case CallAction.Watch:
+      dispatch(pauseOurVideo(key, !signal.watching));
       break;
   }
 };
