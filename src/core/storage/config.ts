@@ -9,9 +9,11 @@ export const SQLITE_POOL_FILES = 4;
 export const SQLITE_SCHEMA = 1;
 
 // The encryption's settings, written out rather than left to the library's defaults, so a version with other
-// defaults still opens the file: ChaCha20-Poly1305, its key stretched with PBKDF2-SHA256 this many times.
+// defaults still opens the file: ChaCha20-Poly1305, its key put through PBKDF2-SHA256 this many times. Once is enough:
+// doing it thousands of times makes guessing a password slow, and this key is 32 random bytes nobody can guess (a
+// passphrase is stretched before that, see stretchPassphrase). It would only make every start slower.
 export const SQLITE_CIPHER = 'chacha20';
-export const SQLITE_KDF_ITER = 64007;
+export const SQLITE_KDF_ITER = 1;
 export const SQLITE_LEGACY = 0;
 
 // The statements that set the encryption up before the key is given, and those that read the settings back (a
