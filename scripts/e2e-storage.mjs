@@ -609,7 +609,8 @@ const oldVersion = async (engine) => {
   const context = await newContext(browser, {});
   const page = await context.newPage();
 
-  await page.goto(`${APP_URL}favicon.svg`);
+  await page.goto(APP_URL);
+  await page.getByRole('button', { name: 'Create my identity' }).waitFor({ timeout: 30000 });
 
   if (process.env.MAKE_FIXTURE) {
     const made = await oldFile(page, null);
@@ -1086,8 +1087,8 @@ const filesOnce = async (engine, { wasm = true } = {}) => {
   await page.getByRole('button', { name: 'Create my identity' }).waitFor({ timeout: 30000 });
 
   const names = await idbNames(page);
-  const remains = await savedOnDevice(page);
   const keys = (await kvOf(page)).keys;
+  const remains = await savedOnDevice(page);
   const empty = !names.includes('web-rtc-chat-data') && !names.includes('web-rtc-chat-files')
     && remains?.files.length === 0 && remains.records.length === 0 && keys.length === 0;
 

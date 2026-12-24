@@ -448,7 +448,7 @@ const laterWindows = async (type, name) => {
   const coming = page.getByRole('dialog', { name: 'Loading…' });
   const windowFailed = page.getByRole('dialog', { name: 'Something went wrong' });
 
-  await createIdentity(page);
+  await createIdentity(page, { windows: false });
   check(await soon(() => answer, 10_000), 'the windows\' file is asked for by itself');
 
   // Ringing, while it isn't here.

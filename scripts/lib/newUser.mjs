@@ -6,7 +6,8 @@ import { openApp } from './openApp.mjs';
 export const newUser = async (type, name, options) => {
   const opened = await openApp(type, name, options);
 
-  await createIdentity(opened.page);
+  // Another build than the shared one can't be asked for its modules.
+  await createIdentity(opened.page, { windows: !options?.url });
 
   return opened;
 };
