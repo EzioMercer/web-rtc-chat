@@ -5,13 +5,13 @@
 // unseen for a month, and deleting the saved map; then the map window in Firefox and WebKit. With screenshots if a
 // folder is given.
 //   npm run e2e -- map [--shots=folder]
-import { mkdirSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright';
-import { APP_URL } from './lib/address.mjs';
+import { soon } from './lib/soon.mjs';
+import { shot } from './lib/shot.mjs';
+import { newUser } from './lib/newUser.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
-const SHOTS = process.argv[2] ?? null;
 const MAP_HOST = 'tiles.openfreemap.org';
 const BAKU = { latitude: 40.4093, longitude: 49.8671, accuracy: 12 };
 const PHONE = { width: 390, height: 800 };
@@ -19,31 +19,22 @@ const PHONE = { width: 390, height: 800 };
 const { check, note, section } = report;
 
 const user = async (engine) => {
-  // Behind a proxy (as in the cloud container) the browser reaches OpenFreeMap through it; the app stays local.
-  const proxy = process.env.HTTPS_PROXY
-    ? { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' }
-    : undefined;
-  const browser = await engine.launch({ proxy });
-  const context = await browser.newContext({
+  const asked = [];
+  const opened = await newUser(engine, engine.name(), {
+    // Behind a proxy (as in the cloud container) the browser reaches OpenFreeMap through it; the app stays local.
+    proxy: process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } : undefined,
     colorScheme: 'light',
     viewport: PHONE,
     geolocation: BAKU,
     permissions: ['geolocation'],
+    ready: context => context.on('request', (request) => {
+      if (request.url().includes(MAP_HOST)) {
+        asked.push(request.url());
+      }
+    }),
   });
-  const page = await context.newPage();
-  const asked = [];
 
-  page.on('request', (request) => {
-    if (request.url().includes(MAP_HOST)) {
-      asked.push(request.url());
-    }
-  });
-  page.on('pageerror', err => note(`[error] ${err.message}`));
-  await page.goto(APP_URL);
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-
-  return { browser, context, page, asked };
+  return { ...opened, asked };
 };
 
 // Opens the manual chat (marked connected, so the paper clip works) with their one-time place and a live one.
@@ -93,32 +84,11 @@ const saved = page => app(page, async () => {
 
 const pieceRequests = asked => asked.filter(url => url.endsWith('.pbf') && url.includes('/planet/'));
 
-const waitFor = async (test, ms = 20000) => {
-  const end = Date.now() + ms;
-
-  while (Date.now() < end) {
-    if (await test()) {
-      return true;
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 250));
-  }
-
-  return false;
-};
-
-const shot = async (page, name) => {
-  if (SHOTS) {
-    await page.waitForTimeout(300);
-    await page.screenshot({ path: `${SHOTS}/${name}.png` });
-  }
-};
-
 const openBubble = async (page) => {
   await page.getByRole('link', { name: 'Open in a maps app' }).first().click();
 };
 
-const mapDrawn = page => waitFor(() => page.getByText(/^Map of /).isVisible(), 20000);
+const mapDrawn = page => soon(() => page.getByText(/^Map of /).isVisible(), 20000);
 
 const closeWindow = page => page.getByRole('button', { name: 'Close' }).last().click();
 
@@ -195,7 +165,7 @@ const realMap = async () => {
 
     const streets = async () => (await saved(a.page)).names.some(name => name.startsWith('14/'));
 
-    check(await waitFor(streets), 'street pieces are saved');
+    check(await soon(streets), 'street pieces are saved');
     check(a.asked.every(url => new URL(url).host === MAP_HOST), 'only OpenFreeMap is asked');
     await shot(a.page, 'map-window');
 
@@ -206,7 +176,7 @@ const realMap = async () => {
       return { keys: await data.mapPieceIds() };
     });
 
-    await waitFor(async () => (await app(a.page, async () => {
+    await soon(async () => (await app(a.page, async () => {
       const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
 
       return Boolean(await data.value(5));
@@ -215,7 +185,7 @@ const realMap = async () => {
     check(!JSON.stringify(keys).includes('14/'), 'no place in storage keys');
 
     // The world's first levels come once, after what the screen needs.
-    check(await waitFor(async () => (await saved(a.page)).names.filter(name => /^[0-4]\//.test(name)).length === 341, 120000), 'the world\'s 341 pieces are saved');
+    check(await soon(async () => (await saved(a.page)).names.filter(name => /^[0-4]\//.test(name)).length === 341, 120000), 'the world\'s 341 pieces are saved');
 
     const { size } = await saved(a.page);
 
@@ -251,7 +221,7 @@ const realMap = async () => {
     const isNew = async () => Object.entries((await saved(a.page)).pieces)
       .some(([name, piece]) => /^([5-9]|1\d)\//.test(name) && piece.build !== '20000101_000000_pt');
 
-    check(await waitFor(isNew), 'an old map on the screen is renewed');
+    check(await soon(isNew), 'an old map on the screen is renewed');
     await closeWindow(a.page);
 
     // Their live location joins ours on the map (one place per person), and glides as it moves.
@@ -271,7 +241,7 @@ const realMap = async () => {
 
     const both = async () => await a.page.locator('.maplibregl-marker').count() === 2;
 
-    check(await waitFor(both, 5000), 'ours and their live location, one place each');
+    check(await soon(both, 5000), 'ours and their live location, one place each');
 
     const where = () => a.page.locator('.maplibregl-marker').nth(1).evaluate(el => el.style.transform);
 
@@ -279,7 +249,7 @@ const realMap = async () => {
 
     await live(`store.dispatch(chat.locationChanged({ key, id: 'p.live', change: { lat: 40.392, lng: 49.853,
       updatedAt: Date.now() } }))`);
-    check(await waitFor(async () => await where() !== was, 3000), 'their place moves');
+    check(await soon(async () => await where() !== was, 3000), 'their place moves');
     await shot(a.page, 'map-live');
 
     // The credit is always shown, with the date: OpenStreetMap's terms don't allow hiding it until someone asks.
@@ -291,7 +261,7 @@ const realMap = async () => {
     const light = await dateColor();
 
     await a.page.emulateMedia({ colorScheme: 'dark' });
-    check(await waitFor(async () => await dateColor() !== light, 3000), 'dark mode recolours the map\'s date');
+    check(await soon(async () => await dateColor() !== light, 3000), 'dark mode recolours the map\'s date');
     await a.page.waitForTimeout(500);
     await shot(a.page, 'map-dark');
     await a.page.emulateMedia({ colorScheme: 'light' });
@@ -339,7 +309,7 @@ const realMap = async () => {
 
     const offline = () => a.page.getByText('Offline: showing the saved map').isVisible();
 
-    check(await waitFor(offline, 8000), 'offline line on the map');
+    check(await soon(offline, 8000), 'offline line on the map');
     await shot(a.page, 'offline-saved');
     await closeWindow(a.page);
     await setOffline(a, false);
@@ -382,7 +352,7 @@ const firstOffline = async () => {
 
     const why = () => a.page.getByText('Offline: the real map downloads once you\'re back online').isVisible();
 
-    check(await waitFor(why, 8000), 'the drawn map, saying why');
+    check(await soon(why, 8000), 'the drawn map, saying why');
     await shot(a.page, 'offline-first');
   } finally {
     await a.browser.close();
@@ -399,7 +369,7 @@ const otherEngine = async (label, engine) => {
     await chat(a.page);
     await openBubble(a.page);
 
-    const shown = await waitFor(async () => await a.page.getByText(/^Map of /).isVisible()
+    const shown = await soon(async () => await a.page.getByText(/^Map of /).isVisible()
       || await a.page.getByText('This device can\'t draw the real map, so a drawn one is shown').isVisible());
 
     check(shown, `${label}: the real map, or the drawn one saying why`);
@@ -409,10 +379,6 @@ const otherEngine = async (label, engine) => {
     await a.browser.close();
   }
 };
-
-if (SHOTS) {
-  mkdirSync(SHOTS, { recursive: true });
-}
 
 await runParts({
   'drawn': drawnMap,

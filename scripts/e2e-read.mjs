@@ -11,32 +11,24 @@
 //   npm run e2e -- read [--shots=folder]
 import { join } from 'node:path';
 import { chromium, devices, webkit } from 'playwright';
-import { APP_URL } from './lib/address.mjs';
+import { pause } from './lib/pause.mjs';
+import { connect } from './lib/connect.mjs';
+import { waitFor } from './lib/waitFor.mjs';
+import { createIdentity } from './lib/createIdentity.mjs';
+import { dispatch } from './lib/dispatch.mjs';
+import { SHOTS } from './lib/shots.mjs';
+import { openApp } from './lib/openApp.mjs';
+import { addContact } from './lib/addContact.mjs';
+import { showConnected } from './lib/showConnected.mjs';
+import { setHidden } from './lib/setHidden.mjs';
+import { sendText } from './lib/sendText.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { tempDir } from './lib/tempDir.mjs';
-import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
 const KEY = 'manual';
-const SHOTS = process.argv[2] ?? null;
 
-const { check, note, problem, section } = report;
-
-const waitFor = async (what, seconds, test) => {
-  for (let i = 0; i < seconds * 4; i += 1) {
-    if (await test()) {
-      return true;
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 250));
-  }
-
-  problem(`timed out: ${what}`);
-
-  return false;
-};
-
-const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+const { check, section } = report;
 
 const shot = async (page, name, locator) => {
   if (SHOTS) {
@@ -46,87 +38,20 @@ const shot = async (page, name, locator) => {
 };
 
 // `device`: a viewport, or one of Playwright's phones. `locale`: the device's language.
-const user = async (type, name, device = { width: 1000, height: 800 }, locale = 'en-US') => {
-  // Chromium hides its addresses behind names WebKit can't look up.
-  const browser = await type.launch(type === chromium
-    ? { args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] }
-    : {});
-  const context = await newContext(browser, {
-    ...(device.width ? { viewport: device, deviceScaleFactor: 2 } : device),
-    locale,
-  });
-  const page = await context.newPage();
-
-  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
-  await page.goto(APP_URL);
-
-  return { browser, context, page };
-};
-
-const createIdentity = async (page, arabic = false) => {
-  await page.getByText(arabic ? 'بلا حماية' : 'No protection', { exact: true }).click();
-  await page.getByRole('button', { name: arabic ? 'إنشاء هويتي' : 'Create my identity' }).click();
-  await page.getByRole('button', { name: arabic ? 'الإعدادات' : 'Settings' }).waitFor();
-};
-
-const connect = async (a, b) => {
-  const code = page => page.waitForFunction(() => document.querySelectorAll('textarea')[1]?.value.length > 10)
-    .then(() => page.locator('textarea').nth(1).inputValue());
-
-  for (const page of [a, b]) {
-    await page.getByRole('button', { name: 'Settings' }).click();
-    await page.getByRole('button', { name: 'Connections', exact: true }).click();
-    await page.getByRole('button', { name: 'Connect manually' }).click();
-  }
-
-  await a.getByRole('button', { name: 'Host' }).click();
-  await b.locator('textarea').first().fill(await code(a));
-  await b.getByRole('button', { name: 'Join' }).click();
-  await a.locator('textarea').first().fill(await code(b));
-  await a.getByRole('button', { name: 'Connect', exact: true }).click();
-  await a.getByText('Connected. Say hi!').last().waitFor({ timeout: 30000 });
-  await b.getByText('Connected. Say hi!').last().waitFor({ timeout: 30000 });
-};
-
-// A contact with the manual connection's id, so its chat is saved and listed like a contact's. Shown as connected,
-// so opening it doesn't try to connect through relays (which would replace the manual connection).
-const pretendContact = page => page.evaluate(async () => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const { contactAdded } = await import('/web-rtc-chat/src/store/contacts/contactsSlice.ts');
-  const { sessionStatusChanged } = await import('/web-rtc-chat/src/store/sessions/sessionsSlice.ts');
-  const { SessionStatus } = await import('/web-rtc-chat/src/store/sessions/types.ts');
-  const { newContactKey } = await import('/web-rtc-chat/src/core/identity/newContactKey.ts');
-  const { contactKeys } = await import('/web-rtc-chat/src/core/identity/contactKeys.ts');
-  const key = await newContactKey();
-
-  contactKeys.set('manual', key);
-  store.dispatch(contactAdded({
-    id: 'manual',
-    name: 'Peer',
-    favourite: false,
-    blocked: false,
-    archived: false,
-    verified: true,
-    safety: 'test',
-    identity: 'x',
-    myKey: key.publicKey,
-    secrets: ['s'.repeat(43)],
-    sendSecret: 's'.repeat(43),
-    lastConnected: null,
-  }));
-  store.dispatch(sessionStatusChanged({ key: 'manual', status: SessionStatus.Connected }));
+const user = (type, name, device = { width: 1000, height: 800 }, locale = 'en-US') => openApp(type, name, {
+  device: device.width ? { viewport: device, deviceScaleFactor: 2 } : device,
+  locale,
 });
 
-const dispatchIn = (page, module, name, payload) => page.evaluate(async ({ m, n, p }) => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const actions = await import(`/web-rtc-chat/src/${m}`);
+// A contact with the manual connection's id, so its chat is saved and listed like a contact's.
+const pretendContact = async (page) => {
+  await addContact(page, { id: 'manual', name: 'Peer' });
+  await showConnected(page, 'manual');
+};
 
-  store.dispatch(actions[n](...p));
-}, { m: module, n: name, p: payload });
+const chatAction = (page, name, payload) => dispatch(page, 'store/chat/chatSlice.ts', name, payload);
 
-const chatAction = (page, name, payload) => dispatchIn(page, 'store/chat/chatSlice.ts', name, [payload]);
-
-const select = (page, key) => dispatchIn(page, 'store/thunks/chat/selectConversation.ts', 'selectConversation', [key]);
+const select = (page, key) => dispatch(page, 'store/thunks/chat/selectConversation.ts', 'selectConversation', key);
 
 const state = page => page.evaluate(async () => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
@@ -146,8 +71,6 @@ const state = page => page.evaluate(async () => {
 const byText = async (page, text) => (await state(page)).messages
   .find(m => m.text === text || m.text?.startsWith(`${text}\n`));
 
-const sendText = (page, text) => dispatchIn(page, 'store/thunks/chat/sendMessage.ts', 'sendMessage', [KEY, text]);
-
 // The mark in the corner of one of our bubbles (by its id): its label and its colour.
 const mark = (page, id) => page.locator(`[data-id="${id}"] span[aria-label]`).last()
   .evaluate(el => ({ label: el.getAttribute('aria-label'), colour: getComputedStyle(el).color }));
@@ -162,12 +85,6 @@ const toB = async (a, b, text) => {
   await sendText(a.page, text);
   check(await waitFor(`B gets ${text}`, 10, async () => Boolean(await byText(b.page, text))), `B gets "${text}"`);
 };
-
-// The tab hidden or shown, as the browser tells the page.
-const setHidden = (page, hidden) => page.evaluate((h) => {
-  Object.defineProperty(document, 'hidden', { configurable: true, get: () => h });
-  document.dispatchEvent(new Event('visibilitychange'));
-}, hidden);
 
 // Scrolls the chat's list to its top or end.
 const scrollTo = (page, where) => page.locator('[data-id]').first().evaluate((bubble, w) => {
@@ -311,13 +228,13 @@ const pair = async (typeB, nameB) => {
 
     // Read while nothing can be told (a blocked contact is told nothing): told when the connection opens next.
     await toB(a, b, 'four');
-    await dispatchIn(b.page, 'store/contacts/contactsSlice.ts', 'blockedSet', [{ id: KEY, blocked: true }]);
+    await dispatch(b.page, 'store/contacts/contactsSlice.ts', 'blockedSet', { id: KEY, blocked: true });
     await b.page.getByRole('button', { name: 'Options for Peer' }).click();
     await b.page.getByRole('menuitem', { name: 'Mark as read', exact: true }).click();
     await pause(1000);
     check(await markOf(a.page, 'four') === 'Delivered', 'a blocked contact is told nothing');
-    await dispatchIn(b.page, 'store/contacts/contactsSlice.ts', 'blockedSet', [{ id: KEY, blocked: false }]);
-    await dispatchIn(b.page, 'store/thunks/chat/sendPending.ts', 'sendPending', [KEY]);
+    await dispatch(b.page, 'store/contacts/contactsSlice.ts', 'blockedSet', { id: KEY, blocked: false });
+    await dispatch(b.page, 'store/thunks/chat/sendPending.ts', 'sendPending', KEY);
     check(
       await waitFor('read', 5, async () => await markOf(a.page, 'four') === 'Read'),
       'what was read meanwhile is told when the connection opens',
@@ -347,23 +264,23 @@ const pair = async (typeB, nameB) => {
     await closeSettings(b.page);
     await toB(a, b, 'six');
     check(await waitFor('read', 5, async () => await markOf(a.page, 'six') === 'Read'), 'on again: read is told');
-    await dispatchIn(b.page, 'store/thunks/chat/sendPending.ts', 'sendPending', [KEY]);
+    await dispatch(b.page, 'store/thunks/chat/sendPending.ts', 'sendPending', KEY);
     await pause(1000);
     check(await markOf(a.page, 'five') === 'Delivered', 'but never what was read while it was off');
 
     // After a reload, on both sides.
     await reload(a.page);
     // The manual connection is gone: its pane shows the chat once it says it is connected.
-    await dispatchIn(a.page, 'store/manual/manualSlice.ts', 'connected', [[]]);
+    await dispatch(a.page, 'store/manual/manualSlice.ts', 'connected', []);
     await select(a.page, KEY);
     await a.page.locator(`[data-id="${(await byText(a.page, 'four')).id}"]`).waitFor();
     check(await markOf(a.page, 'four') === 'Read' && await markOf(a.page, 'six') === 'Read', 'kept after a reload');
     check(await markOf(a.page, 'five') === 'Delivered', 'and the one not told is still only delivered');
 
     // The setting, and what is still to be told, are kept there.
-    await dispatchIn(b.page, 'store/chat/chatSlice.ts', 'peerTextReceived', [{ key: KEY, id: 'p.late', text: 'late' }]);
-    await dispatchIn(b.page, 'store/chat/chatSlice.ts', 'unreadArrived', [{ key: KEY, id: 'p.late' }]);
-    await dispatchIn(b.page, 'store/chat/chatSlice.ts', 'messagesSeen', [{ key: KEY, id: 'p.late', tell: true }]);
+    await dispatch(b.page, 'store/chat/chatSlice.ts', 'peerTextReceived', { key: KEY, id: 'p.late', text: 'late' });
+    await dispatch(b.page, 'store/chat/chatSlice.ts', 'unreadArrived', { key: KEY, id: 'p.late' });
+    await dispatch(b.page, 'store/chat/chatSlice.ts', 'messagesSeen', { key: KEY, id: 'p.late', tell: true });
     await reload(b.page);
     check((await state(b.page)).telling.join() === 'p.late', 'what is still to be told is kept after a reload');
     await setTelling(b.page, false);
@@ -387,7 +304,7 @@ const drawn = async (label, engine, device, locale = 'en-US') => {
   const arabic = locale.startsWith('ar');
 
   try {
-    await createIdentity(a.page, arabic);
+    await createIdentity(a.page, { arabic });
     await pretendContact(a.page);
 
     const texts = arabic
@@ -417,7 +334,7 @@ const drawn = async (label, engine, device, locale = 'en-US') => {
     await chatAction(a.page, 'messageQueued', { key: KEY, id: 'six', text: texts[5] });
     await chatAction(a.page, 'messagesSent', { key: KEY, ids: ['six'] });
     await chatAction(a.page, 'peerSaw', { key: KEY, ids: ['two', 'four'] });
-    await dispatchIn(a.page, 'store/manual/manualSlice.ts', 'connected', [[]]);
+    await dispatch(a.page, 'store/manual/manualSlice.ts', 'connected', []);
     await select(a.page, KEY);
     await a.page.locator('[data-id="six"]').waitFor();
 

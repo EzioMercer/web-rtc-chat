@@ -6,7 +6,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
-import { APP_URL } from './lib/address.mjs';
+import { connect } from './lib/connect.mjs';
+import { newUser } from './lib/newUser.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { tempDir } from './lib/tempDir.mjs';
 import { report } from './report.mjs';
@@ -76,43 +77,11 @@ const speechWav = (seed) => {
   return path;
 };
 
-const user = async (name, wav) => {
-  const browser = await chromium.launch({
-    args: [
-      '--use-fake-ui-for-media-stream',
-      '--use-fake-device-for-media-stream',
-      `--use-file-for-fake-audio-capture=${wav}`,
-      '--autoplay-policy=no-user-gesture-required',
-    ],
-  });
-  const context = await browser.newContext({
-    permissions: ['microphone', 'camera'],
-    viewport: { width: 420, height: 800 },
-  });
-  const page = await context.newPage();
-
-  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
-  await page.goto(APP_URL);
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('button', { name: 'Connections', exact: true }).click();
-  await page.getByRole('button', { name: 'Connect manually' }).click();
-
-  return { browser, page };
-};
-
-const connect = async (a, b) => {
-  const code = page => page.waitForFunction(() => document.querySelectorAll('textarea')[1]?.value.length > 10)
-    .then(() => page.locator('textarea').nth(1).inputValue());
-
-  await a.getByRole('button', { name: 'Host' }).click();
-  await b.locator('textarea').first().fill(await code(a));
-  await b.getByRole('button', { name: 'Join' }).click();
-  await a.locator('textarea').first().fill(await code(b));
-  await a.getByRole('button', { name: 'Connect' }).click();
-  await a.getByText('Connected. Say hi!').waitFor({ timeout: 30000 });
-};
+const user = (name, wav) => newUser(chromium, name, {
+  media: true,
+  launch: { args: [`--use-file-for-fake-audio-capture=${wav}`] },
+  viewport: { width: 420, height: 800 },
+});
 
 // The app's modules, from inside the page (the test build has each source file at its path).
 const app = (page, fn, arg) => page.evaluate(fn, arg);

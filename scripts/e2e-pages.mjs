@@ -8,14 +8,15 @@
 // in Chromium, Firefox and WebKit, and IndexedDB in Chromium without WebAssembly (its times are sealed: the halving
 // search).
 //   npm run e2e -- pages [--shots=folder]
-import { mkdirSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright';
-import { APP_URL } from './lib/address.mjs';
+import { waitFor } from './lib/waitFor.mjs';
+import { SHOTS } from './lib/shots.mjs';
+import { shot } from './lib/shot.mjs';
+import { openApp } from './lib/openApp.mjs';
+import { createIdentity } from './lib/createIdentity.mjs';
 import { runParts } from './lib/runParts.mjs';
-import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
-const SHOTS = process.argv[2];
 const WIDE = { width: 1000, height: 700 };
 const PHONE = { width: 390, height: 760 };
 // No WebAssembly (and no JIT), as in Apple's Lockdown Mode: the app saves in IndexedDB.
@@ -35,31 +36,7 @@ const { note, section, problem } = report;
 
 const check = (what, ok) => report.check(ok, what);
 
-const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-
-const waitFor = async (what, seconds, test) => {
-  for (let i = 0; i < seconds * 4; i += 1) {
-    if (await test()) {
-      return true;
-    }
-
-    await pause(250);
-  }
-
-  problem(`timed out: ${what}`);
-
-  return false;
-};
-
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-
-const shot = async (page, name) => {
-  if (SHOTS) {
-    // A window just opened fades in.
-    await page.waitForTimeout(300);
-    await page.screenshot({ path: `${SHOTS}/${name}.png` });
-  }
-};
 
 // A contact, and the chat: message n is "msg n" (id p.m<n>), the last one a reply to msg 5. Then the chat is opened
 // (nothing is unread, so only the last page is read at the next start) and everything saved.
@@ -181,24 +158,20 @@ const run = async (type, { wasm = true, viewport = WIDE, shots = null } = {}) =>
 
   section(label);
 
-  const browser = await type.launch(wasm ? {} : NO_WASM);
-  const context = await newContext(browser, {
+  const { browser, page } = await openApp(type, label, {
+    launch: wasm ? {} : NO_WASM,
     viewport,
     locale: 'en-GB',
     timezoneId: 'Europe/London',
     deviceScaleFactor: shots ? 2 : 1,
   });
-  const page = await context.newPage();
 
   const name = what => `${shots}-${what}`;
 
   page.on('pageerror', err => problem(`[${label}] page error: ${err.message}`));
 
   try {
-    await page.goto(APP_URL);
-    await page.getByText('No protection', { exact: true }).click();
-    await page.getByRole('button', { name: 'Create my identity' }).click();
-    await page.getByRole('button', { name: 'Settings' }).waitFor();
+    await createIdentity(page);
     check(`[${label}] saved in ${wasm ? 'SQLite' : 'IndexedDB'}`, (await engineIn(page)) === (wasm ? 1 : 0));
 
     const started = Date.now();
@@ -486,10 +459,6 @@ const run = async (type, { wasm = true, viewport = WIDE, shots = null } = {}) =>
     await browser.close();
   }
 };
-
-if (SHOTS) {
-  mkdirSync(SHOTS, { recursive: true });
-}
 
 await runParts({
   'chromium sqlite': () => run(chromium, { shots: SHOTS && 'chromium' }),

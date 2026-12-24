@@ -6,104 +6,47 @@
 // over other notes (the window says so first), and with Notes left out. Last, the list and the chat drawn on an iPhone,
 // an Android phone, a computer and in Arabic.
 //   npm run e2e -- notes [--shots=folder]
-import { mkdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, devices, firefox, webkit } from 'playwright';
-import { APP_URL } from './lib/address.mjs';
+import { pause } from './lib/pause.mjs';
+import { waitFor } from './lib/waitFor.mjs';
+import { run } from './lib/run.mjs';
+import { shot } from './lib/shot.mjs';
+import { addContact } from './lib/addContact.mjs';
+import { openApp } from './lib/openApp.mjs';
+import { createIdentity } from './lib/createIdentity.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { tempDir } from './lib/tempDir.mjs';
-import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
-const SHOTS = process.argv[2] ?? null;
 const KEY = 'notes';
 
-const { check, note, problem, section } = report;
+const { check, section } = report;
 
 // Message kinds and file states, as saved (see MessageKind, FileStatus).
 const TEXT = 0;
 const LOCATION = 2;
 const DONE = 1;
 
-const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-
-const waitFor = async (what, seconds, test) => {
-  for (let i = 0; i < seconds * 10; i += 1) {
-    if (await test()) {
-      return true;
-    }
-
-    await pause(100);
-  }
-
-  problem(`timed out: ${what}`);
-
-  return false;
-};
-
-const shot = async (page, name) => {
-  if (SHOTS) {
-    await pause(400);
-    await page.screenshot({ path: `${SHOTS}/${name}.png` });
-  }
-};
-
 // A window on the setup screen. `device`: a viewport, or one of Playwright's phones.
-const open = async (type, device = { width: 1100, height: 820 }, options = {}) => {
-  const browser = await type.launch();
-  const context = await newContext(browser, { ...(device.width ? { viewport: device } : device), ...options });
-  const page = await context.newPage();
+const open = (type, device = { width: 1100, height: 820 }, options = {}) => openApp(type, type.name(), {
+  device,
+  ...options,
+});
 
-  page.setDefaultTimeout(10000);
-  page.on('pageerror', err => note(`[${type.name()} error] ${err.message}`));
-  await page.goto(APP_URL);
-
-  return { browser, page };
-};
-
-const create = async (page, protection = 'No protection') => {
-  await page.getByText(protection, { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await page.getByRole('button', { name: 'Settings' }).waitFor();
-};
-
-const run = (page, source, arg) => page.evaluate(
-  async ({ s, a }) => new Function('a', `return (async () => { ${s} })();`)(a),
-  { s: source, a: arg },
-);
-
-const MODULES = `
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const chat = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
-`;
-
-// A contact who is never there.
-const addContact = (page, id, name) => run(page, `
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const { contactAdded } = await import('/web-rtc-chat/src/store/contacts/contactsSlice.ts');
-  const { newContactKey } = await import('/web-rtc-chat/src/core/identity/newContactKey.ts');
-  const { contactKeys } = await import('/web-rtc-chat/src/core/identity/contactKeys.ts');
-  const key = await newContactKey();
-
-  contactKeys.set(a.id, key);
-  store.dispatch(contactAdded({
-    id: a.id, name: a.name, favourite: false, blocked: false, archived: false, verified: true, safety: 'test',
-    identity: 'x', myKey: key.publicKey, secrets: ['s'.repeat(43)], sendSecret: 's'.repeat(43), lastConnected: null,
-  }));
-`, { id, name });
-
-const messages = (page, key = KEY) => run(page, `${MODULES}
+const messages = (page, key = KEY) => run(page, `
   return store.getState().chat.conversations[a] ?? [];
 `, key);
 
-const pins = page => run(page, `${MODULES} return store.getState().chat.pins.notes ?? null;`);
+const pins = page => run(page, `return store.getState().chat.pins.notes ?? null;`);
 
 // A session with Notes would mean that the app tried to connect.
-const sessions = page => run(page, `${MODULES} return Object.keys(store.getState().sessions).filter(k => k === 'notes'
+const sessions = page => run(page, `return Object.keys(store.getState().sessions).filter(k => k === 'notes'
   || (store.getState().sessions[k] && typeof store.getState().sessions[k] === 'object'
     && 'notes' in store.getState().sessions[k]));`);
 
-const contentOf = (page, id) => run(page, `${MODULES}
+const contentOf = (page, id) => run(page, `
   const { loadFileBlob } = await import('/web-rtc-chat/src/core/history/loadFileBlob.ts');
   const file = store.getState().chat.conversations.notes.find(m => m.id === a);
   return (await loadFileBlob('notes', file)).text();
@@ -151,13 +94,13 @@ const chat = async (type) => {
   const { browser, page } = await open(type);
 
   try {
-    await create(page);
+    await createIdentity(page);
 
     const first = page.locator('button', { hasText: 'Notes' }).first();
 
     check(await row(page).isVisible() && await first.isVisible(), 'the row is there before anything is written');
-    await addContact(page, 'ann', 'Ann Lee');
-    await run(page, `${MODULES} store.dispatch(chat.peerTextReceived({ key: 'ann', id: 'p.a1', text: 'Flat 12' }));`);
+    await addContact(page, { id: 'ann', name: 'Ann Lee' });
+    await run(page, `store.dispatch(chat.peerTextReceived({ key: 'ann', id: 'p.a1', text: 'Flat 12' }));`);
     await page.getByText('Ann Lee').first().waitFor();
 
     const above = (await row(page).boundingBox()).y < (await page.getByText('Ann Lee').first().boundingBox()).y;
@@ -177,7 +120,6 @@ const chat = async (type) => {
     await write(page, 'Buy milk');
     await attach(page, 'list.txt', 'milk, bread', 'The list');
     await run(page, `
-      const { store } = await import('/web-rtc-chat/src/store/store.ts');
       const { sendFiles } = await import('/web-rtc-chat/src/store/thunks/chat/sendFiles.ts');
       const { sendLocation } = await import('/web-rtc-chat/src/store/thunks/location/sendLocation.ts');
       await store.dispatch(sendFiles('notes', [new File([new Uint8Array(4000)], 'voice.webm', { type: 'audio/webm' })],
@@ -338,7 +280,7 @@ const temporary = async (type) => {
   const { browser, page } = await open(type);
 
   try {
-    await create(page, 'Temporary');
+    await createIdentity(page, { protection: 'Temporary' });
     await row(page).click();
     await write(page, 'Just for now');
     check((await messages(page)).length === 1, 'a temporary identity has Notes too');
@@ -425,15 +367,15 @@ const backup = async (type) => {
   const d = await open(type);
 
   try {
-    await create(a.page);
-    await addContact(a.page, 'ann', 'Ann Lee');
-    await run(a.page, `${MODULES}
+    await createIdentity(a.page);
+    await addContact(a.page, { id: 'ann', name: 'Ann Lee' });
+    await run(a.page, `
       store.dispatch(chat.peerTextReceived({ key: 'ann', id: 'p.a1', text: 'Flat 12' }));
     `);
     await row(a.page).click();
     await write(a.page, 'Kept in the backup');
     await attach(a.page, 'list.txt', 'milk, bread', 'The list');
-    await run(a.page, `${MODULES}
+    await run(a.page, `
       store.dispatch(chat.messagePinned({ key: 'notes', id: a, everyone: false }));
     `, (await messages(a.page))[0].id);
     await save(a.page);
@@ -470,7 +412,7 @@ const backup = async (type) => {
     );
 
     // Over other notes.
-    await create(c.page);
+    await createIdentity(c.page);
     await row(c.page).click();
     await write(c.page, 'Written here');
     await save(c.page);
@@ -509,18 +451,17 @@ const drawn = async (label, type, device, language = 'en') => {
   const { browser, page } = await open(type, device);
 
   try {
-    await create(page);
+    await createIdentity(page);
 
     if (language !== 'en') {
       await run(page, `
-        const { store } = await import('/web-rtc-chat/src/store/store.ts');
         const { setLanguage } = await import('/web-rtc-chat/src/store/thunks/app/setLanguage.ts');
         await store.dispatch(setLanguage(a));
       `, language);
     }
 
-    await addContact(page, 'ann', 'Ann Lee');
-    await run(page, `${MODULES}
+    await addContact(page, { id: 'ann', name: 'Ann Lee' });
+    await run(page, `
       const { sendFiles } = await import('/web-rtc-chat/src/store/thunks/chat/sendFiles.ts');
       const { sendMessage } = await import('/web-rtc-chat/src/store/thunks/chat/sendMessage.ts');
       const { sendLocation } = await import('/web-rtc-chat/src/store/thunks/location/sendLocation.ts');
@@ -548,10 +489,6 @@ const drawn = async (label, type, device, language = 'en') => {
     await browser.close();
   }
 };
-
-if (SHOTS) {
-  mkdirSync(SHOTS, { recursive: true });
-}
 
 await runParts({
   'chat chromium': () => chat(chromium),

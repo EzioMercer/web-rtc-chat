@@ -4,52 +4,24 @@
 // On one machine every path is direct, so the "relay" is only pretended (the route is set by hand).
 //   npm run e2e -- move
 import { chromium } from 'playwright';
-import { APP_URL } from './lib/address.mjs';
+import { connect } from './lib/connect.mjs';
+import { waitFor } from './lib/waitFor.mjs';
+import { newUser } from './lib/newUser.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
-const { check, fail, note, problem } = report;
+const { check, fail, note } = report;
 
 const user = async (name) => {
-  const browser = await chromium.launch({
-    args: [
-      '--use-fake-ui-for-media-stream',
-      '--use-fake-device-for-media-stream',
-      '--autoplay-policy=no-user-gesture-required',
-    ],
-  });
-  const context = await browser.newContext({
-    permissions: ['microphone', 'camera'],
-    viewport: { width: 420, height: 800 },
-  });
-  const page = await context.newPage();
+  const opened = await newUser(chromium, name, { media: true, viewport: { width: 420, height: 800 } });
 
-  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
   // The made-up microphones can sound like an echo: its question would cover the message box.
-  await page.addLocatorHandler(
-    page.getByRole('alertdialog', { name: 'They hear an echo' }),
+  await opened.page.addLocatorHandler(
+    opened.page.getByRole('alertdialog', { name: 'They hear an echo' }),
     dialog => dialog.getByRole('button', { name: 'No', exact: true }).click(),
   );
-  await page.goto(APP_URL);
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('button', { name: 'Connections', exact: true }).click();
-  await page.getByRole('button', { name: 'Connect manually' }).click();
 
-  return { browser, page };
-};
-
-const connect = async (a, b) => {
-  const code = page => page.waitForFunction(() => document.querySelectorAll('textarea')[1]?.value.length > 10)
-    .then(() => page.locator('textarea').nth(1).inputValue());
-
-  await a.getByRole('button', { name: 'Host' }).click();
-  await b.locator('textarea').first().fill(await code(a));
-  await b.getByRole('button', { name: 'Join' }).click();
-  await a.locator('textarea').first().fill(await code(b));
-  await a.getByRole('button', { name: 'Connect' }).click();
-  await a.getByText('Connected. Say hi!').waitFor({ timeout: 30000 });
+  return opened;
 };
 
 // Runs `fn` in the page with the manual session, the store and the move code at hand.
@@ -73,20 +45,6 @@ const phase = page => inApp(page, ({ session, MovePhase }) => (session.move ? Mo
 
 // Both sides' move phase is `name` (null: no move).
 const bothIn = (a, b, name) => async () => (await phase(a)) === name && (await phase(b)) === name;
-
-const waitFor = async (what, seconds, test) => {
-  for (let i = 0; i < seconds * 4; i += 1) {
-    if (await test()) {
-      return true;
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 250));
-  }
-
-  problem(`timed out: ${what}`);
-
-  return false;
-};
 
 // Counts their audio packets as they arrive, every 100 ms, on whichever connection the call uses. Returns a stop
 // function that gives the longest time (ms) without a new packet, and the remote video's size.

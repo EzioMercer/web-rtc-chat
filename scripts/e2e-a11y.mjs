@@ -8,64 +8,19 @@
 //   npm run e2e -- a11y [--shots=folder]
 import axe from 'axe-core';
 import { chromium, devices, firefox, webkit } from 'playwright';
-import { APP_URL } from './lib/address.mjs';
+import { pause } from './lib/pause.mjs';
+import { waitFor } from './lib/waitFor.mjs';
+import { shot } from './lib/shot.mjs';
+import { run } from './lib/run.mjs';
+import { newUser } from './lib/newUser.mjs';
+import { openApp } from './lib/openApp.mjs';
 import { runParts } from './lib/runParts.mjs';
-import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
-const SHOTS = process.argv[2] ?? null;
+const { check, section } = report;
 
-const { check, note, problem, section } = report;
-
-const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-
-const waitFor = async (what, seconds, test) => {
-  for (let i = 0; i < seconds * 10; i += 1) {
-    if (await test()) {
-      return true;
-    }
-
-    await pause(100);
-  }
-
-  problem(`timed out: ${what}`);
-
-  return false;
-};
-
-const shot = async (page, name) => {
-  if (SHOTS) {
-    await pause(300);
-    await page.screenshot({ path: `${SHOTS}/${name}.png` });
-  }
-};
-
-// The app with a new identity. `device`: a viewport, or one of Playwright's phones.
-const open = async (type, device = { width: 1100, height: 820 }) => {
-  const browser = await type.launch();
-  const context = await newContext(browser, device.width ? { viewport: device } : device);
-  const page = await context.newPage();
-
-  page.setDefaultTimeout(10000);
-  page.on('pageerror', err => note(`[${type.name()} error] ${err.message}`));
-  await page.goto(APP_URL);
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await page.getByRole('button', { name: 'Settings' }).waitFor();
-
-  return { browser, page };
-};
-
-const run = (page, source, arg) => page.evaluate(
-  async ({ s, a }) => new Function('a', `return (async () => {
-    const { store } = await import('/web-rtc-chat/src/store/store.ts');
-    const chat = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
-    const ui = await import('/web-rtc-chat/src/store/ui/uiSlice.ts');
-    const does = action => store.dispatch(action);
-    ${s}
-  })();`)(a),
-  { s: source, a: arg },
-);
+// `device`: a viewport, or one of Playwright's phones.
+const open = (type, device = { width: 1100, height: 820 }) => newUser(type, type.name(), { device });
 
 // Contacts who are never there, each with a message, and a chat with one of every kind of message.
 const seed = async (page) => {
@@ -78,7 +33,7 @@ const seed = async (page) => {
       const key = await newContactKey();
 
       contactKeys.set(id, key);
-      does(contactAdded({
+      store.dispatch(contactAdded({
         id, name, favourite: false, blocked: false, archived: false, verified: false, safety: 'test', identity: 'x',
         myKey: key.publicKey, secrets: [id.padEnd(43, 's')], sendSecret: id.padEnd(43, 's'), lastConnected: null,
         ...more,
@@ -87,26 +42,26 @@ const seed = async (page) => {
 
     const key = 'anna';
     const at = Date.now();
-    const file = more => does(chat.fileAdded({ key, file: {
+    const file = more => store.dispatch(chat.fileAdded({ key, file: {
       size: 120000, mime: 'application/pdf', url: null, transferred: 120000, status: 1, at, ...more,
     } }));
 
-    does(chat.peerTextReceived({ key: 'bob', id: 'p.bob', text: 'Hello from Bob' }));
-    does(chat.messageQueued({ key, id: 'one', text: 'Meet tomorrow at 5' }));
-    does(chat.changesDelivered({ key, signals: [{ t: 0, id: 'one' }] }));
-    does(chat.peerTextReceived({ key, id: 'p.two', text: 'I will bring the map' }));
-    does(chat.messageQueued({ key, id: 'reply', text: 'My reply', replyTo: 'p.two' }));
+    store.dispatch(chat.peerTextReceived({ key: 'bob', id: 'p.bob', text: 'Hello from Bob' }));
+    store.dispatch(chat.messageQueued({ key, id: 'one', text: 'Meet tomorrow at 5' }));
+    store.dispatch(chat.changesDelivered({ key, signals: [{ t: 0, id: 'one' }] }));
+    store.dispatch(chat.peerTextReceived({ key, id: 'p.two', text: 'I will bring the map' }));
+    store.dispatch(chat.messageQueued({ key, id: 'reply', text: 'My reply', replyTo: 'p.two' }));
     file({ id: 'p.file', from: 'peer', name: 'plan.pdf', caption: 'The plan' });
     file({ id: 'p.voice', from: 'peer', name: 'v.webm', mime: 'audio/webm', note: { type: 0, duration: 5000,
       wave: [1, 9, 20, 9] } });
     file({ id: 'p.round', from: 'peer', name: 'r.webm', mime: 'video/webm', note: { type: 1, duration: 5000 } });
-    does(chat.peerLocationReceived({
+    store.dispatch(chat.peerLocationReceived({
       key,
       message: { kind: 2, id: 'p.place', from: 'peer', lat: 40.4, lng: 49.8, at },
     }));
-    does(chat.peerTextReceived({ key, id: 'p.last', text: 'The last one' }));
-    does(chat.peerReacted({ key, id: 'one', emoji: '😂' }));
-    does(ui.conversationSelected(key));
+    store.dispatch(chat.peerTextReceived({ key, id: 'p.last', text: 'The last one' }));
+    store.dispatch(chat.peerReacted({ key, id: 'one', emoji: '😂' }));
+    store.dispatch(ui.conversationSelected(key));
   `);
   await page.locator('[data-id="p.last"]').waitFor();
 };
@@ -240,7 +195,7 @@ const otherMenus = async (page) => {
   await isFocused(page, 'Attach', 'back on the paper clip');
 
   // Chats selected: Escape closes the menu first, then ends the selection.
-  await run(page, 'does(ui.chatPickToggled(\'bob\'));');
+  await run(page, 'store.dispatch(ui.chatPickToggled(\'bob\'));');
   await page.getByRole('button', { name: 'More actions' }).focus();
   await press(page, 'Enter');
   check(await menus(page) === 1, 'the menu of the chats selected');
@@ -401,25 +356,25 @@ const spoken = async (type) => {
   await listen(page);
 
   // Messages, by the open chat (Anna's) or another one.
-  await run(page, `does(chat.peerTextReceived({ key: 'anna', id: 'p.new', text: 'See you there' }));`);
+  await run(page, `store.dispatch(chat.peerTextReceived({ key: 'anna', id: 'p.new', text: 'See you there' }));`);
   await says(page, 'polite: Anna: See you there', 'a message in the open chat: who and what');
-  await run(page, `does(chat.peerTextReceived({ key: 'bob', id: 'p.b1', text: 'Secret' }));`);
+  await run(page, `store.dispatch(chat.peerTextReceived({ key: 'bob', id: 'p.b1', text: 'Secret' }));`);
   await says(page, 'polite: New message from Bob', 'one in another chat: only from whom');
   await run(page, `for (const n of [2, 3]) {
-    does(chat.peerTextReceived({ key: 'bob', id: 'p.b' + n, text: 'Secret' }));
+    store.dispatch(chat.peerTextReceived({ key: 'bob', id: 'p.b' + n, text: 'Secret' }));
   }`);
   await says(page, 'polite: 2 new messages from Bob', 'two at once: how many');
-  await run(page, `does(chat.messageQueued({ key: 'anna', id: 'ours', text: 'Ours' }));`);
-  await run(page, `does(chat.addNotice({ key: 'anna', notice: { key: 'notice.callEnded' } }));`);
+  await run(page, `store.dispatch(chat.messageQueued({ key: 'anna', id: 'ours', text: 'Ours' }));`);
+  await run(page, `store.dispatch(chat.addNotice({ key: 'anna', notice: { key: 'notice.callEnded' } }));`);
   await says(page, 'polite: Call ended.', 'the app\'s note');
   await pause(600);
   check(!await page.evaluate(() => window.said.some(text => text.includes('Ours'))), 'ours isn\'t said');
 
-  await call(page, 'does(call.callStarted({ key: \'bob\', status: 2, video: false, echoGuard: false }));');
+  await call(page, 'store.dispatch(call.callStarted({ key: \'bob\', status: 2, video: false, echoGuard: false }));');
   await says(page, 'assertive: Incoming call from Bob', 'an incoming call, at once');
-  await call(page, 'does(call.callActive());');
+  await call(page, 'store.dispatch(call.callActive());');
   await says(page, 'polite: In a call with Bob', 'a call answered');
-  await call(page, 'does(call.callEnded());');
+  await call(page, 'store.dispatch(call.callEnded());');
 
   // The chat list.
   const anna = page.locator('nav').getByRole('button', { name: 'Anna', exact: true });
@@ -480,7 +435,7 @@ const LOOKS = [
 const showLook = (page, { theme, contrast }) => run(page, `
   const { chooseTheme } = await import('/web-rtc-chat/src/store/thunks/theme/chooseTheme.ts');
 
-  does(chooseTheme({ theme: a.theme, contrast: a.contrast, animations: 2 }));
+  store.dispatch(chooseTheme({ theme: a.theme, contrast: a.contrast, animations: 2 }));
 `, { theme, contrast });
 
 const violations = (page, options) => page.evaluate(async ({ source, how }) => {
@@ -535,11 +490,8 @@ const SETTINGS = [
 ];
 
 const setupScreens = async (type) => {
-  const browser = await type.launch();
-  const page = await (await newContext(browser, { viewport: { width: 1100, height: 820 } })).newPage();
+  const { browser, page } = await openApp(type, type.name(), { viewport: { width: 1100, height: 820 } });
 
-  page.setDefaultTimeout(10000);
-  await page.goto(APP_URL, { timeout: 60000 });
   await page.getByText('Passphrase', { exact: true }).click();
   await scan(page, 'Setup');
   await page.getByRole('button', { name: /^Language/ }).click();
@@ -571,8 +523,8 @@ const windowScreens = async (type) => {
 
   await seed(page);
   await run(page, `
-    does(chat.unreadArrived({ key: 'bob', id: 'p.bob' }));
-    does(ui.conversationSelected(null));
+    store.dispatch(chat.unreadArrived({ key: 'bob', id: 'p.bob' }));
+    store.dispatch(ui.conversationSelected(null));
   `);
   await scan(page, 'The chat list');
   // As a phone shows it: the list alone.
@@ -655,7 +607,7 @@ const chatScreens = async (type) => {
 const callScreens = async (type) => {
   const { browser, page } = await open(type);
 
-  const start = status => call(page, `does(call.callStarted({
+  const start = status => call(page, `store.dispatch(call.callStarted({
     key: 'anna', status: ${status}, video: true, echoGuard: false,
   }));`);
 
@@ -664,9 +616,9 @@ const callScreens = async (type) => {
   await scan(page, 'Incoming call');
   await start(1);
   await scan(page, 'Outgoing call');
-  await call(page, 'does(call.callActive());');
+  await call(page, 'store.dispatch(call.callActive());');
   await scan(page, 'Video call');
-  await run(page, 'does(ui.conversationSelected(\'bob\'));');
+  await run(page, 'store.dispatch(ui.conversationSelected(\'bob\'));');
   await scan(page, 'A call elsewhere');
   await browser.close();
 };

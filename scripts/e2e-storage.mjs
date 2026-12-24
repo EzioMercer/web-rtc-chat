@@ -13,6 +13,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright';
 import { APP_URL, ORIGIN } from './lib/address.mjs';
+import { pause } from './lib/pause.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
@@ -62,8 +63,6 @@ const SECRETS = [
 ];
 // What kv may keep: only what is needed before unlock.
 const PLAIN_KEYS = ['clock', 'dbkey', 'deviceKey', 'language', 'languages', 'meta', 'store'];
-
-const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 

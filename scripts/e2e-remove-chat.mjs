@@ -8,124 +8,27 @@
 // one leaves the Archived row; after a reload; with no chats the list says how to write to someone. Chromium with
 // Chromium, then Chromium with WebKit.
 //   npm run e2e -- remove-chat [--shots=folder]
-import { mkdirSync } from 'node:fs';
 import { chromium, webkit } from 'playwright';
-import { APP_URL } from './lib/address.mjs';
+import { connect } from './lib/connect.mjs';
+import { moveSession } from './lib/moveSession.mjs';
+import { waitFor } from './lib/waitFor.mjs';
+import { dispatch } from './lib/dispatch.mjs';
+import { SHOTS } from './lib/shots.mjs';
+import { shot } from './lib/shot.mjs';
+import { newUser } from './lib/newUser.mjs';
+import { addContact } from './lib/addContact.mjs';
 import { runParts } from './lib/runParts.mjs';
-import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
-const SHOTS = process.argv[2];
 const WIDE = { width: 1000, height: 700 };
 
-const { check, note, problem, section } = report;
+const { check, section } = report;
 
-const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-
-const waitFor = async (what, seconds, test) => {
-  for (let i = 0; i < seconds * 4; i += 1) {
-    if (await test()) {
-      return true;
-    }
-
-    await pause(250);
-  }
-
-  problem(`timed out: ${what}`);
-
-  return false;
-};
-
-const shot = async (page, name) => {
-  if (SHOTS) {
-    await page.screenshot({ path: `${SHOTS}/${name}.png` });
-  }
-};
-
-const createIdentity = async (page) => {
-  await page.goto(APP_URL);
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await page.getByRole('button', { name: 'Settings' }).waitFor();
-};
-
-const user = async (type, name) => {
-  // Chromium hides its addresses behind names WebKit can't look up.
-  const browser = await type.launch(type === chromium
-    ? { args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] }
-    : {});
-  const context = await newContext(browser, { viewport: WIDE, locale: 'en-GB', deviceScaleFactor: SHOTS ? 2 : 1 });
-  const page = await context.newPage();
-
-  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
-
-  return { browser, context, page };
-};
-
-const connect = async (a, b) => {
-  const code = page => page.waitForFunction(() => document.querySelectorAll('textarea')[1]?.value.length > 10)
-    .then(() => page.locator('textarea').nth(1).inputValue());
-
-  for (const page of [a, b]) {
-    await page.getByRole('button', { name: 'Settings' }).click();
-    await page.getByRole('button', { name: 'Connections', exact: true }).click();
-    await page.getByRole('button', { name: 'Connect manually' }).click();
-  }
-
-  await a.getByRole('button', { name: 'Host' }).click();
-  await b.locator('textarea').first().fill(await code(a));
-  await b.getByRole('button', { name: 'Join' }).click();
-  await a.locator('textarea').first().fill(await code(b));
-  await a.getByRole('button', { name: 'Connect', exact: true }).click();
-  await a.getByText('Connected. Say hi!').last().waitFor({ timeout: 30000 });
-  await b.getByText('Connected. Say hi!').last().waitFor({ timeout: 30000 });
-};
-
-// The manual connection's session moved under the contact `peer`, shown as connected, so it acts as that contact's
-// connection.
-const moveSession = page => page.evaluate(async () => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const { sessionStatusChanged } = await import('/web-rtc-chat/src/store/sessions/sessionsSlice.ts');
-  const { SessionStatus } = await import('/web-rtc-chat/src/store/sessions/types.ts');
-  const { sessions } = await import('/web-rtc-chat/src/core/webrtc/state.ts');
-  const { closeSession } = await import('/web-rtc-chat/src/core/webrtc/closeSession.ts');
-  const own = sessions.get('peer');
-  const session = sessions.get('manual');
-
-  if (own) {
-    closeSession(own);
-  }
-
-  sessions.delete('manual');
-  session.key = 'peer';
-  sessions.set('peer', session);
-  store.dispatch(sessionStatusChanged({ key: 'peer', status: SessionStatus.Connected }));
+const user = (type, name) => newUser(type, name, {
+  viewport: WIDE,
+  locale: 'en-GB',
+  deviceScaleFactor: SHOTS ? 2 : 1,
 });
-
-// A contact with its own key; nothing connects to it.
-const addContact = (page, id, name) => page.evaluate(async (contact) => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const { contactAdded } = await import('/web-rtc-chat/src/store/contacts/contactsSlice.ts');
-  const { newContactKey } = await import('/web-rtc-chat/src/core/identity/newContactKey.ts');
-  const { contactKeys } = await import('/web-rtc-chat/src/core/identity/contactKeys.ts');
-  const key = await newContactKey();
-
-  contactKeys.set(contact.id, key);
-  store.dispatch(contactAdded({
-    id: contact.id,
-    name: contact.name,
-    favourite: false,
-    blocked: false,
-    archived: false,
-    verified: true,
-    safety: 'test',
-    identity: 'x',
-    myKey: key.publicKey,
-    secrets: [contact.id.padEnd(43, 's')],
-    sendSecret: contact.id.padEnd(43, 's'),
-    lastConnected: null,
-  }));
-}, { id, name });
 
 const state = page => page.evaluate(async () => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
@@ -139,18 +42,9 @@ const state = page => page.evaluate(async () => {
   };
 });
 
-const run = (page, source) => page.evaluate(async (code) => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const module = await import(code.path);
+const select = (page, key) => dispatch(page, 'store/thunks/chat/selectConversation.ts', 'selectConversation', key);
 
-  return store.dispatch(module[code.name](...code.args));
-}, source);
-
-const thunk = (path, name, ...args) => ({ path: `/web-rtc-chat/src/${path}`, name, args });
-
-const select = (page, key) => run(page, thunk('store/thunks/chat/selectConversation.ts', 'selectConversation', key));
-
-const sendText = (page, text) => run(page, thunk('store/thunks/chat/sendMessage.ts', 'sendMessage', 'peer', text));
+const sendText = (page, text) => dispatch(page, 'store/thunks/chat/sendMessage.ts', 'sendMessage', 'peer', text);
 
 const row = (page, name) => page.getByRole('navigation').getByRole('button', { name, exact: true });
 
@@ -165,8 +59,6 @@ const field = async () => {
   section('Chats with messages');
 
   const { browser, page } = await user(chromium, 'one');
-
-  await createIdentity(page);
 
   const counted = await page.evaluate(async () => {
     const { hasMessages } = await import('/web-rtc-chat/src/store/chat/hasMessages.ts');
@@ -202,14 +94,12 @@ const flow = async (type, name) => {
   const a = await user(chromium, 'A');
   const b = await user(type, 'B');
 
-  await createIdentity(a.page);
-  await createIdentity(b.page);
   await connect(a.page, b.page);
-  await addContact(a.page, 'alice', 'Alice');
-  await addContact(a.page, 'bob', 'Bob');
-  await addContact(a.page, 'peer', 'Peer');
+  await addContact(a.page, { id: 'alice', name: 'Alice' });
+  await addContact(a.page, { id: 'bob', name: 'Bob' });
+  await addContact(a.page, { id: 'peer', name: 'Peer' });
   await moveSession(a.page);
-  await addContact(b.page, 'peer', 'Me');
+  await addContact(b.page, { id: 'peer', name: 'Me' });
   await moveSession(b.page);
   await select(b.page, 'peer');
 
@@ -337,10 +227,6 @@ const flow = async (type, name) => {
   await a.browser.close();
   await b.browser.close();
 };
-
-if (SHOTS) {
-  mkdirSync(SHOTS, { recursive: true });
-}
 
 await runParts({
   'field': field,

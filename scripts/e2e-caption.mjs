@@ -7,109 +7,22 @@
 // in the cloud container). Then the window and the bubbles drawn on an iPhone, an Android phone and two computers,
 // with screenshots if a folder is given.
 //   npm run e2e -- caption [--shots=folder]
-import { mkdirSync } from 'node:fs';
 import { chromium, devices, webkit } from 'playwright';
-import { APP_URL } from './lib/address.mjs';
+import { pause } from './lib/pause.mjs';
+import { connect } from './lib/connect.mjs';
+import { waitFor } from './lib/waitFor.mjs';
+import { run } from './lib/run.mjs';
+import { shot } from './lib/shot.mjs';
+import { newUser } from './lib/newUser.mjs';
+import { addContact } from './lib/addContact.mjs';
+import { messages } from './lib/messages.mjs';
 import { runParts } from './lib/runParts.mjs';
-import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
-const SHOTS = process.argv[2] ?? null;
-
-const { check, note, problem, section } = report;
-
-const waitFor = async (what, seconds, test) => {
-  for (let i = 0; i < seconds * 4; i += 1) {
-    if (await test()) {
-      return true;
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 250));
-  }
-
-  problem(`timed out: ${what}`);
-
-  return false;
-};
-
-const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-
-const shot = async (page, name) => {
-  if (SHOTS) {
-    await pause(300);
-    await page.screenshot({ path: `${SHOTS}/${name}.png` });
-  }
-};
+const { check, section } = report;
 
 // `device`: a viewport, or one of Playwright's phones.
-const user = async (type, name, device = { width: 1000, height: 800 }) => {
-  // Chromium hides its addresses behind names WebKit can't look up.
-  const browser = await type.launch(type === chromium
-    ? { args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] }
-    : {});
-  const context = await newContext(browser, device.width ? { viewport: device } : device);
-  const page = await context.newPage();
-
-  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
-  await page.goto(APP_URL);
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await page.getByRole('button', { name: 'Settings' }).waitFor();
-
-  return { browser, context, page };
-};
-
-const openManual = async (page) => {
-  await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('button', { name: 'Connections', exact: true }).click();
-  await page.getByRole('button', { name: 'Connect manually' }).click();
-};
-
-const connect = async (a, b) => {
-  const code = page => page.waitForFunction(() => document.querySelectorAll('textarea')[1]?.value.length > 10)
-    .then(() => page.locator('textarea').nth(1).inputValue());
-
-  await openManual(a);
-  await openManual(b);
-  await a.getByRole('button', { name: 'Host' }).click();
-  await b.locator('textarea').first().fill(await code(a));
-  await b.getByRole('button', { name: 'Join' }).click();
-  await a.locator('textarea').first().fill(await code(b));
-  await a.getByRole('button', { name: 'Connect', exact: true }).click();
-  await a.getByText('Connected. Say hi!').last().waitFor({ timeout: 30000 });
-  await b.getByText('Connected. Say hi!').last().waitFor({ timeout: 30000 });
-};
-
-const run = (page, source, arg) => page.evaluate(
-  async ({ s, a }) => new Function('a', `return (async () => { ${s} })();`)(a),
-  { s: source, a: arg },
-);
-
-const MODULES = `
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const chat = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
-  const ui = await import('/web-rtc-chat/src/store/ui/uiSlice.ts');
-`;
-
-// A contact with the manual connection's id, so its chat is saved like a contact's (and it has a name).
-const pretendContact = page => run(page, `
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const { contactAdded } = await import('/web-rtc-chat/src/store/contacts/contactsSlice.ts');
-  const { newContactKey } = await import('/web-rtc-chat/src/core/identity/newContactKey.ts');
-  const { contactKeys } = await import('/web-rtc-chat/src/core/identity/contactKeys.ts');
-  const key = await newContactKey();
-
-  contactKeys.set('manual', key);
-  store.dispatch(contactAdded({
-    id: 'manual', name: 'Peer', favourite: false, blocked: false, archived: false, verified: true, safety: 'test',
-    identity: 'x', myKey: key.publicKey, secrets: ['s'.repeat(43)], sendSecret: 's'.repeat(43), lastConnected: null,
-  }));
-`);
-
-const messages = page => run(page, `
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  return store.getState().chat.conversations.manual ?? [];
-`);
+const user = (type, name, device = { width: 1000, height: 800 }) => newUser(type, name, { device });
 
 const byName = async (page, name) => (await messages(page)).find(m => m.name === name);
 
@@ -189,8 +102,8 @@ const pair = async (typeB, nameB) => {
 
   try {
     await connect(a.page, b.page);
-    await pretendContact(a.page);
-    await pretendContact(b.page);
+    await addContact(a.page, { id: 'manual', name: 'Peer' });
+    await addContact(b.page, { id: 'manual', name: 'Peer' });
 
     // What was typed before choosing the files is their caption.
     await field(a.page).fill('Here they are');
@@ -327,7 +240,7 @@ const pair = async (typeB, nameB) => {
     );
 
     // A voice message never takes one.
-    await run(a.page, `${MODULES}
+    await run(a.page, `
       const { sendFiles } = await import('/web-rtc-chat/src/store/thunks/chat/sendFiles.ts');
       const file = new File([new Uint8Array(800)], 'voice.webm', { type: 'audio/webm' });
       await store.dispatch(sendFiles('manual', [file], { note: { type: 0, duration: 1000 }, caption: 'no' }));
@@ -337,7 +250,7 @@ const pair = async (typeB, nameB) => {
     check((await byName(b.page, 'voice.webm')).caption === undefined, 'theirs neither');
 
     // Sent again: the caption comes from the saved message (as after a broken connection or a reload).
-    await run(a.page, `${MODULES}
+    await run(a.page, `
       const { uploadFile } = await import('/web-rtc-chat/src/store/thunks/chat/uploadFile.ts');
       const { memoryFiles } = await import('/web-rtc-chat/src/core/history/memoryFiles.ts');
       const { memoryFileKey } = await import('/web-rtc-chat/src/core/history/memoryFileKey.ts');
@@ -360,7 +273,7 @@ const pair = async (typeB, nameB) => {
       (await byName(a.page, 'sunset.png'))?.caption === 'Here they are\nfrom the trip',
       'the caption is kept after a reload',
     );
-    await run(a.page, `${MODULES}
+    await run(a.page, `
       const manual = await import('/web-rtc-chat/src/store/manual/manualSlice.ts');
       store.dispatch(ui.conversationSelected('manual'));
       store.dispatch(manual.connected([]));
@@ -397,7 +310,7 @@ const drawn = async (label, type, device) => {
     const phone = Boolean(device.isMobile);
     const photo = await picture(page, 'sunset.png');
 
-    await run(page, `${MODULES}
+    await run(page, `
       const manual = await import('/web-rtc-chat/src/store/manual/manualSlice.ts');
       const b64 = a;
       const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
@@ -477,10 +390,6 @@ const drawn = async (label, type, device) => {
     await a.browser.close();
   }
 };
-
-if (SHOTS) {
-  mkdirSync(SHOTS, { recursive: true });
-}
 
 await runParts({
   'pair chromium': () => pair(chromium, 'Chromium'),

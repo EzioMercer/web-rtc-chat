@@ -12,6 +12,7 @@ import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { chromium, firefox, webkit } from 'playwright';
 import { realBuild } from './lib/realBuild.mjs';
+import { soon } from './lib/soon.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { tempDir } from './lib/tempDir.mjs';
 import { report } from './report.mjs';
@@ -19,18 +20,6 @@ import { report } from './report.mjs';
 const BASE = '/web-rtc-chat/';
 
 const { check, note, section } = report;
-
-const waitFor = async (seconds, test) => {
-  for (let i = 0; i < seconds * 4; i += 1) {
-    if (await test()) {
-      return true;
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 250));
-  }
-
-  return false;
-};
 
 // Two builds that differ only in their version, as two pushes would.
 const dir = tempDir('offline');
@@ -176,9 +165,9 @@ const run = async (type, name) => {
   await page.getByRole('button', { name: 'Create my identity' }).click();
   await page.getByRole('button', { name: 'Settings' }).waitFor();
   check(
-    await waitFor(20, async () => (await kept(page)).some(cache => (
+    await soon(async () => (await kept(page)).some(cache => (
       cache.name === 'app-test-v1' && cache.files === keptCount('v1')
-    ))),
+    )), 20000),
     `${name}: the first visit keeps all ${keptCount('v1')} files (${JSON.stringify(await kept(page))})`,
   );
   note(`${name}: first visit asked for: ${describe(network())}`);
@@ -200,7 +189,7 @@ const run = async (type, name) => {
   await page.getByRole('button', { name: /^Как на устройстве/ }).click();
   await page.getByRole('heading', { name: 'Language' }).waitFor();
   check(
-    await waitFor(10, async () => (await kept(page)).some(cache => cache.files === keptCount('v1', ['ru']))),
+    await soon(async () => (await kept(page)).some(cache => cache.files === keptCount('v1', ['ru'])), 10000),
     `${name}: a downloaded language is kept (${JSON.stringify(await kept(page))})`,
   );
   check(
@@ -211,7 +200,7 @@ const run = async (type, name) => {
   // Offline: the app opens, and so does Profile info, from the kept files.
   await setOffline(context, type, true);
   await page.reload();
-  check(await waitFor(10, () => appShows(page)), `${name}: offline, the app opens`);
+  check(await soon(() => appShows(page), 10000), `${name}: offline, the app opens`);
   await openLanguages(page);
 
   // (WebKit here only loses the site, its browser still says online: see setOffline.)
@@ -222,7 +211,7 @@ const run = async (type, name) => {
   // The downloaded one switches, from the kept file.
   await languageRow(page, 'ru').click();
   check(
-    await waitFor(10, () => page.getByRole('heading', { name: 'Язык' }).isVisible()),
+    await soon(() => page.getByRole('heading', { name: 'Язык' }).isVisible(), 10000),
     `${name}: offline, the downloaded language can be chosen`,
   );
   await page.getByRole('button', { name: /^Как на устройстве/ }).click();
@@ -233,7 +222,7 @@ const run = async (type, name) => {
   await page.waitForTimeout(1000);
   await page.getByRole('button', { name: /Profile info/ }).click();
   check(
-    await waitFor(10, () => page.getByRole('textbox', { name: 'Phone number' }).isVisible()),
+    await soon(() => page.getByRole('textbox', { name: 'Phone number' }).isVisible(), 10000),
     `${name}: offline, Profile info opens (phone library and flags kept)`,
   );
   await setOffline(context, type, false);
@@ -247,7 +236,7 @@ const run = async (type, name) => {
   const after = await state(page);
 
   check(after.script.endsWith(v2), `${name}: one reload runs the new version (${after.script})`);
-  await waitFor(20, async () => (await kept(page)).map(cache => cache.name).join() === 'app-test-v2');
+  await soon(async () => (await kept(page)).map(cache => cache.name).join() === 'app-test-v2', 20000);
 
   const update = network();
 
@@ -273,13 +262,13 @@ const run = async (type, name) => {
   await setOffline(context, type, true);
   await page.reload();
   check(
-    await waitFor(10, () => appShows(page)) && (await state(page)).script.endsWith(v2),
+    await soon(() => appShows(page), 10000) && (await state(page)).script.endsWith(v2),
     `${name}: offline after the update, the new version opens`,
   );
   await openLanguages(page);
   await languageRow(page, 'ru').click();
   check(
-    await waitFor(10, () => page.getByRole('heading', { name: 'Язык' }).isVisible()),
+    await soon(() => page.getByRole('heading', { name: 'Язык' }).isVisible(), 10000),
     `${name}: offline after the update, the downloaded language still switches`,
   );
   await page.getByRole('button', { name: /^Как на устройстве/ }).click();
@@ -289,9 +278,9 @@ const run = async (type, name) => {
   // Removed: its file is dropped.
   await page.getByRole('button', { name: 'Remove Russian from this device' }).click();
   check(
-    await waitFor(10, async () => JSON.stringify(await kept(page)) === JSON.stringify([
+    await soon(async () => JSON.stringify(await kept(page)) === JSON.stringify([
       { name: 'app-test-v2', files: keptCount('v2') },
-    ])),
+    ]), 10000),
     `${name}: a removed language's file is dropped (${JSON.stringify(await kept(page))})`,
   );
   await page.getByRole('button', { name: 'Close' }).click();
@@ -305,12 +294,12 @@ const run = async (type, name) => {
   await page.getByRole('button', { name: 'Maps' }).click();
   await page.getByText('Real map', { exact: true }).click();
   check(
-    await waitFor(10, onlyV2(keptCount('v2') + mapFiles('v2').length)),
+    await soon(onlyV2(keptCount('v2') + mapFiles('v2').length), 10000),
     `${name}: with the real map, its ${mapFiles('v2').length} files are kept (${JSON.stringify(await kept(page))})`,
   );
   await page.getByText('Drawn map', { exact: true }).click();
   check(
-    await waitFor(10, onlyV2(keptCount('v2'))),
+    await soon(onlyV2(keptCount('v2')), 10000),
     `${name}: back to the drawn map, they are dropped (${JSON.stringify(await kept(page))})`,
   );
   await page.getByRole('button', { name: 'Close' }).last().click();

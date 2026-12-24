@@ -7,13 +7,16 @@
 // the drawn map shows instead. With screenshots (a phone, an iPhone and an Android phone, Arabic) if a folder is
 // given.
 //   npm run e2e -- place-search [--shots=folder]
-import { mkdirSync } from 'node:fs';
 import { chromium, devices, firefox, webkit } from 'playwright';
-import { APP_URL, ORIGIN } from './lib/address.mjs';
+import { ORIGIN } from './lib/address.mjs';
+import { connect } from './lib/connect.mjs';
+import { soon } from './lib/soon.mjs';
+import { shot } from './lib/shot.mjs';
+import { newUser } from './lib/newUser.mjs';
+import { openManual } from './lib/openManual.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
-const SHOTS = process.argv[2] ?? null;
 const BAKU = { latitude: 40.4093, longitude: 49.8671, accuracy: 12 };
 const PHONE = { width: 390, height: 800 };
 const SEARCH = 'nominatim.openstreetmap.org';
@@ -58,62 +61,35 @@ const nominatim = (words) => {
   return [];
 };
 
+// With the manual connection's pane open.
 const user = async (engine, name, device = { viewport: PHONE }) => {
-  // Behind a proxy (as in the cloud container) the browser reaches OpenFreeMap through it; the app stays local.
-  const proxy = process.env.HTTPS_PROXY
-    ? { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' }
-    : undefined;
-  // Browsers hide local addresses behind .local names, which can't be looked up in the cloud container.
-  const browser = await engine.launch(engine === chromium
-    ? { proxy, args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] }
-    : { proxy });
-  const context = await browser.newContext({
+  const searches = [];
+  const opened = await newUser(engine, name, {
+    // Behind a proxy (as in the cloud container) the browser reaches OpenFreeMap through it; the app stays local.
+    proxy: process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } : undefined,
     colorScheme: 'light',
     ...device,
     geolocation: BAKU,
     permissions: ['geolocation'],
-  });
-  const searches = [];
+    ready: context => context.route(url => url.hostname === SEARCH, async (route) => {
+      const request = route.request();
+      const words = new URL(request.url()).searchParams.get('q') ?? '';
 
-  await context.route(url => url.hostname === SEARCH, async (route) => {
-    const request = route.request();
-    const words = new URL(request.url()).searchParams.get('q') ?? '';
+      searches.push({ url: request.url(), headers: await request.allHeaders(), at: Date.now() });
 
-    searches.push({ url: request.url(), headers: await request.allHeaders(), at: Date.now() });
+      if (/broken/i.test(words)) {
+        await route.fulfill({ status: 503, body: 'down' });
 
-    if (/broken/i.test(words)) {
-      await route.fulfill({ status: 503, body: 'down' });
+        return;
+      }
 
-      return;
-    }
-
-    await route.fulfill({ contentType: 'application/json', body: JSON.stringify(nominatim(words)) });
+      await route.fulfill({ contentType: 'application/json', body: JSON.stringify(nominatim(words)) });
+    }),
   });
 
-  const page = await context.newPage();
+  await openManual(opened.page);
 
-  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
-  await page.goto(APP_URL);
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('button', { name: 'Connections', exact: true }).click();
-  await page.getByRole('button', { name: 'Connect manually' }).click();
-
-  return { browser, context, page, searches };
-};
-
-const connect = async (a, b) => {
-  const code = page => page.waitForFunction(() => document.querySelectorAll('textarea')[1]?.value.length > 10)
-    .then(() => page.locator('textarea').nth(1).inputValue());
-
-  await a.getByRole('button', { name: 'Host' }).click();
-  await b.locator('textarea').first().fill(await code(a));
-  await b.getByRole('button', { name: 'Join' }).click();
-  await a.locator('textarea').first().fill(await code(b));
-  await a.getByRole('button', { name: 'Connect', exact: true }).click();
-  await a.getByText('Connected. Say hi!').waitFor({ timeout: 30000 });
-  await b.getByText('Connected. Say hi!').waitFor({ timeout: 30000 });
+  return { ...opened, searches };
 };
 
 // The manual chat marked connected (so the paper clip works) without a second browser.
@@ -146,27 +122,6 @@ const locations = page => page.evaluate(async () => {
   return (store.getState().chat.conversations[MANUAL_KEY] ?? []).filter(m => m.kind === 2);
 });
 
-const waitFor = async (test, ms = 20000) => {
-  const end = Date.now() + ms;
-
-  while (Date.now() < end) {
-    if (await test()) {
-      return true;
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 250));
-  }
-
-  return false;
-};
-
-const shot = async (page, name) => {
-  if (SHOTS) {
-    await page.waitForTimeout(400);
-    await page.screenshot({ path: `${SHOTS}/${name}.png` });
-  }
-};
-
 const openWindow = async (page) => {
   await page.getByRole('button', { name: 'Attach' }).click();
   await page.getByRole('menuitem', { name: 'Location', exact: true }).click();
@@ -174,10 +129,10 @@ const openWindow = async (page) => {
 
 const closeWindow = page => page.getByRole('button', { name: 'Close', exact: true }).click();
 
-const mapDrawn = page => waitFor(() => page.getByText(/^Map of /).isVisible(), 30000);
+const mapDrawn = page => soon(() => page.getByText(/^Map of /).isVisible(), 30000);
 
 // Whether `text` shows within a few seconds.
-const shows = (page, text) => waitFor(() => page.getByText(text).isVisible(), 5000);
+const shows = (page, text) => soon(() => page.getByText(text).isVisible(), 5000);
 
 const field = page => page.getByRole('textbox', { name: 'Find a place' });
 
@@ -211,7 +166,7 @@ const chromiumSearch = async () => {
     await chooseMap(a.page, true);
     await openWindow(a.page);
     check(await mapDrawn(a.page), 'the real map shows');
-    check(await waitFor(() => field(a.page).isVisible(), 5000), 'the search field shows with the real map');
+    check(await soon(() => field(a.page).isVisible(), 5000), 'the search field shows with the real map');
     check(a.searches.length === 0, 'nothing is asked before Search is pressed');
     await field(a.page).fill('Nizami');
     await a.page.waitForTimeout(1500);
@@ -220,7 +175,7 @@ const chromiumSearch = async () => {
 
     // Enter searches.
     await search(a.page, 'Nizami street');
-    check(await waitFor(() => rows(a.page).count().then(n => n === 10), 5000), 'Enter finds ten places');
+    check(await soon(() => rows(a.page).count().then(n => n === 10), 5000), 'Enter finds ten places');
 
     const asked = a.searches[0];
     const params = asked ? new URL(asked.url).searchParams : new URLSearchParams();
@@ -261,7 +216,7 @@ const chromiumSearch = async () => {
 
     const sendPlace = a.page.getByRole('button', { name: 'Send this place' });
 
-    check(await waitFor(() => sendPlace.isVisible(), 3000), 'the button sends the place found');
+    check(await soon(() => sendPlace.isVisible(), 3000), 'the button sends the place found');
 
     const back = a.page.getByRole('button', { name: 'Back to where you are' });
 
@@ -271,7 +226,7 @@ const chromiumSearch = async () => {
     await shot(a.page, 'search-picked');
     await sendPlace.click();
 
-    const arrived = await waitFor(async () => {
+    const arrived = await soon(async () => {
       const last = (await locations(b.page)).at(-1);
 
       return last && Math.abs(last.lat - 40.3777) < 1e-4 && Math.abs(last.lng - 49.8452) < 1e-4;
@@ -293,13 +248,13 @@ const chromiumSearch = async () => {
     const before = a.searches.length;
 
     await search(a.page, 'Nizami street', 'button');
-    check(await waitFor(() => rows(a.page).count().then(n => n === 10), 3000), 'the Search button finds them again');
+    check(await soon(() => rows(a.page).count().then(n => n === 10), 3000), 'the Search button finds them again');
     check(a.searches.length === before, 'the same search isn\'t asked again');
 
     // Two quick searches go a second apart.
     await search(a.page, 'Times Square');
     await search(a.page, 'Nothing here');
-    check(await waitFor(() => a.searches.length === before + 2, 5000), 'both searches are asked');
+    check(await soon(() => a.searches.length === before + 2, 5000), 'both searches are asked');
 
     const gap = a.searches[before + 1].at - a.searches[before].at;
 
@@ -307,7 +262,7 @@ const chromiumSearch = async () => {
     check(await shows(a.page, 'Nothing found. Try other words, or add the city.'), 'the last answer: nothing found');
 
     await search(a.page, 'Times Square');
-    check(await waitFor(() => rows(a.page).first().innerText().then(text => /New York/.test(text)), 3000), 'a place far away is found too');
+    check(await soon(() => rows(a.page).first().innerText().then(text => /New York/.test(text)), 3000), 'a place far away is found too');
     note(`Times Square: ${(await rows(a.page).first().innerText()).replace(/\n/g, ' / ')}`);
 
     await search(a.page, 'broken');
@@ -361,7 +316,7 @@ const looks = async () => {
       await openWindow(page);
       check(await mapDrawn(page), `${name}: the real map`);
       await search(page, 'Nizami street');
-      check(await waitFor(() => rows(page).count().then(n => n === 10), 5000), `${name}: the places`);
+      check(await soon(() => rows(page).count().then(n => n === 10), 5000), `${name}: the places`);
 
       const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
 
@@ -393,10 +348,10 @@ const looks = async () => {
 
     const arabicField = page.getByRole('textbox', { name: 'ابحث عن مكان' });
 
-    check(await waitFor(() => arabicField.isVisible(), 30000), 'Arabic: the real map, with the search');
+    check(await soon(() => arabicField.isVisible(), 30000), 'Arabic: the real map, with the search');
     await arabicField.fill('Nizami street');
     await arabicField.press('Enter');
-    check(await waitFor(() => page.getByRole('list', { name: 'الأماكن التي عُثر عليها' }).getByRole('button').count()
+    check(await soon(() => page.getByRole('list', { name: 'الأماكن التي عُثر عليها' }).getByRole('button').count()
       .then(n => n === 10), 5000), 'Arabic: the places');
     await page.waitForTimeout(3000);
     await shot(page, 'arabic-places');
@@ -420,7 +375,7 @@ const otherEngines = async () => {
       const real = await mapDrawn(page);
 
       if (real) {
-        check(await waitFor(() => field(page).isVisible(), 5000), `${label}: the real map, with the search`);
+        check(await soon(() => field(page).isVisible(), 5000), `${label}: the real map, with the search`);
       } else {
         const why = page.getByText('This device can\'t draw the real map, so a drawn one is shown');
 
@@ -434,10 +389,6 @@ const otherEngines = async () => {
     }
   }
 };
-
-if (SHOTS) {
-  mkdirSync(SHOTS, { recursive: true });
-}
 
 await runParts({
   'search': chromiumSearch,

@@ -4,52 +4,23 @@
 // (no menu, the file not opened); a reply's quote of it cut too; the message box takes at most 16,384 characters, and
 // a text that long is sent whole. In Chromium, Firefox and WebKit, and as a phone.
 //   npm run e2e -- long-text [--shots=folder]
-import { mkdirSync } from 'node:fs';
 import { chromium, devices, firefox, webkit } from 'playwright';
-import { APP_URL } from './lib/address.mjs';
+import { SHOTS } from './lib/shots.mjs';
+import { shot } from './lib/shot.mjs';
+import { addContact } from './lib/addContact.mjs';
+import { newUser } from './lib/newUser.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
-const SHOTS = process.argv[2];
 const WIDE = { width: 1000, height: 760 };
 
-const { note, section } = report;
+const { section } = report;
 
 const check = (what, ok) => report.check(ok, what);
-
-const shot = async (page, name) => {
-  if (SHOTS) {
-    await page.screenshot({ path: `${SHOTS}/${name}.png` });
-  }
-};
 
 const LONG_NAME = `${'quarterly-report-with-a-very-long-name-'.repeat(4)}final-v2.pdf`;
 const LINES = Array.from({ length: 30 }, (_, i) => `Line ${i + 1}`).join('\n');
 const WORDS = 'All work and no play makes a long message. '.repeat(80).trim();
-
-const addContact = page => page.evaluate(async () => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const { contactAdded } = await import('/web-rtc-chat/src/store/contacts/contactsSlice.ts');
-  const { newContactKey } = await import('/web-rtc-chat/src/core/identity/newContactKey.ts');
-  const { contactKeys } = await import('/web-rtc-chat/src/core/identity/contactKeys.ts');
-  const key = await newContactKey();
-
-  contactKeys.set('friend', key);
-  store.dispatch(contactAdded({
-    id: 'friend',
-    name: 'Friend',
-    favourite: false,
-    blocked: false,
-    archived: false,
-    verified: false,
-    safety: 'test',
-    identity: 'x',
-    myKey: key.publicKey,
-    secrets: ['f'.repeat(43)],
-    sendSecret: 'f'.repeat(43),
-    lastConnected: null,
-  }));
-});
 
 // As if Friend had sent them: three texts, a file with a long name, and our reply to that file.
 const receive = page => page.evaluate(async ({ lines, words, name }) => {
@@ -77,16 +48,9 @@ const receive = page => page.evaluate(async ({ lines, words, name }) => {
 const bubbleOf = (page, id) => page.locator(`[data-id="${id}"]`);
 
 const start = async (type, options) => {
-  const browser = await type.launch();
-  const context = await browser.newContext({ locale: 'en-GB', ...options });
-  const page = await context.newPage();
+  const { browser, page } = await newUser(type, type.name(), { locale: 'en-GB', ...options });
 
-  page.on('pageerror', err => note(`[page error] ${err.message}`));
-  await page.goto(APP_URL);
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await page.getByRole('button', { name: 'Settings' }).waitFor();
-  await addContact(page);
+  await addContact(page, { id: 'friend', name: 'Friend' });
   await receive(page);
   await page.getByRole('button', { name: /^Friend/ }).first().click();
   await bubbleOf(page, 'reply').waitFor();
@@ -175,10 +139,6 @@ const run = async (type, name, options) => {
   await shot(page, `${type.name()}-${name}-open`);
   await browser.close();
 };
-
-if (SHOTS) {
-  mkdirSync(SHOTS, { recursive: true });
-}
 
 const computer = type => run(type, 'a computer', { viewport: WIDE, deviceScaleFactor: SHOTS ? 2 : 1 });
 

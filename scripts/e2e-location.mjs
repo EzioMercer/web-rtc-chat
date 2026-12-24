@@ -4,65 +4,44 @@
 // a place opens it the device's way; with screenshots if a folder is given. (Firefox can't connect to another
 // browser in the cloud container, so it is only drawn.)
 //   npm run e2e -- location [--shots=folder]
-import { mkdirSync } from 'node:fs';
 import { chromium, devices, firefox, webkit } from 'playwright';
-import { APP_URL } from './lib/address.mjs';
+import { connect } from './lib/connect.mjs';
+import { soon } from './lib/soon.mjs';
+import { shot } from './lib/shot.mjs';
+import { newUser } from './lib/newUser.mjs';
+import { openManual } from './lib/openManual.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
-const SHOTS = process.argv[2] ?? null;
-
-const { check, note, section } = report;
+const { check, section } = report;
 
 const BAKU = { latitude: 40.4093, longitude: 49.8671, accuracy: 12 };
 // The app's clock is the world's (see core/time), which can be a second or two off this machine's.
 const CLOCK_SLACK_MS = 3000;
 
-// `device`: a viewport, or one of Playwright's phones.
-const user = async (engine, name, device) => {
-  // Browsers hide local addresses behind .local names, which can't be looked up in the cloud container.
-  const browser = await engine.launch(engine === chromium
-    ? { args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] }
-    : { firefoxUserPrefs: { 'media.peerconnection.ice.obfuscate_host_addresses': false } });
-  const context = await browser.newContext({
-    ...(device.width ? { viewport: device } : device),
-    geolocation: BAKU,
-    permissions: ['geolocation'],
-  });
-
-  // Safari on an iPhone or Mac can share; WebKit on Linux can't, so the Share item is shown as it would be there.
+// Safari on an iPhone or Mac can share; WebKit on Linux can't, so the Share item is shown as it would be there. Maps
+// links are answered here, not sent out.
+const asOnDevice = async (context) => {
   await context.addInitScript(() => {
     if (/iPhone|Macintosh/.test(navigator.userAgent) && !navigator.share) {
       navigator.share = async () => undefined;
     }
   });
-  // Maps links are answered here, not sent out.
   await context.route(/google\.com|apple\.com/, route => route.fulfill({ body: 'maps' }));
-
-  const page = await context.newPage();
-
-  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
-  await page.goto(APP_URL);
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('button', { name: 'Connections', exact: true }).click();
-  await page.getByRole('button', { name: 'Connect manually' }).click();
-
-  return { browser, context, page };
 };
 
-const connect = async (a, b) => {
-  const code = page => page.waitForFunction(() => document.querySelectorAll('textarea')[1]?.value.length > 10)
-    .then(() => page.locator('textarea').nth(1).inputValue());
+// With the manual connection's pane open. `device`: a viewport, or one of Playwright's phones.
+const user = async (engine, name, device) => {
+  const opened = await newUser(engine, name, {
+    device,
+    geolocation: BAKU,
+    permissions: ['geolocation'],
+    ready: asOnDevice,
+  });
 
-  await a.getByRole('button', { name: 'Host' }).click();
-  await b.locator('textarea').first().fill(await code(a));
-  await b.getByRole('button', { name: 'Join' }).click();
-  await a.locator('textarea').first().fill(await code(b));
-  await a.getByRole('button', { name: 'Connect', exact: true }).click();
-  await a.getByText('Connected. Say hi!').waitFor({ timeout: 30000 });
-  await b.getByText('Connected. Say hi!').waitFor({ timeout: 30000 });
+  await openManual(opened.page);
+
+  return opened;
 };
 
 // The location messages in the page's store.
@@ -93,20 +72,6 @@ const waitingIn = page => run(page, 'return store.getState().chat.waiting[key] ?
 const LOCATION = 12;
 const MOVE = 13;
 
-const waitFor = async (test, ms = 15000) => {
-  const end = Date.now() + ms;
-
-  while (Date.now() < end) {
-    if (await test()) {
-      return true;
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 250));
-  }
-
-  return false;
-};
-
 // Sends our place once, or (with a duration) live: the window's "Share live location" turns it into the live one,
 // whose button of the same name then starts it.
 const share = async (page, duration) => {
@@ -119,13 +84,6 @@ const share = async (page, duration) => {
     await page.getByRole('button', { name: 'Share live location' }).click();
   } else {
     await page.getByRole('button', { name: 'Send my location' }).click();
-  }
-};
-
-const shot = async (page, name) => {
-  if (SHOTS) {
-    await page.waitForTimeout(400);
-    await page.screenshot({ path: `${SHOTS}/${name}.png` });
   }
 };
 
@@ -265,16 +223,16 @@ const pair = async (label, engineA, engineB, viewport) => {
 
     // A one-time location.
     await share(a.page);
-    check(await waitFor(async () => (await locations(b.page)).length === 1), `${label}: location arrives`);
+    check(await soon(async () => (await locations(b.page)).length === 1), `${label}: location arrives`);
 
     const [once] = await locations(b.page);
 
     check(Math.abs(once.lat - BAKU.latitude) < 1e-6 && once.liveUntil === undefined, `${label}: one-time place`);
-    check(await waitFor(async () => !(await locations(a.page))[0]?.pending), `${label}: confirmed`);
+    check(await soon(async () => !(await locations(a.page))[0]?.pending), `${label}: confirmed`);
 
     // A live one, from B this time, which then moves about 300 m north.
     await share(b.page, '15 min');
-    check(await waitFor(async () => (await locations(a.page)).length === 2), `${label}: live arrives`);
+    check(await soon(async () => (await locations(a.page)).length === 2), `${label}: live arrives`);
 
     const [, live] = await locations(a.page);
 
@@ -286,10 +244,10 @@ const pair = async (label, engineA, engineB, viewport) => {
     const streets = page => page.locator('svg rect').last().getAttribute('x');
 
     check(await streets(a.page) === await streets(b.page), `${label}: same drawing on both sides`);
-    check(await waitFor(async () => !(await locations(b.page))[1].pending), `${label}: its start is confirmed`);
+    check(await soon(async () => !(await locations(b.page))[1].pending), `${label}: its start is confirmed`);
     await b.context.setGeolocation({ ...BAKU, latitude: BAKU.latitude + 0.003 });
     check(
-      await waitFor(async () => Math.abs((await locations(a.page))[1].lat - (BAKU.latitude + 0.003)) < 1e-6),
+      await soon(async () => Math.abs((await locations(a.page))[1].lat - (BAKU.latitude + 0.003)) < 1e-6),
       `${label}: live location moves`,
     );
 
@@ -302,13 +260,13 @@ const pair = async (label, engineA, engineB, viewport) => {
 
     // B stops it.
     await b.page.getByRole('button', { name: 'Stop sharing' }).click();
-    check(await waitFor(async () => (await locations(a.page))[1].liveUntil <= Date.now()), `${label}: stop arrives`);
+    check(await soon(async () => (await locations(a.page))[1].liveUntil <= Date.now()), `${label}: stop arrives`);
 
     const ended = () => a.page.getByText('ENDED', { exact: true }).isVisible();
 
-    check(await waitFor(ended, 3000), `${label}: shown as ended`);
+    check(await soon(ended, 3000), `${label}: shown as ended`);
     check(
-      await waitFor(async () => (await locations(b.page))[1].stopUntil === undefined),
+      await soon(async () => (await locations(b.page))[1].stopUntil === undefined),
       `${label}: the stop is confirmed`,
     );
 
@@ -325,7 +283,7 @@ const pair = async (label, engineA, engineB, viewport) => {
     // A move with the id of their text changes nothing either.
     await run(b.page, `const { sendMessage } = await import('/web-rtc-chat/src/store/thunks/chat/sendMessage.ts');
       store.dispatch(sendMessage(key, 'not a place'));`);
-    check(await waitFor(() => run(a.page, `return store.getState().chat.conversations[key]
+    check(await soon(() => run(a.page, `return store.getState().chat.conversations[key]
       .some(m => m.text === 'not a place');`)), `${label}: a text arrives`);
 
     const textId = await run(b.page, `return store.getState().chat.conversations[key]
@@ -340,7 +298,7 @@ const pair = async (label, engineA, engineB, viewport) => {
 
     // One until B stops it: it runs on with each send (LIVE_OPEN_MS), with no time left shown.
     await share(b.page, 'Until I stop');
-    check(await waitFor(async () => (await locations(a.page)).length === 3), `${label}: open live arrives`);
+    check(await soon(async () => (await locations(a.page)).length === 3), `${label}: open live arrives`);
 
     const open = (await locations(a.page))[2];
     const window = open.liveUntil - Date.now();
@@ -352,25 +310,25 @@ const pair = async (label, engineA, engineB, viewport) => {
     check(!await a.page.getByText(/ left$/).isVisible(), `${label}: no time left shown`);
     await b.context.setGeolocation({ ...BAKU, latitude: BAKU.latitude + 0.006 });
     check(
-      await waitFor(async () => (await locations(a.page))[2].liveUntil > open.liveUntil + 1000),
+      await soon(async () => (await locations(a.page))[2].liveUntil > open.liveUntil + 1000),
       `${label}: a move runs it longer`,
     );
     await shot(a.page, `${label}-chat-open`);
     await b.page.getByRole('button', { name: 'Stop sharing' }).click();
     check(
-      await waitFor(async () => (await locations(a.page))[2].liveUntil <= Date.now()),
+      await soon(async () => (await locations(a.page))[2].liveUntil <= Date.now()),
       `${label}: open stop arrives`,
     );
     // A live location that already ended when its start first arrives (it waited) shows as ended.
     await run(b.page, 'sendKept(key, { t: arg, id: \'waited\', lat: 40, lng: 49, live: 0 });', LOCATION);
-    check(await waitFor(async () => {
+    check(await soon(async () => {
       const late = (await locations(a.page)).find(m => m.id === 'p.waited');
 
       return late !== undefined && late.liveUntil <= Date.now() + CLOCK_SLACK_MS;
     }), `${label}: a start that already ended is shown as ended`);
 
     check(
-      await waitFor(async () => !(await waitingIn(a.page)).length && !(await waitingIn(b.page)).length),
+      await soon(async () => !(await waitingIn(a.page)).length && !(await waitingIn(b.page)).length),
       `${label}: once all is confirmed and ended, nothing is left waiting`,
     );
 
@@ -378,7 +336,7 @@ const pair = async (label, engineA, engineB, viewport) => {
     // (as it goes a minute into a connection after it, see markersAfterOpen).
     await share(b.page, 'Until I stop');
     check(
-      await waitFor(async () => (await locations(a.page)).filter(m => m.liveUntil > Date.now()).length === 1),
+      await soon(async () => (await locations(a.page)).filter(m => m.liveUntil > Date.now()).length === 1),
       `${label}: another open live arrives`,
     );
 
@@ -438,11 +396,11 @@ const pair = async (label, engineA, engineB, viewport) => {
     await run(b.page, `const { sendPending } = await import('/web-rtc-chat/src/store/thunks/chat/sendPending.ts');
       store.dispatch(sendPending(key));`);
     check(
-      await waitFor(async () => (await locations(a.page)).find(m => m.id === 'p.old').liveUntil <= Date.now()),
+      await soon(async () => (await locations(a.page)).find(m => m.id === 'p.old').liveUntil <= Date.now()),
       `${label}: the stop goes from the waiting list`,
     );
     check(
-      await waitFor(async () => !(await waitingIn(b.page)).includes('old')),
+      await soon(async () => !(await waitingIn(b.page)).includes('old')),
       `${label}: and once confirmed it leaves the list`,
     );
   } finally {
@@ -450,10 +408,6 @@ const pair = async (label, engineA, engineB, viewport) => {
     await b.browser.close();
   }
 };
-
-if (SHOTS) {
-  mkdirSync(SHOTS, { recursive: true });
-}
 
 const PHONE = { width: 390, height: 780 };
 const DESKTOP = { width: 1280, height: 800 };

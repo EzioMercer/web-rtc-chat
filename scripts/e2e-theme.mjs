@@ -4,13 +4,13 @@
 // saved; a call always dark; Delete everything and a temporary identity leaving nothing; with animations off windows
 // open at once and a GIF in a chat stands still; the names there are in a forced palette (Windows' high contrast).
 //   npm run e2e -- theme [--shots=folder]
-import { mkdirSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { SHOTS } from './lib/shots.mjs';
+import { createIdentity } from './lib/createIdentity.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
-const SHOTS = process.argv[2];
 const KEY = 'web-rtc-chat:theme';
 
 const { check, note, section } = report;
@@ -65,12 +65,6 @@ const GIF = Buffer.from([
   'AgQIECBAgAABAgQIECBAgAABAgUAIfkEBAoAAAAsAAAAAAgACAAAAiVMmDBhwoQJEyZMmDBhwoQJEyZMmDBhwoQJEyZMmDBhwoQJ',
   'EyYFADs=',
 ].join(''), 'base64');
-
-const createIdentity = async (page, title) => {
-  await page.getByText(title, { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await page.getByRole('button', { name: 'Settings', exact: true }).waitFor();
-};
 
 // Turned on or off, as the page says it, and for real: how long what fades or slides in takes.
 const moves = async (page, on, what) => {
@@ -150,7 +144,7 @@ const run = async (type) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await moves(page, true, 'and no longer');
     await deviceHas(page, { colorScheme: 'light', contrast: 'no-preference' });
-    await createIdentity(page, 'No protection');
+    await createIdentity(page);
 
     const { colours, contrast, animations } = await openAppearance(page);
 
@@ -254,7 +248,7 @@ const run = async (type) => {
     });
     check(await saved(page) === null, 'Delete everything takes it');
     await page.reload();
-    await createIdentity(page, 'Temporary');
+    await createIdentity(page, { protection: 'Temporary' });
 
     const temporary = await openAppearance(page);
 
@@ -267,10 +261,6 @@ const run = async (type) => {
 
   note(`${name} done`);
 };
-
-if (SHOTS) {
-  mkdirSync(SHOTS, { recursive: true });
-}
 
 await runParts({
   chromium: () => run(chromium),

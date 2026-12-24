@@ -4,83 +4,33 @@
 // text; the reply and the text both back after a chat switch; sending empties the box for good; Send files' caption
 // is the same text; Delete chat and Delete contact forget it; a reload starts every box empty.
 //   npm run e2e -- drafts [--shots=folder]
-import { mkdirSync } from 'node:fs';
 import { chromium, devices, webkit } from 'playwright';
-import { APP_URL } from './lib/address.mjs';
+import { pause } from './lib/pause.mjs';
+import { waitFor } from './lib/waitFor.mjs';
+import { dispatch } from './lib/dispatch.mjs';
+import { SHOTS } from './lib/shots.mjs';
+import { shot } from './lib/shot.mjs';
+import { newUser } from './lib/newUser.mjs';
+import { addContact } from './lib/addContact.mjs';
+import { sendText } from './lib/sendText.mjs';
 import { runParts } from './lib/runParts.mjs';
-import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
-const SHOTS = process.argv[2];
 const WIDE = { width: 1000, height: 700 };
 
-const { check, note, problem, section } = report;
+const { check, section } = report;
 
-const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+const user = (type, name, options = { viewport: WIDE }) => newUser(type, name, {
+  locale: 'en-GB',
+  deviceScaleFactor: SHOTS ? 2 : 1,
+  ...options,
+});
 
-const waitFor = async (what, seconds, test) => {
-  for (let i = 0; i < seconds * 4; i += 1) {
-    if (await test()) {
-      return true;
-    }
-
-    await pause(250);
-  }
-
-  problem(`timed out: ${what}`);
-
-  return false;
+// A contact with one of the app's notes in its chat, so it shows in the chat list.
+const addChat = async (page, id, name) => {
+  await addContact(page, { id, name });
+  await dispatch(page, 'store/chat/chatSlice.ts', 'addNotice', { key: id, notice: { key: 'notice.connected' } });
 };
-
-const shot = async (page, name) => {
-  if (SHOTS) {
-    await page.screenshot({ path: `${SHOTS}/${name}.png` });
-  }
-};
-
-const createIdentity = async (page) => {
-  await page.goto(APP_URL);
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await page.getByRole('button', { name: 'Settings' }).waitFor();
-};
-
-const user = async (type, name, options = { viewport: WIDE }) => {
-  const browser = await type.launch();
-  const context = await newContext(browser, { locale: 'en-GB', deviceScaleFactor: SHOTS ? 2 : 1, ...options });
-  const page = await context.newPage();
-
-  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
-
-  return { browser, context, page };
-};
-
-// A contact with its own key and one of the app's notes in its chat, so it shows in the chat list; nothing connects.
-const addContact = (page, id, name) => page.evaluate(async (contact) => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const { contactAdded } = await import('/web-rtc-chat/src/store/contacts/contactsSlice.ts');
-  const { addNotice } = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
-  const { newContactKey } = await import('/web-rtc-chat/src/core/identity/newContactKey.ts');
-  const { contactKeys } = await import('/web-rtc-chat/src/core/identity/contactKeys.ts');
-  const key = await newContactKey();
-
-  contactKeys.set(contact.id, key);
-  store.dispatch(contactAdded({
-    id: contact.id,
-    name: contact.name,
-    favourite: false,
-    blocked: false,
-    archived: false,
-    verified: true,
-    safety: 'test',
-    identity: 'x',
-    myKey: key.publicKey,
-    secrets: [contact.id.padEnd(43, 's')],
-    sendSecret: contact.id.padEnd(43, 's'),
-    lastConnected: null,
-  }));
-  store.dispatch(addNotice({ key: contact.id, notice: { key: 'notice.connected' } }));
-}, { id, name });
 
 const ui = page => page.evaluate(async () => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
@@ -89,18 +39,7 @@ const ui = page => page.evaluate(async () => {
   return { drafts: state.drafts, replying: state.replying, selected: state.selected };
 });
 
-const run = (page, source) => page.evaluate(async (code) => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const module = await import(code.path);
-
-  return store.dispatch(module[code.name](...code.args));
-}, source);
-
-const thunk = (path, name, ...args) => ({ path: `/web-rtc-chat/src/${path}`, name, args });
-
-const select = (page, key) => run(page, thunk('store/thunks/chat/selectConversation.ts', 'selectConversation', key));
-
-const sendText = (page, key, text) => run(page, thunk('store/thunks/chat/sendMessage.ts', 'sendMessage', key, text));
+const select = (page, key) => dispatch(page, 'store/thunks/chat/selectConversation.ts', 'selectConversation', key);
 
 const ourIds = (page, key) => page.evaluate(async (chat) => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
@@ -128,10 +67,9 @@ const browserRun = async (type, label) => {
 
   const { browser, page } = await user(type, label);
 
-  await createIdentity(page);
-  await addContact(page, 'ann', 'Ann');
-  await addContact(page, 'bob', 'Bob');
-  await addContact(page, 'cat', 'Cat');
+  await addChat(page, 'ann', 'Ann');
+  await addChat(page, 'bob', 'Bob');
+  await addChat(page, 'cat', 'Cat');
   await openRow(page, 'Ann');
   check(await box(page).inputValue() === '', 'a new chat starts with an empty box');
   await box(page).fill('Hello Ann, how');
@@ -156,8 +94,8 @@ const browserRun = async (type, label) => {
   await box(page).fill('Bob: see you at 5');
 
   section(`${label}: replies`);
-  await sendText(page, 'ann', 'First');
-  await sendText(page, 'ann', 'Second');
+  await sendText(page, 'First', 'ann');
+  await sendText(page, 'Second', 'ann');
   await openRow(page, 'Ann');
   await box(page).fill('Typed before the reply');
 
@@ -231,7 +169,7 @@ const browserRun = async (type, label) => {
   check(await box(page).inputValue() === '', 'opened again, its box is empty');
   await openRow(page, 'Cat');
   await box(page).fill('For Cat');
-  await run(page, thunk('store/thunks/contact/deleteContact.ts', 'deleteContact', 'cat'));
+  await dispatch(page, 'store/thunks/contact/deleteContact.ts', 'deleteContact', 'cat');
   await pause(300);
   check(!('cat' in (await ui(page)).drafts), 'Delete contact forgets its text');
 
@@ -252,9 +190,8 @@ const phoneRun = async () => {
 
   const { browser, page } = await user(webkit, 'iphone', devices['iPhone 13']);
 
-  await createIdentity(page);
-  await addContact(page, 'ann', 'Ann');
-  await addContact(page, 'bob', 'Bob');
+  await addChat(page, 'ann', 'Ann');
+  await addChat(page, 'bob', 'Bob');
   await row(page, 'Ann').tap();
   await box(page).waitFor();
   await box(page).fill('Typed on a phone');
@@ -273,10 +210,6 @@ const phoneRun = async () => {
 
   await browser.close();
 };
-
-if (SHOTS) {
-  mkdirSync(SHOTS, { recursive: true });
-}
 
 await runParts({
   chromium: () => browserRun(chromium, 'chromium'),

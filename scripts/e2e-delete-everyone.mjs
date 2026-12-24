@@ -10,101 +10,28 @@
 // isn't heard. Chromium with Chromium, then Chromium with WebKit (Firefox can't connect to another browser in the cloud
 // container). Pass a folder to get screenshots (with a phone).
 //   npm run e2e -- delete-everyone [--shots=folder]
-import { mkdirSync } from 'node:fs';
-import { join } from 'node:path';
 import { chromium, devices, webkit } from 'playwright';
-import { APP_URL } from './lib/address.mjs';
+import { pause } from './lib/pause.mjs';
+import { connect } from './lib/connect.mjs';
+import { waitFor } from './lib/waitFor.mjs';
+import { dispatch } from './lib/dispatch.mjs';
+import { SHOTS } from './lib/shots.mjs';
+import { shot } from './lib/shot.mjs';
+import { newUser } from './lib/newUser.mjs';
+import { addContact } from './lib/addContact.mjs';
+import { savedPieces } from './lib/savedPieces.mjs';
+import { inMemory } from './lib/inMemory.mjs';
+import { sendText } from './lib/sendText.mjs';
 import { runParts } from './lib/runParts.mjs';
-import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
 const KEY = 'manual';
-const SHOTS = process.argv[2];
 
-const { check, note, problem, section } = report;
+const { check, section } = report;
 
-if (SHOTS) {
-  mkdirSync(SHOTS, { recursive: true });
-}
-
-const waitFor = async (what, seconds, test) => {
-  for (let i = 0; i < seconds * 4; i += 1) {
-    if (await test()) {
-      return true;
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 250));
-  }
-
-  problem(`timed out: ${what}`);
-
-  return false;
-};
-
-const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-
-const user = async (type, name, phone = false) => {
-  // Chromium hides its addresses behind names WebKit can't look up.
-  const browser = await type.launch(type === chromium
-    ? { args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] }
-    : {});
-  const context = await newContext(browser, phone
-    ? { ...devices['Pixel 7'] }
-    : { viewport: { width: 1000, height: 800 }, deviceScaleFactor: SHOTS ? 2 : 1 });
-  const page = await context.newPage();
-
-  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
-  await page.goto(APP_URL);
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await page.getByRole('button', { name: 'Settings' }).waitFor();
-
-  return { browser, context, page };
-};
-
-const connect = async (a, b) => {
-  const code = page => page.waitForFunction(() => document.querySelectorAll('textarea')[1]?.value.length > 10)
-    .then(() => page.locator('textarea').nth(1).inputValue());
-
-  for (const page of [a, b]) {
-    await page.getByRole('button', { name: 'Settings' }).click();
-    await page.getByRole('button', { name: 'Connections', exact: true }).click();
-    await page.getByRole('button', { name: 'Connect manually' }).click();
-  }
-
-  await a.getByRole('button', { name: 'Host' }).click();
-  await b.locator('textarea').first().fill(await code(a));
-  await b.getByRole('button', { name: 'Join' }).click();
-  await a.locator('textarea').first().fill(await code(b));
-  await a.getByRole('button', { name: 'Connect', exact: true }).click();
-  await a.getByText('Connected. Say hi!').last().waitFor({ timeout: 30000 });
-  await b.getByText('Connected. Say hi!').last().waitFor({ timeout: 30000 });
-};
-
-// A contact with the manual connection's id, so its chat is saved like a contact's.
-const pretendContact = page => page.evaluate(async () => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const { contactAdded } = await import('/web-rtc-chat/src/store/contacts/contactsSlice.ts');
-  const { newContactKey } = await import('/web-rtc-chat/src/core/identity/newContactKey.ts');
-  const { contactKeys } = await import('/web-rtc-chat/src/core/identity/contactKeys.ts');
-  const key = await newContactKey();
-
-  contactKeys.set('manual', key);
-  store.dispatch(contactAdded({
-    id: 'manual',
-    name: 'Peer',
-    favourite: false,
-    blocked: false,
-    archived: false,
-    verified: true,
-    safety: 'test',
-    identity: 'x',
-    myKey: key.publicKey,
-    secrets: ['s'.repeat(43)],
-    sendSecret: 's'.repeat(43),
-    lastConnected: null,
-  }));
-});
+const user = (type, name, phone = false) => newUser(type, name, phone
+  ? { device: devices['Pixel 7'] }
+  : { viewport: { width: 1000, height: 800 }, deviceScaleFactor: SHOTS ? 2 : 1 });
 
 const state = page => page.evaluate(async () => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
@@ -127,13 +54,6 @@ const contactOf = async page => (await state(page)).contact;
 
 // Kinds, as saved (see MessageKind).
 const DELETED = 3;
-
-const sendText = (page, text) => page.evaluate(async (t) => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const { sendMessage } = await import('/web-rtc-chat/src/store/thunks/chat/sendMessage.ts');
-
-  store.dispatch(sendMessage('manual', t));
-}, text);
 
 // A text answering message `id`.
 const reply = (page, id, text) => page.evaluate(async ({ to, t }) => {
@@ -164,31 +84,6 @@ const sendFile = (page, name, size, random = false) => page.evaluate(async ({ n,
   void store.dispatch(sendFiles('manual', [new File([bytes], n, { type })]));
 }, { n: name, s: size, r: random });
 
-// Saved pieces of a file of the chat.
-const savedPieces = (page, id) => page.evaluate(async (fileId) => {
-  const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
-  const { fileStore } = await import('/web-rtc-chat/src/core/storage/fileStore.ts');
-  const { kv } = await import('/web-rtc-chat/src/core/storage/kv.ts');
-  const blobs = await data.blobs();
-  const place = await kv.get('store') ?? 0;
-  let count = 0;
-
-  for (const { blob } of (await data.attachments()).filter(a => a.chat === 'manual' && a.message === fileId)) {
-    const row = blobs.find(b => b.id === blob);
-
-    count += row ? await fileStore.have({ blob, size: row.size, count: row.count }, place) : 0;
-  }
-
-  return count;
-}, id);
-
-const inMemory = (page, id) => page.evaluate(async (fileId) => {
-  const { memoryFiles } = await import('/web-rtc-chat/src/core/history/memoryFiles.ts');
-  const { memoryFileKey } = await import('/web-rtc-chat/src/core/history/memoryFileKey.ts');
-
-  return memoryFiles.has(memoryFileKey('manual', fileId));
-}, id);
-
 const transfers = page => page.evaluate(async () => {
   const { fileTransfers } = await import('/web-rtc-chat/src/core/webrtc/fileTransfers.ts');
 
@@ -204,13 +99,6 @@ const savedRows = page => page.evaluate(async () => {
 
   return (await data.messagesAfter('manual', null, 1000)).length;
 });
-
-const dispatchIn = (page, module, name, payload) => page.evaluate(async ({ m, n, p }) => {
-  const { store: appStore } = await import('/web-rtc-chat/src/store/store.ts');
-  const actions = await import(`/web-rtc-chat/src/${m}`);
-
-  return appStore.dispatch(actions[n](p));
-}, { m: module, n: name, p: payload });
 
 const control = (page, message) => page.evaluate(async (m) => {
   const { sendKept } = await import('/web-rtc-chat/src/core/webrtc/sendKept.ts');
@@ -238,7 +126,7 @@ const asIfOpened = page => page.evaluate(async () => {
 });
 
 // Messages the store holds but doesn't send (as if no connection took them).
-const queueQuietly = (page, id, text) => dispatchIn(page, 'store/chat/chatSlice.ts', 'messageQueued', {
+const queueQuietly = (page, id, text) => dispatch(page, 'store/chat/chatSlice.ts', 'messageQueued', {
   key: KEY,
   id,
   text,
@@ -256,14 +144,6 @@ const menuItems = async (page, bubble) => {
   await page.keyboard.press('Escape');
 
   return items;
-};
-
-const shot = async (page, name) => {
-  if (SHOTS) {
-    // Windows fade in.
-    await pause(600);
-    await page.screenshot({ path: join(SHOTS, `${name}.png`) });
-  }
 };
 
 const openChat = async (page) => {
@@ -293,8 +173,8 @@ const run = async (typeB, nameB) => {
   const shots = SHOTS && typeB === chromium;
 
   await connect(a.page, b.page);
-  await pretendContact(a.page);
-  await pretendContact(b.page);
+  await addContact(a.page, { id: 'manual', name: 'Peer' });
+  await addContact(b.page, { id: 'manual', name: 'Peer' });
   await closeWindows(a.page);
   await closeWindows(b.page);
 
@@ -434,11 +314,11 @@ const run = async (typeB, nameB) => {
   const soon = await find(a.page, m => m.text === 'said too soon');
 
   await waitFor('confirmed', 5, async () => !(await find(a.page, m => m.id === soon.id))?.pending);
-  await dispatchIn(a.page, 'store/chat/chatSlice.ts', 'messageDeleted', { key: KEY, id: soon.id, everyone: true });
+  await dispatch(a.page, 'store/chat/chatSlice.ts', 'messageDeleted', { key: KEY, id: soon.id, everyone: true });
   check((await find(a.page, m => m.id === soon.id))?.tell === true, 'it waits as a marker');
   check((await state(a.page)).waiting.includes(soon.id), 'on the waiting list');
   check(Boolean(await find(b.page, m => m.text === 'said too soon')), 'they still have it');
-  await dispatchIn(a.page, 'store/chat/chatSlice.ts', 'messagesExpired', Date.now() + 30 * 24 * 60 * 60_000);
+  await dispatch(a.page, 'store/chat/chatSlice.ts', 'messagesExpired', Date.now() + 30 * 24 * 60 * 60_000);
   check((await find(a.page, m => m.id === soon.id))?.tell === true, 'a month later it still waits');
   await asIfOpened(a.page);
   check(
@@ -623,11 +503,11 @@ const run = async (typeB, nameB) => {
 
   // A delete for everyone not confirmed yet is saved: after a reload it still waits.
   await queueQuietly(a.page, 'kept1', 'kept for later');
-  await dispatchIn(a.page, 'store/chat/chatSlice.ts', 'changesDelivered', {
+  await dispatch(a.page, 'store/chat/chatSlice.ts', 'changesDelivered', {
     key: KEY,
     signals: [{ t: ControlType.Text, id: 'kept1' }],
   });
-  await dispatchIn(a.page, 'store/chat/chatSlice.ts', 'messageDeleted', { key: KEY, id: 'kept1', everyone: true });
+  await dispatch(a.page, 'store/chat/chatSlice.ts', 'messageDeleted', { key: KEY, id: 'kept1', everyone: true });
   await queueQuietly(a.page, 'gone1', 'deleted with the chat');
   // Delete chat (here only) keeps it: it still has to go.
   await a.page.evaluate(async () => {
@@ -660,8 +540,8 @@ const blockedGate = async () => {
   const b = await user(chromium, 'B');
 
   await connect(a.page, b.page);
-  await pretendContact(a.page);
-  await pretendContact(b.page);
+  await addContact(a.page, { id: 'manual', name: 'Peer' });
+  await addContact(b.page, { id: 'manual', name: 'Peer' });
   await sendText(b.page, 'before');
   await waitFor('A gets it', 10, async () => Boolean(await find(a.page, m => m.text === 'before')));
   await a.page.evaluate(async () => {
@@ -701,8 +581,8 @@ const phone = async () => {
   const b = await user(chromium, 'B');
 
   await connect(a.page, b.page);
-  await pretendContact(a.page);
-  await pretendContact(b.page);
+  await addContact(a.page, { id: 'manual', name: 'Peer' });
+  await addContact(b.page, { id: 'manual', name: 'Peer' });
   await closeWindows(a.page);
   await sendText(a.page, 'see you');
   await waitFor('B gets it', 10, async () => Boolean(await find(b.page, m => m.text === 'see you')));

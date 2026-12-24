@@ -9,100 +9,37 @@
 // turning into Yesterday at midnight. Chromium with Chromium, then Chromium with WebKit.
 //   npm run e2e -- unread [--shots=folder]
 import { chromium, webkit } from 'playwright';
-import { APP_URL } from './lib/address.mjs';
+import { pause } from './lib/pause.mjs';
+import { connect } from './lib/connect.mjs';
+import { waitFor } from './lib/waitFor.mjs';
+import { dispatch } from './lib/dispatch.mjs';
+import { SHOTS } from './lib/shots.mjs';
+import { openApp } from './lib/openApp.mjs';
+import { createIdentity } from './lib/createIdentity.mjs';
+import { addContact } from './lib/addContact.mjs';
+import { showConnected } from './lib/showConnected.mjs';
+import { setHidden } from './lib/setHidden.mjs';
+import { sendPendingIn } from './lib/sendPendingIn.mjs';
+import { sendText } from './lib/sendText.mjs';
 import { runParts } from './lib/runParts.mjs';
-import { newContext } from './newContext.mjs';
 import { blockWorldTime } from './worldTime.mjs';
 import { report } from './report.mjs';
 
 const KEY = 'manual';
-const SHOTS = process.argv[2];
 
-const { check, note, problem, section } = report;
+const { check, section } = report;
 
-const waitFor = async (what, seconds, test) => {
-  for (let i = 0; i < seconds * 4; i += 1) {
-    if (await test()) {
-      return true;
-    }
+const user = (type, name, options = {}) => openApp(type, name, {
+  viewport: { width: 1000, height: 800 },
+  locale: 'en-GB',
+  ...options,
+});
 
-    await new Promise(resolve => setTimeout(resolve, 250));
-  }
-
-  problem(`timed out: ${what}`);
-
-  return false;
+// A contact with the manual connection's id, so its chat is saved and listed like a contact's.
+const pretendContact = async (page, id = 'manual') => {
+  await addContact(page, { id, name: 'Peer' });
+  await showConnected(page, id);
 };
-
-const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-
-const createIdentity = async (page) => {
-  await page.goto(APP_URL);
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await page.getByRole('button', { name: 'Settings' }).waitFor();
-};
-
-const user = async (type, name, options = {}) => {
-  // Chromium hides its addresses behind names WebKit can't look up.
-  const browser = await type.launch(type === chromium
-    ? { args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] }
-    : {});
-  const context = await newContext(browser, { viewport: { width: 1000, height: 800 }, locale: 'en-GB', ...options });
-  const page = await context.newPage();
-
-  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
-
-  return { browser, context, page };
-};
-
-const connect = async (a, b) => {
-  const code = page => page.waitForFunction(() => document.querySelectorAll('textarea')[1]?.value.length > 10)
-    .then(() => page.locator('textarea').nth(1).inputValue());
-
-  for (const page of [a, b]) {
-    await page.getByRole('button', { name: 'Settings' }).click();
-    await page.getByRole('button', { name: 'Connections', exact: true }).click();
-    await page.getByRole('button', { name: 'Connect manually' }).click();
-  }
-
-  await a.getByRole('button', { name: 'Host' }).click();
-  await b.locator('textarea').first().fill(await code(a));
-  await b.getByRole('button', { name: 'Join' }).click();
-  await a.locator('textarea').first().fill(await code(b));
-  await a.getByRole('button', { name: 'Connect', exact: true }).click();
-  await a.getByText('Connected. Say hi!').last().waitFor({ timeout: 30000 });
-  await b.getByText('Connected. Say hi!').last().waitFor({ timeout: 30000 });
-};
-
-// A contact with the manual connection's id, so its chat is saved and listed like a contact's. Shown as connected,
-// so opening it doesn't try to connect through relays (which would replace the manual connection).
-const pretendContact = (page, id = 'manual') => page.evaluate(async (contactId) => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const { contactAdded } = await import('/web-rtc-chat/src/store/contacts/contactsSlice.ts');
-  const { sessionStatusChanged } = await import('/web-rtc-chat/src/store/sessions/sessionsSlice.ts');
-  const { SessionStatus } = await import('/web-rtc-chat/src/store/sessions/types.ts');
-  const { newContactKey } = await import('/web-rtc-chat/src/core/identity/newContactKey.ts');
-  const { contactKeys } = await import('/web-rtc-chat/src/core/identity/contactKeys.ts');
-  const key = await newContactKey();
-
-  contactKeys.set(contactId, key);
-  store.dispatch(contactAdded({
-    id: contactId,
-    name: 'Peer',
-    favourite: false,
-    blocked: false,
-    archived: false,
-    verified: true,
-    safety: 'test',
-    identity: 'x',
-    myKey: key.publicKey,
-    secrets: ['s'.repeat(43)],
-    sendSecret: 's'.repeat(43),
-    lastConnected: null,
-  }));
-  store.dispatch(sessionStatusChanged({ key: contactId, status: SessionStatus.Connected }));
-}, id);
 
 const state = page => page.evaluate(async () => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
@@ -121,28 +58,7 @@ const count = page => page.evaluate(async () => {
 
 const byText = async (page, text) => (await state(page)).messages.find(m => m.text === text);
 
-const sendText = (page, text) => page.evaluate(async (t) => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const { sendMessage } = await import('/web-rtc-chat/src/store/thunks/chat/sendMessage.ts');
-
-  store.dispatch(sendMessage('manual', t));
-}, text);
-
-const dispatchIn = (page, module, name, payload) => page.evaluate(async ({ m, n, p }) => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const actions = await import(`/web-rtc-chat/src/${m}`);
-
-  store.dispatch(actions[n](p));
-}, { m: module, n: name, p: payload });
-
-const select = (page, key) => dispatchIn(page, 'store/thunks/chat/selectConversation.ts', 'selectConversation', key);
-
-const sendPendingIn = page => page.evaluate(async () => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const { sendPending } = await import('/web-rtc-chat/src/store/thunks/chat/sendPending.ts');
-
-  store.dispatch(sendPending('manual'));
-});
+const select = (page, key) => dispatch(page, 'store/thunks/chat/selectConversation.ts', 'selectConversation', key);
 
 // B sends `text` and A has it.
 const fromB = async (a, b, text) => {
@@ -173,12 +89,6 @@ const menu = async (page, item) => {
 
   return items;
 };
-
-// The tab hidden or shown, as the browser tells the page.
-const setHidden = (page, hidden) => page.evaluate((h) => {
-  Object.defineProperty(document, 'hidden', { configurable: true, get: () => h });
-  document.dispatchEvent(new Event('visibilitychange'));
-}, hidden);
 
 const unread = async (type, name) => {
   section(`unread: Chromium with ${name}`);
@@ -307,7 +217,7 @@ const unread = async (type, name) => {
   // read, the first unread one.
   const late = { key: KEY, id: 'late1', text: 'written first' };
 
-  await dispatchIn(b.page, 'store/chat/chatSlice.ts', 'messageQueued', late);
+  await dispatch(b.page, 'store/chat/chatSlice.ts', 'messageQueued', late);
   await pause(1500);
   await fromB(a, b, 'read before');
   await select(a.page, KEY);
@@ -412,12 +322,17 @@ const days = async (type, name) => {
   // UTC+14: the start of a local day is still the day before in UTC.
   const timezoneId = 'Pacific/Kiritimati';
   // Without the app's worker, which Firefox and WebKit let make requests past the test's (see worldTime.mjs).
-  const a = await user(type, 'A', { timezoneId, serviceWorkers: 'block' });
+  const a = await user(type, 'A', {
+    timezoneId,
+    serviceWorkers: 'block',
+    ready: async (context) => {
+      // 25 November 2026, 23:00 there.
+      // The app goes by the page's clock only while no service tells it the world's time.
+      await blockWorldTime(context);
+      await context.clock.install({ time: new Date('2026-11-25T23:00:00+14:00') });
+    },
+  });
 
-  // 25 November 2026, 23:00 there.
-  // The app goes by the page's clock only while no service tells it the world's time.
-  await blockWorldTime(a.context);
-  await a.page.clock.install({ time: new Date('2026-11-25T23:00:00+14:00') });
   await createIdentity(a.page);
   await pretendContact(a.page, 'friend');
 

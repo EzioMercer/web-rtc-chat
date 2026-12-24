@@ -11,113 +11,30 @@
 // bubbles, the bar and choosing words (on the newest message's last line too, which the button never hides) drawn on
 // an iPhone, an Android phone (with a real finger swipe) and three computers, with screenshots if a folder is given.
 //   npm run e2e -- reply [--shots=folder]
-import { mkdirSync } from 'node:fs';
 import { chromium, devices, firefox, webkit } from 'playwright';
-import { APP_URL } from './lib/address.mjs';
+import { pause } from './lib/pause.mjs';
+import { connect } from './lib/connect.mjs';
+import { openManual } from './lib/openManual.mjs';
+import { waitFor } from './lib/waitFor.mjs';
+import { run } from './lib/run.mjs';
+import { shot } from './lib/shot.mjs';
+import { newUser } from './lib/newUser.mjs';
+import { addContact } from './lib/addContact.mjs';
+import { sendPendingIn } from './lib/sendPendingIn.mjs';
+import { sendText } from './lib/sendText.mjs';
+import { messages } from './lib/messages.mjs';
 import { runParts } from './lib/runParts.mjs';
-import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
 const KEY = 'manual';
-const SHOTS = process.argv[2] ?? null;
 
-const { check, note, problem, section } = report;
-
-const waitFor = async (what, seconds, test) => {
-  for (let i = 0; i < seconds * 4; i += 1) {
-    if (await test()) {
-      return true;
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 250));
-  }
-
-  problem(`timed out: ${what}`);
-
-  return false;
-};
-
-const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-
-const shot = async (page, name) => {
-  if (SHOTS) {
-    await pause(300);
-    await page.screenshot({ path: `${SHOTS}/${name}.png` });
-  }
-};
+const { check, section } = report;
 
 // `device`: a viewport, or one of Playwright's phones.
-const user = async (type, name, device = { width: 1000, height: 800 }) => {
-  // Chromium hides its addresses behind names WebKit can't look up.
-  const browser = await type.launch(type === chromium
-    ? { args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] }
-    : {});
-  const context = await newContext(browser, {
-    ...(device.width ? { viewport: device } : device),
-    permissions: ['geolocation'],
-    geolocation: { latitude: 40.4093, longitude: 49.8671, accuracy: 10 },
-  });
-  const page = await context.newPage();
-
-  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
-  await page.goto(APP_URL);
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await page.getByRole('button', { name: 'Settings' }).waitFor();
-
-  return { browser, context, page };
-};
-
-const openManual = async (page) => {
-  await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('button', { name: 'Connections', exact: true }).click();
-  await page.getByRole('button', { name: 'Connect manually' }).click();
-};
-
-const connect = async (a, b) => {
-  const code = page => page.waitForFunction(() => document.querySelectorAll('textarea')[1]?.value.length > 10)
-    .then(() => page.locator('textarea').nth(1).inputValue());
-
-  await openManual(a);
-  await openManual(b);
-  await a.getByRole('button', { name: 'Host' }).click();
-  await b.locator('textarea').first().fill(await code(a));
-  await b.getByRole('button', { name: 'Join' }).click();
-  await a.locator('textarea').first().fill(await code(b));
-  await a.getByRole('button', { name: 'Connect', exact: true }).click();
-  await a.getByText('Connected. Say hi!').last().waitFor({ timeout: 30000 });
-  await b.getByText('Connected. Say hi!').last().waitFor({ timeout: 30000 });
-};
-
-// A contact with the manual connection's id, so its chat is saved like a contact's (and it has a name).
-const pretendContact = (page, name = 'Peer') => page.evaluate(async (contactName) => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const { contactAdded } = await import('/web-rtc-chat/src/store/contacts/contactsSlice.ts');
-  const { newContactKey } = await import('/web-rtc-chat/src/core/identity/newContactKey.ts');
-  const { contactKeys } = await import('/web-rtc-chat/src/core/identity/contactKeys.ts');
-  const key = await newContactKey();
-
-  contactKeys.set('manual', key);
-  store.dispatch(contactAdded({
-    id: 'manual',
-    name: contactName,
-    favourite: false,
-    blocked: false,
-    archived: false,
-    verified: true,
-    safety: 'test',
-    identity: 'x',
-    myKey: key.publicKey,
-    secrets: ['s'.repeat(43)],
-    sendSecret: 's'.repeat(43),
-    lastConnected: null,
-  }));
-}, name);
-
-const messages = page => page.evaluate(async () => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-
-  return store.getState().chat.conversations.manual ?? [];
+const user = (type, name, device = { width: 1000, height: 800 }) => newUser(type, name, {
+  device,
+  permissions: ['geolocation'],
+  geolocation: { latitude: 40.4093, longitude: 49.8671, accuracy: 10 },
 });
 
 const find = async (page, test) => (await messages(page)).find(test);
@@ -132,51 +49,30 @@ const arrived = (page, test, what) => waitFor(what, 15, async () => Boolean(awai
 const LOCATION = 2;
 const DONE = 1;
 
-const run = (page, source, arg) => page.evaluate(
-  async ({ s, a }) => new Function('a', `return (async () => { ${s} })();`)(a),
-  { s: source, a: arg },
-);
-
-const MODULES = `
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const chat = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
-  const ui = await import('/web-rtc-chat/src/store/ui/uiSlice.ts');
-`;
-
-const sendText = (page, text) => run(page, `${MODULES}
-  const { sendMessage } = await import('/web-rtc-chat/src/store/thunks/chat/sendMessage.ts');
-  store.dispatch(sendMessage('manual', a));
-`, text);
-
-const sendFiles = (page, names) => run(page, `${MODULES}
+const sendFiles = (page, names) => run(page, `
   const { sendFiles } = await import('/web-rtc-chat/src/store/thunks/chat/sendFiles.ts');
   const files = a.map(n => new File([new Uint8Array(3000).fill(66)], n, { type: 'text/plain' }));
   void store.dispatch(sendFiles('manual', files));
 `, names);
 
-const sendCaptioned = (page, name, caption) => run(page, `${MODULES}
+const sendCaptioned = (page, name, caption) => run(page, `
   const { sendFiles } = await import('/web-rtc-chat/src/store/thunks/chat/sendFiles.ts');
   const file = new File([new Uint8Array(3000).fill(67)], a.name, { type: 'text/plain' });
   void store.dispatch(sendFiles('manual', [file], { caption: a.caption }));
 `, { name, caption });
 
-const sendPlace = page => run(page, `${MODULES}
+const sendPlace = page => run(page, `
   const { sendLocation } = await import('/web-rtc-chat/src/store/thunks/location/sendLocation.ts');
   store.dispatch(sendLocation('manual', { lat: 40.41, lng: 49.87, accuracy: 15 }));
 `);
 
-const startReply = (page, id) => run(page, `${MODULES}
+const startReply = (page, id) => run(page, `
   store.dispatch(ui.replyStarted({ key: 'manual', id: a }));
 `, id);
 
-const dispatchChat = (page, name, payload) => run(page, `${MODULES}
+const dispatchChat = (page, name, payload) => run(page, `
   store.dispatch(chat[a.name](a.payload));
 `, { name, payload });
-
-const sendPendingIn = page => run(page, `${MODULES}
-  const { sendPending } = await import('/web-rtc-chat/src/store/thunks/chat/sendPending.ts');
-  store.dispatch(sendPending('manual'));
-`);
 
 const rawControl = (page, message) => run(page, `
   const { sendKept } = await import('/web-rtc-chat/src/core/webrtc/sendKept.ts');
@@ -274,8 +170,8 @@ const pair = async (typeB, nameB) => {
 
   try {
     await connect(a.page, b.page);
-    await pretendContact(a.page);
-    await pretendContact(b.page);
+    await addContact(a.page, { id: 'manual', name: 'Peer' });
+    await addContact(b.page, { id: 'manual', name: 'Peer' });
 
     // B answers A's text from the menu.
     await sendText(a.page, 'hello');
@@ -662,9 +558,7 @@ const pair = async (typeB, nameB) => {
     check(before.join() === after.join(), 'links and the words answered are the same after a reload');
     // The chat shows again (as if connected) to draw it.
     await run(a.page, `
-      const { store } = await import('/web-rtc-chat/src/store/store.ts');
       const manual = await import('/web-rtc-chat/src/store/manual/manualSlice.ts');
-      const ui = await import('/web-rtc-chat/src/store/ui/uiSlice.ts');
       store.dispatch(ui.conversationSelected('manual'));
       store.dispatch(manual.connected([]));
     `);
@@ -715,7 +609,7 @@ const PICTURE = `
 `;
 
 // A chat with every kind of reply, put straight into the manual chat (marked connected, so the field works).
-const SAMPLES = `${MODULES}
+const SAMPLES = `
   const manual = await import('/web-rtc-chat/src/store/manual/manualSlice.ts');
   ${PICTURE}
   const now = Date.now();
@@ -829,7 +723,6 @@ const pointerSwipe = async (page, element, dx, lift = true, beside = false) => {
 
 // What the reply bar answers: the message's id, and the words of it chosen.
 const replyingTo = page => run(page, `
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
   return store.getState().ui.replying.manual ?? null;
 `);
 
@@ -843,7 +736,7 @@ const drawn = async (label, engine, device) => {
 
   try {
     await openManual(page);
-    await pretendContact(page, 'Alex');
+    await addContact(page, { id: 'manual', name: 'Alex' });
     await run(page, SAMPLES, RENT);
     await pause(500);
     check(await quoteOf(page, 'a1') === 'Alex Are we still on for dinner tomorrow?', `${label}: text quoted`);
@@ -1089,7 +982,7 @@ const drawn = async (label, engine, device) => {
 
     // Words on the newest message's last line, right above the field: the button doesn't hide them (on a phone it
     // would: the list moves them up), and the list's room goes with the button.
-    await run(page, `${MODULES}
+    await run(page, `
       store.dispatch(chat.peerTextReceived({ key: 'manual', id: 'p.q8', text: 'See you at the lake at nine' }));
     `);
     await bubble(page, 'p.q8').waitFor();
@@ -1130,10 +1023,6 @@ const drawn = async (label, engine, device) => {
     await a.browser.close();
   }
 };
-
-if (SHOTS) {
-  mkdirSync(SHOTS, { recursive: true });
-}
 
 await runParts({
   'pair chromium': () => pair(chromium, 'Chromium'),

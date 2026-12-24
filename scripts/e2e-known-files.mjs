@@ -10,33 +10,22 @@
 // With a folder, the receiver's chat is saved there as a screenshot.
 import { join } from 'node:path';
 import { chromium, webkit } from 'playwright';
-import { APP_URL } from './lib/address.mjs';
+import { pause } from './lib/pause.mjs';
+import { connect } from './lib/connect.mjs';
+import { waitFor } from './lib/waitFor.mjs';
+import { run } from './lib/run.mjs';
+import { SHOTS } from './lib/shots.mjs';
+import { newUser } from './lib/newUser.mjs';
 import { runParts } from './lib/runParts.mjs';
-import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
-const SHOTS = process.argv[2];
 const SIZE = 3 * 1024 * 1024;
 const DONE = 1;
 const FAILED = 2;
 // FileError.Damaged.
 const DAMAGED = 7;
 
-const { check, fail, note, section } = report;
-
-const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-
-const waitFor = async (what, seconds, test) => {
-  for (const end = Date.now() + seconds * 1000; Date.now() < end; await pause(200)) {
-    if (await test()) {
-      return true;
-    }
-  }
-
-  fail(`timed out: ${what}`);
-
-  return false;
-};
+const { check, section } = report;
 
 // Counts the bytes of files this page sends, and the pieces it saves (FileOp.WritePiece, to the file worker).
 const watch = context => context.addInitScript(() => {
@@ -59,48 +48,7 @@ const watch = context => context.addInitScript(() => {
   };
 });
 
-const user = async (type, name) => {
-  // Chromium hides its addresses behind names WebKit can't look up.
-  const browser = await type.launch(type === chromium
-    ? { args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] }
-    : {});
-  const context = await newContext(browser, { viewport: { width: 1000, height: 800 } });
-
-  await watch(context);
-
-  const page = await context.newPage();
-
-  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
-  await page.goto(APP_URL);
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await page.getByRole('button', { name: 'Settings' }).waitFor();
-
-  return { browser, page };
-};
-
-const openManual = async (page) => {
-  await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('button', { name: 'Connections', exact: true }).click();
-  await page.getByRole('button', { name: 'Connect manually' }).click();
-};
-
-const connect = async (a, b) => {
-  const code = page => page.waitForFunction(() => document.querySelectorAll('textarea')[1]?.value.length > 10)
-    .then(() => page.locator('textarea').nth(1).inputValue());
-
-  await openManual(a);
-  await openManual(b);
-  await a.getByRole('button', { name: 'Host' }).click();
-  await b.locator('textarea').first().fill(await code(a));
-  await b.getByRole('button', { name: 'Join' }).click();
-  await a.locator('textarea').first().fill(await code(b));
-  await a.getByRole('button', { name: 'Connect', exact: true }).click();
-  await a.getByText('Connected. Say hi!').last().waitFor({ timeout: 30000 });
-  await b.getByText('Connected. Say hi!').last().waitFor({ timeout: 30000 });
-  await a.keyboard.press('Escape');
-  await b.keyboard.press('Escape');
-};
+const user = (type, name) => newUser(type, name, { viewport: { width: 1000, height: 800 }, ready: watch });
 
 // Contacts with these ids, so their chats are saved like a contact's: the manual connection's, and another.
 const pretendContacts = page => page.evaluate(async () => {
@@ -147,11 +95,6 @@ const MAKE = `
   };
 `;
 
-const run = (page, source, arg) => page.evaluate(
-  async ({ s, a }) => new Function('a', `return (async () => { ${s} })();`)(a),
-  { s: source, a: arg },
-);
-
 // Sends a file to the manual contact; `lie`: the fingerprint of another seed goes with it.
 const sendFile = (page, file) => run(page, `${MAKE}
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
@@ -195,8 +138,6 @@ const keepFromElsewhere = (page, file) => run(page, `${MAKE}
 
 // Every progress a received file showed, by name.
 const watchProgress = page => run(page, `
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-
   window.__progress = {};
   store.subscribe(() => {
     for (const m of store.getState().chat.conversations.manual ?? []) {
@@ -212,14 +153,11 @@ const watchProgress = page => run(page, `
 `);
 
 const fileIn = (page, name) => run(page, `
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-
   return (store.getState().chat.conversations.manual ?? []).find(m => m.kind === 1 && m.name === a) ?? null;
 `, name);
 
 // What is saved of files, and the hash of a file as the app reads it (from memory, else storage).
 const savedOf = (page, names) => run(page, `
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
   const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
   const { loadFileBlob } = await import('/web-rtc-chat/src/core/history/loadFileBlob.ts');
   const { memoryFiles } = await import('/web-rtc-chat/src/core/history/memoryFiles.ts');
@@ -254,8 +192,6 @@ const sentBytes = page => page.evaluate(() => window.__sent);
 
 // How many pieces this page had saved when the file `name` was complete.
 const writtenWhenDone = (page, name) => run(page, `
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-
   window.__writtenAt = {};
   store.subscribe(() => {
     const file = (store.getState().chat.conversations.manual ?? []).find(m => m.kind === 1 && m.name === a);

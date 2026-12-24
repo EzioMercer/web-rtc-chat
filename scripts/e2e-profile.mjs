@@ -7,41 +7,21 @@
 // away) and come back when set to My contacts again; what is hidden is kept after a reload and goes with a restore.
 //   npm run e2e -- profile
 import { chromium, firefox, webkit } from 'playwright';
-import { APP_URL } from './lib/address.mjs';
+import { connect } from './lib/connect.mjs';
+import { waitFor } from './lib/waitFor.mjs';
+import { newUser } from './lib/newUser.mjs';
+import { addContact } from './lib/addContact.mjs';
 import { runParts } from './lib/runParts.mjs';
-import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
-const { check, note, problem } = report;
-
-const waitFor = async (what, seconds, test) => {
-  for (let i = 0; i < seconds * 4; i += 1) {
-    if (await test()) {
-      return true;
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 250));
-  }
-
-  problem(`timed out: ${what}`);
-
-  return false;
-};
+const { check } = report;
 
 // A new identity in a new browser. `place`: the device's time zone and language, which the phone's country is
 // guessed from.
-const user = async (type, name, place = { timezoneId: 'Asia/Baku', locale: 'en-US' }) => {
-  const browser = await type.launch();
-  const page = await (await newContext(browser, { viewport: { width: 1000, height: 800 }, ...place })).newPage();
-
-  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
-  await page.goto(APP_URL);
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await page.getByRole('button', { name: 'Settings' }).waitFor();
-
-  return { browser, page };
-};
+const user = (type, name, place = { timezoneId: 'Asia/Baku', locale: 'en-US' }) => newUser(type, name, {
+  viewport: { width: 1000, height: 800 },
+  ...place,
+});
 
 const ourProfile = page => page.evaluate(async () => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
@@ -620,51 +600,6 @@ const testGuess = async () => {
   }
 };
 
-const connect = async (a, b) => {
-  const code = page => page.waitForFunction(() => document.querySelectorAll('textarea')[1]?.value.length > 10)
-    .then(() => page.locator('textarea').nth(1).inputValue());
-
-  for (const page of [a, b]) {
-    await page.getByRole('button', { name: 'Settings' }).click();
-    await page.getByRole('button', { name: 'Connections', exact: true }).click();
-    await page.getByRole('button', { name: 'Connect manually' }).click();
-  }
-
-  await a.getByRole('button', { name: 'Host' }).click();
-  await b.locator('textarea').first().fill(await code(a));
-  await b.getByRole('button', { name: 'Join' }).click();
-  await a.locator('textarea').first().fill(await code(b));
-  await a.getByRole('button', { name: 'Connect', exact: true }).click();
-  await a.getByText('Connected. Say hi!').last().waitFor({ timeout: 30000 });
-};
-
-// Each side adds a contact with the manual connection's id and `name` ('' to show the one they gave themselves), so
-// the picture swap (contacts only) runs over it. offer() then tells the other side its profile as a newly opened
-// connection would.
-const pretendContact = (page, name) => page.evaluate(async (name) => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const { contactAdded } = await import('/web-rtc-chat/src/store/contacts/contactsSlice.ts');
-  const { newContactKey } = await import('/web-rtc-chat/src/core/identity/newContactKey.ts');
-  const { contactKeys } = await import('/web-rtc-chat/src/core/identity/contactKeys.ts');
-  const key = await newContactKey();
-
-  contactKeys.set('manual', key);
-  store.dispatch(contactAdded({
-    id: 'manual',
-    name,
-    favourite: false,
-    blocked: false,
-    archived: false,
-    verified: true,
-    safety: 'test',
-    identity: 'x',
-    myKey: key.publicKey,
-    secrets: ['s'.repeat(43)],
-    sendSecret: 's'.repeat(43),
-    lastConnected: null,
-  }));
-}, name);
-
 const offer = page => page.evaluate(async () => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
   const { offerProfile } = await import('/web-rtc-chat/src/store/thunks/profile/offerProfile.ts');
@@ -687,8 +622,11 @@ const testSwap = async () => {
   await a.page.getByRole('button', { name: 'Save' }).click();
   await closeProfile(a.page);
   await connect(a.page, b.page);
-  await pretendContact(a.page, 'Peer');
-  await pretendContact(b.page, '');
+  // Each side has the other as a contact with the manual connection's id ('' to show the name they gave themselves), so
+  // the picture swap (contacts only) runs over it. offer() then tells the other side its profile as a newly opened
+  // connection would.
+  await addContact(a.page, { id: 'manual', name: 'Peer' });
+  await addContact(b.page, { id: 'manual', name: '' });
 
   const row = page => page.getByRole('navigation').getByRole('button', { name: /^Options for / });
 

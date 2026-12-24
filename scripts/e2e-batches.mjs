@@ -6,117 +6,33 @@
 // browser in the cloud container).
 //   npm run e2e -- batches
 import { chromium, webkit } from 'playwright';
-import { APP_URL } from './lib/address.mjs';
+import { pause } from './lib/pause.mjs';
+import { connect } from './lib/connect.mjs';
+import { waitFor } from './lib/waitFor.mjs';
+import { dispatch } from './lib/dispatch.mjs';
+import { newUser } from './lib/newUser.mjs';
+import { addContact } from './lib/addContact.mjs';
+import { showConnected } from './lib/showConnected.mjs';
+import { sendText } from './lib/sendText.mjs';
+import { messages } from './lib/messages.mjs';
 import { runParts } from './lib/runParts.mjs';
-import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
 const KEY = 'manual';
 
-const { check, note, problem, section } = report;
+const { check, section } = report;
 
-const waitFor = async (what, seconds, test) => {
-  for (let i = 0; i < seconds * 4; i += 1) {
-    if (await test()) {
-      return true;
-    }
+const user = (type, name) => newUser(type, name, { viewport: { width: 1000, height: 800 }, locale: 'en-US' });
 
-    await new Promise(resolve => setTimeout(resolve, 250));
-  }
-
-  problem(`timed out: ${what}`);
-
-  return false;
+// A contact with the manual connection's id, so its chat is saved and listed like a contact's.
+const pretendContact = async (page) => {
+  await addContact(page, { id: 'manual', name: 'Peer' });
+  await showConnected(page, 'manual');
 };
 
-const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-
-const user = async (type, name) => {
-  // Chromium hides its addresses behind names WebKit can't look up.
-  const browser = await type.launch(type === chromium
-    ? { args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] }
-    : {});
-  const context = await newContext(browser, { viewport: { width: 1000, height: 800 }, locale: 'en-US' });
-  const page = await context.newPage();
-
-  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
-  await page.goto(APP_URL);
-
-  return { browser, context, page };
-};
-
-const createIdentity = async (page) => {
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await page.getByRole('button', { name: 'Settings' }).waitFor();
-};
-
-const connect = async (a, b) => {
-  const code = page => page.waitForFunction(() => document.querySelectorAll('textarea')[1]?.value.length > 10)
-    .then(() => page.locator('textarea').nth(1).inputValue());
-
-  for (const page of [a, b]) {
-    await page.getByRole('button', { name: 'Settings' }).click();
-    await page.getByRole('button', { name: 'Connections', exact: true }).click();
-    await page.getByRole('button', { name: 'Connect manually' }).click();
-  }
-
-  await a.getByRole('button', { name: 'Host' }).click();
-  await b.locator('textarea').first().fill(await code(a));
-  await b.getByRole('button', { name: 'Join' }).click();
-  await a.locator('textarea').first().fill(await code(b));
-  await a.getByRole('button', { name: 'Connect', exact: true }).click();
-  await a.getByText('Connected. Say hi!').last().waitFor({ timeout: 30000 });
-  await b.getByText('Connected. Say hi!').last().waitFor({ timeout: 30000 });
-};
-
-// A contact with the manual connection's id, so its chat is saved and listed like a contact's. Shown as connected,
-// so opening it doesn't try to connect through relays (which would replace the manual connection).
-const pretendContact = page => page.evaluate(async () => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const { contactAdded } = await import('/web-rtc-chat/src/store/contacts/contactsSlice.ts');
-  const { sessionStatusChanged } = await import('/web-rtc-chat/src/store/sessions/sessionsSlice.ts');
-  const { SessionStatus } = await import('/web-rtc-chat/src/store/sessions/types.ts');
-  const { newContactKey } = await import('/web-rtc-chat/src/core/identity/newContactKey.ts');
-  const { contactKeys } = await import('/web-rtc-chat/src/core/identity/contactKeys.ts');
-  const key = await newContactKey();
-
-  contactKeys.set('manual', key);
-  store.dispatch(contactAdded({
-    id: 'manual',
-    name: 'Peer',
-    favourite: false,
-    blocked: false,
-    archived: false,
-    verified: true,
-    safety: 'test',
-    identity: 'x',
-    myKey: key.publicKey,
-    secrets: ['s'.repeat(43)],
-    sendSecret: 's'.repeat(43),
-    lastConnected: null,
-  }));
-  store.dispatch(sessionStatusChanged({ key: 'manual', status: SessionStatus.Connected }));
-});
-
-const dispatchIn = (page, module, name, payload) => page.evaluate(async ({ m, n, p }) => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const actions = await import(`/web-rtc-chat/src/${m}`);
-
-  store.dispatch(actions[n](...p));
-}, { m: module, n: name, p: payload });
-
-const select = (page, key) => dispatchIn(page, 'store/thunks/chat/selectConversation.ts', 'selectConversation', [key]);
-
-const messages = page => page.evaluate(async () => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-
-  return store.getState().chat.conversations.manual ?? [];
-});
+const select = (page, key) => dispatch(page, 'store/thunks/chat/selectConversation.ts', 'selectConversation', key);
 
 const byText = async (page, text) => (await messages(page)).find(m => m.text === text);
-
-const sendText = (page, text) => dispatchIn(page, 'store/thunks/chat/sendMessage.ts', 'sendMessage', [KEY, text]);
 
 // The batches and confirmations this page sends from now on, and, with each confirmation, which of its messages were
 // saved by then. `lose`: they don't go, as when a connection breaks.
@@ -168,7 +84,7 @@ const saves = (page, how) => page.evaluate(async (h) => {
   }
 }, how);
 
-const sendPending = page => dispatchIn(page, 'store/thunks/chat/sendPending.ts', 'sendPending', [KEY]);
+const sendPending = page => dispatch(page, 'store/thunks/chat/sendPending.ts', 'sendPending', KEY);
 
 const pending = async (page, text) => (await byText(page, text))?.pending === true;
 
@@ -186,8 +102,6 @@ const pair = async (typeB, nameB) => {
   const b = await user(typeB, 'B');
 
   try {
-    await createIdentity(a.page);
-    await createIdentity(b.page);
     await connect(a.page, b.page);
     await pretendContact(a.page);
     await pretendContact(b.page);
@@ -239,9 +153,9 @@ const pair = async (typeB, nameB) => {
     await watch(a.page, true);
     await sendText(a.page, 'four');
     await sendText(a.page, 'five');
-    await dispatchIn(a.page, 'store/thunks/chat/editMessage.ts', 'editMessage', [KEY, one.id, 'one, edited']);
-    await dispatchIn(a.page, 'store/thunks/reaction/reactToMessage.ts', 'reactToMessage', [KEY, theirs.id, '👍']);
-    await dispatchIn(a.page, 'store/thunks/chat/deleteMessage.ts', 'deleteMessage', [KEY, two.id, true]);
+    await dispatch(a.page, 'store/thunks/chat/editMessage.ts', 'editMessage', KEY, one.id, 'one, edited');
+    await dispatch(a.page, 'store/thunks/reaction/reactToMessage.ts', 'reactToMessage', KEY, theirs.id, '👍');
+    await dispatch(a.page, 'store/thunks/chat/deleteMessage.ts', 'deleteMessage', KEY, two.id, true);
     await pause(500);
     check((await sent(a.page)).length === 5, 'five changes, each lost');
     await watch(a.page);
@@ -275,10 +189,13 @@ const pair = async (typeB, nameB) => {
     const [four, five] = await Promise.all(['four', 'five'].map(text => byText(a.page, text)));
 
     await watch(a.page);
-    await dispatchIn(a.page, 'store/thunks/chat/deleteMessages.ts', 'deleteMessages', [
+    await dispatch(
+      a.page,
+      'store/thunks/chat/deleteMessages.ts',
+      'deleteMessages',
       KEY,
       [four, five].map(({ id }) => ({ id, everyone: true })),
-    ]);
+    );
     await waitFor('they go', 10, async () => !(await byText(b.page, 'five')));
     check(!(await byText(b.page, 'four')) && !(await byText(b.page, 'five')), 'two deleted together go there');
     check((await sent(a.page)).length === 1, 'in one batch');

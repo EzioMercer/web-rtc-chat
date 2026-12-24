@@ -4,49 +4,16 @@
 // on the other side.
 //   npm run e2e -- camera
 import { chromium } from 'playwright';
-import { APP_URL } from './lib/address.mjs';
+import { connect } from './lib/connect.mjs';
+import { waitFor } from './lib/waitFor.mjs';
+import { newUser } from './lib/newUser.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
-const { check, fail, note, problem } = report;
+const { check, fail, note } = report;
 
-const user = async (name) => {
-  const browser = await chromium.launch({
-    args: [
-      '--use-fake-ui-for-media-stream',
-      // Two fake cameras, so there is one to switch to.
-      '--use-fake-device-for-media-stream=device-count=2',
-      '--autoplay-policy=no-user-gesture-required',
-    ],
-  });
-  const context = await browser.newContext({
-    permissions: ['microphone', 'camera'],
-    viewport: { width: 420, height: 800 },
-  });
-  const page = await context.newPage();
-
-  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
-  await page.goto(APP_URL);
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('button', { name: 'Connections', exact: true }).click();
-  await page.getByRole('button', { name: 'Connect manually' }).click();
-
-  return { browser, page };
-};
-
-const connect = async (a, b) => {
-  const code = page => page.waitForFunction(() => document.querySelectorAll('textarea')[1]?.value.length > 10)
-    .then(() => page.locator('textarea').nth(1).inputValue());
-
-  await a.getByRole('button', { name: 'Host' }).click();
-  await b.locator('textarea').first().fill(await code(a));
-  await b.getByRole('button', { name: 'Join' }).click();
-  await a.locator('textarea').first().fill(await code(b));
-  await a.getByRole('button', { name: 'Connect' }).click();
-  await a.getByText('Connected. Say hi!').waitFor({ timeout: 30000 });
-};
+// Two made-up cameras, so there is one to switch to.
+const user = name => newUser(chromium, name, { media: 2, viewport: { width: 420, height: 800 } });
 
 // Runs `fn` in the page with the manual session and the app's modules at hand.
 const inApp = (page, fn, arg) => page.evaluate(async ([source, value]) => {
@@ -60,20 +27,6 @@ const inApp = (page, fn, arg) => page.evaluate(async ([source, value]) => {
 
   return new Function('ctx', `return (${source})(ctx)`)(ctx);
 }, [fn.toString(), arg]);
-
-const waitFor = async (what, seconds, test) => {
-  for (let i = 0; i < seconds * 4; i += 1) {
-    if (await test()) {
-      return true;
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 250));
-  }
-
-  problem(`timed out: ${what}`);
-
-  return false;
-};
 
 // Whether the page's video (`muted`: our own preview, otherwise theirs) is shown and its picture moves on.
 const videoPlays = (page, muted) => page.evaluate(async (own) => {

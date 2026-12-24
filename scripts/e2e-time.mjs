@@ -8,40 +8,25 @@
 // reload, and the other side's clock a year ahead (their message takes our time when it comes). Pass a folder to get
 // screenshots.
 //   npm run e2e -- time [--shots=folder]
-import { mkdirSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright';
-import { APP_URL } from './lib/address.mjs';
+import { pause } from './lib/pause.mjs';
+import { connect } from './lib/connect.mjs';
+import { waitFor } from './lib/waitFor.mjs';
+import { shot } from './lib/shot.mjs';
+import { openApp } from './lib/openApp.mjs';
+import { createIdentity } from './lib/createIdentity.mjs';
+import { addContact } from './lib/addContact.mjs';
+import { showConnected } from './lib/showConnected.mjs';
+import { dispatch } from './lib/dispatch.mjs';
 import { runParts } from './lib/runParts.mjs';
-import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 import { fakeWorldTime } from './worldTime.mjs';
 
-const SHOTS = process.argv[2];
 const HOUR = 60 * 60_000;
 const DAY = 24 * HOUR;
 const YEAR = 365 * DAY;
 
-const { check, note, problem, section } = report;
-
-if (SHOTS) {
-  mkdirSync(SHOTS, { recursive: true });
-}
-
-const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-
-const waitFor = async (what, seconds, test) => {
-  for (let i = 0; i < seconds * 4; i += 1) {
-    if (await test()) {
-      return true;
-    }
-
-    await pause(250);
-  }
-
-  problem(`timed out: ${what}`);
-
-  return false;
-};
+const { check, section } = report;
 
 // The device clock, moved by the test: Date.now() runs `e2e-shift` ms off (kept across reloads). The app reads the
 // device clock only through Date.now() (lint enforces it); the stopwatch, performance.now(), isn't moved.
@@ -55,33 +40,22 @@ const moveDeviceClock = (page, ms) => page.evaluate(shift => sessionStorage.setI
 
 // `world(hostname)`: what each service says (null: it fails); `delay(hostname)`: how long it takes.
 const user = async (type, name, world, delay) => {
-  // Chromium hides its addresses behind names WebKit can't look up.
-  const browser = await type.launch(type === chromium
-    ? { args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] }
-    : {});
-  // Without the app's worker: Firefox and WebKit let a page's worker make its requests itself, past the test's
-  // answers (see worldTime.mjs).
-  const context = await newContext(browser, {
+  const services = { world, delay: delay ?? (() => 0) };
+  let answers;
+
+  const opened = await openApp(type, name, {
     viewport: { width: 1000, height: 760 },
     locale: 'en-GB',
+    // Without the app's worker: Firefox and WebKit let a page's worker make its requests itself, past the test's
+    // answers (see worldTime.mjs).
     serviceWorkers: 'block',
+    ready: async (context) => {
+      await context.addInitScript(DEVICE_CLOCK);
+      answers = await fakeWorldTime(context, host => services.world(host), host => services.delay(host));
+    },
   });
-  const page = await context.newPage();
-  const services = { world, delay: delay ?? (() => 0) };
 
-  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
-  await context.addInitScript(DEVICE_CLOCK);
-
-  const answers = await fakeWorldTime(context, host => services.world(host), host => services.delay(host));
-
-  return { browser, context, page, services, answers };
-};
-
-const createIdentity = async (page) => {
-  await page.goto(APP_URL);
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await page.getByRole('button', { name: 'Settings' }).waitFor();
+  return { ...opened, services, answers };
 };
 
 // The app's clock as it stands: the world's time known or not, the difference to the device clock, now().
@@ -110,35 +84,12 @@ const savedDifference = page => page.evaluate(async () => {
   return kv.get('clock');
 });
 
-// A contact with the manual connection's id, its chat open (see e2e-unread).
-const pretendContact = page => page.evaluate(async () => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const { contactAdded } = await import('/web-rtc-chat/src/store/contacts/contactsSlice.ts');
-  const { sessionStatusChanged } = await import('/web-rtc-chat/src/store/sessions/sessionsSlice.ts');
-  const { SessionStatus } = await import('/web-rtc-chat/src/store/sessions/types.ts');
-  const { newContactKey } = await import('/web-rtc-chat/src/core/identity/newContactKey.ts');
-  const { contactKeys } = await import('/web-rtc-chat/src/core/identity/contactKeys.ts');
-  const { selectConversation } = await import('/web-rtc-chat/src/store/thunks/chat/selectConversation.ts');
-  const key = await newContactKey();
-
-  contactKeys.set('friend', key);
-  store.dispatch(contactAdded({
-    id: 'friend',
-    name: 'Friend',
-    favourite: false,
-    blocked: false,
-    archived: false,
-    verified: true,
-    safety: 'test',
-    identity: 'x',
-    myKey: key.publicKey,
-    secrets: ['s'.repeat(43)],
-    sendSecret: 's'.repeat(43),
-    lastConnected: null,
-  }));
-  store.dispatch(sessionStatusChanged({ key: 'friend', status: SessionStatus.Connected }));
-  store.dispatch(selectConversation('friend'));
-});
+// A contact whose chat is open.
+const pretendContact = async (page) => {
+  await addContact(page, { id: 'friend', name: 'Friend' });
+  await showConnected(page, 'friend');
+  await dispatch(page, 'store/thunks/chat/selectConversation.ts', 'selectConversation', 'friend');
+};
 
 // Writes a text of ours in `key`'s chat (it waits to be sent) and gives back the message as saved in the store.
 const write = (page, text, key = 'friend') => page.evaluate(async ({ t, k }) => {
@@ -165,13 +116,6 @@ const dayLabels = page => page.evaluate(() => [...document.querySelectorAll('div
 // The browser says it is online again: the app checks the time at once.
 const online = page => page.evaluate(() => window.dispatchEvent(new Event('online')));
 
-const shot = async (page, name) => {
-  if (SHOTS) {
-    await page.waitForTimeout(300);
-    await page.screenshot({ path: `${SHOTS}/${name}.png` });
-  }
-};
-
 const near = (a, b, ms) => Math.abs(a - b) <= ms;
 
 // The services, in one browser.
@@ -183,7 +127,6 @@ const services = async (type, name) => {
   const a = await user(type, name, () => Date.now() + ahead);
 
   // On the setup screen nothing is saved, not even the difference: only once there is an identity.
-  await a.page.goto(APP_URL);
   check(await checked(a.page), 'the world\'s time is known on the setup screen');
   check(await savedDifference(a.page) === undefined, 'nothing is saved before there is an identity');
   await createIdentity(a.page);
@@ -260,10 +203,7 @@ const services = async (type, name) => {
   // A temporary identity saves nothing, not even the difference.
   const temporary = await user(type, name, () => Date.now() + HOUR);
 
-  await temporary.page.goto(APP_URL);
-  await temporary.page.getByText('Temporary', { exact: true }).click();
-  await temporary.page.getByRole('button', { name: 'Create my identity' }).click();
-  await temporary.page.getByRole('button', { name: 'Settings' }).waitFor();
+  await createIdentity(temporary.page, { protection: 'Temporary' });
   check(await checked(temporary.page), 'a temporary identity knows the world\'s time');
   await pause(500);
   check(await savedDifference(temporary.page) === undefined, 'but saves nothing of it');
@@ -435,25 +375,6 @@ const deviceClock = async (type, name) => {
   await a.browser.close();
 };
 
-const connect = async (a, b) => {
-  const code = page => page.waitForFunction(() => document.querySelectorAll('textarea')[1]?.value.length > 10)
-    .then(() => page.locator('textarea').nth(1).inputValue());
-
-  for (const page of [a, b]) {
-    await page.getByRole('button', { name: 'Settings' }).click();
-    await page.getByRole('button', { name: 'Connections', exact: true }).click();
-    await page.getByRole('button', { name: 'Connect manually' }).click();
-  }
-
-  await a.getByRole('button', { name: 'Host' }).click();
-  await b.locator('textarea').first().fill(await code(a));
-  await b.getByRole('button', { name: 'Join' }).click();
-  await a.locator('textarea').first().fill(await code(b));
-  await a.getByRole('button', { name: 'Connect', exact: true }).click();
-  await a.getByText('Connected. Say hi!').last().waitFor({ timeout: 30000 });
-  await b.getByText('Connected. Say hi!').last().waitFor({ timeout: 30000 });
-};
-
 // The other side's clock a year ahead, with no service to correct it: it can't touch our chat.
 const theirClock = async (typeB, nameB) => {
   section(`Chromium and ${nameB}: their clock a year ahead`);
@@ -462,7 +383,6 @@ const theirClock = async (typeB, nameB) => {
   const b = await user(typeB, nameB, () => null);
 
   await createIdentity(a.page);
-  await b.page.goto(APP_URL);
   await moveDeviceClock(b.page, YEAR);
   await b.page.reload();
   await createIdentity(b.page);

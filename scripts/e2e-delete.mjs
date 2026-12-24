@@ -9,100 +9,28 @@
 // Chromium with WebKit (Firefox can't connect to another browser in the cloud container).
 //   npm run e2e -- delete
 import { chromium, webkit } from 'playwright';
-import { APP_URL } from './lib/address.mjs';
+import { pause } from './lib/pause.mjs';
+import { connect } from './lib/connect.mjs';
+import { waitFor } from './lib/waitFor.mjs';
+import { dispatch } from './lib/dispatch.mjs';
+import { newUser } from './lib/newUser.mjs';
+import { addContact } from './lib/addContact.mjs';
+import { savedPieces } from './lib/savedPieces.mjs';
+import { inMemory } from './lib/inMemory.mjs';
+import { sendPendingIn } from './lib/sendPendingIn.mjs';
+import { sendText } from './lib/sendText.mjs';
+import { messages } from './lib/messages.mjs';
 import { runParts } from './lib/runParts.mjs';
-import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
 const KEY = 'manual';
 
-const { check, note, problem, section } = report;
+const { check, section } = report;
 
-const waitFor = async (what, seconds, test) => {
-  for (let i = 0; i < seconds * 4; i += 1) {
-    if (await test()) {
-      return true;
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 250));
-  }
-
-  problem(`timed out: ${what}`);
-
-  return false;
-};
-
-const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-
-const user = async (type, name) => {
-  // Chromium hides its addresses behind names WebKit can't look up.
-  const browser = await type.launch(type === chromium
-    ? { args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] }
-    : {});
-  const context = await newContext(browser, {
-    viewport: { width: 1000, height: 800 },
-    permissions: type === chromium ? ['geolocation', 'clipboard-read', 'clipboard-write'] : ['geolocation'],
-    geolocation: { latitude: 40.4093, longitude: 49.8671, accuracy: 10 },
-  });
-  const page = await context.newPage();
-
-  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
-  await page.goto(APP_URL);
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await page.getByRole('button', { name: 'Settings' }).waitFor();
-
-  return { browser, context, page };
-};
-
-const connect = async (a, b) => {
-  const code = page => page.waitForFunction(() => document.querySelectorAll('textarea')[1]?.value.length > 10)
-    .then(() => page.locator('textarea').nth(1).inputValue());
-
-  for (const page of [a, b]) {
-    await page.getByRole('button', { name: 'Settings' }).click();
-    await page.getByRole('button', { name: 'Connections', exact: true }).click();
-    await page.getByRole('button', { name: 'Connect manually' }).click();
-  }
-
-  await a.getByRole('button', { name: 'Host' }).click();
-  await b.locator('textarea').first().fill(await code(a));
-  await b.getByRole('button', { name: 'Join' }).click();
-  await a.locator('textarea').first().fill(await code(b));
-  await a.getByRole('button', { name: 'Connect', exact: true }).click();
-  await a.getByText('Connected. Say hi!').last().waitFor({ timeout: 30000 });
-  await b.getByText('Connected. Say hi!').last().waitFor({ timeout: 30000 });
-};
-
-// A contact with the manual connection's id, so its chat is saved like a contact's.
-const pretendContact = page => page.evaluate(async () => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const { contactAdded } = await import('/web-rtc-chat/src/store/contacts/contactsSlice.ts');
-  const { newContactKey } = await import('/web-rtc-chat/src/core/identity/newContactKey.ts');
-  const { contactKeys } = await import('/web-rtc-chat/src/core/identity/contactKeys.ts');
-  const key = await newContactKey();
-
-  contactKeys.set('manual', key);
-  store.dispatch(contactAdded({
-    id: 'manual',
-    name: 'Peer',
-    favourite: false,
-    blocked: false,
-    archived: false,
-    verified: true,
-    safety: 'test',
-    identity: 'x',
-    myKey: key.publicKey,
-    secrets: ['s'.repeat(43)],
-    sendSecret: 's'.repeat(43),
-    lastConnected: null,
-  }));
-});
-
-const messages = page => page.evaluate(async () => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-
-  return store.getState().chat.conversations.manual ?? [];
+const user = (type, name) => newUser(type, name, {
+  viewport: { width: 1000, height: 800 },
+  permissions: type === chromium ? ['geolocation', 'clipboard-read', 'clipboard-write'] : ['geolocation'],
+  geolocation: { latitude: 40.4093, longitude: 49.8671, accuracy: 10 },
 });
 
 const find = async (page, test) => (await messages(page)).find(test);
@@ -111,13 +39,6 @@ const find = async (page, test) => (await messages(page)).find(test);
 const FILE = 1;
 const LOCATION = 2;
 const DELETED = 3;
-
-const sendText = (page, text) => page.evaluate(async (t) => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const { sendMessage } = await import('/web-rtc-chat/src/store/thunks/chat/sendMessage.ts');
-
-  store.dispatch(sendMessage('manual', t));
-}, text);
 
 // `random`: bytes that don't zip, so they travel at full size.
 const sendFile = (page, name, size, random) => page.evaluate(async ({ n, s, r }) => {
@@ -160,37 +81,12 @@ const deleteWhenSeen = (page, test) => page.evaluate(async (source) => {
   look();
 }, test.toString());
 
-// Saved pieces of a file of the chat.
-const savedPieces = (page, id) => page.evaluate(async (fileId) => {
-  const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
-  const { fileStore } = await import('/web-rtc-chat/src/core/storage/fileStore.ts');
-  const { kv } = await import('/web-rtc-chat/src/core/storage/kv.ts');
-  const blobs = await data.blobs();
-  const place = await kv.get('store') ?? 0;
-  let count = 0;
-
-  for (const { blob } of (await data.attachments()).filter(a => a.chat === 'manual' && a.message === fileId)) {
-    const row = blobs.find(b => b.id === blob);
-
-    count += row ? await fileStore.have({ blob, size: row.size, count: row.count }, place) : 0;
-  }
-
-  return count;
-}, id);
-
 // Whether content is saved under this id.
 const hasPieces = (page, blob) => page.evaluate(async (id) => {
   const { fileStore } = await import('/web-rtc-chat/src/core/storage/fileStore.ts');
 
   return (await fileStore.owners()).includes(id);
 }, blob);
-
-const inMemory = (page, id) => page.evaluate(async (fileId) => {
-  const { memoryFiles } = await import('/web-rtc-chat/src/core/history/memoryFiles.ts');
-  const { memoryFileKey } = await import('/web-rtc-chat/src/core/history/memoryFileKey.ts');
-
-  return memoryFiles.has(memoryFileKey('manual', fileId));
-}, id);
 
 // Opens a message's menu (right button, or a finger held on it) and picks `item`; "Delete" then answers its
 // question as it comes (Delete for everyone not ticked). Returns the question's text, or null when none came.
@@ -237,26 +133,12 @@ const menuItems = async (page, bubble) => {
   return items;
 };
 
-const dispatchIn = (page, module, name, payload) => page.evaluate(async ({ m, n, p }) => {
-  const { store: appStore } = await import('/web-rtc-chat/src/store/store.ts');
-  const actions = await import(`/web-rtc-chat/src/${m}`);
-
-  appStore.dispatch(actions[n](p));
-}, { m: module, n: name, p: payload });
-
 const slice = 'store/chat/chatSlice.ts';
 
 const waitingIn = page => page.evaluate(async () => {
   const { store: appStore } = await import('/web-rtc-chat/src/store/store.ts');
 
   return appStore.getState().chat.waiting.manual ?? [];
-});
-
-const sendPendingIn = page => page.evaluate(async () => {
-  const { store: appStore } = await import('/web-rtc-chat/src/store/store.ts');
-  const { sendPending } = await import('/web-rtc-chat/src/store/thunks/chat/sendPending.ts');
-
-  appStore.dispatch(sendPending('manual'));
 });
 
 // The bubble of a text (it also shows the time, so its text is more than the message's).
@@ -278,8 +160,8 @@ const run = async (typeB, nameB) => {
   const b = await user(typeB, nameB);
 
   await connect(a.page, b.page);
-  await pretendContact(a.page);
-  await pretendContact(b.page);
+  await addContact(a.page, { id: 'manual', name: 'Peer' });
+  await addContact(b.page, { id: 'manual', name: 'Peer' });
 
   // Texts: B deletes one of A's, with the right button.
   await sendText(a.page, 'first text');
@@ -337,7 +219,7 @@ const run = async (typeB, nameB) => {
   check(Boolean(await find(a.page, m => m.text === 'from B')), 'and they keep it');
 
   // A text that hasn't gone anywhere: ◷, and Don't send removes it without a question.
-  await dispatchIn(b.page, slice, 'messageQueued', { key: KEY, id: 'waiting1', text: 'never sent' });
+  await dispatch(b.page, slice, 'messageQueued', { key: KEY, id: 'waiting1', text: 'never sent' });
   check(await markOf(b.page, 'never sent') === 'Not sent yet', 'a text not sent yet shows ◷');
   check(
     (await menuItems(b.page, b.page.getByText('never sent'))).join()
@@ -354,15 +236,15 @@ const run = async (typeB, nameB) => {
   check(!(await find(a.page, m => m.text === 'never sent')), 'and never sent');
 
   // Sent but not confirmed: ✓ and Delete; the connection breaks: ◷ again.
-  await dispatchIn(b.page, slice, 'messageQueued', { key: KEY, id: 'onway1', text: 'on its way' });
-  await dispatchIn(b.page, slice, 'messagesSent', { key: KEY, ids: ['onway1'] });
+  await dispatch(b.page, slice, 'messageQueued', { key: KEY, id: 'onway1', text: 'on its way' });
+  await dispatch(b.page, slice, 'messagesSent', { key: KEY, ids: ['onway1'] });
   check(await markOf(b.page, 'on its way') === 'Sent', 'a text the connection took shows ✓');
   check(
     (await menuItems(b.page, b.page.getByText('on its way'))).join()
     === 'Reply,Edit,Forward,Copy text,Pin,Select,Delete',
     'its menu: Reply, Edit, Forward, Copy text, Pin, Delete',
   );
-  await dispatchIn(b.page, slice, 'connectionLost', KEY);
+  await dispatch(b.page, slice, 'connectionLost', KEY);
   check(
     await markOf(b.page, 'on its way') === 'Will be sent again',
     'when the connection breaks it shows ↻ (it went out once)',
@@ -374,9 +256,9 @@ const run = async (typeB, nameB) => {
   );
 
   // Don't send picked from a menu opened while it hadn't left, after it went out: it asks instead.
-  await dispatchIn(b.page, slice, 'messageQueued', { key: KEY, id: 'race1', text: 'just leaving' });
+  await dispatch(b.page, slice, 'messageQueued', { key: KEY, id: 'race1', text: 'just leaving' });
   await b.page.getByText('just leaving').click({ button: 'right' });
-  await dispatchIn(b.page, slice, 'messagesSent', { key: KEY, ids: ['race1'] });
+  await dispatch(b.page, slice, 'messagesSent', { key: KEY, ids: ['race1'] });
   check(
     await b.page.getByRole('menuitem', { name: 'Don\'t send' }).count() === 1,
     'an open menu keeps what it offered',
@@ -393,7 +275,7 @@ const run = async (typeB, nameB) => {
     await waitFor('A gets it', 10, async () => Boolean(await find(a.page, m => m.text === 'on its way'))),
     'the waiting text goes when the connection is there',
   );
-  await dispatchIn(b.page, slice, 'messageQueued', { key: KEY, id: 'late1', text: 'written first' });
+  await dispatch(b.page, slice, 'messageQueued', { key: KEY, id: 'late1', text: 'written first' });
   await pause(1500);
   await sendText(a.page, 'answered later');
   await waitFor('B gets the answer', 10, async () => Boolean(await find(b.page, m => m.text === 'answered later')));
@@ -410,8 +292,8 @@ const run = async (typeB, nameB) => {
   check(ownOrder.indexOf('written first') < ownOrder.indexOf('answered later'), 'on its own side it stays first');
 
   // Not confirmed for days: it still waits, with Don't send, and goes by itself once a connection takes it.
-  await dispatchIn(b.page, slice, 'messageQueued', { key: KEY, id: 'old1', text: 'still waiting' });
-  await dispatchIn(b.page, slice, 'messagesExpired', Date.now() + 3 * 24 * 60 * 60_000);
+  await dispatch(b.page, slice, 'messageQueued', { key: KEY, id: 'old1', text: 'still waiting' });
+  await dispatch(b.page, slice, 'messagesExpired', Date.now() + 3 * 24 * 60 * 60_000);
   check(await markOf(b.page, 'still waiting') === 'Not sent yet', 'days later it still waits');
   check(
     (await menuItems(b.page, b.page.getByText('still waiting'))).join()
@@ -465,7 +347,7 @@ const run = async (typeB, nameB) => {
   );
 
   // A sends it again (as if B's confirmation was lost): B, who deleted it, only confirms.
-  await dispatchIn(a.page, slice, 'fileWaiting', { key: KEY, id: ourNotes.id });
+  await dispatch(a.page, slice, 'fileWaiting', { key: KEY, id: ourNotes.id });
   await sendPendingIn(a.page);
   check(
     await waitFor('A done', 10, async () => (await find(a.page, m => m.id === ourNotes.id))?.status === 1),
@@ -479,7 +361,7 @@ const run = async (typeB, nameB) => {
 
   const kept = await find(a.page, m => m.name === 'kept.txt');
 
-  await dispatchIn(a.page, slice, 'fileWaiting', { key: KEY, id: kept.id });
+  await dispatch(a.page, slice, 'fileWaiting', { key: KEY, id: kept.id });
   await sendPendingIn(a.page);
   check(
     await waitFor('A done', 10, async () => (await find(a.page, m => m.id === kept.id))?.status === 1),
@@ -650,7 +532,7 @@ const run = async (typeB, nameB) => {
 
   // One of B's that can't go (the connection never takes it), then more than 50 messages after it: it is still on
   // the waiting list, however far back.
-  await dispatchIn(b.page, slice, 'messageQueued', { key: KEY, id: 'deep', text: 'deep waiting' });
+  await dispatch(b.page, slice, 'messageQueued', { key: KEY, id: 'deep', text: 'deep waiting' });
 
   // Deleting an older message keeps the chat where it is.
   for (let i = 0; i < 60; i += 1) {
@@ -709,7 +591,7 @@ const run = async (typeB, nameB) => {
 
   // Days pass: the markers stay (they go a minute into the next connection, see markersAfterOpen; the unit tests
   // cover that), and ours keeps waiting.
-  await dispatchIn(b.page, slice, 'messagesExpired', Date.now() + 3 * 24 * 60 * 60_000);
+  await dispatch(b.page, slice, 'messagesExpired', Date.now() + 3 * 24 * 60 * 60_000);
   check((await messages(b.page)).some(m => m.kind === DELETED), 'days later their markers are still kept');
   check((await find(b.page, m => m.id === 'deep'))?.pending === true, 'and the text far back still waits');
 

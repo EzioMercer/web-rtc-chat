@@ -6,109 +6,33 @@
 // set when the connection closes, kept after a reload, and the header for older times. Chromium with Chromium, then
 // Chromium with WebKit.
 //   npm run e2e -- last-connected [--shots=folder]
-import { mkdirSync } from 'node:fs';
 import { chromium, webkit } from 'playwright';
-import { APP_URL } from './lib/address.mjs';
+import { connect } from './lib/connect.mjs';
+import { waitFor } from './lib/waitFor.mjs';
+import { SHOTS } from './lib/shots.mjs';
+import { openApp } from './lib/openApp.mjs';
+import { createIdentity } from './lib/createIdentity.mjs';
+import { addContact } from './lib/addContact.mjs';
+import { moveSession } from './lib/moveSession.mjs';
 import { runParts } from './lib/runParts.mjs';
-import { newContext } from './newContext.mjs';
 import { report } from './report.mjs';
 
-const SHOTS = process.argv[2];
+const { check, section } = report;
 
-const { check, note, problem, section } = report;
-
-const waitFor = async (what, seconds, test) => {
-  for (let i = 0; i < seconds * 4; i += 1) {
-    if (await test()) {
-      return true;
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 250));
-  }
-
-  problem(`timed out: ${what}`);
-
-  return false;
-};
-
-const createIdentity = async (page) => {
-  await page.goto(APP_URL);
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await page.getByRole('button', { name: 'Settings' }).waitFor();
-};
-
-const user = async (type, name, options = {}) => {
-  // Chromium hides its addresses behind names WebKit can't look up.
-  const browser = await type.launch(type === chromium
-    ? { args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] }
-    : {});
-  const context = await newContext(browser, {
-    viewport: { width: 1000, height: 700 },
-    locale: 'en-GB',
-    // Sharp screenshots for people to look at.
-    deviceScaleFactor: SHOTS ? 2 : 1,
-    ...options,
-  });
-  const page = await context.newPage();
-
-  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
-
-  return { browser, context, page };
-};
-
-const connect = async (a, b) => {
-  const code = page => page.waitForFunction(() => document.querySelectorAll('textarea')[1]?.value.length > 10)
-    .then(() => page.locator('textarea').nth(1).inputValue());
-
-  for (const page of [a, b]) {
-    await page.getByRole('button', { name: 'Settings' }).click();
-    await page.getByRole('button', { name: 'Connections', exact: true }).click();
-    await page.getByRole('button', { name: 'Connect manually' }).click();
-  }
-
-  await a.getByRole('button', { name: 'Host' }).click();
-  await b.locator('textarea').first().fill(await code(a));
-  await b.getByRole('button', { name: 'Join' }).click();
-  await a.locator('textarea').first().fill(await code(b));
-  await a.getByRole('button', { name: 'Connect', exact: true }).click();
-  await a.getByText('Connected. Say hi!').last().waitFor({ timeout: 30000 });
-  await b.getByText('Connected. Say hi!').last().waitFor({ timeout: 30000 });
-};
+const user = (type, name, options = {}) => openApp(type, name, {
+  viewport: { width: 1000, height: 700 },
+  locale: 'en-GB',
+  // Sharp screenshots for people to look at.
+  deviceScaleFactor: SHOTS ? 2 : 1,
+  ...options,
+});
 
 // A verified contact, and the manual connection moved under its id, so the chat pane shows it and its time is noted
-// like a contact's. Shown as connected, so opening it doesn't try the relays.
-const pretendContact = page => page.evaluate(async () => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const { contactAdded } = await import('/web-rtc-chat/src/store/contacts/contactsSlice.ts');
-  const { sessionStatusChanged } = await import('/web-rtc-chat/src/store/sessions/sessionsSlice.ts');
-  const { SessionStatus } = await import('/web-rtc-chat/src/store/sessions/types.ts');
-  const { newContactKey } = await import('/web-rtc-chat/src/core/identity/newContactKey.ts');
-  const { contactKeys } = await import('/web-rtc-chat/src/core/identity/contactKeys.ts');
-  const { sessions } = await import('/web-rtc-chat/src/core/webrtc/state.ts');
-  const key = await newContactKey();
-  const session = sessions.get('manual');
-
-  sessions.delete('manual');
-  session.key = 'peer';
-  sessions.set('peer', session);
-  contactKeys.set('peer', key);
-  store.dispatch(contactAdded({
-    id: 'peer',
-    name: 'Peer',
-    favourite: false,
-    blocked: false,
-    archived: false,
-    verified: true,
-    safety: 'test',
-    identity: 'x',
-    myKey: key.publicKey,
-    secrets: ['s'.repeat(43)],
-    sendSecret: 's'.repeat(43),
-    lastConnected: null,
-  }));
-  store.dispatch(sessionStatusChanged({ key: 'peer', status: SessionStatus.Connected }));
-});
+// like a contact's.
+const pretendContact = async (page) => {
+  await addContact(page, { id: 'peer', name: 'Peer' });
+  await moveSession(page);
+};
 
 const lastConnected = page => page.evaluate(async () => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
@@ -175,8 +99,6 @@ const words = async () => {
   section('words');
 
   const { browser, page } = await user(chromium, 'W', { timezoneId: 'Europe/Berlin' });
-
-  await page.goto(APP_URL);
 
   const results = await page.evaluate(async () => {
     const { formatLastConnected } = await import('/web-rtc-chat/src/utils/formatLastConnected.ts');
@@ -354,10 +276,6 @@ const flow = async (type, name) => {
 
   await a.browser.close();
 };
-
-if (SHOTS) {
-  mkdirSync(SHOTS, { recursive: true });
-}
 
 await runParts({
   'words': words,

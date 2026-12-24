@@ -9,13 +9,14 @@
 // the right, arrows turned round), and in Chromium a change of the browser's languages followed while following the
 // device.
 //   npm run e2e -- language [--shots=folder]
-import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { chromium, devices, firefox, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { SHOTS } from './lib/shots.mjs';
+import { createIdentity } from './lib/createIdentity.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
-const SHOTS = process.argv[2];
 // Every language file, by code, to know what each should show.
 const LOCALES = Object.fromEntries(readdirSync(new URL('../src/locales/', import.meta.url))
   .filter(file => file.endsWith('.json'))
@@ -192,7 +193,6 @@ const deletable = page => page.locator('[role="dialog"] li:has(> button + button
 
 const shoot = async (page, name) => {
   if (SHOTS) {
-    mkdirSync(SHOTS, { recursive: true });
     await page.screenshot({ path: `${SHOTS}/${name}.png` });
   }
 };
@@ -398,8 +398,7 @@ const run = async (type, name) => {
   const smallPage = await small.newPage();
 
   await smallPage.goto(APP_URL);
-  await smallPage.getByText('No protection', { exact: true }).click();
-  await smallPage.getByRole('button', { name: 'Create my identity' }).click();
+  await createIdentity(smallPage);
   await smallPage.getByRole('button', { name: 'Settings' }).click();
 
   let smallLanguage = 'en';

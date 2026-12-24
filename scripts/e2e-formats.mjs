@@ -7,14 +7,14 @@
 // only for a language with its own, and the phone field's countries named in the app's language. The clock is set to
 // Monday 9 February 2026, 13:05.
 //   npm run e2e -- formats [--shots=folder]
-import { mkdirSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
+import { SHOTS } from './lib/shots.mjs';
+import { createIdentity } from './lib/createIdentity.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 import { blockWorldTime } from './worldTime.mjs';
 
-const SHOTS = process.argv[2];
 const NOW = new Date(2026, 1, 9, 13, 5);
 
 const { check, note, section } = report;
@@ -29,7 +29,6 @@ const same = (got, want, what) => check(
 
 const shoot = async (page, name) => {
   if (SHOTS) {
-    mkdirSync(SHOTS, { recursive: true });
     await page.screenshot({ path: `${SHOTS}/${name}.png` });
   }
 };
@@ -221,8 +220,7 @@ const run = async (type, name) => {
   await blockWorldTime(page);
   await page.clock.install({ time: NOW });
   await page.goto(APP_URL);
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
+  await createIdentity(page);
 
   // A chat with messages on several days, open beside Settings.
   await page.getByRole('button', { name: 'Settings' }).click();
@@ -434,8 +432,7 @@ const travel = async () => {
   await blockWorldTime(page);
   await goTo('America/New_York');
   await page.goto(APP_URL);
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
+  await createIdentity(page);
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Connections', exact: true }).click();
   await page.getByRole('button', { name: 'Connect manually' }).click();

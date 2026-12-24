@@ -6,6 +6,7 @@
 // B=chromium C=chromium picks other browsers.
 import { chromium, firefox, webkit } from 'playwright';
 import { realBuild } from './lib/realBuild.mjs';
+import { newUser } from './lib/newUser.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { serveApp } from './lib/serveApp.mjs';
 import { tempDir } from './lib/tempDir.mjs';
@@ -21,23 +22,16 @@ const fail = (message) => {
   finish();
 };
 
-const user = async (type, name, appUrl) => {
-  // In the cloud container the internet is reached through a proxy whose certificate only Chromium trusts, and
-  // .local addresses (which browsers use to hide local IPs) can't be looked up.
-  const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: '127.0.0.1' } : undefined;
-  const browser = await type.launch(type === chromium
-    ? { args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] }
-    : { proxy, firefoxUserPrefs: { 'media.peerconnection.ice.obfuscate_host_addresses': false } });
-  const page = await (await browser.newContext({ ignoreHTTPSErrors: type !== chromium })).newPage();
-
-  page.on('pageerror', err => note(`[${name} error] ${err.message}`));
-  await page.goto(appUrl);
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await page.getByRole('button', { name: 'Add contact' }).waitFor();
-
-  return page;
-};
+const user = async (type, name, url) => (await newUser(type, name, {
+  url,
+  // In the cloud container the internet is reached through a proxy whose certificate only Chromium trusts.
+  ...(type === chromium
+    ? {}
+    : {
+        proxy: process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: '127.0.0.1' } : undefined,
+        ignoreHTTPSErrors: true,
+      }),
+})).page;
 
 const safetyCode = async page => (await page.getByRole('list', { name: 'Safety code' }).innerText()).replace(/\s+/g, ' ');
 

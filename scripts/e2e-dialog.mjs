@@ -6,47 +6,19 @@
 // the backup's progress over a window (nothing closes it), and a window over a full-screen element. In Chromium,
 // Firefox and WebKit.
 //   npm run e2e -- dialog [--shots=folder]
-import { mkdirSync } from 'node:fs';
 import { chromium, devices, firefox, webkit } from 'playwright';
-import { APP_URL } from './lib/address.mjs';
+import { SHOTS } from './lib/shots.mjs';
+import { shot } from './lib/shot.mjs';
+import { addContact } from './lib/addContact.mjs';
+import { newUser } from './lib/newUser.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
-const SHOTS = process.argv[2];
 const WIDE = { width: 1000, height: 700 };
 
 const { note, section } = report;
 
 const check = (what, ok) => report.check(ok, what);
-
-const shot = async (page, name) => {
-  if (SHOTS) {
-    await page.screenshot({ path: `${SHOTS}/${name}.png` });
-  }
-};
-
-const addContact = (page, contact) => page.evaluate(async (contact) => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const { contactAdded } = await import('/web-rtc-chat/src/store/contacts/contactsSlice.ts');
-  const { newContactKey } = await import('/web-rtc-chat/src/core/identity/newContactKey.ts');
-  const { contactKeys } = await import('/web-rtc-chat/src/core/identity/contactKeys.ts');
-  const key = await newContactKey();
-
-  contactKeys.set(contact.id, key);
-  store.dispatch(contactAdded({
-    favourite: false,
-    blocked: false,
-    archived: false,
-    verified: false,
-    safety: 'test',
-    identity: 'x',
-    myKey: key.publicKey,
-    secrets: [contact.id.padEnd(43, 's')],
-    sendSecret: contact.id.padEnd(43, 's'),
-    lastConnected: null,
-    ...contact,
-  }));
-}, contact);
 
 const backup = (page, running) => page.evaluate(async (running) => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
@@ -108,17 +80,12 @@ const openSettings = async (page) => {
 const run = async (type) => {
   section(type.name());
 
-  const browser = await type.launch();
-  const context = await browser.newContext({ viewport: WIDE, locale: 'en-GB', deviceScaleFactor: SHOTS ? 2 : 1 });
-  const page = await context.newPage();
+  const { browser, page } = await newUser(type, type.name(), {
+    viewport: WIDE,
+    locale: 'en-GB',
+    deviceScaleFactor: SHOTS ? 2 : 1,
+  });
   const settings = page.getByRole('dialog', { name: 'Settings' });
-  const settingsButton = page.getByRole('button', { name: 'Settings' });
-
-  page.on('pageerror', err => note(`[page error] ${err.message}`));
-  await page.goto(APP_URL);
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await settingsButton.waitFor();
 
   // Opening: on top, the window itself focused (no field to focus), the page behind out of reach.
   check('Settings: the card animates in', await opensAnimated(page, '[aria-label="Settings"]'));
@@ -311,15 +278,8 @@ const run = async (type) => {
 const phone = async () => {
   section('chromium, phone');
 
-  const browser = await chromium.launch();
-  const context = await browser.newContext({ ...devices['Pixel 7'], locale: 'en-GB' });
-  const page = await context.newPage();
+  const { browser, page } = await newUser(chromium, 'phone', { device: devices['Pixel 7'], locale: 'en-GB' });
 
-  page.on('pageerror', err => note(`[page error] ${err.message}`));
-  await page.goto(APP_URL);
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await page.getByRole('button', { name: 'Settings' }).waitFor();
   await addContact(page, { id: 'anna', name: 'Anna' });
   await page.getByRole('button', { name: 'Contacts', exact: true }).click();
   await page.getByRole('dialog', { name: 'Contacts' }).getByRole('button', { name: 'Anna' }).tap();
@@ -337,10 +297,6 @@ const phone = async () => {
   );
   await browser.close();
 };
-
-if (SHOTS) {
-  mkdirSync(SHOTS, { recursive: true });
-}
 
 await runParts({
   chromium: () => run(chromium),

@@ -3,48 +3,20 @@
 // accents) and their phone number; nothing found; a tap opens the chat and closes the window; no contacts yet; a
 // phone-sized window with nothing wider than the screen. In Chromium, Firefox and WebKit.
 //   npm run e2e -- contacts [--shots=folder]
-import { mkdirSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright';
-import { APP_URL } from './lib/address.mjs';
+import { SHOTS } from './lib/shots.mjs';
+import { shot } from './lib/shot.mjs';
+import { addContact } from './lib/addContact.mjs';
+import { newUser } from './lib/newUser.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
-const SHOTS = process.argv[2];
 const WIDE = { width: 1000, height: 700 };
 const PHONE = { width: 390, height: 760 };
 
-const { note, section } = report;
+const { section } = report;
 
 const check = (what, ok) => report.check(ok, what);
-
-const shot = async (page, name) => {
-  if (SHOTS) {
-    await page.screenshot({ path: `${SHOTS}/${name}.png` });
-  }
-};
-
-const addContact = (page, contact) => page.evaluate(async (contact) => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const { contactAdded } = await import('/web-rtc-chat/src/store/contacts/contactsSlice.ts');
-  const { newContactKey } = await import('/web-rtc-chat/src/core/identity/newContactKey.ts');
-  const { contactKeys } = await import('/web-rtc-chat/src/core/identity/contactKeys.ts');
-  const key = await newContactKey();
-
-  contactKeys.set(contact.id, key);
-  store.dispatch(contactAdded({
-    favourite: false,
-    blocked: false,
-    archived: false,
-    verified: false,
-    safety: 'test',
-    identity: 'x',
-    myKey: key.publicKey,
-    secrets: [contact.id.padEnd(43, 's')],
-    sendSecret: contact.id.padEnd(43, 's'),
-    lastConnected: null,
-    ...contact,
-  }));
-}, contact);
 
 const selected = page => page.evaluate(async () => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
@@ -59,15 +31,11 @@ const shownNames = dialog => dialog.locator('li button').evaluateAll(
 const run = async (type) => {
   section(type.name());
 
-  const browser = await type.launch();
-  const context = await browser.newContext({ viewport: WIDE, locale: 'en-GB', deviceScaleFactor: SHOTS ? 2 : 1 });
-  const page = await context.newPage();
-
-  page.on('pageerror', err => note(`[page error] ${err.message}`));
-  await page.goto(APP_URL);
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await page.getByRole('button', { name: 'Settings' }).waitFor();
+  const { browser, page } = await newUser(type, type.name(), {
+    viewport: WIDE,
+    locale: 'en-GB',
+    deviceScaleFactor: SHOTS ? 2 : 1,
+  });
 
   const button = page.getByRole('button', { name: 'Contacts', exact: true });
   const dialog = page.getByRole('dialog', { name: 'Contacts' });
@@ -135,10 +103,6 @@ const run = async (type) => {
 
   await browser.close();
 };
-
-if (SHOTS) {
-  mkdirSync(SHOTS, { recursive: true });
-}
 
 await runParts({
   chromium: () => run(chromium),

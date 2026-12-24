@@ -5,24 +5,20 @@
 // as a phone.
 //   npm run e2e -- file-open [--shots=folder]
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { chromium, devices, firefox, webkit } from 'playwright';
-import { APP_URL } from './lib/address.mjs';
+import { SHOTS } from './lib/shots.mjs';
+import { shot } from './lib/shot.mjs';
+import { addContact } from './lib/addContact.mjs';
+import { newUser } from './lib/newUser.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
-const SHOTS = process.argv[2];
 const WIDE = { width: 1000, height: 760 };
 
-const { note, section } = report;
+const { section } = report;
 
 const check = (what, ok) => report.check(ok, what);
-
-const shot = async (page, name) => {
-  if (SHOTS) {
-    await page.screenshot({ path: `${SHOTS}/${name}.png` });
-  }
-};
 
 // A 40x30 picture, red to orange.
 const PNG = Buffer.from(
@@ -50,30 +46,6 @@ const FILES = [
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 
 const bytesOf = file => (file.bytes ? Buffer.from(file.bytes) : Buffer.from(file.text));
-
-const addContact = page => page.evaluate(async () => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const { contactAdded } = await import('/web-rtc-chat/src/store/contacts/contactsSlice.ts');
-  const { newContactKey } = await import('/web-rtc-chat/src/core/identity/newContactKey.ts');
-  const { contactKeys } = await import('/web-rtc-chat/src/core/identity/contactKeys.ts');
-  const key = await newContactKey();
-
-  contactKeys.set('friend', key);
-  store.dispatch(contactAdded({
-    id: 'friend',
-    name: 'Friend',
-    favourite: false,
-    blocked: false,
-    archived: false,
-    verified: false,
-    safety: 'test',
-    identity: 'x',
-    myKey: key.publicKey,
-    secrets: ['f'.repeat(43)],
-    sendSecret: 'f'.repeat(43),
-    lastConnected: null,
-  }));
-});
 
 // The files as if Friend had sent them: in the chat and in this session's memory.
 const receive = (page, files) => page.evaluate(async (list) => {
@@ -147,16 +119,13 @@ const outcome = async (page, act) => {
 };
 
 const start = async (type, options) => {
-  const browser = await type.launch();
-  const context = await browser.newContext({ acceptDownloads: true, locale: 'en-GB', ...options });
-  const page = await context.newPage();
+  const { browser, page } = await newUser(type, type.name(), {
+    acceptDownloads: true,
+    locale: 'en-GB',
+    ...options,
+  });
 
-  page.on('pageerror', err => note(`[page error] ${err.message}`));
-  await page.goto(APP_URL);
-  await page.getByText('No protection', { exact: true }).click();
-  await page.getByRole('button', { name: 'Create my identity' }).click();
-  await page.getByRole('button', { name: 'Settings' }).waitFor();
-  await addContact(page);
+  await addContact(page, { id: 'friend', name: 'Friend' });
   await receive(page, FILES);
   await page.getByRole('button', { name: /^Friend/ }).first().click();
   await bubbleOf(page, 'data.bin').waitFor();
@@ -300,10 +269,6 @@ const phone = async (label, type, device) => {
 
   await browser.close();
 };
-
-if (SHOTS) {
-  mkdirSync(SHOTS, { recursive: true });
-}
 
 await runParts({
   chromium: () => computer(chromium),
