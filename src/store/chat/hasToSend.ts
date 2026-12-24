@@ -1,9 +1,7 @@
-import { stillToSend } from '../../core/chat/stillToSend.ts';
 import type { Chat } from '../../core/chat/types.ts';
-import { waitingMessages } from './waitingMessages.ts';
+import { ControlType } from '../../core/webrtc/types.ts';
+import { waitingSignals } from './waitingSignals.ts';
 
-// Whether something of a chat waits for a connection, enough to open one for it: anything of its messages (see
-// stillToSend) or a change of the shared pins. Which of theirs we have seen isn't: it goes with the next connection.
-// Only the waiting list is looked at.
-export const hasToSend = (chat: Chat): boolean => Boolean(chat.pins.sending?.length)
-  || waitingMessages(chat).some(message => stillToSend(message).length > 0);
+// Whether something of a chat waits for a connection, enough to open one for it: anything still to send (see
+// waitingSignals) but which of theirs we have seen, which goes with the next connection.
+export const hasToSend = (chat: Chat): boolean => waitingSignals(chat).some(({ t }) => t !== ControlType.Seen);

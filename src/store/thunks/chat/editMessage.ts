@@ -5,15 +5,13 @@ import { makeEdit } from '../../../core/chat/makeEdit.ts';
 import { textOf } from '../../../core/chat/textOf.ts';
 import { FileStatus, MessageKind } from '../../../core/chat/types.ts';
 import { now } from '../../../core/time/now.ts';
-import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
-import { sendKept } from '../../../core/webrtc/sendKept.ts';
 import { ControlType } from '../../../core/webrtc/types.ts';
 import { messageEdited } from '../../chat/chatSlice.ts';
 import { linkable } from '../../chat/linkable.ts';
 import type { AppThunk } from '../../store.ts';
-import { connectContact } from '../contact/connectContact.ts';
 import { loadMessages } from '../pages/loadMessages.ts';
 import { findMessage } from './findMessage.ts';
+import { sendChange } from './sendChange.ts';
 
 // Ours that never left (◷, see DeliveryMark; a file not offered yet; anything in Notes): the other side can't have it,
 // so an edit is only a new text, with no number or mark.
@@ -55,19 +53,10 @@ export const editMessage = (key: string, id: string, text: string): AppThunk<Pro
     return false;
   }
 
-  if (dispatch(neverLeft(key, id))) {
-    dispatch(messageEdited({ key, id, changes, at: now() }));
-
-    return true;
-  }
-
-  const v = (message.edited ?? 0) + 1;
+  const v = dispatch(neverLeft(key, id)) ? undefined : (message.edited ?? 0) + 1;
 
   dispatch(messageEdited({ key, id, changes, v, at: now() }));
-
-  if (!sendKept(key, { t: ControlType.Edit, id, v, changes }) && key !== MANUAL_KEY) {
-    void dispatch(connectContact(key));
-  }
+  dispatch(sendChange(key, id, ControlType.Edit));
 
   return true;
 };

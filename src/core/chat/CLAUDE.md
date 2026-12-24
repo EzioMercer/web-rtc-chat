@@ -4,7 +4,9 @@ messages' types (Message, Unread, ForwardMark, …), Chat (everything kept of on
 one, chatOf to read one, `store/chat/chatIn` to change one) and ChatState (every chat by its key), config.ts
 (MAX_TEXT_CHARS, NOTES_KEY), newestAt (a chat's
 newest message, for the chat list's order), canForward, marksForwarded, forwardedField, copyText (selected messages as
-plain text), isMessageText (what may be a text or a caption), textOf (a text's words or a file's caption), needsCare,
+plain text), isMessageText (what may be a text or a caption), textOf (a text's words or a file's caption), stillToSend
+(what a message still has to bring them) and the signals it goes as (locationSignal, fileOffer, pinSignal, seenSignals),
+needsCare,
 pinReach (how far a message can be pinned), canReact (what can get our reaction), waitingOf, messageIndex and
 messageById (the one way to find a message by id), peerMessageId, parseReplyTo, parsePart and fitsPart (a reply's part:
 its words exactly there, not all of it), parseFrame (a picture's or video's own size, Frame, as they say it); edits:

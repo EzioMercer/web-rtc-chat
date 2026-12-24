@@ -51,9 +51,8 @@ const ownSignals = (message: StoredMessage): KeptSignal[] => {
 };
 
 // What message `message` still has to bring to the other side: everything about it they haven't confirmed, in the
-// order it goes, as it is now. The one place that says so: whether it waits (see needsCare), whether we connect for
-// it (see connectWaiting) and what goes when a connection opens (see sendPending) all ask it, so nothing can wait
-// without ever being sent. A file's bytes follow its offer (see uploadFile).
+// order it goes, as it is now. The one place that says so, for what goes at once, what goes again later and whether it
+// waits at all (see waitingSignals, needsCare). A file's bytes follow its offer (see uploadFile).
 export const stillToSend = (message: StoredMessage): KeptSignal[] => {
   if (message.kind === MessageKind.Deleted) {
     return [

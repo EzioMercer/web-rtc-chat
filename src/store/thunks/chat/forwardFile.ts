@@ -1,15 +1,14 @@
 import { nanoid } from '@reduxjs/toolkit';
 import { NOTES_KEY } from '../../../core/chat/config.ts';
 import { shareContent } from '../../../core/history/shareContent.ts';
-import { sessions } from '../../../core/webrtc/state.ts';
 import { forwardedField } from '../../../core/chat/forwardedField.ts';
 import { type FileMessage, FileStatus, MessageAuthor } from '../../../core/chat/types.ts';
 import { stamp } from '../../../core/time/stamp.ts';
 import { fileAdded } from '../../chat/chatSlice.ts';
 import type { Forwarding } from '../../chat/Forwarding.ts';
 import type { AppThunk } from '../../store.ts';
-import { connectContact } from '../contact/connectContact.ts';
-import { uploadFile } from './uploadFile.ts';
+import { ControlType } from '../../../core/webrtc/types.ts';
+import { sendChange } from './sendChange.ts';
 
 // A file of chat `from` forwarded to chat `to`: a new file of ours there, at the end, with its caption, a voice or
 // video message staying one. Its content isn't copied (see shareContent); it goes like a file just chosen (see
@@ -44,14 +43,5 @@ export const forwardFile = (from: string, file: FileMessage, to: string, forward
       ...forwardedField(forwarding),
     },
   }));
-
-  if (to === NOTES_KEY) {
-    return;
-  }
-
-  if (sessions.get(to)?.channel?.readyState === 'open') {
-    void dispatch(uploadFile(to, id));
-  } else {
-    void dispatch(connectContact(to));
-  }
+  dispatch(sendChange(to, id, ControlType.FileOffer));
 };

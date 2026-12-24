@@ -22,31 +22,30 @@ paths:
   takes exactly that off (`batchConfirmed`, `changesDelivered`), so what we changed since (another reaction) still goes.
   Numbers belong to one connection; what wasn't confirmed when it closed goes again as the next one opens
   (`sendPending`, before anything new, so edits never come out of turn), and a copy changes nothing. A new kind of
-  change needs only its type in `KeptSignal`, its check in `parseControl`'s `kept`, its case in `receiveChange` and
-  `changesDeliveredReducer`.
+  change needs only its type in `KeptSignal`, its check in `parseControl`'s `kept`, its case in `receiveChange`, and
+  the two halves of waiting to be sent (see What is still to send).
 - **Chat text** and everything else on the `control` channel is JSON (`ControlMessage` in `core/webrtc/types.ts`).
   What comes on it goes through `parseControl` first (in `handleControlMessage`): a message that is too long
   (`MAX_CONTROL_CHARS`), of the wrong shape or with a wrong field is dropped whole (in a batch, only the wrong change),
-  and handlers trust what they get. A text is at most `MAX_TEXT_CHARS` and never only spaces and new lines (`isMessageText`: the
-  composer and `sendMessage` stop there too). Their batches are handled one at a time, in the order they came
-  (`peerQueue`). **Files** are each a message of their own: first offered on the control
-  channel (`FileOffer`: name, size, type, note, frame, caption, reply; `uploadFile` sends it before anything else, so files
-  sent together keep their order), where the receiver puts the message at once (`receiveFileOffer`), then their
-  bytes come on a data channel of their own (`sendFile` / `receiveFile`, its first message `FileStart`: the id, the
-  fingerprint, `packed`). An offer withdrawn (`FileStop`: missing on the device, too big for the relay, Don't send or
-  Delete before it arrived) takes it away on their side, unless it arrived; it is sent until confirmed (`withdraw`, on the
-  failed file or on the marker of a deleted one), also before the same file is offered again (Send again). They show in `SendFilesDialog` first, and its caption (`FileMessage.caption`, the
-  same rules as a text, refused whole otherwise; never on voice or video messages) goes with the first one that
-  goes, as a reply does (`sendFiles`), in the order chosen. A picture's or video's own size (`FileMessage.frame`,
-  `measureFrame` when chosen) goes with the offer, so its place in the chat is as big before it comes and nothing moves
-  when it does (`mediaBox`); how it turns out to be when shown wins (`frameSeen`), also for one sent or saved without
-  it. Text-like files are zipped first
-  (`core/compression/packFile.ts`). Over TURN only files up to
-  `TURN_FILE_LIMIT` (10 MB, counted zipped) go, checked on both sides. A received file is unzipped and saved as it
-  comes (`createInflater`, `createContentWriter`), never whole in memory; its size must be a whole number, and more
-  or fewer bytes than announced (also unzipped) or a wrong fingerprint make it damaged and remove what was saved.
-  Out of room: `FileError.NotSaved`. `done` and `have` go only once its message is saved too (`confirm` in `receiveFile`), as
-  for a batch: they never send it again.
+  and handlers trust what they get. A text is at most `MAX_TEXT_CHARS` and never only spaces and new lines
+  (`isMessageText`: the composer and `sendMessage` stop there too). Their batches are handled one at a time, in the
+  order they came (`peerQueue`). **Files** are each a message of their own: first offered on the control channel
+  (`FileOffer`: name, size, type, note, frame, caption, reply; `uploadFile` sends it before anything else, so files sent
+  together keep their order), where the receiver puts the message at once (`receiveFileOffer`), then their bytes come on
+  a data channel of their own (`sendFile` / `receiveFile`, its first message `FileStart`: the id, the fingerprint,
+  `packed`). An offer withdrawn (`FileStop`: missing on the device, too big for the relay, Don't send or Delete before
+  it arrived) takes it away on their side, unless it arrived; it is sent until confirmed (`withdraw`, on the failed file
+  or on the marker of a deleted one), also before the same file is offered again (Send again). They show in
+  `SendFilesDialog` first, and its caption (`FileMessage.caption`, the same rules as a text, refused whole otherwise;
+  never on voice or video messages) goes with the first one that goes, as a reply does (`sendFiles`), in the order
+  chosen. A picture's or video's own size (`FileMessage.frame`, `measureFrame` when chosen) goes with the offer, so its
+  place in the chat is as big before it comes and nothing moves when it does (`mediaBox`); how it turns out to be when
+  shown wins (`frameSeen`), also for one sent or saved without it. Text-like files are zipped first
+  (`core/compression/packFile.ts`). Over TURN only files up to `TURN_FILE_LIMIT` (10 MB, counted zipped) go, checked on
+  both sides. A received file is unzipped and saved as it comes (`createInflater`, `createContentWriter`), never whole
+  in memory; its size must be a whole number, and more or fewer bytes than announced (also unzipped) or a wrong
+  fingerprint make it damaged and remove what was saved. Out of room: `FileError.NotSaved`. `done` and `have` go only
+  once its message is saved too (`confirm` in `receiveFile`), as for a batch: they never send it again.
 - **Zipping** (`core/compression`, the browser's own deflate-raw): files as above, the notes sent through relays
   (`sealEnvelope` / `openEnvelope`) and the manual codes. Always before encrypting; unzipping is size-capped.
   Chat text is not zipped: it is too short to gain anything.
@@ -70,15 +69,27 @@ paths:
   and by `sendPending` until confirmed (that takes the marker off); `receiveDelete` runs `deleteMessage` on their side,
   so they keep the usual marker. Its id is ours, `p.` on their side, so it can never name one of their messages. Nothing
   shows where it was.
-- **Waiting list** (`Chat.waiting`): per chat, the ids of the messages that still need something done
-  (`needsCare`: anything of it still to send, live locations running, markers, a time not known yet). What a message
-  still has to send is said in one place, `stillToSend` (`core/chat`): it makes the very signals, from the message as
-  it is now, that `sendPending` sends; `needsCare` and `hasToSend` (whether `connectWaiting` connects: also a change of
-  the shared pins, never read marks alone) ask it too, so nothing can wait without being sent. A new kind of change
-  goes there.
-  Every reducer that adds, changes or removes a message puts it on or takes it off (`track`). `messagesExpired`
-  (every minute), `sendPending`, `connectWaiting`, `connectionLost` and `startLiveLocation` look only at it
-  (`waitingMessages`, oldest first), never at the whole chat. It is saved with the chat's messages in the same write
+- **What is still to send** (`waitingSignals`, `store/chat`): everything of a chat they haven't confirmed, as the very
+  signals that go, in their order: each message's (`stillToSend`, `core/chat`: a text, location or file not there yet,
+  its edits, its reaction, a stop, a withdrawal, a delete), then the changes of the shared pins (`Pins.sending`), then
+  what we have read (`Chat.telling`). Nobody keeps this list: it is worked out from the chat, where each change is
+  written once, on what it changes. Its three uses: `sendPending` sends all of it as a connection opens; `hasToSend`
+  (whether `connectWaiting` connects) asks whether there is any but read marks; and an action writes its change in the
+  chat, then calls `sendChange` (or `sendOrConnect` for several), which takes that change from the same list and sends
+  it, or opens a connection for it. So what goes at once and what goes again later can't differ, and nothing can wait
+  without being sent. Its confirmation is taken off in `changesDeliveredReducer`, a case for each kind. A new kind of
+  change needs both halves (`stillToSend` or `waitingSignals`, and its case there); `tests/unit/stillToSend.test.ts` has
+  one chat of each kind and checks them (the type check stops until a new one is there). Delete chat for everyone is the
+  one thing beside it: it outlives the chat, so it waits with the contact (`Contact.clearChat`, `sendChatDelete`), and
+  goes before all of this. It isn't one stored list on purpose: a message must say itself that it waits (◷, ✓, ↻), so a
+  list would be a second copy to keep true; and what waits changes with the message (edited before it left, deleted,
+  pinned and unpinned, another reaction, moved to the end), which a stored list would have to follow by hand, in every
+  action.
+- **Waiting list** (`Chat.waiting`): per chat, the ids of the messages that still need something done (`needsCare`:
+  anything of it still to send, live locations running, markers, a time not known yet), so nobody goes through a whole
+  chat to find them. Every reducer that adds, changes or removes a message puts it on or takes it off (`track`).
+  `messagesExpired` (every minute), `waitingSignals`, `connectionLost` and `startLiveLocation` look only at it
+  (`waitingMessages`, oldest first). It is saved with the chat's messages in the same write
   (`ChangeType.SetChatInfo`: the chat's own record, `StoredChatInfo`, with what is unread), read back at unlock
   (`keepWaiting`, its messages loaded with it), and worked out from the messages only when a backup is restored
   (`waitingOf`).

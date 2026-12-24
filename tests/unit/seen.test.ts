@@ -4,7 +4,8 @@ import type { ChatState, Message } from '../../src/core/chat/types.ts';
 import { chatInfoData } from '../../src/core/history/chatInfoData.ts';
 import { MAX_SEEN_IDS } from '../../src/core/webrtc/config.ts';
 import { sendKept } from '../../src/core/webrtc/sendKept.ts';
-import { ControlType } from '../../src/core/webrtc/types.ts';
+import { sessions } from '../../src/core/webrtc/state.ts';
+import { ControlType, type Session } from '../../src/core/webrtc/types.ts';
 import {
   addNotice,
   changesDelivered,
@@ -43,6 +44,8 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
   vi.mocked(sendKept).mockClear();
+  // Connected.
+  sessions.set(K, { channel: { readyState: 'open' } } as Session);
 });
 
 afterEach(() => {

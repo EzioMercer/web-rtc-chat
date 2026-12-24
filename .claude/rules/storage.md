@@ -17,19 +17,19 @@ paths:
 - **Saved chats** (`core/history`): `persistence.ts` schedules a save of each chat whose messages, waiting list or
   unread changed, whatever the action (no list of actions to keep up to date), `SAVE_DELAY_MS` after it, so what
   follows is the same write; what we write or change ourselves, that it left, what we have seen (`isOurs`), and what
-  comes from the other side (`saveChatNow`, before it is confirmed) is saved at once (`historySaver.saveNow`); `writeMessages` writes only the
-  messages whose objects changed (the store never mutates in place) and save differently (`sameStored`: `sent`, a
-  file's progress and its `url` aren't saved), each a row (`id`, `pos`, `at`, `data`) of its chat; it only ever
-  looks at loaded messages (`historySaver.adopt`: a page read is saved as it is). A new or moved message gets a `pos`
-  after the chat's last (messages only join at the end, see Order and time), so no other row is rewritten. The engine
-  is chosen when the identity is made (SQLite if it starts in time) and saved in kv (`store`); SQLite's key is random,
-  sealed under the data key (`dbkey`). Saved data that can't be opened stops the unlock with the reason. Until every
-  chat was read this session (`historyState.loaded`), nothing about the chats is written: if loading fails, the app
-  opens with empty chats and `notice.notLoaded` in each. Files are saved on `fileCompleted` from `memoryFiles`. A
-  saved file has `url: null`; `useFileUrl` decrypts one with something to show (`previewOf`: a picture, video, sound or
-  voice message) near the screen and frees it far from it, unless it is being played; any other is only checked
-  (`hasFileContent`). Peer message and file ids are
-  prefixed `p.` (`peerMessageId`), so they can't collide with ours and repeats are dropped after a reload too.
+  comes from the other side (`saveChatNow`, before it is confirmed) is saved at once (`historySaver.saveNow`);
+  `writeMessages` writes only the messages whose objects changed (the store never mutates in place) and save differently
+  (`sameStored`: `sent`, a file's progress and its `url` aren't saved), each a row (`id`, `pos`, `at`, `data`) of its
+  chat; it only ever looks at loaded messages (`historySaver.adopt`: a page read is saved as it is). A new or moved
+  message gets a `pos` after the chat's last (messages only join at the end, see Order and time), so no other row is
+  rewritten. The engine is chosen when the identity is made (SQLite if it starts in time) and saved in kv (`store`);
+  SQLite's key is random, sealed under the data key (`dbkey`). Saved data that can't be opened stops the unlock with the
+  reason. Until every chat was read this session (`historyState.loaded`), nothing about the chats is written: if loading
+  fails, the app opens with empty chats and `notice.notLoaded` in each. Files are saved on `fileCompleted` from
+  `memoryFiles`. A saved file has `url: null`; `useFileUrl` decrypts one with something to show (`previewOf`: a picture,
+  video, sound or voice message) near the screen and frees it far from it, unless it is being played; any other is only
+  checked (`hasFileContent`). Peer message and file ids are prefixed `p.` (`peerMessageId`), so they can't collide with
+  ours and repeats are dropped after a reload too.
 - **Files kept once** (`saveFileBytes`): a content's fingerprint is the SHA-256 of its 1 MB pieces' SHA-256s
   (`fingerprints`, `createFingerprinter` as bytes come), saved only inside the encrypted rows (`BlobRow.hash`). Same
   fingerprint and size: the message only points to it (`Attach`); otherwise the content is written first, then its

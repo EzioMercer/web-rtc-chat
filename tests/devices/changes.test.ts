@@ -278,6 +278,22 @@ const MOMENTS: Moment[] = [
     },
   },
   {
+    name: 'while we aren\'t connected, though both of us are there',
+    run: async ({ pair, from }, act, type) => {
+      from.goOffline();
+      await pair.clock.pass(2 * MINUTE);
+      from.goOnline();
+      await pair.clock.pass(MINUTE);
+      expect(pair.isConnected()).toBe(false);
+      await act();
+
+      // Nobody waits for the next try (see connectWaiting): the change itself connects us.
+      if (type !== ControlType.Seen) {
+        await pair.eventually('connected at once', pair.isConnected, 5_000);
+      }
+    },
+  },
+  {
     name: 'while they are away',
     run: async ({ pair, to }, act) => {
       to.close();

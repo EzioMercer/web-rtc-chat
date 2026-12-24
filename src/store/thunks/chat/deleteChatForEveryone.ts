@@ -1,11 +1,10 @@
 import { nanoid } from '@reduxjs/toolkit';
-import { sendKept } from '../../../core/webrtc/sendKept.ts';
 import { ControlType } from '../../../core/webrtc/types.ts';
 import { blockedSet, chatClearAsked } from '../../contacts/contactsSlice.ts';
 import type { AppThunk } from '../../store.ts';
 import { endCall } from '../call/endCall.ts';
-import { connectContact } from '../contact/connectContact.ts';
 import { removeChat } from './removeChat.ts';
+import { sendOrConnect } from './sendOrConnect.ts';
 
 // Delete chat for everyone: the chat goes here at once (see removeChat), and from their device too, theirs and ours.
 // They are told now if connected, else whenever a connection opens, before anything else, until they confirm it (see
@@ -26,7 +25,5 @@ export const deleteChatForEveryone = (id: string, block = false): AppThunk => (d
     dispatch(blockedSet({ id, blocked: true }));
   }
 
-  if (!sendKept(id, { t: ControlType.ChatDelete, id: request })) {
-    void dispatch(connectContact(id));
-  }
+  dispatch(sendOrConnect(id, [{ t: ControlType.ChatDelete, id: request }]));
 };

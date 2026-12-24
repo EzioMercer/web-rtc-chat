@@ -2,7 +2,6 @@ import type { PayloadAction } from '@reduxjs/toolkit';
 import { messageById } from '../../core/chat/messageById.ts';
 import { type Chat, type ChatState, MessageAuthor, MessageKind, type Pins } from '../../core/chat/types.ts';
 import { changePins } from './changePins.ts';
-import { chatIn } from './chatIn.ts';
 import type { Keyed } from './Keyed.ts';
 
 // `ids` with `id` in it.
@@ -46,7 +45,11 @@ export const pinReducers = {
   messageUnpinned: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; everyone: boolean }>>) => {
     const { key, id, everyone } = payload;
 
-    changePins(chatIn(state, key), (pins) => {
+    if (!state[key]) {
+      return;
+    }
+
+    changePins(state[key], (pins) => {
       pins.mine = pins.mine?.filter(pinned => pinned !== id);
       pins.shared = pins.shared?.filter(pinned => pinned !== id);
 
@@ -59,9 +62,9 @@ export const pinReducers = {
   // or the app's own note isn't pinned.
   peerPinned: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; on: boolean }>>) => {
     const { key, id, on } = payload;
-    const chat = chatIn(state, key);
+    const chat = state[key];
 
-    if (on && !pinnable(chat, id)) {
+    if (!chat || (on && !pinnable(chat, id))) {
       return;
     }
 

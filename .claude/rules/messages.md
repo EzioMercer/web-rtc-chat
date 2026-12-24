@@ -61,9 +61,10 @@ paths:
   blocked): the menu's quick ones and +, the chips, a double tap. Ours (`reactToMessage`, `messageReacted`: the same one
   again changes nothing) goes as the whole reaction, never a change (`ControlType.React`, the id in their terms:
   `toTheirId`, `e` '' for none), and `telling` keeps the message on the waiting list (`needsCare`, either side's
-  message) until that same reaction is confirmed (an older one's confirmation leaves a newer one waiting); `sendPending` sends it again after the message, `connectWaiting` connects for it. `receiveReaction`
-  (the message loaded first) changes only `theirs` (`peerReacted`: one we don't have, a marker or a note gets none). Saved with the message, so backups carry them (`validMessages`); deleting
-  the message takes them; forwarding and copying leave them out.
+  message) until that same reaction is confirmed (an older one's confirmation leaves a newer one waiting).
+  `receiveReaction` (the message loaded first) changes only `theirs` (`peerReacted`: one we don't have, a marker or a
+  note gets none). Saved with the message, so backups carry them (`validMessages`); deleting the message takes them;
+  forwarding and copying leave them out.
 - **Selecting messages** (`ui.picking`, not saved; `selectConversation` ends it): the menu's Select, a long press
   beside a bubble (a finger) or a click beside it (a mouse) starts it (`MessageRow`'s `useRowPress`); then
   any click on a message's line ticks or unticks it and goes no further (no menu, reply, swipe, opening or playing),
@@ -72,22 +73,22 @@ paths:
   the app's notes left out), Forward (only while each `canForward`; `forwardMessages` in the chat's order, one note
   after them), Delete (one question; Delete for everyone only when each is ours, then only for those
   `deletesForEveryone` allows: `deleteMessages`). X, Escape and back end it (`useBackFromPick`).
-- **Forwarding** (`forwardMessages`, from the message menu's Forward, `PickBar` and `ForwardDialog`): what `canForward` allows
-  (not the app's notes, not a file whose content isn't here) goes to Notes and each contact ticked (not blocked) as a new
-  message of ours at the end of that chat, sent like any other (`sendMessage` / `sendLocation` with `Forwarding`, which leaves
-  `ui.replying` alone; `forwardFile`), with no reply link; a live location goes as its last place, once. A forwarded
-  file points to the same content (`shareContent`: the saved row, or this session's file in memory), so nothing is
-  copied, and its sender answers `have`. The window's note follows it in each chat as a text of its own. The mark
-  (`ForwardMark.forwarded`, only ever `true`; on `Text`, `LocationSignal` and `FileOffer`) is put on when the box is
-  ticked and the message is theirs or was forwarded already (`marksForwarded`): never on our own words, never who wrote
-  it. The bubble shows "Forwarded" above its content.
+- **Forwarding** (`forwardMessages`, from the message menu's Forward, `PickBar` and `ForwardDialog`): what `canForward`
+  allows (not the app's notes, not a file whose content isn't here) goes to Notes and each contact ticked (not blocked)
+  as a new message of ours at the end of that chat, sent like any other (`sendMessage` / `sendLocation` with
+  `Forwarding`, which leaves `ui.replying` alone; `forwardFile`), with no reply link; a live location goes as its last
+  place, once. A forwarded file points to the same content (`shareContent`: the saved row, or this session's file in
+  memory), so nothing is copied, and its sender answers `have`. The window's note follows it in each chat as a text of
+  its own. The mark (`ForwardMark.forwarded`, only ever `true`; on `Text`, `LocationSignal` and `FileOffer`) is put on
+  when the box is ticked and the message is theirs or was forwarded already (`marksForwarded`): never on our own words,
+  never who wrote it. The bubble shows "Forwarded" above its content.
 - **Locations** (`store/thunks/location`): a `Location` message, sent like a text (`ControlType.Location`,
-  resent by `sendPending` until confirmed, in its latest state). For a live one that is its start, with the time left (`live`, ms, so
-  clocks needn't agree; 0 if it already ended, then it shows as ended). Once the start is confirmed, each move or
-  heartbeat is a `LocationMove` (`moveOurLocation`): id and place only, not in a batch, a lost one replaced by the
-  next. An early stop is a `LocationStop` (`stopLiveLocation`), resent until confirmed, while `stopUntil` (until the
-  other side would end it anyway). Moves and stops only change their running live location
-  (`runningPeerLocation`): an unknown id, another kind, an ended one or a marker is ignored, so a deleted one never
-  comes back. Ours follows `watchPosition` (`startLiveLocation`) while the app is open; after a reload it ends
-  (`fromStored`, its stop waiting). One shared until stopped (`open`) has its end moved to `LIVE_OPEN_MS` past each
-  move, on both sides, so it lapses there if ours goes quiet.
+  resent by `sendPending` until confirmed, in its latest state). For a live one that is its start, with the time left
+  (`live`, ms, so clocks needn't agree; 0 if it already ended, then it shows as ended). Once the start is confirmed,
+  each move or heartbeat is a `LocationMove` (`moveOurLocation`): id and place only, not in a batch, a lost one replaced
+  by the next. An early stop is a `LocationStop` (`stopLiveLocation`), resent until confirmed, while `stopUntil` (until
+  the other side would end it anyway). Moves and stops only change their running live location (`runningPeerLocation`):
+  an unknown id, another kind, an ended one or a marker is ignored, so a deleted one never comes back. Ours follows
+  `watchPosition` (`startLiveLocation`) while the app is open; after a reload it ends (`fromStored`, its stop waiting).
+  One shared until stopped (`open`) has its end moved to `LIVE_OPEN_MS` past each move, on both sides, so it lapses
+  there if ours goes quiet.

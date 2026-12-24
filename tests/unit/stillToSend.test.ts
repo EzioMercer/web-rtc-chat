@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { needsCare } from '../../src/core/chat/needsCare.ts';
 import { stillToSend } from '../../src/core/chat/stillToSend.ts';
 import { type Chat, FileStatus, type Message, MessageAuthor, MessageKind } from '../../src/core/chat/types.ts';
-import { ControlType } from '../../src/core/webrtc/types.ts';
+import { MAX_SEEN_IDS } from '../../src/core/webrtc/config.ts';
+import { ControlType, type KeptSignal } from '../../src/core/webrtc/types.ts';
+import { changesDelivered, chatReducer } from '../../src/store/chat/chatSlice.ts';
 import { hasToSend } from '../../src/store/chat/hasToSend.ts';
+import { waitingSignals } from '../../src/store/chat/waitingSignals.ts';
 import { newChat } from '../../src/core/chat/newChat.ts';
 
 const NOW = 1_000_000;
@@ -77,9 +80,67 @@ describe('what a message still has to bring them', () => {
     expect(needsCare(message, NOW)).toBe(cared);
     expect(hasToSend(chatWith(message))).toBe(false);
   });
+});
 
-  it('a change of the shared pins makes us connect, what we have read alone doesn\'t', () => {
-    expect(hasToSend({ ...chatWith(text), pins: { sending: [{ id: 'a', on: true }] } })).toBe(true);
-    expect(hasToSend({ ...chatWith(theirs), telling: [theirs.id] })).toBe(false);
+// One chat with a change of each kind waiting in it, and nothing else. A new kind has to be added here, or this file
+// doesn't pass the type check.
+const WAITING: Record<Exclude<KeptSignal['t'], ControlType.ChatDelete>, Chat> = {
+  [ControlType.Text]: chatWith({ ...text, pending: true, sent: true, tried: true }),
+  [ControlType.Location]: chatWith({ ...place, pending: true }),
+  [ControlType.LocationStop]: chatWith({ ...place, liveUntil: NOW - 1, stopUntil: NOW + 1 }),
+  // A file is confirmed on its own, once its bytes are saved there (see receiveFile): its offer never is.
+  [ControlType.FileOffer]: chatWith({ ...file, status: FileStatus.Waiting }),
+  [ControlType.FileStop]: chatWith({ ...file, status: FileStatus.Failed, withdraw: true }),
+  [ControlType.Delete]: chatWith({ ...deleted, tell: true }),
+  [ControlType.Edit]: chatWith({ ...text, edited: 2, edits: EDITS }),
+  [ControlType.React]: chatWith({ ...theirs, reactions: { mine: '👍', telling: true } }),
+  [ControlType.Pin]: { ...newChat(), messages: [text], pins: { shared: ['a'], sending: [{ id: 'a', on: true }] } },
+  [ControlType.Unpin]: { ...newChat(), messages: [text], pins: { sending: [{ id: 'a', on: false }] } },
+  [ControlType.Seen]: { ...newChat(), messages: [theirs], telling: [theirs.id] },
+};
+
+describe('what a chat still has to bring them', () => {
+  const KINDS = Object.entries(WAITING).map(([t, chat]) => (
+    { t: Number(t) as KeptSignal['t'], name: ControlType[Number(t)], chat }));
+
+  it.each(KINDS)('$name: it goes, and only what we have read doesn\'t make us connect', ({ t, chat }) => {
+    expect(new Set(waitingSignals(chat).map(signal => signal.t))).toEqual(new Set([t]));
+    expect(hasToSend(chat)).toBe(t !== ControlType.Seen);
+  });
+
+  it.each(KINDS.filter(({ t }) => t !== ControlType.FileOffer))('$name: confirmed, it never goes again', ({ chat }) => {
+    const state = chatReducer({ key: chat }, changesDelivered({ key: 'key', signals: waitingSignals(chat) }));
+
+    expect(waitingSignals(state.key)).toEqual([]);
+    expect(state.key.waiting).toEqual([]);
+  });
+
+  it.each(KINDS)('$name: a confirmation of another change takes nothing off', ({ chat }) => {
+    const others = KINDS.map(kind => waitingSignals(kind.chat)).flat()
+      .map(signal => (signal.t === ControlType.Seen ? { ...signal, ids: ['other'] } : { ...signal, id: 'other' }));
+    const state = chatReducer({ key: chat }, changesDelivered({ key: 'key', signals: others as KeptSignal[] }));
+
+    expect(waitingSignals(state.key)).toEqual(waitingSignals(chat));
+  });
+
+  it('messages in the chat\'s order, then pins, then what we have read, in parts they take', () => {
+    const chat: Chat = {
+      ...newChat(),
+      messages: [{ ...text, id: '1', pending: true }, { ...text, id: '2', pending: true, edited: 2, edits: EDITS }],
+      waiting: ['2', '1'],
+      pins: { sending: [{ id: 'p.b', on: true }] },
+      telling: Array.from({ length: MAX_SEEN_IDS + 1 }, (_, i) => `p.${i}`),
+    };
+
+    expect(waitingSignals(chat).map(signal => ('id' in signal ? [signal.t, signal.id] : [signal.t, signal.ids.length])))
+      .toEqual([
+        [ControlType.Text, '1'],
+        [ControlType.Text, '2'],
+        [ControlType.Edit, '2'],
+        [ControlType.Edit, '2'],
+        [ControlType.Pin, 'b'],
+        [ControlType.Seen, MAX_SEEN_IDS],
+        [ControlType.Seen, 1],
+      ]);
   });
 });

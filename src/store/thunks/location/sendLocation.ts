@@ -1,17 +1,16 @@
 import { nanoid } from '@reduxjs/toolkit';
 import { NOTES_KEY } from '../../../core/chat/config.ts';
 import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
-import { sendKept } from '../../../core/webrtc/sendKept.ts';
-import { locationAdded, messagesSent } from '../../chat/chatSlice.ts';
+import { locationAdded } from '../../chat/chatSlice.ts';
 import { type GeoPoint, type LocationMessage, MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
 import { ManualStatus } from '../../manual/types.ts';
 import type { AppThunk } from '../../store.ts';
-import { connectContact } from '../contact/connectContact.ts';
 import { takeReply } from '../chat/takeReply.ts';
-import { locationSignal } from '../../../core/chat/locationSignal.ts';
 import { stamp } from '../../../core/time/stamp.ts';
 import { forwardedField } from '../../../core/chat/forwardedField.ts';
 import type { Forwarding } from '../../chat/Forwarding.ts';
+import { ControlType } from '../../../core/webrtc/types.ts';
+import { sendChange } from '../chat/sendChange.ts';
 
 // How a location goes: live for `liveFor` ms (`open`: until it is stopped, `liveFor` then being only until the next
 // send), or once; and whether it comes from the Forward window.
@@ -53,16 +52,7 @@ export const sendLocation = (
   };
 
   dispatch(locationAdded({ key, message }));
-
-  if (key === NOTES_KEY) {
-    return message.id;
-  }
-
-  if (sendKept(key, locationSignal(message))) {
-    dispatch(messagesSent({ key, ids: [message.id] }));
-  } else if (key !== MANUAL_KEY) {
-    void dispatch(connectContact(key));
-  }
+  dispatch(sendChange(key, message.id, ControlType.Location));
 
   return message.id;
 };

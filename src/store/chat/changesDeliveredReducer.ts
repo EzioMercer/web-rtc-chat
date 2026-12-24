@@ -140,9 +140,11 @@ const delivered = (chat: Chat, signal: KeptSignal) => {
 
       break;
     }
-    // A whole chat's is handled with the contact (see batchConfirmed).
-    default:
+    // A whole chat's is written with the contact (see batchConfirmed).
+    case ControlType.ChatDelete:
       break;
+    default:
+      signal satisfies never;
   }
 };
 
