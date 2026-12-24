@@ -1,3 +1,4 @@
+import { chatOf } from '../../../core/chat/chatOf.ts';
 import { messageIndex } from '../../../core/chat/messageIndex.ts';
 import { type LocationMessage, MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
 import type { AppThunk } from '../../store.ts';
@@ -10,7 +11,7 @@ export const runningPeerLocation = (key: string, ours: string): AppThunk<Locatio
   _dispatch,
   getState,
 ) => {
-  const list = getState().chat.conversations[key];
+  const list = chatOf(getState().chat, key).messages;
   const message = list?.[messageIndex(list, ours)];
 
   return message?.kind === MessageKind.Location && message.from === MessageAuthor.Peer

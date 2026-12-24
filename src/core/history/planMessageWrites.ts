@@ -17,7 +17,7 @@ const row = (message: Message, pos: number): MessageRow => ({
   data: JSON.stringify(toStored(message)),
 });
 
-// What to write so the saved chat matches `now`, its loaded messages (see ChatState.gaps): a message is a row whose
+// What to write so the saved chat matches `now`, its loaded messages (see Chat.gaps): a message is a row whose
 // place (`pos`) sorts it. `before` holds each loaded message as it was last written or read, and `saved` its place. A
 // message that saves the same as before (see sameStored) isn't written again; one that was loaded and left is deleted;
 // messages that were never loaded are never touched. Messages only ever join a chat at its end (see pushMessage), so

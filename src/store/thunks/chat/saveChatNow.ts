@@ -1,4 +1,4 @@
-import { chatSnapshot } from '../../../core/history/chatSnapshot.ts';
+import { chatOf } from '../../../core/chat/chatOf.ts';
 import { historySaver } from '../../../core/history/historySaver.ts';
 import { isSavedChat } from '../../contacts/isSavedChat.ts';
 import type { AppThunk } from '../../store.ts';
@@ -7,6 +7,6 @@ import type { AppThunk } from '../../store.ts';
 // left unsaved: also true where nothing is ever saved (a temporary identity, the manual connection).
 export const saveChatNow = (key: string): AppThunk<Promise<boolean>> => (_dispatch, getState) => (
   isSavedChat(getState().contacts, key)
-    ? historySaver.saveNow(key, () => chatSnapshot(getState().chat, key))
+    ? historySaver.saveNow(key, () => chatOf(getState().chat, key))
     : Promise.resolve(true)
 );

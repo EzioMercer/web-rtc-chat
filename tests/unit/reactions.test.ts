@@ -20,6 +20,7 @@ import {
 import { toTheirId } from '../../src/core/chat/toTheirId.ts';
 import { messageDelivered } from './helpers/messageDelivered.ts';
 import { parseKept } from './helpers/parseKept.ts';
+import { chatOf } from '../../src/core/chat/chatOf.ts';
 
 const NOW = 1_800_000_000_000;
 const K = 'c1';
@@ -41,11 +42,11 @@ const reactionDelivered = (id: string, e: string) => changesDelivered({
   signals: [{ t: ControlType.React, id: toTheirId(id), e }],
 });
 
-const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {}, telling: {} });
+const empty = (): ChatState => ({});
 
 const run = (state: ChatState, ...actions: Parameters<typeof chatReducer>[1][]) => actions.reduce(chatReducer, state);
 
-const find = (state: ChatState, id: string) => messageById(state.conversations[K], id);
+const find = (state: ChatState, id: string) => messageById(chatOf(state, K).messages, id);
 
 const reactionsOf = (state: ChatState, id: string) => {
   const message = find(state, id);
@@ -94,7 +95,7 @@ describe('canReact', () => {
       at: NOW,
     };
 
-    expect(canReact(notice.conversations[K][0])).toBe(false);
+    expect(canReact(chatOf(notice, K).messages[0])).toBe(false);
     expect(canReact({ kind: MessageKind.Deleted, id: 'p.x', from: MessageAuthor.Peer, at: NOW })).toBe(false);
     expect(canReact(file)).toBe(false);
     expect(canReact({ ...file, status: FileStatus.Done })).toBe(true);
@@ -127,12 +128,12 @@ describe('reactions in the chat', () => {
     const state = run(chat(), messageReacted({ key: K, id: 'p.b', emoji: '👍' }));
 
     expect(reactionsOf(state, 'p.b')).toEqual({ mine: '👍', telling: true });
-    expect(state.waiting[K]).toContain('p.b');
+    expect(chatOf(state, K).waiting).toContain('p.b');
 
     const confirmed = run(state, reactionDelivered('p.b', '👍'));
 
     expect(reactionsOf(confirmed, 'p.b')).toEqual({ mine: '👍' });
-    expect(confirmed.waiting[K]).not.toContain('p.b');
+    expect(chatOf(confirmed, K).waiting).not.toContain('p.b');
   });
 
   it('a confirmation of an older one leaves the newer one waiting', () => {
@@ -144,7 +145,7 @@ describe('reactions in the chat', () => {
     );
 
     expect(reactionsOf(state, 'a')).toEqual({ mine: '❤️', telling: true });
-    expect(state.waiting[K]).toContain('a');
+    expect(chatOf(state, K).waiting).toContain('a');
   });
 
   it('taken away: nothing left once confirmed', () => {
@@ -160,7 +161,7 @@ describe('reactions in the chat', () => {
     const confirmed = run(state, reactionDelivered('a', ''));
 
     expect(reactionsOf(confirmed, 'a')).toBeUndefined();
-    expect(confirmed.waiting[K] ?? []).not.toContain('a');
+    expect(chatOf(confirmed, K).waiting).not.toContain('a');
   });
 
   it('choosing what is already there changes nothing', () => {
@@ -190,12 +191,12 @@ describe('reactions in the chat', () => {
     );
 
     expect(reactionsOf(removed, 'a')).toEqual({ mine: '👍' });
-    expect(removed.waiting[K] ?? []).not.toContain('a');
+    expect(chatOf(removed, K).waiting).not.toContain('a');
   });
 
   it('nothing on a message we don\'t have, a marker or a note', () => {
     const notice = run(chat(), addNotice({ key: K, notice: { key: 'notice.notLoaded' } }));
-    const noteId = notice.conversations[K].at(-1)!.id;
+    const noteId = chatOf(notice, K).messages.at(-1)!.id;
     const deleted = run(notice, messageDeleted({ key: K, id: 'p.b' }));
 
     expect(run(deleted, peerReacted({ key: K, id: 'p.zz', emoji: '👍' }))).toBe(deleted);

@@ -37,15 +37,16 @@ import {
 } from '../../src/store/chat/chatSlice.ts';
 import { ControlType } from '../../src/core/webrtc/types.ts';
 import { messageDelivered } from './helpers/messageDelivered.ts';
+import { chatOf } from '../../src/core/chat/chatOf.ts';
 
 const NOW = 1_800_000_000_000;
 const K = 'c1';
 
-const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {}, telling: {} });
+const empty = (): ChatState => ({});
 
 const run = (state: ChatState, ...actions: Parameters<typeof chatReducer>[1][]) => actions.reduce(chatReducer, state);
 
-const messages = (state: ChatState) => state.conversations[K] ?? [];
+const messages = (state: ChatState) => chatOf(state, K).messages;
 
 const byId = (state: ChatState, id: string) => messages(state).find(message => message.id === id);
 
@@ -80,7 +81,7 @@ describe('texts and the waiting list', () => {
     let state = run(empty(), messageQueued({ key: K, id: 'a', text: 'hi' }));
 
     expect(byId(state, 'a')).toMatchObject({ pending: true, from: MessageAuthor.Me });
-    expect(state.waiting[K]).toEqual(['a']);
+    expect(chatOf(state, K).waiting).toEqual(['a']);
 
     state = run(state, messagesSent({ key: K, ids: ['a'] }));
     expect(byId(state, 'a')).toMatchObject({ sent: true, tried: true });
@@ -90,14 +91,14 @@ describe('texts and the waiting list', () => {
 
     state = run(state, messageDelivered({ key: K, id: 'a' }));
     expect(byId(state, 'a')).not.toHaveProperty('pending');
-    expect(state.waiting[K]).toBeUndefined();
+    expect(chatOf(state, K).waiting).toEqual([]);
   });
 
   it('theirs and the app\'s notes never wait', () => {
     const state = run(empty(), peerText('p.x'), addNotice({ key: K, notice: { key: 'notice.callEnded' } }));
 
     expect(messages(state)).toHaveLength(2);
-    expect(state.waiting[K]).toBeUndefined();
+    expect(chatOf(state, K).waiting).toEqual([]);
   });
 
   it('a confirmation of theirs, or of an unknown id, changes nothing', () => {
@@ -113,10 +114,10 @@ describe('texts and the waiting list', () => {
 
     state = run(state, messagesExpired(NOW + year));
     expect(byId(state, 'a')).toMatchObject({ pending: true });
-    expect(state.waiting[K]).toEqual(['a']);
+    expect(chatOf(state, K).waiting).toEqual(['a']);
 
     state = run(state, messageDelivered({ key: K, id: 'a' }));
-    expect(state.waiting[K]).toBeUndefined();
+    expect(chatOf(state, K).waiting).toEqual([]);
   });
 
   it('Send again puts a failed file of ours at the end, its time now', () => {
@@ -171,14 +172,14 @@ describe('deleting', () => {
       from: MessageAuthor.Peer,
       at: NOW - 1000,
     });
-    expect(state.waiting[K]).toEqual(['p.x']);
+    expect(chatOf(state, K).waiting).toEqual(['p.x']);
 
     state = run(state, messagesExpired(NOW + year));
     expect(byId(state, 'p.x')).toBeDefined();
 
     state = run(state, markersPassed({ key: K, ids: ['p.x'] }));
     expect(messages(state)).toEqual([]);
-    expect(state.waiting[K]).toBeUndefined();
+    expect(chatOf(state, K).waiting).toEqual([]);
   });
 
   it('markersPassed takes only their markers', () => {
@@ -196,7 +197,7 @@ describe('deleting', () => {
     const state = run(empty(), messageQueued({ key: K, id: 'a', text: 'hi' }), messageDeleted({ key: K, id: 'a' }));
 
     expect(messages(state)).toEqual([]);
-    expect(state.waiting[K]).toBeUndefined();
+    expect(chatOf(state, K).waiting).toEqual([]);
   });
 
   it('replies forget a deleted message, and it forgets them', () => {
@@ -226,7 +227,7 @@ describe('deleting', () => {
 
     expect(byId(state, 'a'))
       .toEqual({ kind: MessageKind.Deleted, id: 'a', from: MessageAuthor.Me, at: NOW, tell: true });
-    expect(state.waiting[K]).toEqual(['a']);
+    expect(chatOf(state, K).waiting).toEqual(['a']);
 
     state = run(state, messagesExpired(NOW + year), markersPassed({ key: K, ids: ['a'] }));
     expect(byId(state, 'a')).toMatchObject({ tell: true });
@@ -237,7 +238,7 @@ describe('deleting', () => {
 
     state = run(state, deleteDelivered('a'));
     expect(messages(state)).toEqual([]);
-    expect(state.waiting[K]).toBeUndefined();
+    expect(chatOf(state, K).waiting).toEqual([]);
   });
 
   it('ours deleted for everyone: its replies become normal messages, and a live one keeps no stop', () => {
@@ -286,27 +287,27 @@ describe('unread', () => {
   it('starts at their first unseen message and moves on when it is deleted', () => {
     let state = run(empty(), peerText('p.0', NOW), peerText('p.1', NOW + 1), unreadArrived({ key: K, id: 'p.1' }));
 
-    expect(state.unread[K]).toEqual({ from: 'p.1' });
+    expect(chatOf(state, K).unread).toEqual({ from: 'p.1' });
 
     // Later ones join after it: the first unseen one stays.
     state = run(state, peerText('p.2', NOW + 2), unreadArrived({ key: K, id: 'p.2' }));
-    expect(state.unread[K]).toEqual({ from: 'p.1' });
+    expect(chatOf(state, K).unread).toEqual({ from: 'p.1' });
 
     state = run(state, messageDeleted({ key: K, id: 'p.1' }));
-    expect(state.unread[K]).toEqual({ from: 'p.2' });
+    expect(chatOf(state, K).unread).toEqual({ from: 'p.2' });
 
     state = run(state, messageDeleted({ key: K, id: 'p.2' }));
-    expect(state.unread[K]).toBeUndefined();
+    expect(chatOf(state, K).unread).toEqual({});
   });
 
   it('opening the chat takes the dot away, not the count; marking it read takes both', () => {
     let state = run(empty(), peerText('p.1'), unreadArrived({ key: K, id: 'p.1' }), markedUnread(K));
 
     state = run(state, chatOpened(K));
-    expect(state.unread[K]).toEqual({ from: 'p.1' });
+    expect(chatOf(state, K).unread).toEqual({ from: 'p.1' });
 
     state = run(state, markedUnread(K), chatsRead({ keys: [K], tell: true }));
-    expect(state.unread[K]).toBeUndefined();
+    expect(chatOf(state, K).unread).toEqual({});
   });
 });
 
@@ -329,21 +330,21 @@ describe('files', () => {
   it('ours waits until it is done', () => {
     let state = run(empty(), file(FileStatus.Transferring));
 
-    expect(state.waiting[K]).toEqual(['f']);
+    expect(chatOf(state, K).waiting).toEqual(['f']);
 
     state = run(state, fileProgress({ key: K, id: 'f', transferred: 5 }), fileWaiting({ key: K, id: 'f' }));
     expect(byId(state, 'f')).toMatchObject({ status: FileStatus.Waiting, transferred: 0, tried: true });
 
     state = run(state, fileCompleted({ key: K, id: 'f', url: 'blob:x' }));
     expect(byId(state, 'f')).toMatchObject({ status: FileStatus.Done, transferred: 10, url: 'blob:x' });
-    expect(state.waiting[K]).toBeUndefined();
+    expect(chatOf(state, K).waiting).toEqual([]);
   });
 
   it('one still waiting stays waiting, however long', () => {
     const state = run(empty(), file(FileStatus.Waiting), messagesExpired(NOW + 365 * 24 * 3600_000));
 
     expect(byId(state, 'f')).toMatchObject({ status: FileStatus.Waiting });
-    expect(state.waiting[K]).toEqual(['f']);
+    expect(chatOf(state, K).waiting).toEqual(['f']);
   });
 
   const offer = { t: ControlType.FileOffer as const, id: 'f', name: 'a.txt', size: 10, mime: 'text/plain' };
@@ -355,18 +356,18 @@ describe('files', () => {
     let state = failed();
 
     expect(byId(state, 'f')).toMatchObject({ status: FileStatus.Failed, withdraw: true });
-    expect(state.waiting[K]).toEqual(['f']);
+    expect(chatOf(state, K).waiting).toEqual(['f']);
 
     state = run(state, changesDelivered({ key: K, signals: [stop] }));
     expect(byId(state, 'f')).not.toHaveProperty('withdraw');
-    expect(state.waiting[K]).toBeUndefined();
+    expect(chatOf(state, K).waiting).toEqual([]);
   });
 
   it('failed again meanwhile: a confirmation of the try before doesn\'t count for it', () => {
     const state = run(failed(), changesDelivered({ key: K, signals: [stop, offer] }));
 
     expect(byId(state, 'f')).toMatchObject({ withdraw: true });
-    expect(state.waiting[K]).toEqual(['f']);
+    expect(chatOf(state, K).waiting).toEqual(['f']);
   });
 
   it('ours deleted half-sent leaves a marker until they confirm it; one never offered or there leaves none', () => {
@@ -386,7 +387,7 @@ describe('files', () => {
     const state = run(empty(), fileAdded({ key: K, file: theirs }), fileFailed({ key: K, id: 'p.f' }));
 
     expect(byId(state, 'p.f')).not.toHaveProperty('withdraw');
-    expect(state.waiting[K]).toBeUndefined();
+    expect(chatOf(state, K).waiting).toEqual([]);
   });
 });
 
@@ -409,18 +410,18 @@ describe('live locations', () => {
   it('ours waits while it runs, and its early stop until it is confirmed', () => {
     let state = run(empty(), ours, messageDelivered({ key: K, id: 'l' }));
 
-    expect(state.waiting[K]).toEqual(['l']);
+    expect(chatOf(state, K).waiting).toEqual(['l']);
 
     state = run(state, locationChanged({
       key: K,
       id: 'l',
       change: { liveUntil: NOW, updatedAt: NOW, stopUntil: NOW + 60_000 },
     }));
-    expect(state.waiting[K]).toEqual(['l']);
+    expect(chatOf(state, K).waiting).toEqual(['l']);
 
     state = run(state, stopDelivered('l'));
     expect(byId(state, 'l')).not.toHaveProperty('stopUntil');
-    expect(state.waiting[K]).toBeUndefined();
+    expect(chatOf(state, K).waiting).toEqual([]);
   });
 
   it('a deleted one keeps its unconfirmed stop in a marker, which goes once confirmed', () => {
@@ -441,14 +442,14 @@ describe('live locations', () => {
 
     state = run(state, stopDelivered('l'));
     expect(messages(state)).toEqual([]);
-    expect(state.waiting[K]).toBeUndefined();
+    expect(chatOf(state, K).waiting).toEqual([]);
   });
 
   it('one never confirmed keeps waiting after it ended, to be sent as ended', () => {
     const state = run(empty(), ours, messagesExpired(NOW + 3600_000));
 
     expect(byId(state, 'l')).toMatchObject({ pending: true, liveUntil: NOW + 60_000 });
-    expect(state.waiting[K]).toEqual(['l']);
+    expect(chatOf(state, K).waiting).toEqual(['l']);
   });
 
   it('a deleted one whose stop was never confirmed goes when the other side would end it anyway', () => {
@@ -463,7 +464,7 @@ describe('live locations', () => {
 
     state = run(state, messagesExpired(NOW + 60_000));
     expect(messages(state)).toEqual([]);
-    expect(state.waiting[K]).toBeUndefined();
+    expect(chatOf(state, K).waiting).toEqual([]);
   });
 
   it('theirs waits while it runs and leaves the list once it ended', () => {
@@ -480,10 +481,10 @@ describe('live locations', () => {
       },
     }));
 
-    expect(state.waiting[K]).toEqual(['p.l']);
+    expect(chatOf(state, K).waiting).toEqual(['p.l']);
 
     state = run(state, messagesExpired(NOW + 1000));
-    expect(state.waiting[K]).toBeUndefined();
+    expect(chatOf(state, K).waiting).toEqual([]);
   });
 });
 
@@ -526,7 +527,7 @@ describe('whole chats', () => {
         stop: { lat: 1, lng: 2 },
       },
     ]);
-    expect(state.waiting[K]).toEqual(['f', 'l']);
+    expect(chatOf(state, K).waiting).toEqual(['f', 'l']);
   });
 
   it('Delete chat keeps our deletes for everyone not confirmed yet, and no text', () => {
@@ -541,22 +542,24 @@ describe('whole chats', () => {
     );
 
     expect(messages(state).map(message => message.id)).toEqual(['a']);
-    expect(state.waiting[K]).toEqual(['a']);
+    expect(chatOf(state, K).waiting).toEqual(['a']);
 
     state = run(state, deleteDelivered('a'), conversationEmptied(K));
-    expect(state.conversations[K]).toBeUndefined();
-    expect(state.waiting[K]).toBeUndefined();
+    expect(chatOf(state, K).messages).toEqual([]);
+    expect(chatOf(state, K).waiting).toEqual([]);
   });
 
   it('are loaded and cleared', () => {
     const loaded: Message[] = [{ kind: MessageKind.Text, id: 'a', from: MessageAuthor.Me, text: 'x', at: NOW }];
     let state = run(empty(), historyLoaded({
-      conversations: { [K]: loaded },
-      unread: { [K]: { dot: true } },
-      waiting: { [K]: ['a'] },
-      gaps: { [K]: ['a'] },
-      pins: { [K]: { mine: ['a'] } },
-      telling: { [K]: ['p.x'] },
+      [K]: {
+        messages: loaded,
+        unread: { dot: true },
+        waiting: ['a'],
+        gaps: ['a'],
+        pins: { mine: ['a'] },
+        telling: ['p.x'],
+      },
     }));
 
     expect(messages(state)).toEqual(loaded);
@@ -579,8 +582,9 @@ describe('a chat read in pages', () => {
     const state = run(empty(), messagesLoaded({ key: K, messages: [text('a'), text('b')], gaps: ['a'] }));
 
     expect(messages(state).map(message => message.id)).toEqual(['a', 'b']);
-    expect(state.gaps[K]).toEqual(['a']);
-    expect(run(state, messagesLoaded({ key: K, messages: [text('a'), text('b')], gaps: [] })).gaps[K]).toBeUndefined();
+    expect(chatOf(state, K).gaps).toEqual(['a']);
+    expect(chatOf(run(state, messagesLoaded({ key: K, messages: [text('a'), text('b')], gaps: [] })), K).gaps)
+      .toEqual([]);
   });
 
   it('puts a new message at the end, after the stretches with gaps', () => {
@@ -588,7 +592,7 @@ describe('a chat read in pages', () => {
 
     state = run(state, peerText('w', NOW - 500));
     expect(messages(state).map(message => message.id)).toEqual(['a', 'b', 'w']);
-    expect(state.gaps[K]).toEqual(['a']);
+    expect(chatOf(state, K).gaps).toEqual(['a']);
   });
 
   it('moves the gap to the next message when one with a gap before it goes', () => {
@@ -599,16 +603,16 @@ describe('a chat read in pages', () => {
 
     state = run(state, messageDeleted({ key: K, id: 'p.a' }));
     // Theirs leaves a marker in its place: the gap stays with it.
-    expect(state.gaps[K]).toEqual(['x', 'p.a']);
+    expect(chatOf(state, K).gaps).toEqual(['x', 'p.a']);
 
     state = run(state, markersPassed({ key: K, ids: ['p.a'] }));
     expect(messages(state).map(message => message.id)).toEqual(['x', 'b']);
-    expect(state.gaps[K]).toEqual(['x', 'b']);
+    expect(chatOf(state, K).gaps).toEqual(['x', 'b']);
   });
 
   it('forgets the gaps with the chat', () => {
     const state = run(empty(), messagesLoaded({ key: K, messages: [text('a')], gaps: ['a'] }), conversationCleared(K));
 
-    expect(state.gaps[K]).toBeUndefined();
+    expect(chatOf(state, K).gaps).toEqual([]);
   });
 });

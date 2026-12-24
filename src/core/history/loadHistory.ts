@@ -18,14 +18,13 @@ import { now } from '../time/now.ts';
 
 // What is unread in a chat, as saved: a first unread message that isn't in the chat any more (or anything this
 // version can't read) is dropped.
-const keepUnread = (value: Unread | undefined, messages: Message[]): Unread | undefined => {
+const keepUnread = (value: Unread | undefined, messages: Message[]): Unread => {
   const from = typeof value?.from === 'string' && messageById(messages, value.from) ? value.from : undefined;
-  const dot = value?.dot === true;
 
-  return from !== undefined || dot ? { ...(from === undefined ? {} : { from }), ...(dot ? { dot } : {}) } : undefined;
+  return { ...(from === undefined ? {} : { from }), ...(value?.dot === true ? { dot: true } : {}) };
 };
 
-// The saved waiting list of a chat (see ChatState.waiting), keeping only the messages that are there and still need
+// The saved waiting list of a chat (see Chat.waiting), keeping only the messages that are there and still need
 // something done (one may have changed as it was read: see fromStored).
 const keepWaiting = (ids: unknown, messages: Message[], time: number): string[] => {
   const byId = new Map(messages.map(message => [message.id, message]));
@@ -138,7 +137,7 @@ export const loadHistory = async (chats: string[]): Promise<ChatState> => {
   fileIndex.clear();
   historyState.loaded = false;
 
-  const state: ChatState = { conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {}, telling: {} };
+  const state: ChatState = {};
 
   if (!isSaving()) {
     return state;
@@ -158,36 +157,16 @@ export const loadHistory = async (chats: string[]): Promise<ChatState> => {
     const info = infos.get(chat) ?? {};
     const places = new Map<string, number>();
     const { messages, gaps } = await loadChat(chat, info, places);
-    const waiting = keepWaiting(info.waiting, messages, time);
-    const unread = keepUnread(info.unread, messages);
-    const pins = keepPins(info.pins, messages);
-    const telling = savedStrings(info.telling);
 
     positions.set(chat, places);
-
-    if (messages.length) {
-      state.conversations[chat] = messages;
-    }
-
-    if (gaps.length) {
-      state.gaps[chat] = gaps;
-    }
-
-    if (waiting.length) {
-      state.waiting[chat] = waiting;
-    }
-
-    if (unread) {
-      state.unread[chat] = unread;
-    }
-
-    if (pins) {
-      state.pins[chat] = pins;
-    }
-
-    if (telling.length) {
-      state.telling[chat] = telling;
-    }
+    state[chat] = {
+      messages,
+      gaps,
+      waiting: keepWaiting(info.waiting, messages, time),
+      unread: keepUnread(info.unread, messages),
+      pins: keepPins(info.pins, messages),
+      telling: savedStrings(info.telling),
+    };
   }
 
   await indexFiles(strays);

@@ -60,10 +60,10 @@ const state = page => page.evaluate(async () => {
   const { chat } = store.getState();
 
   return {
-    messages: chat.conversations.manual ?? [],
-    unread: chat.unread.manual,
-    count: unreadCount(chat.conversations.manual, chat.unread.manual?.from),
-    telling: chat.telling.manual ?? [],
+    messages: chat.manual?.messages ?? [],
+    unread: chat.manual?.unread,
+    count: chat.manual ? unreadCount(chat.manual) : 0,
+    telling: chat.manual?.telling ?? [],
     tellSeen: store.getState().settings.tellSeen,
   };
 });

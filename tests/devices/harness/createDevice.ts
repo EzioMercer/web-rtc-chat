@@ -8,6 +8,7 @@ import type { Network } from './createNetwork.ts';
 import { type App, createPage, type Machine } from './createPage.ts';
 import { createRandom } from './createRandom.ts';
 import { MemoryFile } from './files.ts';
+import { chatOf } from '../../../src/core/chat/chatOf.ts';
 
 type Page = Awaited<ReturnType<typeof createPage>>;
 
@@ -69,7 +70,7 @@ export const createDevice = async (name: string, seed: number, { clock, network,
 
       return work;
     },
-    messages: (chat: string): Message[] => device.state.chat.conversations[chat] ?? [],
+    messages: (chat: string): Message[] => chatOf(device.state.chat, chat).messages,
     file: (fileName: string, content: string | Uint8Array<ArrayBuffer>, type = ''): File => new MemoryFile(
       [content],
       fileName,

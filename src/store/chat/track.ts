@@ -1,16 +1,14 @@
 import { needsCare } from '../../core/chat/needsCare.ts';
-import type { ChatState, Message } from '../../core/chat/types.ts';
-import { untrack } from './untrack.ts';
+import type { Chat, Message } from '../../core/chat/types.ts';
 import { now } from '../../core/time/now.ts';
+import { untrack } from './untrack.ts';
 
 // Puts a message on its chat's waiting list, or takes it off, by whether it still needs something done (see
 // needsCare). Every change to a message goes through here, so the list never misses one.
-export const track = (state: ChatState, key: string, message: Message, time = now()) => {
-  const listed = state.waiting[key]?.includes(message.id) ?? false;
-
+export const track = (chat: Chat, message: Message, time = now()) => {
   if (!needsCare(message, time)) {
-    untrack(state, key, message.id);
-  } else if (!listed) {
-    (state.waiting[key] ??= []).push(message.id);
+    untrack(chat, message.id);
+  } else if (!chat.waiting.includes(message.id)) {
+    chat.waiting.push(message.id);
   }
 };

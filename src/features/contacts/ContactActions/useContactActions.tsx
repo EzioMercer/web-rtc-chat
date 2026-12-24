@@ -1,9 +1,10 @@
+import { chatOf } from '../../../core/chat/chatOf.ts';
 import { useState, type ReactNode } from 'react';
 import type { Contact } from '../../../core/contacts/types.ts';
 import type { PlainKey } from '../../../core/i18n/types.ts';
 import { markedUnread } from '../../../store/chat/chatSlice.ts';
 import { markChatsRead } from '../../../store/thunks/seen/markChatsRead.ts';
-import { unreadCount } from '../../../store/chat/unreadCount.ts';
+import { isUnread } from '../../../store/chat/isUnread.ts';
 import { archivedSet, favouriteSet } from '../../../store/contacts/contactsSlice.ts';
 import { unblockContact } from '../../../store/thunks/contact/unblockContact.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
@@ -41,8 +42,7 @@ export const useContactActions = (contacts: Contact[], onDone: () => void, onCan
   const dispatch = useAppDispatch();
   const t = useT();
   const [asking, setAsking] = useState<ContactAction | null>(null);
-  const unread = useAppSelector(({ chat }) => contacts.some(({ id }) => chat.unread[id]?.dot === true
-    || unreadCount(chat.conversations[id], chat.unread[id]?.from) > 0));
+  const unread = useAppSelector(({ chat }) => contacts.some(({ id }) => isUnread(chatOf(chat, id))));
   const ids = contacts.map(contact => contact.id);
 
   const run = (action: ContactAction) => {

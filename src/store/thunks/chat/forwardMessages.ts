@@ -1,3 +1,4 @@
+import { chatOf } from '../../../core/chat/chatOf.ts';
 import { canForward } from '../../../core/chat/canForward.ts';
 import { isMessageText } from '../../../core/chat/isMessageText.ts';
 import { marksForwarded } from '../../../core/chat/marksForwarded.ts';
@@ -26,7 +27,7 @@ type Choice = {
 export const forwardMessages = (from: string, ids: string[], to: string[], { mark, note }: Choice): AppThunk<
   Promise<void>
 > => async (dispatch, getState) => {
-  const list = getState().chat.conversations[from];
+  const list = chatOf(getState().chat, from).messages;
   const messages = ids
     .map(id => dispatch(findMessage(from, id)))
     .filter((message): message is Message => message !== undefined && canForward(message))

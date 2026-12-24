@@ -1,34 +1,27 @@
-import type { Message } from '../chat/types.ts';
+import { newChat } from '../chat/newChat.ts';
+import type { Chat, ChatState, Message } from '../chat/types.ts';
 import { AppError } from '../i18n/AppError.ts';
 import { SAVE_DELAY_MS } from './config.ts';
 import { historyState } from './historyState.ts';
 import { isSaving } from './isSaving.ts';
 import { fileIndex } from './fileIndex.ts';
 import { positions } from './positions.ts';
-import type { ChatSnapshot } from './types.ts';
 import { writeMessages } from './writeMessages.ts';
 
-type Read = () => ChatSnapshot;
+type Read = () => Chat;
 
-const EMPTY: ChatSnapshot = {
-  messages: [],
-  waiting: [],
-  unread: undefined,
-  pins: undefined,
-  telling: undefined,
-  gaps: [],
-};
+const EMPTY = newChat();
 
-// What each chat looked like when it was last saved (the store's own arrays: unchanged messages are the same
+// What each chat looked like when it was last saved (the store's own object: unchanged messages are the same
 // objects, see planMessageWrites), and each loaded message as it was last written or read: a page read later joins
 // it (see adopt), so it isn't written again.
-type Saved = { snapshot: ChatSnapshot; known: Map<string, Message> };
+type Saved = { chat: Chat; known: Map<string, Message> };
 
 const saved = new Map<string, Saved>();
 
-const savedAs = (snapshot: ChatSnapshot): Saved => ({
-  snapshot,
-  known: new Map(snapshot.messages.map(message => [message.id, message])),
+const savedAs = (chat: Chat): Saved => ({
+  chat,
+  known: new Map(chat.messages.map(message => [message.id, message])),
 });
 
 const timers = new Map<string, { timer: number; read: Read }>();
@@ -49,11 +42,8 @@ const enqueue = <T>(job: () => Promise<T>): Promise<T> => {
 const save = (chat: string, read: Read) => enqueue(async () => {
   const now = read();
   const entry = saved.get(chat) ?? savedAs(EMPTY);
-  const before = entry.snapshot;
 
-  if (!isSaving()
-    || (now.messages === before.messages && now.waiting === before.waiting && now.unread === before.unread
-      && now.pins === before.pins && now.telling === before.telling)) {
+  if (!isSaving() || now === entry.chat) {
     return true;
   }
 
@@ -65,7 +55,7 @@ const save = (chat: string, read: Read) => enqueue(async () => {
   }
 
   try {
-    await writeMessages(chat, before, entry.known, now);
+    await writeMessages(chat, entry.chat, entry.known, now);
     saved.set(chat, savedAs(now));
 
     return true;
@@ -93,7 +83,7 @@ export const historySaver = {
   setErrorHandler: (handler: typeof onError) => {
     onError = handler;
   },
-  // `read` gives the chat as it is when the save runs (see chatSnapshot).
+  // `read` gives the chat as it is when the save runs (see chatOf).
   schedule: (chat: string, read: Read) => {
     const pending = timers.get(chat);
 
@@ -140,8 +130,8 @@ export const historySaver = {
     return enqueue(job);
   },
   // These chats are now saved as they are (just loaded, or written by a backup restore).
-  loaded: (chats: Record<string, ChatSnapshot>) => {
-    Object.entries(chats).forEach(([chat, snapshot]) => saved.set(chat, savedAs(snapshot)));
+  loaded: (chats: ChatState) => {
+    Object.entries(chats).forEach(([key, chat]) => saved.set(key, savedAs(chat)));
   },
   // These messages of `chat` were just read from the saved data, as saved (see positions for their places): they are
   // written only once they change.

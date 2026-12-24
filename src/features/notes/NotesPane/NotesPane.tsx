@@ -10,13 +10,14 @@ import { ConfirmDialog } from '../../../ui/ConfirmDialog/ConfirmDialog.tsx';
 import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
 import { ChatHeader } from '../../chat/ChatHeader/ChatHeader.tsx';
 import { Conversation } from '../../chat/Conversation/Conversation.tsx';
+import { chatOf } from '../../../core/chat/chatOf.ts';
 
 // Notes, the chat with yourself (see NOTES_KEY): a conversation with nobody on the other side, so no calls, status or
 // safety code. Everything in it can be deleted at once, asked first.
 export const NotesPane = () => {
   const dispatch = useAppDispatch();
   const t = useT();
-  const filled = useAppSelector(state => hasMessages(state.chat, NOTES_KEY));
+  const filled = useAppSelector(state => hasMessages(chatOf(state.chat, NOTES_KEY)));
   const [asking, setAsking] = useState(false);
 
   const header = (

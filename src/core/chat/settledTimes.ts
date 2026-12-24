@@ -15,7 +15,7 @@ const MAX_RUN = 2_000;
 // message below it or the world's time now. Within a run of them, the most that are already in order keep their
 // times, and each other one takes the time of the one above it: one written with the clock a year ahead, between
 // two of the same day, goes back to that day. A chat's times then only go forward again (see pushMessage). Messages
-// with unloaded ones right before them (see ChatState.gaps) start a new run with nothing known above.
+// with unloaded ones right before them (see Chat.gaps) start a new run with nothing known above.
 export const settledTimes = (list: Message[], gaps: readonly string[], clock: WorldClock): Map<string, number> => {
   const settled = new Map<string, number>();
 

@@ -180,7 +180,7 @@ const pair = async (typeB, nameB) => {
     const waiting = await a.page.evaluate(async () => {
       const { store } = await import('/web-rtc-chat/src/store/store.ts');
 
-      return store.getState().chat.waiting.manual ?? [];
+      return store.getState().chat.manual?.waiting ?? [];
     });
 
     check(!waiting.length, 'nothing is left waiting');
@@ -209,7 +209,7 @@ const pair = async (typeB, nameB) => {
 
       store.dispatch(sendMessage('manual', 'saved now'));
 
-      const { id } = store.getState().chat.conversations.manual.at(-1);
+      const { id } = store.getState().chat.manual.messages.at(-1);
 
       // Behind the saves already asked for, without asking for one.
       return historySaver.run(async () => (await data.messagesById('manual', [id])).length);

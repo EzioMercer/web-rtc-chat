@@ -1,3 +1,4 @@
+import { chatOf } from '../../../core/chat/chatOf.ts';
 import type { Contact } from '../../../core/contacts/types.ts';
 import { now } from '../../../core/time/now.ts';
 import { RETRY_SPREAD_MS } from '../../../core/webrtc/config.ts';
@@ -27,7 +28,7 @@ export const connectWaiting = (atMost = Infinity): AppThunk => (dispatch, getSta
   }
 
   const wanted = ({ id, clearChat }: Contact) => id === ui.selected || clearChat !== undefined
-    || hasToSend(chat, id);
+    || hasToSend(chatOf(chat, id));
 
   const due = ({ id, lastConnected }: Contact) => {
     const last = tries.get(id);

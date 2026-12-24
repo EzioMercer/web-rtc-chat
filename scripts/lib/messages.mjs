@@ -2,5 +2,5 @@
 export const messages = (page, key = 'manual') => page.evaluate(async (id) => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
 
-  return store.getState().chat.conversations[id] ?? [];
+  return store.getState().chat[id]?.messages ?? [];
 }, key);

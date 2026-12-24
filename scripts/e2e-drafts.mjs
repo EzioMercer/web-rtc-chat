@@ -44,7 +44,7 @@ const select = (page, key) => dispatch(page, 'store/thunks/chat/selectConversati
 const ourIds = (page, key) => page.evaluate(async (chat) => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
 
-  return (store.getState().chat.conversations[chat] ?? []).filter(m => m.from === 'me').map(m => m.id);
+  return (store.getState().chat[chat]?.messages ?? []).filter(m => m.from === 'me').map(m => m.id);
 }, key);
 
 const box = page => page.locator('form textarea');

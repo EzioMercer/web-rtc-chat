@@ -11,6 +11,7 @@ import { sendLocation } from './sendLocation.ts';
 import { stopLiveLocation } from './stopLiveLocation.ts';
 import { stopLiveWatch } from './stopLiveWatch.ts';
 import { now } from '../../../core/time/now.ts';
+import { chatOf } from '../../../core/chat/chatOf.ts';
 
 // Shares our location live in conversation `key` for `duration` ms (null: until it is stopped), starting at `point`.
 // It follows the device's position while the app is open: a move goes once it moved LIVE_MOVE_M, and every
@@ -20,7 +21,7 @@ export const startLiveLocation = (key: string, point: GeoPoint, duration: number
   getState,
 ) => {
   // A running one is on the waiting list (see needsCare).
-  waitingMessages(getState().chat, key).forEach((message) => {
+  waitingMessages(chatOf(getState().chat, key)).forEach((message) => {
     if (message.kind === MessageKind.Location && message.from === MessageAuthor.Me && message.liveUntil !== undefined) {
       dispatch(stopLiveLocation(key, message.id));
     }

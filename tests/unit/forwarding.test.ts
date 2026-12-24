@@ -16,6 +16,7 @@ import { ChatReach } from '../../src/store/contacts/ChatReach.ts';
 import { messageActions } from '../../src/features/chat/MessageList/messageActions.ts';
 import { MessageAction } from '../../src/features/chat/MessageMenu/MessageAction.ts';
 import { chatReducer, messageQueued, peerTextReceived } from '../../src/store/chat/chatSlice.ts';
+import { chatOf } from '../../src/core/chat/chatOf.ts';
 
 const file = (extra: Partial<FileMessage> = {}): FileMessage => ({
   kind: MessageKind.File,
@@ -35,7 +36,7 @@ const text = (from: MessageAuthor, extra: Partial<Message> = {}): Message => (
   { kind: MessageKind.Text, id: 't', from, text: 'Hi', at: 1, ...extra } as Message
 );
 
-const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {}, telling: {} });
+const empty = (): ChatState => ({});
 
 describe('what can be forwarded', () => {
   it('texts, locations and files whose content is on this device', () => {
@@ -85,7 +86,7 @@ describe('the forwarded mark', () => {
       messageQueued({ key: 'c', id: 'b', text: 'b' }),
       peerTextReceived({ key: 'c', id: 'p.c', text: 'c', forwarded: true }),
     ].reduce(chatReducer, empty());
-    const [a, b, c] = state.conversations.c ?? [];
+    const [a, b, c] = chatOf(state, 'c').messages;
 
     expect(a).toMatchObject({ forwarded: true, pending: true });
     expect(b).not.toHaveProperty('forwarded');

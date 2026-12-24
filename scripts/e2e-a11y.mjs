@@ -254,7 +254,7 @@ const emojiByKeyboard = async (page, tab) => {
 
   check(new Set([first, second, third]).size === 3, `arrows move in the grid (${[first, second, third]})`);
   await press(page, 'Enter');
-  await waitFor('the reaction', 3, () => run(page, `return Boolean(store.getState().chat.conversations.anna
+  await waitFor('the reaction', 3, () => run(page, `return Boolean(store.getState().chat.anna?.messages
     .find(m => m.id === 'p.last').reactions?.mine);`));
   await isFocused(page, 'p.last', 'an emoji chosen: back on the message');
 };

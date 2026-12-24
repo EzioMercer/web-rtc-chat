@@ -103,9 +103,9 @@ const seed = page => page.evaluate(async ({ key, days, perDay, old }) => {
 const loaded = page => page.evaluate(async (key) => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
   const { chat } = store.getState();
-  const list = chat.conversations[key] ?? [];
+  const list = chat[key]?.messages ?? [];
 
-  return { count: list.length, first: list[0]?.id, last: list.at(-1)?.id, gaps: chat.gaps[key] ?? [] };
+  return { count: list.length, first: list[0]?.id, last: list.at(-1)?.id, gaps: chat[key]?.gaps ?? [] };
 }, KEY);
 
 const engineIn = page => page.evaluate(async () => {

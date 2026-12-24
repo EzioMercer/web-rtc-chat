@@ -11,6 +11,7 @@ import { ControlType } from '../../src/core/webrtc/types.ts';
 import { Fault } from './harness/createNetwork.ts';
 import { createPair, found, isAck, isBatchWith, MINUTE, type Pair, type Side } from './harness/createPair.ts';
 import { stillWaits } from './harness/stillWaits.ts';
+import { chatOf } from '../../src/core/chat/chatOf.ts';
 
 // Everything a person can do in a chat that the other side must hear of, each done at every awkward moment: whatever
 // breaks, it is there in the end, once, and nothing waits any more.
@@ -183,7 +184,7 @@ const CHANGES: Change[] = [
     type: ControlType.Pin,
     before: theirText,
     act: ({ from }, id) => from.do(app => app.pinMessage(from.chat, p(id), true)),
-    there: ({ to }, id) => Boolean(to.state.chat.pins[to.chat]?.shared?.includes(id)),
+    there: ({ to }, id) => Boolean(chatOf(to.state.chat, to.chat).pins.shared?.includes(id)),
   },
   {
     name: 'an unpin for everyone',
@@ -193,13 +194,13 @@ const CHANGES: Change[] = [
       const id = await ourText(scene);
 
       from.do(app => app.pinMessage(from.chat, id, true));
-      await pair.eventually('the pin', () => to.state.chat.pins[to.chat]?.shared?.includes(p(id)) === true
+      await pair.eventually('the pin', () => chatOf(to.state.chat, to.chat).pins.shared?.includes(p(id)) === true
         && !stillWaits(from));
 
       return id;
     },
     act: ({ from }, id) => from.do(app => app.unpinMessage(from.chat, id, true)),
-    there: ({ to }) => !to.state.chat.pins[to.chat]?.shared?.length,
+    there: ({ to }) => !chatOf(to.state.chat, to.chat).pins.shared?.length,
   },
   {
     name: 'a reaction',

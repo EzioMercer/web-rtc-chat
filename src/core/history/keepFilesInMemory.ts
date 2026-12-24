@@ -1,12 +1,12 @@
-import { type Message, FileStatus, MessageAuthor, MessageKind } from '../chat/types.ts';
+import { type ChatState, FileStatus, MessageAuthor, MessageKind } from '../chat/types.ts';
 import { loadFileBlob } from './loadFileBlob.ts';
 import { memoryFileKey } from './memoryFileKey.ts';
 import { memoryFiles } from './memoryFiles.ts';
 
 // Reads every saved file of these chats into memory, before the saved copies are deleted (going temporary): those
 // that arrived or went out, and ours still to be sent (saved when chosen; one that is missing stays missing).
-export const keepFilesInMemory = async (chats: Record<string, Message[]>) => {
-  for (const [chat, messages] of Object.entries(chats)) {
+export const keepFilesInMemory = async (chats: ChatState) => {
+  for (const [chat, { messages }] of Object.entries(chats)) {
     for (const message of messages) {
       const key = memoryFileKey(chat, message.id);
 

@@ -35,13 +35,12 @@ export const exportBackup = (
     await dispatch(goOffline());
 
     const { contacts, chat, profile, settings } = getState();
-    const { scans } = await scanChats(choices.map(({ id }) => id), chat.conversations);
+    const { scans } = await scanChats(choices.map(({ id }) => id), chat);
     const source = {
       contacts: contacts.list,
-      loaded: chat.conversations,
+      loaded: chat,
       scans,
       choices,
-      pins: chat.pins,
       profile,
       tellSeen: settings.tellSeen,
       map,

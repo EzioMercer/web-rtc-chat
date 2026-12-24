@@ -140,7 +140,7 @@ const keepFromElsewhere = (page, file) => run(page, `${MAKE}
 const watchProgress = page => run(page, `
   window.__progress = {};
   store.subscribe(() => {
-    for (const m of store.getState().chat.conversations.manual ?? []) {
+    for (const m of store.getState().chat.manual?.messages ?? []) {
       if (m.kind === 1 && m.from === 'peer') {
         const seen = (window.__progress[m.name] ??= []);
 
@@ -153,7 +153,7 @@ const watchProgress = page => run(page, `
 `);
 
 const fileIn = (page, name) => run(page, `
-  return (store.getState().chat.conversations.manual ?? []).find(m => m.kind === 1 && m.name === a) ?? null;
+  return (store.getState().chat.manual?.messages ?? []).find(m => m.kind === 1 && m.name === a) ?? null;
 `, name);
 
 // What is saved of files, and the hash of a file as the app reads it (from memory, else storage).
@@ -169,8 +169,8 @@ const savedOf = (page, names) => run(page, `
   await fileWrites(async () => undefined);
 
   const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
-  const all = Object.entries(store.getState().chat.conversations)
-    .flatMap(([chat, list]) => list.filter(m => m.kind === 1).map(m => ({ chat, m })));
+  const all = Object.entries(store.getState().chat)
+    .flatMap(([chat, { messages }]) => messages.filter(m => m.kind === 1).map(m => ({ chat, m })));
   const files = {};
 
   for (const { chat, m } of all.filter(({ m }) => a.includes(m.name))) {
@@ -194,7 +194,7 @@ const sentBytes = page => page.evaluate(() => window.__sent);
 const writtenWhenDone = (page, name) => run(page, `
   window.__writtenAt = {};
   store.subscribe(() => {
-    const file = (store.getState().chat.conversations.manual ?? []).find(m => m.kind === 1 && m.name === a);
+    const file = (store.getState().chat.manual?.messages ?? []).find(m => m.kind === 1 && m.name === a);
 
     if (file?.status === 1 && window.__writtenAt[a] === undefined) {
       window.__writtenAt[a] = window.__written;

@@ -34,6 +34,7 @@ import {
 import { toTheirId } from '../../src/core/chat/toTheirId.ts';
 import { messageDelivered } from './helpers/messageDelivered.ts';
 import { parseKept } from './helpers/parseKept.ts';
+import { chatOf } from '../../src/core/chat/chatOf.ts';
 
 const NOW = 1_800_000_000_000;
 const K = 'c1';
@@ -43,7 +44,7 @@ const pinDelivered = (id: string, on: boolean) => changesDelivered({
   signals: [{ t: on ? ControlType.Pin : ControlType.Unpin, id: toTheirId(id) }],
 });
 
-const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {}, telling: {} });
+const empty = (): ChatState => ({});
 
 const run = (state: ChatState, ...actions: Parameters<typeof chatReducer>[1][]) => actions.reduce(chatReducer, state);
 
@@ -134,16 +135,16 @@ describe('pins', () => {
   it('ours go into our own list, sending nothing', () => {
     const state = run(chat(), messagePinned({ key: K, id: 'p.b', everyone: false }));
 
-    expect(state.pins[K]).toEqual({ mine: ['p.b'] });
+    expect(chatOf(state, K).pins).toEqual({ mine: ['p.b'] });
   });
 
   it('for everyone into the shared list, the change waiting to be sent until confirmed', () => {
     let state = run(chat(), messagePinned({ key: K, id: 'a', everyone: true }));
 
-    expect(state.pins[K]).toEqual({ shared: ['a'], sending: [{ id: 'a', on: true }] });
+    expect(chatOf(state, K).pins).toEqual({ shared: ['a'], sending: [{ id: 'a', on: true }] });
 
     state = run(state, pinDelivered('a', true));
-    expect(state.pins[K]).toEqual({ shared: ['a'] });
+    expect(chatOf(state, K).pins).toEqual({ shared: ['a'] });
   });
 
   it('only the last change of a message goes, and an old confirmation leaves the new one waiting', () => {
@@ -153,13 +154,13 @@ describe('pins', () => {
       messageUnpinned({ key: K, id: 'a', everyone: true }),
     );
 
-    expect(state.pins[K]).toEqual({ sending: [{ id: 'a', on: false }] });
+    expect(chatOf(state, K).pins).toEqual({ sending: [{ id: 'a', on: false }] });
 
     state = run(state, pinDelivered('a', true));
-    expect(state.pins[K]).toEqual({ sending: [{ id: 'a', on: false }] });
+    expect(chatOf(state, K).pins).toEqual({ sending: [{ id: 'a', on: false }] });
 
     state = run(state, pinDelivered('a', false));
-    expect(state.pins[K]).toBeUndefined();
+    expect(chatOf(state, K).pins).toEqual({});
   });
 
   it('unpinning takes it out of both lists; the box only decides whether it is sent', () => {
@@ -169,9 +170,9 @@ describe('pins', () => {
       peerPinned({ key: K, id: 'p.b', on: true }),
     );
 
-    expect(both.pins[K]).toEqual({ mine: ['p.b'], shared: ['p.b'] });
-    expect(run(both, messageUnpinned({ key: K, id: 'p.b', everyone: false })).pins[K]).toBeUndefined();
-    expect(run(both, messageUnpinned({ key: K, id: 'p.b', everyone: true })).pins[K])
+    expect(chatOf(both, K).pins).toEqual({ mine: ['p.b'], shared: ['p.b'] });
+    expect(chatOf(run(both, messageUnpinned({ key: K, id: 'p.b', everyone: false })), K).pins).toEqual({});
+    expect(chatOf(run(both, messageUnpinned({ key: K, id: 'p.b', everyone: true })), K).pins)
       .toEqual({ sending: [{ id: 'p.b', on: false }] });
   });
 
@@ -182,13 +183,13 @@ describe('pins', () => {
       peerPinned({ key: K, id: 'a', on: true }),
     );
 
-    expect(state.pins[K]).toEqual({ mine: ['a'], shared: ['a'] });
+    expect(chatOf(state, K).pins).toEqual({ mine: ['a'], shared: ['a'] });
 
     state = run(state, peerPinned({ key: K, id: 'a', on: true }));
-    expect(state.pins[K]).toEqual({ mine: ['a'], shared: ['a'] });
+    expect(chatOf(state, K).pins).toEqual({ mine: ['a'], shared: ['a'] });
 
     state = run(state, peerPinned({ key: K, id: 'a', on: false }), peerPinned({ key: K, id: 'a', on: false }));
-    expect(state.pins[K]).toEqual({ mine: ['a'] });
+    expect(chatOf(state, K).pins).toEqual({ mine: ['a'] });
   });
 
   it('theirs for a message we don\'t have, a marker or the app\'s own note pins nothing', () => {
@@ -197,15 +198,15 @@ describe('pins', () => {
       addNotice({ key: K, notice: { key: 'notice.connected' } }),
       messageDeleted({ key: K, id: 'p.b' }),
     );
-    const note = state.conversations[K].find(message => message.from === MessageAuthor.System)?.id as string;
+    const note = chatOf(state, K).messages.find(message => message.from === MessageAuthor.System)?.id as string;
 
-    expect(run(
+    expect(chatOf(run(
       state,
       peerPinned({ key: K, id: 'p.x', on: true }),
       peerPinned({ key: K, id: 'p.b', on: true }),
       peerPinned({ key: K, id: note, on: true }),
       messagePinned({ key: K, id: note, everyone: false }),
-    ).pins[K]).toBeUndefined();
+    ), K).pins).toEqual({});
   });
 
   it('a deleted message is pinned nowhere, its change waiting to go with it', () => {
@@ -217,10 +218,10 @@ describe('pins', () => {
     );
 
     state = run(state, messageDeleted({ key: K, id: 'p.b' }));
-    expect(state.pins[K]).toEqual({ mine: ['a'] });
+    expect(chatOf(state, K).pins).toEqual({ mine: ['a'] });
 
     state = run(state, messageDeleted({ key: K, id: 'a', everyone: true }));
-    expect(state.pins[K]).toBeUndefined();
+    expect(chatOf(state, K).pins).toEqual({});
   });
 
   it('their file withdrawn and Delete chat take the pins too', () => {
@@ -228,10 +229,10 @@ describe('pins', () => {
     let state = run(empty(), fileAdded({ key: K, file: theirs }));
 
     state = run(state, peerPinned({ key: K, id: 'p.f', on: true }));
-    expect(state.pins[K]).toEqual({ shared: ['p.f'] });
-    expect(run(state, peerFileWithdrawn({ key: K, id: 'p.f' })).pins[K]).toBeUndefined();
-    expect(run(chat(), messagePinned({ key: K, id: 'a', everyone: true }), conversationEmptied(K)).pins[K])
-      .toBeUndefined();
+    expect(chatOf(state, K).pins).toEqual({ shared: ['p.f'] });
+    expect(chatOf(run(state, peerFileWithdrawn({ key: K, id: 'p.f' })), K).pins).toEqual({});
+    expect(chatOf(run(chat(), messagePinned({ key: K, id: 'a', everyone: true }), conversationEmptied(K)), K).pins)
+      .toEqual({});
   });
 
   it('show together, each once, newest first', () => {
@@ -242,8 +243,10 @@ describe('pins', () => {
       peerPinned({ key: K, id: 'p.b', on: true }),
     );
 
-    expect(pinnedMessages(state.conversations[K], state.pins[K]).map(message => message.id)).toEqual(['p.b', 'a']);
-    expect(pinnedMessages(state.conversations[K], undefined)).toEqual([]);
+    const { messages, pins } = chatOf(state, K);
+
+    expect(pinnedMessages(messages, pins).map(message => message.id)).toEqual(['p.b', 'a']);
+    expect(pinnedMessages(messages, {})).toEqual([]);
   });
 });
 
@@ -276,9 +279,9 @@ describe('saved pins', () => {
       shared: ['p.b'],
       sending: [{ id: 'p.b', on: true }, { id: 'x' } as unknown as { id: string; on: boolean }],
     }, messages)).toEqual({ mine: ['a'], shared: ['p.b'], sending: [{ id: 'p.b', on: true }] });
-    expect(keepPins({ mine: ['gone'] }, messages)).toBeUndefined();
-    expect(keepPins('odd' as unknown as undefined, messages)).toBeUndefined();
-    expect(keepPins(undefined, messages)).toBeUndefined();
+    expect(keepPins({ mine: ['gone'] }, messages)).toEqual({});
+    expect(keepPins('odd' as unknown as undefined, messages)).toEqual({});
+    expect(keepPins(undefined, messages)).toEqual({});
   });
 });
 

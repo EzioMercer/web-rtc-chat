@@ -131,7 +131,7 @@ const seed = page => page.evaluate(async ({ nasty, ourIds, name }) => {
 const chatOf = (page, key) => page.evaluate(async (key) => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
 
-  return (store.getState().chat.conversations[key] ?? []).map(m => ({ id: m.id, text: m.text, notice: m.notice }));
+  return (store.getState().chat[key]?.messages ?? []).map(m => ({ id: m.id, text: m.text, notice: m.notice }));
 }, key);
 
 // The chat's rows, read from the saved data itself.
@@ -859,7 +859,7 @@ const contentOf = (page, key) => page.evaluate(async (key) => {
 
   memoryFiles.clear();
 
-  const list = store.getState().chat.conversations[key] ?? [];
+  const list = store.getState().chat[key]?.messages ?? [];
   const file = list.find(m => m.kind === 1);
   let hash;
 

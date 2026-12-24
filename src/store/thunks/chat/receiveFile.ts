@@ -1,3 +1,4 @@
+import { chatOf } from '../../../core/chat/chatOf.ts';
 import { createInflater } from '../../../core/compression/createInflater.ts';
 import { attachReceived } from '../../../core/history/attachReceived.ts';
 import { attachSaved } from '../../../core/history/attachSaved.ts';
@@ -188,7 +189,7 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
   // Content this contact and we already exchanged: a file of this chat with it that arrived or went. Only the chat's
   // messages with that content are looked at (see fileIndex), never the whole chat.
   const exchanged = (hash: string, size: number) => dispatch((_, getState) => {
-    const list = getState().chat.conversations[key];
+    const list = chatOf(getState().chat, key).messages;
 
     return fileIndex.messagesWith(key, hash, size).some((message) => {
       const file = messageById(list, message);

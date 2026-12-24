@@ -41,7 +41,7 @@ paths:
   one inside them drops `at` (the quote keeps the words; a tap only goes to the message). A reply written before an
   edit came (`version` below `edited`): its part joins without `at` (`linked`), and a reply to the whole message says
   "earlier version". The bubble says "edited" and when (`MessageMeta`).
-- **Pins** (`ChatState.pins`, `Pins`, `store/thunks/pin`): per chat two lists of message ids, ours alone (`mine`,
+- **Pins** (`Chat.pins`, `Pins`, `store/thunks/pin`): per chat two lists of message ids, ours alone (`mine`,
   never sent) and the shared ones (`shared`), shown together by `PinBar` (`pinnedMessages`: each once, the chat's
   order, newest first). The two sides' shared lists can differ: only changes travel, never the lists. Pin (the menu,
   `messageActions`' `pinActions`) asks with "Also pin for everyone" only where `pinReach` is `Everyone` (theirs, ours

@@ -5,6 +5,7 @@ import { ProtectionMode } from '../../src/core/identity/types.ts';
 import type { Device } from './harness/createDevice.ts';
 import { createPair, found, MINUTE, type Pair, type Side } from './harness/createPair.ts';
 import { stillWaits } from './harness/stillWaits.ts';
+import { chatOf } from '../../src/core/chat/chatOf.ts';
 
 const PASSWORD = 'a long password';
 const PHOTO = Uint8Array.from({ length: 50_000 }, (_, i) => (i * 7) ^ (i >> 5));
@@ -115,7 +116,7 @@ describe('a backup', () => {
     const { first, photo } = await talk(pair);
     const file = await makeBackup(anna, everything(anna));
     const before = { chat: contents(anna.messages(anna.chat)), notes: contents(anna.messages(NOTES_KEY)) };
-    const { shared, mine } = anna.state.chat.pins[anna.chat] ?? {};
+    const { shared, mine } = chatOf(anna.state.chat, anna.chat).pins;
 
     anna.close();
 
@@ -126,7 +127,7 @@ describe('a backup', () => {
     for (let i = 0; i < 2; i += 1) {
       expect(contents(next.messages(anna.chat))).toEqual(before.chat);
       expect(contents(next.messages(NOTES_KEY))).toEqual(before.notes);
-      expect(next.state.chat.pins[anna.chat]).toEqual({ shared, mine });
+      expect(chatOf(next.state.chat, anna.chat).pins).toEqual({ shared, mine });
       expect(await bytesOf(next, anna.chat, next.messages(anna.chat).find(({ id }) => id === photo))).toEqual(PHOTO);
       expect(await bytesOf(next, NOTES_KEY, next.messages(NOTES_KEY)[1])).toEqual(PHOTO);
       // The second time: as it was saved.

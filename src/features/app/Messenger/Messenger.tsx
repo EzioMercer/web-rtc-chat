@@ -81,7 +81,7 @@ export const Messenger = () => {
     // Save what is still waiting, and free received files from memory, when the page goes away.
     const onHide = () => {
       void historySaver.flush();
-      Object.values(store.getState().chat.conversations).forEach(revokeFiles);
+      Object.values(store.getState().chat).forEach(chat => revokeFiles(chat.messages));
     };
 
     window.addEventListener('hashchange', onHash);

@@ -1,3 +1,5 @@
+import type { Chat } from '../../../core/chat/types.ts';
+import { chatOf } from '../../../core/chat/chatOf.ts';
 import { historySaver } from '../../../core/history/historySaver.ts';
 import { historyState } from '../../../core/history/historyState.ts';
 import { isSaving } from '../../../core/history/isSaving.ts';
@@ -26,8 +28,7 @@ export const readSaved = (
     return;
   }
 
-  const { chat } = getState();
-  let merged = { messages: chat.conversations[key] ?? [], gaps: chat.gaps[key] ?? [] };
+  let merged: Pick<Chat, 'messages' | 'gaps'> = chatOf(getState().chat, key);
   const added: PlacedMessage[] = [];
 
   for (const stretch of stretches) {

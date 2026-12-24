@@ -14,10 +14,10 @@ export const timesSettledReducer = (
   state: ChatState,
   { payload }: PayloadAction<Keyed<{ times: Record<string, number> }>>,
 ) => {
-  const list = state.conversations[payload.key];
+  const chat = state[payload.key];
 
   Object.entries(payload.times).forEach(([id, at]) => {
-    const message = messageById(list, id);
+    const message = messageById(chat?.messages, id);
 
     if (!message?.unsure) {
       return;
@@ -43,6 +43,6 @@ export const timesSettledReducer = (
       message.until += by;
     }
 
-    track(state, payload.key, message);
+    track(chat, message);
   });
 };

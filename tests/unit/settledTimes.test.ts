@@ -3,6 +3,8 @@ import { keptInOrder } from '../../src/core/chat/keptInOrder.ts';
 import { settledTimes, type WorldClock } from '../../src/core/chat/settledTimes.ts';
 import { type ChatState, type Message, MessageAuthor, MessageKind } from '../../src/core/chat/types.ts';
 import type { Unsure } from '../../src/core/time/types.ts';
+import { chatOf } from '../../src/core/chat/chatOf.ts';
+import { newChat } from '../../src/core/chat/newChat.ts';
 
 const DAY = 24 * 60 * 60_000;
 const MON = Date.UTC(2026, 11, 7, 12);
@@ -110,10 +112,10 @@ describe('in the chat', async () => {
   const { needsCare } = await import('../../src/core/chat/needsCare.ts');
 
   it('one stamped without the world\'s time waits for it, and takes it with what was stamped with it', () => {
-    const state: ChatState = { conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {}, telling: {} };
+    const state: ChatState = { c: newChat() };
 
-    pushMessage(state, 'c', text('a', MON));
-    pushMessage(state, 'c', {
+    pushMessage(state.c, text('a', MON));
+    pushMessage(state.c, {
       kind: MessageKind.Location,
       id: 'l',
       from: MessageAuthor.Me,
@@ -124,17 +126,17 @@ describe('in the chat', async () => {
       unsure: before(),
     });
     // Stamped earlier than the one above it: it moves up, keeping the time it was stamped with.
-    pushMessage(state, 'c', text('b', TUE, before()));
-    expect(state.conversations.c.map(message => message.at)).toEqual([MON, TUE + 365 * DAY, TUE + 365 * DAY]);
-    expect(state.conversations.c[2].unsure?.at).toBe(TUE);
-    expect(state.waiting.c).toEqual(['l', 'b']);
+    pushMessage(state.c, text('b', TUE, before()));
+    expect(chatOf(state, 'c').messages.map(message => message.at)).toEqual([MON, TUE + 365 * DAY, TUE + 365 * DAY]);
+    expect(chatOf(state, 'c').messages[2].unsure?.at).toBe(TUE);
+    expect(chatOf(state, 'c').waiting).toEqual(['l', 'b']);
     expect(needsCare(text('x', MON, before()), MON)).toBe(true);
 
     const after = chatReducer(state, timesSettled({ key: 'c', times: { l: TUE, b: TUE } }));
 
-    expect(after.conversations.c[1]).toMatchObject({ at: TUE, liveUntil: TUE + 60_000 });
-    expect(after.conversations.c[1]).not.toHaveProperty('unsure');
+    expect(chatOf(after, 'c').messages[1]).toMatchObject({ at: TUE, liveUntil: TUE + 60_000 });
+    expect(chatOf(after, 'c').messages[1]).not.toHaveProperty('unsure');
     // Its time known, and its end already past: nothing more waits.
-    expect(after.waiting.c).toBeUndefined();
+    expect(chatOf(after, 'c').waiting).toEqual([]);
   });
 });

@@ -7,8 +7,13 @@ const text = (id: string, from = MessageAuthor.Peer) => (
 
 const marker = (id: string) => ({ id, from: MessageAuthor.Peer, kind: MessageKind.Deleted, at: 1 }) as Message;
 
-const said = (before: Record<string, Message[]>, after: Record<string, Message[]>) => (
-  [...arrivedSince(before, after)].map(([key, messages]) => `${key}: ${messages.map(({ id }) => id).join()}`));
+type Lists = Record<string, Message[]>;
+
+const chats = (lists: Lists) => Object.fromEntries(Object.entries(lists).map(([key, messages]) => [key, { messages }]));
+
+const said = (before: Lists, after: Lists) => (
+  [...arrivedSince(chats(before), chats(after))]
+    .map(([key, messages]) => `${key}: ${messages.map(({ id }) => id).join()}`));
 
 describe('arrivedSince', () => {
   it('says what came at the end, in order, by chat', () => {

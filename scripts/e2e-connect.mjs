@@ -111,7 +111,7 @@ const write = (page, text) => inApp(page, async ({ store, id, value }) => {
 }, text);
 
 const has = (page, text) => inApp(page, ({ store, id, value }) => (
-  (store.getState().chat.conversations[id] ?? []).some(message => message.text === value)
+  (store.getState().chat[id]?.messages ?? []).some(message => message.text === value)
 ), text);
 
 const showLogs = async (users) => {

@@ -11,7 +11,8 @@ import { NOTES_KEY } from '../chat/config.ts';
 import { vault } from '../identity/vault.ts';
 import type { Contact } from '../contacts/types.ts';
 import type { ProfileState } from '../profile/types.ts';
-import { FileError, type FileMessage, type Message, FileStatus, MessageKind, type Pins } from '../chat/types.ts';
+import { chatOf } from '../chat/chatOf.ts';
+import { type ChatState, FileError, type FileMessage, FileStatus, MessageKind } from '../chat/types.ts';
 import { mapStore } from '../map/mapStore.ts';
 import { contentKey } from './contentKey.ts';
 import type { ByteSink } from './ByteSink.ts';
@@ -36,13 +37,12 @@ import { now } from '../time/now.ts';
 
 export type BackupSource = {
   contacts: Contact[];
-  // What the store has loaded of each chat (see readChat), and each chat read once (see scanChats).
-  loaded: Record<string, Message[]>;
+  // What the store has of each chat (its pins, and what is loaded of it: see readChat), and each chat read once (see
+  // scanChats).
+  loaded: ChatState;
   scans: Record<string, ChatScan>;
   // The chats to back up, in order, and whether with media.
   choices: ChatChoice[];
-  // Each chat's pins (see Pins).
-  pins: Record<string, Pins>;
   // What our contacts see of us.
   profile: ProfileState;
   tellSeen: boolean;
@@ -190,7 +190,7 @@ export const writeBackup = async (
       }
     }
 
-    await readChat(chat, source.loaded[chat] ?? [], async (messages) => {
+    await readChat(chat, chatOf(source.loaded, chat).messages, async (messages) => {
       const stored = messages.map((message) => {
         const saved = toStored(message);
 
@@ -213,7 +213,7 @@ export const writeBackup = async (
       onProgress(done);
     });
 
-    const { mine, shared } = source.pins[chat] ?? {};
+    const { mine, shared } = chatOf(source.loaded, chat).pins;
 
     if (mine?.length || shared?.length) {
       const record: PinsRecord = { chat, ...(mine?.length ? { mine } : {}), ...(shared?.length ? { shared } : {}) };

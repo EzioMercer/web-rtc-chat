@@ -34,20 +34,20 @@ paths:
   (`fingerprints`, `createFingerprinter` as bytes come), saved only inside the encrypted rows (`BlobRow.hash`). Same
   fingerprint and size: the message only points to it (`Attach`); otherwise the content is written first, then its
   row, and content no row names (`newContent`: not one still being written) is removed once the app shows after an
-  unlock (`removeLostContent`, in the queue of file writes). The last message that names a content deletes it. Every file is
-  sent with its fingerprint (`FileMeta.hash`, `fileFingerprint`) and waits for `go` or `have`: the receiver (once a
-  copy it may have and the message it answers are loaded: `loadMessages`) answers `have`
-  when this contact and we already exchanged it (`exchanged`: only this chat's messages with that content, from
-  `fileIndex.messagesWith`), or when it has the content from anywhere and "Skip files I already have" is on
-  (`settings.skipKnownFiles`, off by default: the sender then learns we had it), and `go` otherwise; content we have
-  from elsewhere otherwise still comes, checked against the fingerprint and thrown away (`discard`), and a mismatch
-  arrives damaged.
+  unlock (`removeLostContent`, in the queue of file writes). The last message that names a content deletes it. Every
+  file is sent with its fingerprint (`FileMeta.hash`, `fileFingerprint`) and waits for `go` or `have`: the receiver
+  (once a copy it may have and the message it answers are loaded: `loadMessages`) answers `have` when this contact and
+  we already exchanged it (`exchanged`: only this chat's messages with that content, from `fileIndex.messagesWith`), or
+  when it has the content from anywhere and "Skip files I already have" is on (`settings.skipKnownFiles`, off by
+  default: the sender then learns we had it), and `go` otherwise; content we have from elsewhere otherwise still comes,
+  checked against the fingerprint and thrown away (`discard`), and a mismatch arrives damaged.
 - **Backups** (`core/backup`, `store/thunks/backup`): `goOffline` (calls, connections and relays stop; `app.paused`
-  blocks new ones) → write or read the file → `goOnline`; chats are written from the saved data (`readChat`). The file: magic, format (`BACKUP_FORMAT`; any other is
-  refused), a plain header (Argon2id salt, the backup key encrypted with the password), then records (Info,
-  Contact… (Notes have none), per chat: Content + Chunk… before the first File that uses it, File (which content), Page…, Pins; then, if
-  ticked, Map and MapPiece + Chunk…; End), each encrypted with its index and type bound in. A content held by several
-  messages is in the file once. A restore writes the content (deduplicated against the device and the backup) and
-  map pieces first, then switches rows, contacts and the map's list in one `data.write`; on the setup screen the new
-  identity is created first and saved only then. A contact restored over itself keeps the mailbox secrets of whichever
-  connected last (`keepReachable`): each connection swaps them, and with old ones neither side finds the other.
+  blocks new ones) → write or read the file → `goOnline`; chats are written from the saved data (`readChat`). The file:
+  magic, format (`BACKUP_FORMAT`; any other is refused), a plain header (Argon2id salt, the backup key encrypted with
+  the password), then records (Info, Contact… (Notes have none), per chat: Content + Chunk… before the first File that
+  uses it, File (which content), Page…, Pins; then, if ticked, Map and MapPiece + Chunk…; End), each encrypted with its
+  index and type bound in. A content held by several messages is in the file once. A restore writes the content
+  (deduplicated against the device and the backup) and map pieces first, then switches rows, contacts and the map's list
+  in one `data.write`; on the setup screen the new identity is created first and saved only then. A contact restored
+  over itself keeps the mailbox secrets of whichever connected last (`keepReachable`): each connection swaps them, and
+  with old ones neither side finds the other.

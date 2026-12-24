@@ -1,15 +1,10 @@
-import type { ChatState } from '../../core/chat/types.ts';
+import type { Chat } from '../../core/chat/types.ts';
 
 // Takes message `id` off its chat's waiting list.
-export const untrack = (state: ChatState, key: string, id: string) => {
-  const list = state.waiting[key];
-  const index = list?.indexOf(id) ?? -1;
+export const untrack = (chat: Chat, id: string) => {
+  const index = chat.waiting.indexOf(id);
 
-  if (list && index >= 0) {
-    list.splice(index, 1);
-
-    if (!list.length) {
-      delete state.waiting[key];
-    }
+  if (index >= 0) {
+    chat.waiting.splice(index, 1);
   }
 };

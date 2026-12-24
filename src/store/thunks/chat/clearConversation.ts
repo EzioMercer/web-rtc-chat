@@ -1,3 +1,4 @@
+import { chatOf } from '../../../core/chat/chatOf.ts';
 import { memoryFiles } from '../../../core/history/memoryFiles.ts';
 import { awaitedFiles } from '../../../core/webrtc/awaitedFiles.ts';
 import { fileTransfers } from '../../../core/webrtc/fileTransfers.ts';
@@ -14,7 +15,7 @@ export const clearConversation = (key: string, keepTells = false): AppThunk => (
   // File ids are only unique within one chat (see memoryFileKey).
   const ofChat = (file: string) => file.startsWith(`${key}\n`);
 
-  revokeFiles(getState().chat.conversations[key]);
+  revokeFiles(chatOf(getState().chat, key).messages);
   // Our live locations in it stop following us.
   liveWatches.forEach((live, id) => live.key === key && stopLiveWatch(id));
   dispatch(keepTells ? conversationEmptied(key) : conversationCleared(key));

@@ -37,10 +37,10 @@ const open = (type, device = { width: 1100, height: 820 }, options = {}) => open
 });
 
 const messages = (page, key = KEY) => run(page, `
-  return store.getState().chat.conversations[a] ?? [];
+  return store.getState().chat[a]?.messages ?? [];
 `, key);
 
-const pins = page => run(page, `return store.getState().chat.pins.notes ?? null;`);
+const pins = page => run(page, `return store.getState().chat.notes?.pins ?? {};`);
 
 // A session with Notes would mean that the app tried to connect.
 const sessions = page => run(page, `return Object.keys(store.getState().sessions).filter(k => k === 'notes'
@@ -49,7 +49,7 @@ const sessions = page => run(page, `return Object.keys(store.getState().sessions
 
 const contentOf = (page, id) => run(page, `
   const { loadFileBlob } = await import('/web-rtc-chat/src/core/history/loadFileBlob.ts');
-  const file = store.getState().chat.conversations.notes.find(m => m.id === a);
+  const file = store.getState().chat.notes.messages.find(m => m.id === a);
   return (await loadFileBlob('notes', file)).text();
 `, id);
 
@@ -168,7 +168,7 @@ const chat = async (type) => {
       'an edit only changes the words',
     );
     await menu(page, added[0].id, 'Pin');
-    await waitFor('the pin', 5, async () => (await pins(page))?.mine?.length === 1);
+    await waitFor('the pin', 5, async () => (await pins(page)).mine?.length === 1);
     check(
       !await page.locator('dialog[open]').count() && !(await pins(page)).shared?.length,
       'pinned without asking, for ourselves',
@@ -228,7 +228,7 @@ const chat = async (type) => {
     const after = await messages(page);
 
     check(after.map(m => m.id).join() === before.map(m => m.id).join(), 'everything is there after a reload');
-    check((await pins(page))?.mine?.join() === added[0].id, 'the pin too');
+    check((await pins(page)).mine?.join() === added[0].id, 'the pin too');
     check(await contentOf(page, added[1].id) === 'milk, bread', 'and the file opens');
 
     // Select and Delete.
@@ -258,7 +258,10 @@ const chat = async (type) => {
     await page.getByRole('button', { name: 'Delete all notes' }).click();
     await question.getByRole('button', { name: 'Delete', exact: true }).click();
     await question.waitFor({ state: 'detached' });
-    check(!(await messages(page)).length && await pins(page) === null, 'Delete all notes empties it, pins too');
+    check(
+      !(await messages(page)).length && !Object.keys(await pins(page)).length,
+      'Delete all notes empties it, pins too',
+    );
     check(await field(page).isVisible() && await row(page).isVisible(), 'it stays open, and in the list');
     await saveHistory(page);
     await page.reload();
@@ -392,7 +395,7 @@ const backup = async (type) => {
 
     check(text?.text === 'Kept in the backup' && file?.caption === 'The list', 'the notes are back');
     check(await contentOf(b.page, file.id) === 'milk, bread', 'with the file\'s content');
-    check((await pins(b.page))?.mine?.join() === text.id, 'and the pin');
+    check((await pins(b.page)).mine?.join() === text.id, 'and the pin');
     check((await messages(b.page, 'ann')).length === 1, 'the contact\'s chat too');
 
     // Into a temporary identity: in memory only.
@@ -403,7 +406,7 @@ const backup = async (type) => {
     await waitFor('restored in memory', 15, async () => (await messages(d.page)).length === 2);
     check(
       await contentOf(d.page, (await messages(d.page))[1].id) === 'milk, bread'
-      && (await pins(d.page))?.mine?.join() === text.id,
+      && (await pins(d.page)).mine?.join() === text.id,
       'a temporary identity gets them too, with the file and the pin',
     );
 

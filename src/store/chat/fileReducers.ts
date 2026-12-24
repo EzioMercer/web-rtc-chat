@@ -10,6 +10,7 @@ import {
   MessageKind,
 } from '../../core/chat/types.ts';
 import { changeFile } from './changeFile.ts';
+import { chatIn } from './chatIn.ts';
 import { messageIndex } from '../../core/chat/messageIndex.ts';
 import { forgetPin } from './forgetPin.ts';
 import { moveUnreadPast } from './moveUnreadPast.ts';
@@ -23,25 +24,29 @@ import type { Keyed } from './Keyed.ts';
 export const fileReducers = {
   // Ours when chosen, theirs when offered (see FileOfferSignal): at the end, like a text.
   fileAdded: (state: ChatState, { payload }: PayloadAction<Keyed<{ file: Omit<FileMessage, 'kind'> }>>) => {
-    pushMessage(state, payload.key, { ...payload.file, kind: MessageKind.File });
+    pushMessage(chatIn(state, payload.key), { ...payload.file, kind: MessageKind.File });
   },
   // Theirs, offered but withdrawn before it arrived whole (see FileStopSignal): it goes as if it never came, without a
   // marker (sent again, it comes as new). Its replies become normal messages (see unlink).
   peerFileWithdrawn: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string }>>) => {
-    const list = state.conversations[payload.key];
-    const index = messageIndex(list, payload.id);
-    const file = list?.[index];
+    const chat = state[payload.key];
+    const index = messageIndex(chat?.messages, payload.id);
+    const file = chat?.messages[index];
 
-    if (!list || file?.kind !== MessageKind.File || file.from !== MessageAuthor.Peer
+    if (file?.kind !== MessageKind.File || file.from !== MessageAuthor.Peer
       || file.status === FileStatus.Done) {
       return;
     }
 
-    unlink(list, file);
-    moveUnreadPast(state, payload.key, list, index);
-    forgetPin(state, payload.key, file.id);
-    removeMessage(state, payload.key, index);
-    untrack(state, payload.key, file.id);
+    unlink(chat.messages, file);
+    forgetPin(chat, file.id);
+
+    if (chat.unread.from === file.id) {
+      moveUnreadPast(chat, index);
+    }
+
+    removeMessage(chat, index);
+    untrack(chat, file.id);
   },
   // It goes again from the start: ours sent again, or theirs coming again after it broke.
   fileRestarted: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; packed?: number }>>) => {
@@ -65,7 +70,7 @@ export const fileReducers = {
     });
   },
   fileProgress: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; transferred: number }>>) => {
-    const file = messageById(state.conversations[payload.key], payload.id);
+    const file = messageById(state[payload.key]?.messages, payload.id);
 
     if (file?.kind === MessageKind.File) {
       file.transferred = payload.transferred;

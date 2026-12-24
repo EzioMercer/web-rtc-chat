@@ -12,17 +12,18 @@ paths:
 # Sending: batches, files, what waits
 
 - **Batches** (`BatchSignal`, `KeptSignal`): everything that changes the chat on their side (texts, locations and
-  their stops, files' offers and withdrawals, edits, deletes, pins, reactions, read marks, Delete chat) goes over the `control`
-  data channel in numbered batches, never alone: `sendKept` puts it in the session's `outbox`, and `sendBatches` sends
-  the outbox once the running code is done, so what is sent in one go (`sendPending`, `deleteMessages`) is one batch
-  and a single text waits for nothing; more than `MAX_BATCH_BYTES` goes in several (`splitBatches`). They make every
-  change in order (`receiveBatch`, `receiveChange`), save the chat once and **only then** answer with one `Ack` and
-  the batch's number (`saveChatNow`): what we show as ✓✓ is on their device for good. If anything couldn't be made or
-  saved, there is no Ack. `session.unconfirmed` keeps what each batch carried; the Ack takes exactly that off
-  (`batchConfirmed`, `changesDelivered`), so what we changed since (another reaction) still goes. Numbers belong to
-  one connection; what wasn't confirmed when it closed goes again as the next one opens (`sendPending`, before
-  anything new, so edits never come out of turn), and a copy changes nothing. A new kind of change needs only its type
-  in `KeptSignal`, its check in `parseControl`'s `kept`, its case in `receiveChange` and `changesDeliveredReducer`.
+  their stops, files' offers and withdrawals, edits, deletes, pins, reactions, read marks, Delete chat) goes over the
+  `control` data channel in numbered batches, never alone: `sendKept` puts it in the session's `outbox`, and
+  `sendBatches` sends the outbox once the running code is done, so what is sent in one go (`sendPending`,
+  `deleteMessages`) is one batch and a single text waits for nothing; more than `MAX_BATCH_BYTES` goes in several
+  (`splitBatches`). They make every change in order (`receiveBatch`, `receiveChange`), save the chat once and **only
+  then** answer with one `Ack` and the batch's number (`saveChatNow`): what we show as ✓✓ is on their device for good.
+  If anything couldn't be made or saved, there is no Ack. `session.unconfirmed` keeps what each batch carried; the Ack
+  takes exactly that off (`batchConfirmed`, `changesDelivered`), so what we changed since (another reaction) still goes.
+  Numbers belong to one connection; what wasn't confirmed when it closed goes again as the next one opens
+  (`sendPending`, before anything new, so edits never come out of turn), and a copy changes nothing. A new kind of
+  change needs only its type in `KeptSignal`, its check in `parseControl`'s `kept`, its case in `receiveChange` and
+  `changesDeliveredReducer`.
 - **Chat text** and everything else on the `control` channel is JSON (`ControlMessage` in `core/webrtc/types.ts`).
   What comes on it goes through `parseControl` first (in `handleControlMessage`): a message that is too long
   (`MAX_CONTROL_CHARS`), of the wrong shape or with a wrong field is dropped whole (in a batch, only the wrong change),
@@ -50,27 +51,26 @@ paths:
   (`sealEnvelope` / `openEnvelope`) and the manual codes. Always before encrypting; unzipping is size-capped.
   Chat text is not zipped: it is too short to gain anything.
 - **Voice/video messages** are files with a `note` (type, duration, waveform) in their first message.
-- **Sending and deleting** (`store/thunks/chat`): ours is `pending` until confirmed (see Batches), `sent` while the open connection
-  took it (cleared by `connectionLost`), `tried` once one did: ◷ / ↻ / ✓ / ✓✓, and a green ✓✓ once read (see Read marks; `ui/DeliveryMark`); only ◷ offers
-  "Don't send". `app.online` follows the browser: offline, `connectContact` doesn't try; back online and after
-  unlock, `connectWaiting` connects every contact with something waiting, and goes on trying those who don't answer
-  (see `.claude/rules/contacts.md`). `sendPending` resends texts, locations
-  (a live one's start) and `FileStatus.Waiting` files (`uploadFile`, from the start, bytes saved when chosen), until
-  they are confirmed, however long: there is no time after which ours stop going. A file that failed (missing on
-  the device, too big for the relay) offers Send again (`sendAgain`, to the end). `deleteMessage` is Delete
-  / "Don't send": theirs leaves a `MessageKind.Deleted` marker, so copies are dropped (a file copy is just
-  confirmed), until a connection that opened after it has been open `MARKER_KEEP_MS` (`markersAfterOpen`,
-  `markersPassed`: their copies come as it opens; a copy of a file waits for its channel, `awaitedFiles`). Ours leaves
-  one only while they must still hear of it (`markerLeft`, for one message and for Delete chat alike): a half-sent file
-  taken back (`withdraw`), a live location's stop (`stop`, until `until`: their side ends it then anyway), a delete for
-  everyone (`tell`, instead of the two). Whatever it has to bring them goes now, or a connection is opened for it
-  (`sendOrConnect`). `deleteMessage(…, everyone)` is
-  Delete with "Delete for everyone" ticked (`ConfirmDialog`'s `option`; offered by `deletesForEveryone`: only ours,
-  at any time, not while blocked): ours leaves a marker with `tell`, whose
-  `ControlType.Delete` is sent now and by `sendPending` until confirmed (that takes the marker off); `receiveDelete`
-  runs `deleteMessage` on their side, so they keep the usual marker. Its id
-  is ours, `p.` on their side, so it can never name one of their messages. Nothing shows where it was.
-- **Waiting list** (`ChatState.waiting`): per chat, the ids of the messages that still need something done
+- **Sending and deleting** (`store/thunks/chat`): ours is `pending` until confirmed (see Batches), `sent` while the open
+  connection took it (cleared by `connectionLost`), `tried` once one did: ◷ / ↻ / ✓ / ✓✓, and a green ✓✓ once read (see
+  Read marks; `ui/DeliveryMark`); only ◷ offers "Don't send". `app.online` follows the browser: offline,
+  `connectContact` doesn't try; back online and after unlock, `connectWaiting` connects every contact with something
+  waiting, and goes on trying those who don't answer (see `.claude/rules/contacts.md`). `sendPending` resends texts,
+  locations (a live one's start) and `FileStatus.Waiting` files (`uploadFile`, from the start, bytes saved when chosen),
+  until they are confirmed, however long: there is no time after which ours stop going. A file that failed (missing on
+  the device, too big for the relay) offers Send again (`sendAgain`, to the end). `deleteMessage` is Delete / "Don't
+  send": theirs leaves a `MessageKind.Deleted` marker, so copies are dropped (a file copy is just confirmed), until a
+  connection that opened after it has been open `MARKER_KEEP_MS` (`markersAfterOpen`, `markersPassed`: their copies come
+  as it opens; a copy of a file waits for its channel, `awaitedFiles`). Ours leaves one only while they must still hear
+  of it (`markerLeft`, for one message and for Delete chat alike): a half-sent file taken back (`withdraw`), a live
+  location's stop (`stop`, until `until`: their side ends it then anyway), a delete for everyone (`tell`, instead of the
+  two). Whatever it has to bring them goes now, or a connection is opened for it (`sendOrConnect`). `deleteMessage(…,
+  everyone)` is Delete with "Delete for everyone" ticked (`ConfirmDialog`'s `option`; offered by `deletesForEveryone`:
+  only ours, at any time, not while blocked): ours leaves a marker with `tell`, whose `ControlType.Delete` is sent now
+  and by `sendPending` until confirmed (that takes the marker off); `receiveDelete` runs `deleteMessage` on their side,
+  so they keep the usual marker. Its id is ours, `p.` on their side, so it can never name one of their messages. Nothing
+  shows where it was.
+- **Waiting list** (`Chat.waiting`): per chat, the ids of the messages that still need something done
   (`needsCare`: anything of it still to send, live locations running, markers, a time not known yet). What a message
   still has to send is said in one place, `stillToSend` (`core/chat`): it makes the very signals, from the message as
   it is now, that `sendPending` sends; `needsCare` and `hasToSend` (whether `connectWaiting` connects: also a change of
@@ -79,5 +79,6 @@ paths:
   Every reducer that adds, changes or removes a message puts it on or takes it off (`track`). `messagesExpired`
   (every minute), `sendPending`, `connectWaiting`, `connectionLost` and `startLiveLocation` look only at it
   (`waitingMessages`, oldest first), never at the whole chat. It is saved with the chat's messages in the same write
-  (`ChatSnapshot`, `ChangeType.SetChatInfo`: the chat's own record, with what is unread), read back at unlock (`keepWaiting`, its messages loaded with it), and worked out from the messages
-  only when a backup is restored (`waitingOf`).
+  (`ChangeType.SetChatInfo`: the chat's own record, `StoredChatInfo`, with what is unread), read back at unlock
+  (`keepWaiting`, its messages loaded with it), and worked out from the messages only when a backup is restored
+  (`waitingOf`).

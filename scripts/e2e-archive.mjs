@@ -53,7 +53,7 @@ const state = page => page.evaluate(async () => {
     selected: s.ui.selected,
     archiveOpen: s.ui.archiveOpen,
     call: CallStatus[s.call.status],
-    texts: (s.chat.conversations.peer ?? []).map(m => m.text).filter(Boolean),
+    texts: (s.chat.peer?.messages ?? []).map(m => m.text).filter(Boolean),
   };
 });
 

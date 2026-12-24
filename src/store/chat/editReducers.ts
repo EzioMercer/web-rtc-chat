@@ -21,10 +21,10 @@ export const editReducers = {
     { payload }: PayloadAction<Keyed<{ id: string; changes: EditChange[]; v?: number; at: number }>>,
   ) => {
     const { key, id, changes, v, at } = payload;
-    const list = state.conversations[key];
-    const message = messageById(list, id);
+    const chat = state[key];
+    const message = messageById(chat?.messages, id);
 
-    if (!list || (message?.kind !== MessageKind.Text && message?.kind !== MessageKind.File)) {
+    if (message?.kind !== MessageKind.Text && message?.kind !== MessageKind.File) {
       return;
     }
 
@@ -54,13 +54,13 @@ export const editReducers = {
     }
 
     message.replies?.forEach((replyId) => {
-      const reply = messageById(list, replyId);
+      const reply = messageById(chat.messages, replyId);
 
       if (linkable(reply) && reply.part) {
         reply.part = movePart(reply.part, changes);
       }
     });
 
-    track(state, key, message);
+    track(chat, message);
   },
 };

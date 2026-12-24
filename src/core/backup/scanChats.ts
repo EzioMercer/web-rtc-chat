@@ -1,4 +1,5 @@
-import type { FileMessage, Message } from '../chat/types.ts';
+import { chatOf } from '../chat/chatOf.ts';
+import type { ChatState, FileMessage } from '../chat/types.ts';
 import { readChat } from '../history/readChat.ts';
 import { toStored } from '../history/toStored.ts';
 import { savedFiles } from './savedFiles.ts';
@@ -12,14 +13,14 @@ export type ChatScan = { count: number; files: FileMessage[]; text: number };
 
 // Reads each of `chats` once, whole (see readChat; `loaded`: what the store has of them). `sample`: the start of
 // their text.
-export const scanChats = async (chats: string[], loaded: Record<string, Message[]>) => {
+export const scanChats = async (chats: string[], loaded: ChatState) => {
   const scans: Record<string, ChatScan> = {};
   let sample = '';
 
   for (const chat of chats) {
     const scan: ChatScan = { count: 0, files: [], text: 0 };
 
-    await readChat(chat, loaded[chat] ?? [], (messages) => {
+    await readChat(chat, chatOf(loaded, chat).messages, (messages) => {
       const text = JSON.stringify(messages.map(toStored));
 
       scan.count += messages.length;

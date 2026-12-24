@@ -14,6 +14,7 @@ import { SessionStatus } from '../../src/store/sessions/types.ts';
 import { connectWaiting } from '../../src/store/thunks/chat/connectWaiting.ts';
 import { connectContact } from '../../src/store/thunks/contact/connectContact.ts';
 import { tries } from '../../src/store/thunks/contact/tries.ts';
+import { newChat } from '../../src/core/chat/newChat.ts';
 
 vi.mock('../../src/store/thunks/contact/connectContact.ts', () => ({
   connectContact: vi.fn((id: string) => ({ id })),
@@ -52,11 +53,7 @@ const run = (
   const state = {
     app: { phase: AppPhase.Ready, paused: false, online: true, ...app },
     contacts: { list },
-    chat: {
-      conversations: Object.fromEntries(waiting.map(id => [id, [text('t')]])),
-      waiting: Object.fromEntries(waiting.map(id => [id, ['t']])),
-      pins: {},
-    },
+    chat: Object.fromEntries(waiting.map(id => [id, { ...newChat(), messages: [text('t')], waiting: ['t'] }])),
     sessions: { status },
     ui: { selected: selected ?? null },
   };

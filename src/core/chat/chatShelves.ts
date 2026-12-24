@@ -8,7 +8,7 @@ export type Shelves = Record<Shelf, Message[]>;
 // the same shelves.
 const known = new WeakMap<readonly Message[], Shelves>();
 
-// A chat's loaded messages on each list (see shelfOf), in the chat's order. Only what is loaded (see ChatState.gaps):
+// A chat's loaded messages on each list (see shelfOf), in the chat's order. Only what is loaded (see Chat.gaps):
 // a page showing a whole chat's lists needs them from the saved data, and this is the one place to read them.
 export const chatShelves = (messages: readonly Message[]): Shelves => {
   const cached = known.get(messages);

@@ -5,6 +5,7 @@ import { SessionStatus } from '../../src/store/sessions/types.ts';
 import { Fault } from './harness/createNetwork.ts';
 import { createPair, found, isAck, isBatchWith, MINUTE, type Pair, type Side } from './harness/createPair.ts';
 import { stillWaits } from './harness/stillWaits.ts';
+import { chatOf } from '../../src/core/chat/chatOf.ts';
 
 const last = (side: Side) => side.messages(side.chat).at(-1)?.id ?? '';
 
@@ -434,7 +435,7 @@ describe('read marks', () => {
     anna.do(app => app.seeMessages(anna.chat, `p.${id}`));
     await pair.eventually('they know', () => Boolean((found(boris, boris, id) as TextMessage).seen));
     await anna.reload();
-    expect(anna.state.chat.unread[anna.chat]).toBeUndefined();
+    expect(chatOf(anna.state.chat, anna.chat).unread).toEqual({});
   });
 
   it('are never told for what was read while telling was off', async () => {
@@ -489,7 +490,7 @@ describe('both at once', () => {
       expect(texts(side)).toEqual(['Anna\'s own words', 'An answer']);
       // The place of the words moved with the edit where it could; the quote always shows them.
       expect(found(side, boris, answer)).toMatchObject({ part: { text: 'words' } });
-      expect(side.state.chat.pins[side.chat]?.shared).toHaveLength(1);
+      expect(chatOf(side.state.chat, side.chat).pins.shared).toHaveLength(1);
     }
   });
 

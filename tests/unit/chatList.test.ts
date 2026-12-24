@@ -6,6 +6,7 @@ import { chatList } from '../../src/store/contacts/chatList.ts';
 import { ContactAction } from '../../src/features/contacts/ContactActions/ContactAction.ts';
 import { contactActions } from '../../src/features/contacts/ContactActions/contactActions.ts';
 import { chatPickEnded, chatPickToggled, pickStarted, pickToggled, uiReducer } from '../../src/store/ui/uiSlice.ts';
+import { newChat } from '../../src/core/chat/newChat.ts';
 
 const contact = (id: string, extra: Partial<Contact> = {}): Contact => ({
   id,
@@ -30,7 +31,8 @@ const text = (id: string, at: number): Message => (
 const marker = (id: string, at: number) => ({ kind: MessageKind.Deleted, id, at }) as unknown as Message;
 
 const chat = (conversations: Record<string, Message[]>, gaps: Record<string, string[]> = {}): ChatState => (
-  { conversations, gaps, unread: {}, waiting: {}, pins: {}, telling: {} }
+  Object.fromEntries(Object.entries(conversations)
+    .map(([key, messages]) => [key, { ...newChat(), messages, gaps: gaps[key] ?? [] }]))
 );
 
 const ids = (contacts: Contact[]) => contacts.map(({ id }) => id);

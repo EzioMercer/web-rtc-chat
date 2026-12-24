@@ -1,3 +1,4 @@
+import { chatOf } from '../../../core/chat/chatOf.ts';
 import { LIVE_MAX_MS } from '../../../core/location/config.ts';
 import type { LocationSignal } from '../../../core/webrtc/types.ts';
 import { answerOf } from '../../../core/chat/answerOf.ts';
@@ -27,7 +28,7 @@ export const receiveLocation = (key: string, signal: LocationSignal): AppThunk<P
   // It, or the message it answers, may be saved but not loaded.
   await dispatch(loadMessages(key, [ours, signal.replyTo]));
 
-  const list = getState().chat.conversations[key];
+  const list = chatOf(getState().chat, key).messages;
 
   if (messageIndex(list, ours) >= 0) {
     return;

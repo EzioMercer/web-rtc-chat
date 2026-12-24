@@ -46,7 +46,7 @@ const state = page => page.evaluate(async () => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
   const { chat, ui } = store.getState();
 
-  return { messages: chat.conversations.manual ?? [], unread: chat.unread.manual, line: ui.unreadLine };
+  return { messages: chat.manual?.messages ?? [], unread: chat.manual?.unread ?? {}, line: ui.unreadLine };
 });
 
 const count = page => page.evaluate(async () => {
@@ -54,7 +54,7 @@ const count = page => page.evaluate(async () => {
   const { unreadCount } = await import('/web-rtc-chat/src/store/chat/unreadCount.ts');
   const { chat } = store.getState();
 
-  return unreadCount(chat.conversations.manual, chat.unread.manual?.from);
+  return chat.manual ? unreadCount(chat.manual) : 0;
 });
 
 const byText = async (page, text) => (await state(page)).messages.find(m => m.text === text);
@@ -68,6 +68,9 @@ const fromB = async (a, b, text) => {
 };
 
 const row = page => page.locator('nav[aria-label="Contacts"] button[aria-label^="Peer"]');
+
+// Whether nothing is unread in a chat.
+const isRead = ({ unread }) => !unread.from && !unread.dot;
 
 // The unread badge in a row: its text and size.
 const badgeOf = locator => locator.evaluate((element) => {
@@ -136,7 +139,7 @@ const unread = async (type, name) => {
   await row(a.page).click();
   await a.page.getByText('Unread messages').waitFor({ timeout: 5000 });
   now = await state(a.page);
-  check(now.unread === undefined, 'opening the chat reads it');
+  check(isRead(now), 'opening the chat reads it');
   check(now.line?.id === (await byText(a.page, 'two')).id, 'the line is at the first unread one');
 
   const nextOfLine = await a.page.evaluate(() => {
@@ -151,7 +154,7 @@ const unread = async (type, name) => {
   // While the chat is open and in view, new ones aren't unread and the line stays where it was.
   await fromB(a, b, 'while open');
   now = await state(a.page);
-  check(now.unread === undefined, 'a message to the open chat isn\'t unread');
+  check(isRead(now), 'a message to the open chat isn\'t unread');
   check(now.line?.id === (await byText(a.page, 'two')).id, 'the line stays while the chat is open');
 
   // The tab hidden: theirs count; coming back reads them (a moment later, once on screen) and puts the line before
@@ -161,7 +164,7 @@ const unread = async (type, name) => {
   check(await count(a.page) === 1, 'in a hidden tab, theirs count');
   await setHidden(a.page, false);
   check(
-    await waitFor('read', 5, async () => (await state(a.page)).unread === undefined),
+    await waitFor('read', 5, async () => isRead(await state(a.page))),
     'coming back to the tab reads them',
   );
   now = await state(a.page);
@@ -171,7 +174,7 @@ const unread = async (type, name) => {
   await select(a.page, KEY);
   await fromB(a, b, 'hidden again');
   await setHidden(a.page, false);
-  await waitFor('read', 5, async () => (await state(a.page)).unread === undefined);
+  await waitFor('read', 5, async () => isRead(await state(a.page)));
   now = await state(a.page);
   check(now.line?.id === (await byText(a.page, 'hidden again')).id, 'coming back to the tab shows the line there');
   await select(a.page, null);
@@ -196,7 +199,7 @@ const unread = async (type, name) => {
   items = await menu(a.page);
   check(items.includes('Mark as read') && !items.includes('Mark as unread'), 'an unread chat offers Mark as read');
   await menu(a.page, 'Mark as read');
-  check((await state(a.page)).unread === undefined, 'Mark as read takes the dot away');
+  check(isRead(await state(a.page)), 'Mark as read takes the dot away');
 
   // A dot and then a message: the number shows; opening clears both.
   await menu(a.page, 'Mark as unread');
@@ -207,10 +210,10 @@ const unread = async (type, name) => {
 
   check(one?.width === dot.width && one.height === dot.height, 'one digit is the same circle as the dot');
   await menu(a.page, 'Mark as read');
-  check((await state(a.page)).unread === undefined, 'Mark as read clears the count and the dot');
+  check(isRead(await state(a.page)), 'Mark as read clears the count and the dot');
   await menu(a.page, 'Mark as unread');
   await row(a.page).click();
-  check((await state(a.page)).unread === undefined, 'opening the chat clears the dot');
+  check(isRead(await state(a.page)), 'opening the chat clears the dot');
   check(await a.page.getByText('Unread messages').count() === 0, 'a dot alone draws no line');
   await select(a.page, null);
 
@@ -223,7 +226,7 @@ const unread = async (type, name) => {
   await fromB(a, b, 'read before');
   await select(a.page, KEY);
   await select(a.page, null);
-  check((await state(a.page)).unread === undefined, 'read');
+  check(isRead(await state(a.page)), 'read');
   await sendPendingIn(b.page);
   check(
     await waitFor('A gets the late one', 10, async () => Boolean(await byText(a.page, 'written first'))),
@@ -284,19 +287,19 @@ const unread = async (type, name) => {
 
   await markAll.click();
 
-  const allUnread = () => a.page.evaluate(async () => {
+  const anyUnread = () => a.page.evaluate(async () => {
     const { store } = await import('/web-rtc-chat/src/store/store.ts');
 
-    return store.getState().chat.unread;
+    return Object.values(store.getState().chat).some(({ unread }) => unread.from || unread.dot);
   });
 
-  check(Object.keys(await allUnread()).length === 0, 'Mark all as read clears the count and the dot');
+  check(!await anyUnread(), 'Mark all as read clears the count and the dot');
   check(await markAll.count() === 0, 'and then it hides');
   await saveHistory(a.page);
   await a.page.reload();
   await a.page.getByRole('button', { name: 'Settings' }).waitFor();
   await waitFor('the chat loaded', 10, async () => (await state(a.page)).messages.length > 0);
-  check(Object.keys(await allUnread()).length === 0, 'all still read after a reload');
+  check(!await anyUnread(), 'all still read after a reload');
 
   await a.browser.close();
   await b.browser.close();

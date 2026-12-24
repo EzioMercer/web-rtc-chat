@@ -104,21 +104,9 @@ export const importBackup = (
       removeLostContent().catch((err: unknown) => console.warn('Leftover files go after the next unlock', err));
     } else {
       const replaced = new Set([...plan.include, ...plan.remove]);
+      const kept = Object.entries(chat).filter(([id]) => !replaced.has(id));
 
-      const keep = <T>(record: Record<string, T>) => Object.fromEntries(
-        Object.entries(record).filter(([id]) => !replaced.has(id)),
-      );
-
-      dispatch(historyLoaded({
-        conversations: { ...keep(chat.conversations), ...result.conversations },
-        unread: keep(chat.unread),
-        waiting: { ...keep(chat.waiting), ...result.waiting },
-        pins: { ...keep(chat.pins), ...result.pins },
-        // Not in backups, like the changes of pins still to send: a restored chat sends nothing old.
-        telling: keep(chat.telling),
-        // Kept only in memory: whole.
-        gaps: {},
-      }));
+      dispatch(historyLoaded({ ...Object.fromEntries(kept), ...result.chats }));
     }
 
     // Off in the backup: off here too. A restore never turns it on.

@@ -59,7 +59,7 @@ const reacted = async (page, id, expected, what) => {
 };
 
 const waiting = page => run(page, `
-  return store.getState().chat.waiting.manual ?? [];
+  return store.getState().chat.manual?.waiting ?? [];
 `);
 
 const arrived = (page, test, what) => waitFor(what, 15, async () => Boolean(await find(page, test)));

@@ -15,6 +15,7 @@ import type { TextRef } from '../../core/i18n/types.ts';
 import type { Answer } from '../../core/chat/Answer.ts';
 import { answerOf } from '../../core/chat/answerOf.ts';
 import type { Keyed } from './Keyed.ts';
+import { chatIn } from './chatIn.ts';
 import { forgetPin } from './forgetPin.ts';
 import { moveUnreadPast } from './moveUnreadPast.ts';
 import { markerLeft } from './markerLeft.ts';
@@ -36,7 +37,7 @@ export const messageReducers = {
   // The app's own note in a chat ("Connection closed."), as a text key and values.
   addNotice: {
     reducer: (state: ChatState, { payload }: PayloadAction<Keyed<{ message: TextMessage }>>) => {
-      pushMessage(state, payload.key, payload.message);
+      pushMessage(chatIn(state, payload.key), payload.message);
     },
     prepare: ({ key, notice }: Keyed<{ notice: TextRef }>) => ({
       payload: {
@@ -56,7 +57,7 @@ export const messageReducers = {
   // terms (see parseReplyTo).
   peerTextReceived: {
     reducer: (state: ChatState, { payload }: PayloadAction<Keyed<{ message: TextMessage }>>) => {
-      pushMessage(state, payload.key, payload.message);
+      pushMessage(chatIn(state, payload.key), payload.message);
     },
     prepare: ({ key, id, text, edited, replyTo, part, version, forwarded }: Keyed<NewText>) => ({
       payload: {
@@ -77,7 +78,7 @@ export const messageReducers = {
   // Ours, waiting to be confirmed; one in Notes waits for nothing.
   messageQueued: {
     reducer: (state: ChatState, { payload }: PayloadAction<Keyed<{ message: TextMessage }>>) => {
-      pushMessage(state, payload.key, payload.message);
+      pushMessage(chatIn(state, payload.key), payload.message);
     },
     prepare: ({ key, id, text, replyTo, part, version, forwarded }: Keyed<NewText>) => ({
       payload: {
@@ -98,7 +99,7 @@ export const messageReducers = {
   // The open connection took these (texts and locations of ours): they are on their way.
   messagesSent: (state: ChatState, { payload }: PayloadAction<Keyed<{ ids: string[] }>>) => {
     payload.ids.forEach((id) => {
-      const message = messageById(state.conversations[payload.key], id);
+      const message = messageById(state[payload.key]?.messages, id);
 
       if ((message?.kind === MessageKind.Text || message?.kind === MessageKind.Location) && message.pending) {
         message.sent = true;
@@ -109,8 +110,10 @@ export const messageReducers = {
   // The connection closed: what it took but they didn't confirm may not have arrived, so it waits again.
   // (Only ours not confirmed can have been taken: they are all on the waiting list.)
   connectionLost: (state: ChatState, { payload }: PayloadAction<string>) => {
-    state.waiting[payload]?.forEach((id) => {
-      const message = messageById(state.conversations[payload], id);
+    const chat = state[payload];
+
+    chat?.waiting.forEach((id) => {
+      const message = messageById(chat.messages, id);
 
       if ((message?.kind === MessageKind.Text || message?.kind === MessageKind.Location) && message.sent) {
         delete message.sent;
@@ -120,28 +123,27 @@ export const messageReducers = {
   // Send again, after it was given up: it goes to the end, as written now.
   messageMovedToEnd: {
     reducer: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; stamp: Stamp }>>) => {
-      const { key } = payload;
-      const list = state.conversations[key];
-      const index = messageIndex(list, payload.id);
-      const message = list?.[index];
+      const chat = state[payload.key];
+      const index = messageIndex(chat?.messages, payload.id);
+      const message = chat?.messages[index];
 
-      if (!list || !message || message.from !== MessageAuthor.Me) {
+      if (message?.from !== MessageAuthor.Me) {
         return;
       }
 
-      removeMessage(state, key, index);
-      untrack(state, key, message.id);
+      removeMessage(chat, index);
+      untrack(chat, message.id);
 
       if (message.kind === MessageKind.Text || message.kind === MessageKind.Location) {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { sent, seen, unsure, ...rest } = message;
 
-        pushMessage(state, key, { ...rest, ...payload.stamp, pending: true });
+        pushMessage(chat, { ...rest, ...payload.stamp, pending: true });
       } else if (message.kind === MessageKind.File) {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { error, seen, unsure, ...rest } = message;
 
-        pushMessage(state, key, { ...rest, ...payload.stamp, status: FileStatus.Waiting, transferred: 0 });
+        pushMessage(chat, { ...rest, ...payload.stamp, status: FileStatus.Waiting, transferred: 0 });
       }
     },
     prepare: ({ key, id }: Keyed<{ id: string }>) => ({ payload: { key, id, stamp: stamp() } }),
@@ -149,22 +151,20 @@ export const messageReducers = {
   // Only what is on the waiting lists, as time passes: a stop past the time the other side ends it anyway isn't sent
   // any more (and our marker kept only for it goes), and live locations that ended leave the list.
   messagesExpired: (state: ChatState, { payload: time }: PayloadAction<number>) => {
-    Object.entries(state.waiting).forEach(([key, ids]) => {
-      const list = state.conversations[key];
+    Object.values(state).forEach((chat) => {
+      [...chat.waiting].forEach((id) => {
+        const index = messageIndex(chat.messages, id);
+        const message = chat.messages[index];
 
-      [...ids].forEach((id) => {
-        const index = messageIndex(list, id);
-        const message = list?.[index];
-
-        if (!list || !message) {
-          untrack(state, key, id);
+        if (!message) {
+          untrack(chat, id);
 
           return;
         }
 
         if (message.kind === MessageKind.Deleted && message.until !== undefined && message.until <= time) {
-          removeMessage(state, key, index);
-          untrack(state, key, id);
+          removeMessage(chat, index);
+          untrack(chat, id);
 
           return;
         }
@@ -173,22 +173,22 @@ export const messageReducers = {
           delete message.stopUntil;
         }
 
-        track(state, key, message, time);
+        track(chat, message, time);
       });
     });
   },
   // A connection has been open long enough to bring every copy of these messages of theirs (see MARKER_KEEP_MS):
   // the markers we kept for them go.
   markersPassed: (state: ChatState, { payload }: PayloadAction<Keyed<{ ids: string[] }>>) => {
-    const list = state.conversations[payload.key];
+    const chat = state[payload.key];
 
     payload.ids.forEach((id) => {
-      const index = messageIndex(list, id);
-      const marker = list?.[index];
+      const index = messageIndex(chat?.messages, id);
+      const marker = chat?.messages[index];
 
       if (marker?.kind === MessageKind.Deleted && marker.from === MessageAuthor.Peer) {
-        removeMessage(state, payload.key, index);
-        untrack(state, payload.key, id);
+        removeMessage(chat, index);
+        untrack(chat, id);
       }
     });
   },
@@ -196,12 +196,12 @@ export const messageReducers = {
   // DeletedMessage); ours goes completely, unless they must still hear of it (see markerLeft). Its replies become
   // normal messages here (see unlink), and it is no longer pinned here (see forgetPin).
   messageDeleted: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; everyone?: boolean }>>) => {
-    const list = state.conversations[payload.key];
-    const index = messageIndex(list, payload.id);
-    const message = list?.[index];
+    const chat = state[payload.key];
+    const index = messageIndex(chat?.messages, payload.id);
+    const message = chat?.messages[index];
     const time = now();
 
-    if (!list || !message || message.kind === MessageKind.Deleted) {
+    if (!message || message.kind === MessageKind.Deleted) {
       return;
     }
 
@@ -210,16 +210,19 @@ export const messageReducers = {
       ? { kind: MessageKind.Deleted as const, id, from, at, ...(unsure ? { unsure } : {}) }
       : markerLeft(message, time, payload.everyone);
 
-    unlink(list, message);
-    moveUnreadPast(state, payload.key, list, index);
-    forgetPin(state, payload.key, id);
+    unlink(chat.messages, message);
+    forgetPin(chat, id);
+
+    if (chat.unread.from === id) {
+      moveUnreadPast(chat, index);
+    }
 
     if (marker) {
-      list[index] = marker;
-      track(state, payload.key, marker, time);
+      chat.messages[index] = marker;
+      track(chat, marker, time);
     } else {
-      removeMessage(state, payload.key, index);
-      untrack(state, payload.key, id);
+      removeMessage(chat, index);
+      untrack(chat, id);
     }
   },
 };

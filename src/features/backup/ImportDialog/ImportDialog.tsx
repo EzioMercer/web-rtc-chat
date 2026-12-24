@@ -31,6 +31,7 @@ import type { PlainKey, TextRef } from '../../../core/i18n/types.ts';
 import { shownName } from '../../../core/contacts/shownName.ts';
 import { ErrorText } from '../../../ui/ErrorText/ErrorText.tsx';
 import { AutoComplete } from '../../../ui/TextField/AutoComplete.ts';
+import { chatOf } from '../../../core/chat/chatOf.ts';
 
 type Props = {
   // On the setup screen: the backup becomes a new identity, protected as chosen here.
@@ -73,7 +74,7 @@ export const ImportDialog = ({ fresh, onClose, onBack }: Props) => {
   const contacts = useAppSelector(state => state.contacts.list);
   const device = fresh ? NONE : contacts;
   // Notes here would be replaced.
-  const notesHere = useAppSelector(state => !fresh && hasMessages(state.chat, NOTES_KEY));
+  const notesHere = useAppSelector(state => !fresh && hasMessages(chatOf(state.chat, NOTES_KEY)));
   const temporary = useAppSelector(state => state.app.mode === ProtectionMode.Temporary);
   const inCall = useAppSelector(state => state.call.status !== CallStatus.Idle);
   const inputRef = useRef<HTMLInputElement>(null);

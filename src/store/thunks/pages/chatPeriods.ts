@@ -1,3 +1,4 @@
+import { chatOf } from '../../../core/chat/chatOf.ts';
 import { MessageKind } from '../../../core/chat/types.ts';
 import { historySaver } from '../../../core/history/historySaver.ts';
 import { savedPeriods } from '../../../core/history/savedPeriods.ts';
@@ -15,7 +16,7 @@ export const chatPeriods = (
   to: number,
   period: Period,
 ): AppThunk<Promise<Set<number>>> => async (dispatch, getState) => {
-  const found = new Set((getState().chat.conversations[key] ?? [])
+  const found = new Set(chatOf(getState().chat, key).messages
     .filter(message => message.kind !== MessageKind.Deleted && message.at >= from && message.at < to)
     .map(message => periodStart(message.at, period)));
 

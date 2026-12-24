@@ -5,7 +5,7 @@ import type { AppThunk } from '../../store.ts';
 import { readSaved } from './readSaved.ts';
 
 // Reads the page of chat `key` saved right after loaded message `last`, the end of a stretch further back than the
-// newest one (see ChatState.gaps). A short page is the chat's end.
+// newest one (see Chat.gaps). A short page is the chat's end.
 export const loadNewer = (key: string, last: string): AppThunk<Promise<void>> => dispatch => dispatch(
   readSaved(key, async (places) => {
     const pos = places.get(last);

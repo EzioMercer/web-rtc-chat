@@ -1,3 +1,4 @@
+import { chatOf } from '../../../core/chat/chatOf.ts';
 import { useEffect, useEffectEvent, useLayoutEffect, type RefObject } from 'react';
 import type { Message } from '../../../core/chat/types.ts';
 import { countsAsUnread } from '../../../store/chat/countsAsUnread.ts';
@@ -18,7 +19,7 @@ const onScreen = (box: DOMRect, view: DOMRect) => (
 // nothing is unread.
 export const useSeenOnScreen = (key: string, listRef: RefObject<HTMLDivElement | null>, messages: Message[]) => {
   const dispatch = useAppDispatch();
-  const from = useAppSelector(state => state.chat.unread[key]?.from);
+  const from = useAppSelector(state => chatOf(state.chat, key).unread.from);
 
   const look = useEffectEvent(() => {
     const list = listRef.current;

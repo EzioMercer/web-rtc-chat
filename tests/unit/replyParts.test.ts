@@ -17,17 +17,18 @@ import {
 } from '../../src/store/chat/chatSlice.ts';
 import { replyField } from '../../src/core/chat/replyField.ts';
 import { parseKept } from './helpers/parseKept.ts';
+import { chatOf } from '../../src/core/chat/chatOf.ts';
 
 const NOW = 1_800_000_000_000;
 const K = 'c1';
 const RENT = 'The rent is 900 a month with bills included.';
 const PART = { text: '900 a month', at: 12 };
 
-const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {}, telling: {} });
+const empty = (): ChatState => ({});
 
 const run = (state: ChatState, ...actions: Parameters<typeof chatReducer>[1][]) => actions.reduce(chatReducer, state);
 
-const byId = (state: ChatState, id: string) => state.conversations[K]?.find(message => message.id === id);
+const byId = (state: ChatState, id: string) => chatOf(state, K).messages.find(message => message.id === id);
 
 vi.mock('../../src/core/time/stamp.ts', () => ({ stamp: () => ({ at: Date.now() }) }));
 

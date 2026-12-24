@@ -36,6 +36,7 @@ import {
 } from '../../src/store/ui/uiSlice.ts';
 import { messageDelivered } from './helpers/messageDelivered.ts';
 import { parseKept } from './helpers/parseKept.ts';
+import { chatOf } from '../../src/core/chat/chatOf.ts';
 
 const NOW = 1_800_000_000_000;
 const K = 'c1';
@@ -46,11 +47,11 @@ const editDelivered = (v: number) => changesDelivered({
   signals: [{ t: ControlType.Edit, id: 'm', v, changes: [] }],
 });
 
-const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {}, telling: {} });
+const empty = (): ChatState => ({});
 
 const run = (state: ChatState, ...actions: Parameters<typeof chatReducer>[1][]) => actions.reduce(chatReducer, state);
 
-const byId = (state: ChatState, id: string) => state.conversations[K]?.find(message => message.id === id);
+const byId = (state: ChatState, id: string) => chatOf(state, K).messages.find(message => message.id === id);
 
 const textOfId = (state: ChatState, id: string) => (byId(state, id) as TextMessage).text;
 
@@ -139,7 +140,7 @@ describe('an edit of ours', () => {
     expect(message.edited).toBe(1);
     expect(message.editedAt).toBe(NOW + 1);
     expect(message.edits).toEqual([{ v: 1, changes: [{ at: 5, cut: '', add: 'tomorrow ' }] }]);
-    expect(state.waiting[K]).toContain('m');
+    expect(chatOf(state, K).waiting).toContain('m');
     expect(needsCare(message, NOW)).toBe(true);
   });
 
@@ -180,10 +181,10 @@ describe('an edit of ours', () => {
     state = edit(state, 'Meet at 7 near the park', 2);
     state = run(state, editDelivered(1));
     expect((byId(state, 'm') as TextMessage).edits?.map(step => step.v)).toEqual([2]);
-    expect(state.waiting[K]).toContain('m');
+    expect(chatOf(state, K).waiting).toContain('m');
     state = run(state, editDelivered(2));
     expect((byId(state, 'm') as TextMessage).edits).toBeUndefined();
-    expect(state.waiting[K] ?? []).not.toContain('m');
+    expect(chatOf(state, K).waiting).not.toContain('m');
   });
 
   it('one that never left (◷): only its words, no number, no mark, nothing to send', () => {

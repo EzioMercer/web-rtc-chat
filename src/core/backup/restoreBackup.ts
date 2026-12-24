@@ -30,7 +30,8 @@ import type { Contact } from '../contacts/types.ts';
 import { EMPTY_PROFILE } from '../profile/config.ts';
 import { parseProfile } from '../profile/parseProfile.ts';
 import type { ProfileState } from '../profile/types.ts';
-import { FileError, type Message, FileStatus, MessageKind, type Pins } from '../chat/types.ts';
+import { newChat } from '../chat/newChat.ts';
+import { type ChatState, FileError, FileStatus, MessageKind, type Pins } from '../chat/types.ts';
 import { NOTES_KEY } from '../chat/config.ts';
 import { waitingOf } from '../chat/waitingOf.ts';
 import { DAMAGED, MAX_RECORD_BYTES, MAX_UNZIPPED_BYTES } from './config.ts';
@@ -148,16 +149,14 @@ const mergeContacts = (current: Contact[], restored: Map<string, Contact>, remov
   return merged;
 };
 
-// A restored chat's own record: its waiting list, worked out from all its messages (see ChatState.waiting), and its
+// A restored chat's own record: its waiting list, worked out from all its messages (see Chat.waiting), and its
 // pins, written with them. Nothing in it is unread.
 const chatInfoOf = (chat: string, messages: StoredMessage[], pins: Pins | undefined, now: number): Change => ({
   type: ChangeType.SetChatInfo,
   chat,
   data: chatInfoData({
     waiting: waitingOf(messages, now),
-    unread: undefined,
     pins: keepPins(pins, messages),
-    telling: undefined,
   }),
 });
 
@@ -530,9 +529,7 @@ export const restoreBackup = async (
   keys.forEach((contactKey, id) => contactKeys.set(id, contactKey));
 
   if (!toStorage) {
-    const conversations: Record<string, Message[]> = {};
-    const waiting: Record<string, string[]> = {};
-    const pins: Record<string, Pins> = {};
+    const inMemory: ChatState = {};
 
     dropMemoryFiles();
     chats.forEach((list, chat) => {
@@ -549,22 +546,16 @@ export const restoreBackup = async (
       });
 
       if (restored.length) {
-        conversations[chat] = restored;
-      }
-
-      const ids = waitingOf(restored, now());
-      const kept = keepPins(pinsOf.get(chat), list);
-
-      if (ids.length) {
-        waiting[chat] = ids;
-      }
-
-      if (kept) {
-        pins[chat] = kept;
+        inMemory[chat] = {
+          ...newChat(),
+          messages: restored,
+          waiting: waitingOf(restored, now()),
+          pins: keepPins(pinsOf.get(chat), list),
+        };
       }
     });
 
-    return { contacts: merged, conversations, waiting, pins, profile, tellSeen };
+    return { contacts: merged, chats: inMemory, profile, tellSeen };
   }
 
   // Set while the file was read (TypeScript can't see that through the calls).
@@ -603,5 +594,5 @@ export const restoreBackup = async (
     mapStore.forget();
   }
 
-  return { contacts: merged, conversations: {}, waiting: {}, pins: {}, profile, tellSeen };
+  return { contacts: merged, chats: {}, profile, tellSeen };
 };

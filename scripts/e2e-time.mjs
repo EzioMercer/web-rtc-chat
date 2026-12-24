@@ -106,13 +106,13 @@ const write = (page, text, key = 'friend') => page.evaluate(async ({ t, k }) => 
 
   await store.dispatch(sendMessage(k, t));
 
-  return store.getState().chat.conversations[k].find(m => m.text === t);
+  return store.getState().chat[k].messages.find(m => m.text === t);
 }, { t: text, k: key });
 
 const messages = (page, key = 'friend') => page.evaluate(async (k) => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
 
-  return store.getState().chat.conversations[k] ?? [];
+  return store.getState().chat[k]?.messages ?? [];
 }, key);
 
 const byText = async (page, text, key) => (await messages(page, key)).find(m => m.text === text);

@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { type Message, MessageKind, type ReplyPart } from '../../../core/chat/types.ts';
+import { MessageKind, type ReplyPart } from '../../../core/chat/types.ts';
 import { stretchOf } from '../../../core/chat/stretchOf.ts';
 import { loadAround } from '../../../store/thunks/pages/loadAround.ts';
 import { loadMessages } from '../../../store/thunks/pages/loadMessages.ts';
@@ -10,12 +10,10 @@ import { useAppSelector } from '../../../store/useAppSelector.ts';
 import type { AppThunk } from '../../../store/store.ts';
 import { PRELOAD_SCREENS } from '../config.ts';
 import type { Goal } from '../MessageRow/types.ts';
-
-const NONE: Message[] = [];
+import { chatOf } from '../../../core/chat/chatOf.ts';
 
 // A message gone to stands out this long (ms).
 const FLASH_MS = 1500;
-const NO_GAPS: string[] = [];
 
 // What the list knew after it was last drawn, scrolled or grew: its first and last message, whether the newest is one
 // of them, how high what is in it and what shows of it are, and how far it is scrolled.
@@ -24,7 +22,7 @@ type Shape = { first?: string; last?: string; newest: boolean; height: number; v
 // Whether its end was in view.
 const atEnd = ({ height, top, view }: Shape) => height - top - view < 2;
 
-// The part of chat `key` the list shows, and the reading of more of it as it is scrolled (see ChatState.gaps): one
+// The part of chat `key` the list shows, and the reading of more of it as it is scrolled (see Chat.gaps): one
 // loaded stretch at a time, the newest unless another was gone to. A page is read once the list is PRELOAD_SCREENS
 // from either end of the stretch, and one put before it leaves what is on screen where it was (by hand: Safari has no
 // scroll anchoring, so the list turns it off everywhere). A new message at the end of the newest stretch scrolls to it,
@@ -32,8 +30,8 @@ const atEnd = ({ height, top, view }: Shape) => height - top - view < 2;
 // its room (the message field on more lines, a phone's keyboard).
 export const useChatPages = (key: string, listRef: RefObject<HTMLDivElement | null>) => {
   const dispatch = useAppDispatch();
-  const loaded = useAppSelector(state => state.chat.conversations[key] ?? NONE);
-  const gaps = useAppSelector(state => state.chat.gaps[key] ?? NO_GAPS);
+  const loaded = useAppSelector(state => chatOf(state.chat, key).messages);
+  const gaps = useAppSelector(state => chatOf(state.chat, key).gaps);
   // A message of the stretch shown; null: the newest.
   const [anchor, setAnchor] = useState<string | null>(null);
   // Counts the pages read, so the list checks again once one is in (it may still be short of the screen).

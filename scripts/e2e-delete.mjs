@@ -69,7 +69,7 @@ const deleteWhenSeen = (page, test) => page.evaluate(async (source) => {
   const pick = new Function('m', `return (${source})(m);`);
 
   const look = () => {
-    const message = (store.getState().chat.conversations.manual ?? []).find(m => pick(m));
+    const message = (store.getState().chat.manual?.messages ?? []).find(m => pick(m));
 
     if (message) {
       unsubscribe();
@@ -142,7 +142,7 @@ const slice = 'store/chat/chatSlice.ts';
 const waitingIn = page => page.evaluate(async () => {
   const { store: appStore } = await import('/web-rtc-chat/src/store/store.ts');
 
-  return appStore.getState().chat.waiting.manual ?? [];
+  return appStore.getState().chat.manual?.waiting ?? [];
 });
 
 // The bubble of a text (it also shows the time, so its text is more than the message's).
@@ -380,7 +380,7 @@ const run = async (typeB, nameB) => {
     const { memoryFileKey } = await import('/web-rtc-chat/src/core/history/memoryFileKey.ts');
 
     const look = () => {
-      const file = (appStore.getState().chat.conversations.manual ?? [])
+      const file = (appStore.getState().chat.manual?.messages ?? [])
         .find(m => m.name === 'broken.bin' && m.status === 0 && m.transferred > 0);
 
       if (file) {
@@ -480,7 +480,7 @@ const run = async (typeB, nameB) => {
   await a.page.evaluate(async () => {
     const { store: appStore } = await import('/web-rtc-chat/src/store/store.ts');
     const { moveOurLocation } = await import('/web-rtc-chat/src/store/thunks/location/moveOurLocation.ts');
-    const ours = appStore.getState().chat.conversations.manual.find(m => m.kind === 2 && m.from === 'me');
+    const ours = appStore.getState().chat.manual.messages.find(m => m.kind === 2 && m.from === 'me');
 
     appStore.dispatch(moveOurLocation('manual', ours.id, { lat: 40.42, lng: 49.88 }));
   });
@@ -581,7 +581,7 @@ const run = async (typeB, nameB) => {
     const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
 
     return {
-      memory: appStore.getState().chat.waiting.manual ?? [],
+      memory: appStore.getState().chat.manual?.waiting ?? [],
       saved: JSON.parse((await data.chatInfo()).find(row => row.chat === 'manual')?.data ?? '{}').waiting ?? [],
     };
   });
@@ -604,7 +604,7 @@ const run = async (typeB, nameB) => {
     const { store: appStore } = await import('/web-rtc-chat/src/store/store.ts');
     const { markersPassed } = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
     const { deleteMessage } = await import('/web-rtc-chat/src/store/thunks/chat/deleteMessage.ts');
-    const ids = appStore.getState().chat.conversations.manual.filter(m => m.kind === 3).map(m => m.id);
+    const ids = appStore.getState().chat.manual.messages.filter(m => m.kind === 3).map(m => m.id);
 
     appStore.dispatch(markersPassed({ key: 'manual', ids }));
     await appStore.dispatch(deleteMessage('manual', 'deep'));
@@ -665,7 +665,7 @@ const run = async (typeB, nameB) => {
   const other = await b.page.evaluate(async () => {
     const { store: appStore } = await import('/web-rtc-chat/src/store/store.ts');
 
-    return appStore.getState().chat.conversations.other;
+    return appStore.getState().chat.other?.messages;
   });
 
   check(

@@ -38,7 +38,7 @@ const state = page => page.evaluate(async () => {
   return {
     contact: Boolean(contact),
     selected: s.ui.selected,
-    texts: (s.chat.conversations.peer ?? []).map(m => m.text).filter(Boolean),
+    texts: (s.chat.peer?.messages ?? []).map(m => m.text).filter(Boolean),
   };
 });
 
@@ -65,18 +65,15 @@ const field = async () => {
     const { MessageKind } = await import('/web-rtc-chat/src/core/chat/types.ts');
 
     // A chat holding `messages`, `gaps` its gap marks (saved messages not loaded).
-    const chat = (messages, gaps) => ({
-      conversations: messages ? { x: messages } : {},
-      gaps: gaps ? { x: gaps } : {},
-    });
+    const chat = (messages = [], gaps = []) => ({ messages, gaps });
 
     return {
-      none: hasMessages(chat(), 'x'),
-      empty: hasMessages(chat([]), 'x'),
-      marker: hasMessages(chat([{ kind: MessageKind.Deleted }]), 'x'),
-      text: hasMessages(chat([{ kind: MessageKind.Deleted }, { kind: MessageKind.Text }]), 'x'),
-      unknown: hasMessages(chat([{ kind: 99 }]), 'x'),
-      unloaded: hasMessages(chat([{ id: 'm', kind: MessageKind.Deleted }], ['m']), 'x'),
+      none: hasMessages(chat()),
+      empty: hasMessages(chat([])),
+      marker: hasMessages(chat([{ kind: MessageKind.Deleted }])),
+      text: hasMessages(chat([{ kind: MessageKind.Deleted }, { kind: MessageKind.Text }])),
+      unknown: hasMessages(chat([{ kind: 99 }])),
+      unloaded: hasMessages(chat([{ id: 'm', kind: MessageKind.Deleted }], ['m'])),
     };
   });
 

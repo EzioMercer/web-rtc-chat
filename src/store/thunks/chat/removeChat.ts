@@ -4,6 +4,7 @@ import type { AppThunk } from '../../store.ts';
 import { chatForgotten, conversationSelected } from '../../ui/uiSlice.ts';
 import { clearConversation } from './clearConversation.ts';
 import { sendOrConnect } from './sendOrConnect.ts';
+import { chatOf } from '../../../core/chat/chatOf.ts';
 
 // Delete chat: its messages and files go from this device, so it leaves the chat list (see ContactList); they stay a
 // contact, still connected and listened to, so the next message either way brings the chat back. The open chat
@@ -17,5 +18,5 @@ export const removeChat = (id: string): AppThunk => (dispatch, getState) => {
 
   dispatch(chatForgotten(id));
   dispatch(clearConversation(id, true));
-  dispatch(sendOrConnect(id, waitingMessages(getState().chat, id).flatMap(stillToSend)));
+  dispatch(sendOrConnect(id, waitingMessages(chatOf(getState().chat, id)).flatMap(stillToSend)));
 };

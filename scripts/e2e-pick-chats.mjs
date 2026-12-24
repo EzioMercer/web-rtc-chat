@@ -59,8 +59,8 @@ const state = page => page.evaluate(async () => {
       favourite: c.favourite,
       archived: c.archived,
       blocked: c.blocked,
-      messages: (s.chat.conversations[c.id] ?? []).length,
-      texts: (s.chat.conversations[c.id] ?? []).map(m => m.text).filter(Boolean),
+      messages: (s.chat[c.id]?.messages ?? []).length,
+      texts: (s.chat[c.id]?.messages ?? []).map(m => m.text).filter(Boolean),
     }])),
   };
 });

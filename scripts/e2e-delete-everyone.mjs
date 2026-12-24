@@ -38,8 +38,8 @@ const state = page => page.evaluate(async () => {
   const { getState } = store;
 
   return {
-    messages: getState().chat.conversations.manual ?? [],
-    waiting: getState().chat.waiting.manual ?? [],
+    messages: getState().chat.manual?.messages ?? [],
+    waiting: getState().chat.manual?.waiting ?? [],
     contact: getState().contacts.list.find(c => c.id === 'manual'),
     selected: getState().ui.selected,
     replying: getState().ui.replying.manual,
@@ -293,7 +293,7 @@ const run = async (typeB, nameB) => {
   await a.page.evaluate(async () => {
     const { store } = await import('/web-rtc-chat/src/store/store.ts');
     const { deleteMessage } = await import('/web-rtc-chat/src/store/thunks/chat/deleteMessage.ts');
-    const file = store.getState().chat.conversations.manual.find(m => m.name === 'notes.txt');
+    const file = store.getState().chat.manual.messages.find(m => m.name === 'notes.txt');
 
     await store.dispatch(deleteMessage('manual', file.id, true));
   });
@@ -340,7 +340,7 @@ const run = async (typeB, nameB) => {
   await b.page.evaluate(async () => {
     const { store } = await import('/web-rtc-chat/src/store/store.ts');
     const { replyStarted } = await import('/web-rtc-chat/src/store/ui/uiSlice.ts');
-    const id = store.getState().chat.conversations.manual.find(m => m.text === 'one more').id;
+    const id = store.getState().chat.manual.messages.find(m => m.text === 'one more').id;
 
     store.dispatch(replyStarted({ key: 'manual', id }));
   });

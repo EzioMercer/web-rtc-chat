@@ -2,6 +2,7 @@ import { FileStatus, type Message, MessageAuthor, MessageKind } from '../../../s
 import { waitingOf } from '../../../src/core/chat/waitingOf.ts';
 import { toTheirId } from '../../../src/core/chat/toTheirId.ts';
 import type { Pair, Side } from './createPair.ts';
+import { chatOf } from '../../../src/core/chat/chatOf.ts';
 
 type Shown = Exclude<Message, { kind: MessageKind.Deleted }>;
 
@@ -29,7 +30,7 @@ const content = (message: Shown) => {
 };
 
 const isSeen = ({ state, chat, messages }: Side, id: string) => {
-  const from = state.chat.unread[chat]?.from;
+  const from = chatOf(state.chat, chat).unread.from;
   const list = messages(chat);
   const first = from === undefined ? -1 : list.findIndex(message => message.id === from);
 
@@ -72,14 +73,14 @@ const oddities = (side: Side, pair: Pair): string[] => {
     });
   });
 
-  const waiting = [...state.chat.waiting[chat] ?? []].sort();
+  const waiting = [...chatOf(state.chat, chat).waiting].sort();
   const needing = waitingOf(list, pair.world.time()).sort();
 
   if (waiting.join() !== needing.join()) {
     odd.push(`${name}: on the waiting list are ${waiting.join()}, but ${needing.join()} need something`);
   }
 
-  const pinned = [...state.chat.pins[chat]?.mine ?? [], ...state.chat.pins[chat]?.shared ?? []];
+  const pinned = [...chatOf(state.chat, chat).pins.mine ?? [], ...chatOf(state.chat, chat).pins.shared ?? []];
 
   if (pinned.some(id => !ids.has(id))) {
     odd.push(`${name}: a message that isn't there is pinned`);

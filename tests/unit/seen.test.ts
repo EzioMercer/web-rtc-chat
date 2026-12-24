@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { messageById } from '../../src/core/chat/messageById.ts';
 import type { ChatState, Message } from '../../src/core/chat/types.ts';
-import { chatSnapshot } from '../../src/core/history/chatSnapshot.ts';
 import { chatInfoData } from '../../src/core/history/chatInfoData.ts';
 import { MAX_SEEN_IDS } from '../../src/core/webrtc/config.ts';
 import { sendKept } from '../../src/core/webrtc/sendKept.ts';
@@ -30,6 +29,8 @@ import { tellSeenChosen } from '../../src/store/settings/settingsSlice.ts';
 import { sendPending } from '../../src/store/thunks/chat/sendPending.ts';
 import { messageDelivered } from './helpers/messageDelivered.ts';
 import { parseKept } from './helpers/parseKept.ts';
+import { chatOf } from '../../src/core/chat/chatOf.ts';
+import { newChat } from '../../src/core/chat/newChat.ts';
 
 const NOW = 1_800_000_000_000;
 const K = 'c1';
@@ -48,13 +49,13 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const empty = (): ChatState => ({ conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {}, telling: {} });
+const empty = (): ChatState => ({});
 
 const run = (state: ChatState, ...actions: Parameters<typeof chatReducer>[1][]) => actions.reduce(chatReducer, state);
 
-const list = (state: ChatState) => state.conversations[K] ?? [];
+const list = (state: ChatState) => chatOf(state, K).messages;
 
-const find = (state: ChatState, id: string) => messageById(state.conversations[K], id) as Message;
+const find = (state: ChatState, id: string) => messageById(chatOf(state, K).messages, id) as Message;
 
 // A message of theirs that came a millisecond after the last one, unread as it comes.
 const theirs = (state: ChatState, id: string) => {
@@ -117,73 +118,73 @@ describe('what we have seen', () => {
     let state = theirs(empty(), 'p.1');
 
     state = theirs(ours(theirs(state, 'p.2'), 'a'), 'p.3');
-    expect(unreadCount(list(state), state.unread[K]?.from)).toBe(3);
+    expect(unreadCount(chatOf(state, K))).toBe(3);
 
     // Their second one on screen: the first is seen too.
     state = run(state, see('p.2'));
-    expect(state.unread[K]).toEqual({ from: 'p.3' });
-    expect(state.telling[K]).toEqual(['p.1', 'p.2']);
+    expect(chatOf(state, K).unread).toEqual({ from: 'p.3' });
+    expect(chatOf(state, K).telling).toEqual(['p.1', 'p.2']);
 
     // Ours on screen: nothing of theirs is new.
     state = run(state, see('a'));
-    expect(state.telling[K]).toEqual(['p.1', 'p.2']);
+    expect(chatOf(state, K).telling).toEqual(['p.1', 'p.2']);
 
     state = run(state, see('p.3'));
-    expect(state.unread[K]).toBeUndefined();
-    expect(state.telling[K]).toEqual(['p.1', 'p.2', 'p.3']);
+    expect(chatOf(state, K).unread).toEqual({});
+    expect(chatOf(state, K).telling).toEqual(['p.1', 'p.2', 'p.3']);
   });
 
   it('counts each once: an older one on screen changes nothing', () => {
     let state = theirs(theirs(theirs(empty(), 'p.1'), 'p.2'), 'p.3');
 
     state = run(state, see('p.2'), see('p.1'));
-    expect(state.unread[K]).toEqual({ from: 'p.3' });
-    expect(state.telling[K]).toEqual(['p.1', 'p.2']);
+    expect(chatOf(state, K).unread).toEqual({ from: 'p.3' });
+    expect(chatOf(state, K).telling).toEqual(['p.1', 'p.2']);
 
     state = run(state, see('p.3'));
 
     const before = state;
 
     state = run(state, see('p.2'), see('missing'), markedUnread(K), chatsRead({ keys: [K], tell: true }));
-    expect(state.telling[K]).toBe(before.telling[K]);
+    expect(chatOf(state, K).telling).toBe(chatOf(before, K).telling);
   });
 
   it('opening the chat takes only the dot away: the count goes as messages come on screen', () => {
     const state = run(theirs(theirs(empty(), 'p.1'), 'p.2'), markedUnread(K), chatOpened(K));
 
-    expect(state.unread[K]).toEqual({ from: 'p.1' });
-    expect(state.telling[K]).toBeUndefined();
+    expect(chatOf(state, K).unread).toEqual({ from: 'p.1' });
+    expect(chatOf(state, K).telling).toEqual([]);
   });
 
   it('Mark as read sees all of theirs', () => {
     let state = theirs(theirs(empty(), 'p.1'), 'p.2');
 
     state = run(ours(state, 'a'), markedUnread(K), chatsRead({ keys: [K], tell: true }));
-    expect(state.unread[K]).toBeUndefined();
-    expect(state.telling[K]).toEqual(['p.1', 'p.2']);
+    expect(chatOf(state, K).unread).toEqual({});
+    expect(chatOf(state, K).telling).toEqual(['p.1', 'p.2']);
   });
 
   it('a deleted first unread one moves the start on, and sees nothing', () => {
     const state = run(theirs(theirs(empty(), 'p.1'), 'p.2'), messageDeleted({ key: K, id: 'p.1' }));
 
-    expect(state.unread[K]).toEqual({ from: 'p.2' });
-    expect(state.telling[K]).toBeUndefined();
+    expect(chatOf(state, K).unread).toEqual({ from: 'p.2' });
+    expect(chatOf(state, K).telling).toEqual([]);
   });
 
   it('stays to be told until they confirm it, then nothing is left', () => {
     let state = run(theirs(theirs(empty(), 'p.1'), 'p.2'), see('p.2'), delivered('1'));
 
-    expect(state.telling[K]).toEqual(['p.2']);
-    expect(JSON.parse(chatInfoData(chatSnapshot(state, K))!)).toEqual({ telling: ['p.2'] });
+    expect(chatOf(state, K).telling).toEqual(['p.2']);
+    expect(JSON.parse(chatInfoData(chatOf(state, K))!)).toEqual({ telling: ['p.2'] });
 
     state = run(state, delivered('2', 'unknown'));
-    expect(state.telling[K]).toBeUndefined();
-    expect(chatInfoData(chatSnapshot(state, K))).toBeNull();
-    expect(run(state, delivered('2')).telling).toEqual({});
+    expect(chatOf(state, K).telling).toEqual([]);
+    expect(chatInfoData(chatOf(state, K))).toBeNull();
+    expect(run(state, delivered('2'))).toBe(state);
   });
 
   it('goes with Delete chat', () => {
-    expect(run(theirs(empty(), 'p.1'), see('p.1'), conversationEmptied(K)).telling).toEqual({});
+    expect(chatOf(run(theirs(empty(), 'p.1'), see('p.1'), conversationEmptied(K)), K).telling).toEqual([]);
   });
 });
 
@@ -205,12 +206,12 @@ describe('telling them', () => {
     dispatch(delivered('2'));
     dispatch(sendPending(K));
     expect(told()).toHaveLength(3);
-    expect(state.chat.telling).toEqual({});
+    expect(chatOf(state.chat, K).telling).toEqual([]);
   });
 
   it('goes in several when there are many', () => {
     const ids = Array.from({ length: MAX_SEEN_IDS + 1 }, (_, i) => `p.${i}`);
-    const { dispatch } = store({ ...empty(), telling: { [K]: ids } });
+    const { dispatch } = store({ [K]: { ...newChat(), telling: ids } });
 
     dispatch(sendPending(K));
     expect(told().map(sent => sent.length)).toEqual([MAX_SEEN_IDS, 1]);
@@ -221,7 +222,7 @@ describe('telling them', () => {
 
     dispatch(seeMessages(K, 'p.1'));
     expect(told()).toEqual([]);
-    expect(state.chat.telling[K]).toEqual(['p.1']);
+    expect(chatOf(state.chat, K).telling).toEqual(['p.1']);
   });
 
   it('off: read here, but never told, also not once it is on again', () => {
@@ -229,7 +230,7 @@ describe('telling them', () => {
 
     dispatch(seeMessages(K, 'p.1'));
     dispatch(markChatsRead([K]));
-    expect(state.chat.unread[K]).toBeUndefined();
+    expect(chatOf(state.chat, K).unread).toEqual({});
 
     dispatch(tellSeenChosen(true));
     dispatch(sendPending(K));
@@ -245,7 +246,7 @@ describe('telling them', () => {
 
     dispatch(seeMessages(K, 'p.1'));
     dispatch(tellSeenChosen(false));
-    expect(state.chat.telling).toEqual({});
+    expect(chatOf(state.chat, K).telling).toEqual([]);
 
     await dispatch(receiveSeen(K, { t: ControlType.Seen, ids: ['a'] }));
     expect(find(state.chat, 'a')).toMatchObject({ seen: true });

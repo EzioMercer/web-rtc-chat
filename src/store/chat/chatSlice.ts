@@ -1,8 +1,11 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import type { ChatState, Message } from '../../core/chat/types.ts';
+import { chatOf } from '../../core/chat/chatOf.ts';
+import { newChat } from '../../core/chat/newChat.ts';
+import type { Chat, ChatState } from '../../core/chat/types.ts';
 import { now } from '../../core/time/now.ts';
 import { tellSeenChosen } from '../settings/settingsSlice.ts';
 import type { Keyed } from './Keyed.ts';
+import { chatIn } from './chatIn.ts';
 import { changesDeliveredReducer } from './changesDeliveredReducer.ts';
 import { editReducers } from './editReducers.ts';
 import { fileReducers } from './fileReducers.ts';
@@ -16,18 +19,9 @@ import { timesSettledReducer } from './timesSettledReducer.ts';
 import { unreadReducers } from './unreadReducers.ts';
 import { waitingMessages } from './waitingMessages.ts';
 
-const initialState: ChatState = {
-  conversations: {},
-  unread: {},
-  waiting: {},
-  gaps: {},
-  pins: {},
-  telling: {},
-};
+const initialState: ChatState = {};
 
-// Each chat's messages and their reactions, what is unread in it, what still waits, what is pinned and which of
-// their messages we still tell them we have seen (see ChatState).
-// Every change to a message also puts it on or takes it off its chat's waiting list (see track).
+// Every chat (see Chat). Every change to a message also puts it on or takes it off its chat's waiting list (see track).
 const chatSlice = createSlice({
   name: 'chat',
   initialState,
@@ -43,51 +37,28 @@ const chatSlice = createSlice({
     changesDelivered: changesDeliveredReducer,
     timesSettled: timesSettledReducer,
     // The saved chats, after unlocking or restoring a backup. Replaces what was in memory.
-    historyLoaded: (state, { payload }: PayloadAction<ChatState>) => {
-      state.conversations = payload.conversations;
-      state.unread = payload.unread;
-      state.waiting = payload.waiting;
-      state.gaps = payload.gaps;
-      state.pins = payload.pins;
-      state.telling = payload.telling;
-    },
+    historyLoaded: (_state, { payload }: PayloadAction<ChatState>) => payload,
     // More of a saved chat was read (see mergeRows): its loaded messages and gaps as they are now.
-    messagesLoaded: (state, { payload }: PayloadAction<Keyed<{ messages: Message[]; gaps: string[] }>>) => {
-      state.conversations[payload.key] = payload.messages;
+    messagesLoaded: (state, { payload }: PayloadAction<Keyed<Pick<Chat, 'messages' | 'gaps'>>>) => {
+      const { key, messages, gaps } = payload;
 
-      if (payload.gaps.length) {
-        state.gaps[payload.key] = payload.gaps;
-      } else {
-        delete state.gaps[payload.key];
-      }
+      Object.assign(chatIn(state, key), { messages, gaps });
     },
     conversationCleared: (state, { payload }: PayloadAction<string>) => {
-      delete state.conversations[payload];
-      delete state.unread[payload];
-      delete state.waiting[payload];
-      delete state.gaps[payload];
-      delete state.pins[payload];
-      delete state.telling[payload];
+      delete state[payload];
     },
     // Delete chat: like conversationCleared, but what they must still hear of ours stays, as hidden markers (see
     // markerLeft), so it still goes. The pins and what was still to be told as seen go with the messages.
     conversationEmptied: (state, { payload }: PayloadAction<string>) => {
       const time = now();
-      const kept = waitingMessages(state, payload)
+      const kept = waitingMessages(chatOf(state, payload))
         .map(message => markerLeft(message, time))
         .filter(marker => marker !== null);
 
-      delete state.unread[payload];
-      delete state.gaps[payload];
-      delete state.pins[payload];
-      delete state.telling[payload];
-
       if (kept.length) {
-        state.conversations[payload] = kept;
-        state.waiting[payload] = kept.map(message => message.id);
+        state[payload] = { ...newChat(), messages: kept, waiting: kept.map(message => message.id) };
       } else {
-        delete state.conversations[payload];
-        delete state.waiting[payload];
+        delete state[payload];
       }
     },
   },
@@ -95,7 +66,9 @@ const chatSlice = createSlice({
     // Not telling any more: also not what was still to be told, even once it is on again.
     builder.addCase(tellSeenChosen, (state, { payload }) => {
       if (!payload) {
-        state.telling = {};
+        Object.values(state).filter(chat => chat.telling.length).forEach((chat) => {
+          chat.telling = [];
+        });
       }
     });
   },

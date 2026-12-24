@@ -1,3 +1,4 @@
+import { chatOf } from '../../../core/chat/chatOf.ts';
 import { unreadLineSet } from '../../ui/uiSlice.ts';
 import type { AppThunk } from '../../store.ts';
 
@@ -6,7 +7,7 @@ import type { AppThunk } from '../../store.ts';
 // screen (see messagesSeen).
 export const seeConversation = (key: string): AppThunk => (dispatch, getState) => {
   const { chat, ui } = getState();
-  const from = chat.unread[key]?.from;
+  const from = chatOf(chat, key).unread.from;
 
   if (from !== undefined && ui.unreadLine?.key !== key) {
     dispatch(unreadLineSet({ key, id: from }));

@@ -5,6 +5,7 @@ import { createRandom } from './createRandom.ts';
 import { disagreements, nameOf } from './disagreements.ts';
 import { Fault } from './createNetwork.ts';
 import { stillWaits } from './stillWaits.ts';
+import { chatOf } from '../../../src/core/chat/chatOf.ts';
 
 type Pick = <T>(list: readonly T[]) => T;
 type Scene = { pair: Pair; side: Side; pick: Pick; random: () => number; gone: Record<string, Set<string>> };
@@ -325,16 +326,16 @@ const heal = async (pair: Pair) => {
   await pair.clock.pass(1_000);
 };
 
-// Reads the whole chat: only its newest messages are loaded when the app opens (see ChatState.gaps).
+// Reads the whole chat: only its newest messages are loaded when the app opens (see Chat.gaps).
 const loadAll = async ({ anna, boris }: Pair) => {
   for (const side of [anna, boris]) {
-    let gap = side.state.chat.gaps[side.chat]?.[0];
+    let gap = chatOf(side.state.chat, side.chat).gaps[0];
 
     while (gap !== undefined) {
       const first = gap;
 
       await side.finish(app => app.loadOlder(side.chat, first));
-      gap = side.state.chat.gaps[side.chat]?.[0];
+      gap = chatOf(side.state.chat, side.chat).gaps[0];
     }
   }
 };

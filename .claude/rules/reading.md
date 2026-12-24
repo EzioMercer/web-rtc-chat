@@ -37,7 +37,7 @@ paths:
   (a new one at the end of the newest stretch scrolls the list to it: useChatPages). Opening (`selectConversation`) takes only the dot away (`chatOpened`); it and coming back to the tab
   (`seeConversation`) put the "Unread messages" line (`ui.unreadLine`, not saved) above `from`. Mark as read takes a
   list (`markChatsRead`, `chatsRead`): one chat from its menu, every unread one from the sidebar (`markAllChatsRead`).
-- **Read marks** (`SeenMark`, `ChatState.telling`, `store/thunks/seen`): each message on its own, never "up to here".
+- **Read marks** (`SeenMark`, `Chat.telling`, `store/thunks/seen`): each message on its own, never "up to here".
   Theirs seen here (`seeUpTo`, as `from` moves) go on the chat's `telling` list with `messagesSeen` / `chatsRead`'s
   `tell`, sent at once (`tellSince`) and by `sendPending` until confirmed (`ControlType.Seen`, a kept signal: ids in
   their terms, at most `MAX_SEEN_IDS` in one); nothing to a blocked contact until unblocked. It alone never makes the
@@ -49,7 +49,7 @@ paths:
   a restore only ever turns it off). Delete chat clears both. A message's `at` is
   ms since 1970 (UTC), shown in the device's time zone; the list puts each day's messages in a group with its label
   (`listMarks`, `formatDay`, `useToday`), which sticks at the top only while its day is in view.
-- **Pages** (`ChatState.gaps`, `store/thunks/pages`): a chat is loaded in parts. At unlock `loadHistory` reads each
+- **Pages** (`Chat.gaps`, `store/thunks/pages`): a chat is loaded in parts. At unlock `loadHistory` reads each
   chat's last `PAGE_MESSAGES` (from its first unread on, if older) and each message on its waiting list. The loaded
   messages are in the chat's order, in stretches with nothing saved between them; `gaps` lists the loaded messages
   with unloaded ones right before them (a stretch's start), so the newest stretch always reaches the end. Reads go
@@ -60,5 +60,5 @@ paths:
   whatever grows in the list or takes its room: `settle`), `loadAround` for a message gone to (a reply's quote, a
   date: `findDay`), and a button back to the newest. Code that needs a message that may not be loaded asks
   `loadMessages` first (a repeated copy, a reply's original, a deleted message's replies); code that needs a whole
-  chat reads the saved data (`readChat`, `scanChats`, `chatPeriods`, `chatSpan`), never `conversations`. A temporary
+  chat reads the saved data (`readChat`, `scanChats`, `chatPeriods`, `chatSpan`), never `Chat.messages`. A temporary
   identity keeps all of a chat in memory and has no gaps.

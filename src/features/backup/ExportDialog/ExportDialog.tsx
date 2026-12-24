@@ -27,6 +27,7 @@ import type { TextRef } from '../../../core/i18n/types.ts';
 import { useFormat } from '../../../hooks/useFormat.ts';
 import { contactName } from '../../../store/contacts/contactName.ts';
 import { ErrorText } from '../../../ui/ErrorText/ErrorText.tsx';
+import { chatOf } from '../../../core/chat/chatOf.ts';
 
 type Props = {
   onClose: () => void;
@@ -49,11 +50,10 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
   const format = useFormat();
   const mode = useAppSelector(state => state.app.mode);
   const contacts = useAppSelector(state => state.contacts.list);
-  const chat = useAppSelector(state => state.chat);
-  const { conversations } = chat;
+  const loaded = useAppSelector(state => state.chat);
   // Notes first, unless empty: restored empty, they would only delete the other device's.
   const chats = [
-    ...(hasMessages(chat, NOTES_KEY) ? [{ id: NOTES_KEY, name: t('notes.title') }] : []),
+    ...(hasMessages(chatOf(loaded, NOTES_KEY)) ? [{ id: NOTES_KEY, name: t('notes.title') }] : []),
     ...contacts.map(contact => ({ id: contact.id, name: contactName(contact, t) })),
   ];
   const inCall = useAppSelector(state => state.call.status !== CallStatus.Idle);
@@ -76,7 +76,7 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
 
   // Measured once, when the dialog opens: the app goes offline before the backup, so nothing changes meanwhile.
   const measureChats = useEffectEvent(() => {
-    void scanChats(chats.map(({ id }) => id), conversations)
+    void scanChats(chats.map(({ id }) => id), loaded)
       .then(({ scans, sample }) => measureBackup(scans, sample))
       .then(setEstimate, (err: unknown) => console.error('The backup could not be measured', err));
     void mapStore.size().then(setMapBytes, () => setMapBytes(0));
@@ -129,7 +129,7 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
       return '—';
     }
 
-    const shown = hasMessages(chat, id);
+    const shown = hasMessages(chatOf(loaded, id));
 
     return shown ? format.bytes(measure([[id, choice.media]]).size) : t('export.noMessages');
   };
@@ -248,7 +248,7 @@ export const ExportDialog = ({ onClose, onBack }: Props) => {
           {t('export.make')}
         </Button>
         {!chats.length && <p className={styles.muted}>{t('export.nothing')}</p>}
-        {conversations[MANUAL_KEY] && <p className={styles.muted}>{t('export.manual')}</p>}
+        {loaded[MANUAL_KEY] && <p className={styles.muted}>{t('export.manual')}</p>}
         <Button variant={ButtonVariant.Ghost} onClick={onBack ?? onClose}>{t('common.cancel')}</Button>
       </>
     );

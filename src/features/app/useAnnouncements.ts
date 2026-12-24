@@ -62,7 +62,7 @@ export const useAnnouncements = () => {
   });
 
   useEffect(() => {
-    let { conversations } = store.getState().chat;
+    let chats = store.getState().chat;
     let { status } = store.getState().call;
     let timer = 0;
 
@@ -81,14 +81,14 @@ export const useAnnouncements = () => {
       if (backup.running) {
         window.clearTimeout(timer);
         timer = 0;
-        conversations = chat.conversations;
-      } else if (chat.conversations !== conversations && !timer) {
-        const before = conversations;
+        chats = chat;
+      } else if (chat !== chats && !timer) {
+        const before = chats;
 
         timer = window.setTimeout(() => {
           timer = 0;
-          conversations = store.getState().chat.conversations;
-          sayMessages(arrivedSince(before, conversations));
+          chats = store.getState().chat;
+          sayMessages(arrivedSince(before, chats));
         }, GATHER_MS);
       }
     });

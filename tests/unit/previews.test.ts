@@ -6,6 +6,7 @@ import { mediaBox } from '../../src/features/chat/FileBubble/mediaBox.ts';
 import { Preview, previewOf } from '../../src/features/chat/previewOf.ts';
 import { chatReducer, fileAdded, frameSeen } from '../../src/store/chat/chatSlice.ts';
 import { parseKept } from './helpers/parseKept.ts';
+import { chatOf } from '../../src/core/chat/chatOf.ts';
 
 describe('previewOf', () => {
   it('knows what a file shows by its type', () => {
@@ -110,7 +111,7 @@ describe('a picture\'s own size (Frame)', () => {
     const added = chatReducer(undefined, fileAdded({ key: 'k', file }));
     const seen = chatReducer(added, frameSeen({ key: 'k', id: 'f', frame }));
 
-    expect(seen.conversations.k?.[0]).toMatchObject({ frame });
+    expect(chatOf(seen, 'k').messages[0]).toMatchObject({ frame });
     expect(chatReducer(seen, frameSeen({ key: 'k', id: 'gone', frame }))).toBe(seen);
   });
 });

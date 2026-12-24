@@ -6,6 +6,8 @@ export const addContact = (page, contact) => page.evaluate(async (fields) => {
   const { contactAdded } = await import('/web-rtc-chat/src/store/contacts/contactsSlice.ts');
   const { newContactKey } = await import('/web-rtc-chat/src/core/identity/newContactKey.ts');
   const { contactKeys } = await import('/web-rtc-chat/src/core/identity/contactKeys.ts');
+  const { sessionStatusChanged } = await import('/web-rtc-chat/src/store/sessions/sessionsSlice.ts');
+  const { SessionStatus } = await import('/web-rtc-chat/src/store/sessions/types.ts');
   const key = await newContactKey();
 
   contactKeys.set(fields.id, key);
@@ -22,4 +24,10 @@ export const addContact = (page, contact) => page.evaluate(async (fields) => {
     lastConnected: null,
     ...fields,
   }));
+
+  // Shown as connected, or the app would try to reach them, as whoever something waits for (see connectWaiting), and
+  // replace the manual connection.
+  if (fields.id === 'manual') {
+    store.dispatch(sessionStatusChanged({ key: 'manual', status: SessionStatus.Connected }));
+  }
 }, contact);

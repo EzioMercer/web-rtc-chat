@@ -50,7 +50,7 @@ const locations = page => page.evaluate(async () => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
   const { MANUAL_KEY } = await import('/web-rtc-chat/src/core/webrtc/config.ts');
 
-  return (store.getState().chat.conversations[MANUAL_KEY] ?? []).filter(m => m.kind === 2);
+  return (store.getState().chat[MANUAL_KEY]?.messages ?? []).filter(m => m.kind === 2);
 });
 
 // Runs `body` in the page with the store, the chat's key, the chat slice, sendControl, sendKept and `arg`.
@@ -66,8 +66,8 @@ const run = (page, body, arg) => page.evaluate(async ([text, value]) => {
   return body(store, MANUAL_KEY, chat, sendControl, sendKept, value);
 }, [body, arg]);
 
-// The chat's waiting list (see ChatState.waiting).
-const waitingIn = page => run(page, 'return store.getState().chat.waiting[key] ?? [];');
+// The chat's waiting list (see Chat.waiting).
+const waitingIn = page => run(page, 'return store.getState().chat[key]?.waiting ?? [];');
 
 // Control types (see ControlType).
 const LOCATION = 12;
@@ -284,15 +284,15 @@ const pair = async (label, engineA, engineB, viewport) => {
     // A move with the id of their text changes nothing either.
     await run(b.page, `const { sendMessage } = await import('/web-rtc-chat/src/store/thunks/chat/sendMessage.ts');
       store.dispatch(sendMessage(key, 'not a place'));`);
-    check(await soon(() => run(a.page, `return store.getState().chat.conversations[key]
+    check(await soon(() => run(a.page, `return store.getState().chat[key]?.messages
       .some(m => m.text === 'not a place');`)), `${label}: a text arrives`);
 
-    const textId = await run(b.page, `return store.getState().chat.conversations[key]
+    const textId = await run(b.page, `return store.getState().chat[key]?.messages
       .find(m => m.text === 'not a place').id;`);
 
     await run(b.page, 'sendControl(key, { t: arg.t, id: arg.id, lat: 10, lng: 10 });', { t: MOVE, id: textId });
     await pause(500);
-    check(await run(a.page, `const text = store.getState().chat.conversations[key].find(m => m.text === 'not a place');
+    check(await run(a.page, `const text = store.getState().chat[key].messages.find(m => m.text === 'not a place');
       return text.kind === 0 && text.lat === undefined;`), `${label}: a move with a text's id is ignored`);
 
     await shot(a.page, `${label}-chat-ended`);
@@ -347,7 +347,7 @@ const pair = async (label, engineA, engineB, viewport) => {
       store.dispatch(deleteMessage(key, arg));`, deleted.id);
     await run(a.page, 'store.dispatch(chat.markersPassed({ key, ids: [arg] }));', deleted.id);
     check(
-      !await run(a.page, 'return store.getState().chat.conversations[key].some(m => m.id === arg);', deleted.id),
+      !await run(a.page, 'return store.getState().chat[key].messages.some(m => m.id === arg);', deleted.id),
       `${label}: deleted, and its marker gone`,
     );
     await b.context.setGeolocation({ ...BAKU, latitude: BAKU.latitude + 0.009 });
@@ -355,10 +355,10 @@ const pair = async (label, engineA, engineB, viewport) => {
     await soon(async () => (await locations(b.page)).some(m => m.lat > BAKU.latitude + 0.008));
     await run(b.page, `const { sendMessage } = await import('/web-rtc-chat/src/store/thunks/chat/sendMessage.ts');
       store.dispatch(sendMessage(key, 'after the move'));`);
-    await soon(() => run(a.page, `return store.getState().chat.conversations[key]
+    await soon(() => run(a.page, `return store.getState().chat[key]?.messages
       .some(m => m.text === 'after the move');`));
     check(
-      !await run(a.page, 'return store.getState().chat.conversations[key].some(m => m.id === arg);', deleted.id),
+      !await run(a.page, 'return store.getState().chat[key].messages.some(m => m.id === arg);', deleted.id),
       `${label}: its moves don't bring it back`,
     );
     await b.page.getByRole('button', { name: 'Stop sharing' }).click();
@@ -389,7 +389,7 @@ const pair = async (label, engineA, engineB, viewport) => {
       channel.send = real;`);
 
     const oldOne = (await locations(b.page)).find(m => m.id === 'old');
-    const list = await run(b.page, 'return store.getState().chat.conversations[key].map(m => m.id);');
+    const list = await run(b.page, 'return store.getState().chat[key].messages.map(m => m.id);');
 
     const theirs = (await locations(a.page)).find(m => m.id === 'p.old');
 

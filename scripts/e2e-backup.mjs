@@ -167,7 +167,7 @@ const snapshot = page => page.evaluate(async () => {
     // The whole chat (only a part of it is loaded): from the saved data, or memory for a temporary identity.
     const all = [];
 
-    await readChat(contact.id, chat.conversations[contact.id] ?? [], (page) => {
+    await readChat(contact.id, chat[contact.id]?.messages ?? [], (page) => {
       all.push(...page);
     });
 
@@ -200,7 +200,7 @@ const snapshot = page => page.evaluate(async () => {
     contacts: contacts.list.map(c => ({ ...c, key: contactKeys.get(c.id)?.publicKey }))
       .map(({ id, name, myKey, key }) => ({ id, name, myKey, key })),
     chats,
-    unread: chat.unread,
+    unread: Object.fromEntries(Object.entries(chat).map(([key, { unread }]) => [key, unread])),
     paused: store.getState().app.paused,
   };
 });
@@ -683,7 +683,7 @@ const device2 = async (engine) => {
 
     const saveNotes = ['notice.storageFull', 'notice.saveFailed'];
 
-    return store.getState().chat.conversations[key].filter(m => saveNotes.includes(m.notice?.key)).length;
+    return store.getState().chat[key].messages.filter(m => saveNotes.includes(m.notice?.key)).length;
   });
 
   check(notes === 1, `[${engine}] a full device is reported once (${notes})`);

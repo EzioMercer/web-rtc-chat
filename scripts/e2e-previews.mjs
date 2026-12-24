@@ -81,7 +81,7 @@ const saved = page => page.evaluate(async () => {
 
   await historySaver.flush();
 
-  return store.getState().chat.conversations.notes.every(m => m.kind !== 1 || fileIndex.of('notes', m.id));
+  return store.getState().chat.notes.messages.every(m => m.kind !== 1 || fileIndex.of('notes', m.id));
 });
 
 // Files in Notes, then enough texts that they are far from the end of the chat.
@@ -145,7 +145,7 @@ const files = async (type) => {
     const { store } = await import('/web-rtc-chat/src/store/store.ts');
     const { fileIndex } = await import('/web-rtc-chat/src/core/history/fileIndex.ts');
     const { fileStore } = await import('/web-rtc-chat/src/core/storage/fileStore.ts');
-    const lost = store.getState().chat.conversations.notes.find(m => m.name === 'lost.zip');
+    const lost = store.getState().chat.notes.messages.find(m => m.name === 'lost.zip');
 
     await fileStore.remove([fileIndex.of('notes', lost.id).id]);
   });
@@ -269,7 +269,7 @@ const connect = async (a, b) => {
 const fileNamed = (page, key, name) => page.evaluate(async ([chat, wanted]) => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
 
-  return store.getState().chat.conversations[chat]?.find(m => m.name === wanted);
+  return store.getState().chat[chat]?.messages?.find(m => m.name === wanted);
 }, [key, name]);
 
 // Looks at the list and a file's place in every frame drawn: how far from its end the list ever was (`end`), and each
@@ -581,7 +581,7 @@ const drawn = async (type, device, options) => {
     await page.evaluate(async () => {
       const { store } = await import('/web-rtc-chat/src/store/store.ts');
       const { frameSeen } = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
-      const messages = store.getState().chat.conversations.notes;
+      const messages = store.getState().chat.notes?.messages;
 
       for (const file of ['tower.png', 'last.png']) {
         store.dispatch(frameSeen({ key: 'notes', id: messages.find(m => m.name === file).id, frame: undefined }));

@@ -200,7 +200,7 @@ export type PinSignal = { t: ControlType.Pin | ControlType.Unpin; id: string };
 export type ReactSignal = { t: ControlType.React; id: string; e: string };
 
 // Their messages we have seen, each named on its own: those seen while telling is off are never in one (see
-// ChatState.telling). `ids` are theirs, as they know them, so they only ever name messages they wrote, at most
+// Chat.telling). `ids` are theirs, as they know them, so they only ever name messages they wrote, at most
 // MAX_SEEN_IDS. Sent again whenever a connection opens until it is confirmed.
 export type SeenSignal = { t: ControlType.Seen; ids: string[] };
 

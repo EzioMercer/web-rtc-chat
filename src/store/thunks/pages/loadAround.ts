@@ -1,3 +1,4 @@
+import { chatOf } from '../../../core/chat/chatOf.ts';
 import { messageById } from '../../../core/chat/messageById.ts';
 import { PAGE_MESSAGES } from '../../../core/history/config.ts';
 import { placedMessages } from '../../../core/history/placedMessages.ts';
@@ -11,14 +12,13 @@ const HALF = Math.ceil(PAGE_MESSAGES / 2);
 // Makes sure message `id` of chat `key` is loaded with the messages around it, to be shown there (a reply's quote, a
 // date). Resolves to whether it is loaded (false: it isn't in the chat, or was deleted).
 export const loadAround = (key: string, id: string): AppThunk<Promise<boolean>> => async (dispatch, getState) => {
-  const has = () => messageById(getState().chat.conversations[key], id) !== undefined;
+  const has = () => messageById(chatOf(getState().chat, key).messages, id) !== undefined;
 
-  const { gaps } = getState().chat;
-  const loaded = getState().chat.conversations[key] ?? [];
+  const { messages: loaded, gaps } = chatOf(getState().chat, key);
   const at = loaded.findIndex(message => message.id === id);
   const next = loaded[at + 1];
   // A message loaded on its own: its neighbours are read with it.
-  const alone = at >= 0 && gaps[key]?.includes(id) && (next === undefined || gaps[key].includes(next.id));
+  const alone = at >= 0 && gaps.includes(id) && (next === undefined || gaps.includes(next.id));
 
   if (at >= 0 && !alone) {
     return true;

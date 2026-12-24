@@ -1,3 +1,4 @@
+import { chatOf } from '../../../core/chat/chatOf.ts';
 import {
   type ChangeEvent,
   type ClipboardEvent,
@@ -74,14 +75,14 @@ export const Composer = ({ convKey, connected, ref }: Props) => {
   const replying = useAppSelector(state => state.ui.replying[convKey]);
   const answering = useAppSelector(state => (replying === undefined
     ? undefined
-    : messageById(state.chat.conversations[convKey], replying.id)));
+    : messageById(chatOf(state.chat, convKey).messages, replying.id)));
   const replyTo = canReply(answering) ? answering : undefined;
   const part = replyTo && replying?.part && fitsPart(textOf(replyTo), replying.part) ? replying.part : undefined;
   // One of our messages being edited (see Editing), while it still can be: its words are the box's text meanwhile.
   const editing = useAppSelector(state => state.ui.editing[convKey]);
   const editedMessage = useAppSelector(state => (editing === undefined
     ? undefined
-    : messageById(state.chat.conversations[convKey], editing.id)));
+    : messageById(chatOf(state.chat, convKey).messages, editing.id)));
   const edited = canEdit(editedMessage) && editedMessage ? editedMessage : undefined;
   const editedText = edited ? textOf(edited) : undefined;
   const peerName = usePeerName(convKey);

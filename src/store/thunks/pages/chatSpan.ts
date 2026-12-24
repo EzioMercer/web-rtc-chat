@@ -1,3 +1,4 @@
+import { chatOf } from '../../../core/chat/chatOf.ts';
 import { MessageKind } from '../../../core/chat/types.ts';
 import { historySaver } from '../../../core/history/historySaver.ts';
 import { savedSpan } from '../../../core/history/savedSpan.ts';
@@ -9,7 +10,7 @@ export const chatSpan = (key: string): AppThunk<Promise<{ first: number; last: n
   dispatch,
   getState,
 ) => {
-  const times = (getState().chat.conversations[key] ?? [])
+  const times = chatOf(getState().chat, key).messages
     .filter(message => message.kind !== MessageKind.Deleted)
     .map(message => message.at);
   const saved = dispatch(partlyLoaded(key)) ? await historySaver.read(() => savedSpan(key)) : null;

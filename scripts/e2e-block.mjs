@@ -52,7 +52,7 @@ const state = page => page.evaluate(async () => {
     session: sessions.has('peer'),
     listening: [...routes.values()].some(route => route.kind === RouteKind.Contact && route.id === 'peer'),
     call: CallStatus[s.call.status],
-    texts: (s.chat.conversations.peer ?? []).map(m => m.text).filter(Boolean),
+    texts: (s.chat.peer?.messages ?? []).map(m => m.text).filter(Boolean),
   };
 });
 

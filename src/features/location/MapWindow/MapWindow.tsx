@@ -1,3 +1,4 @@
+import { chatOf } from '../../../core/chat/chatOf.ts';
 import { useState } from 'react';
 import { useNow } from '../../../hooks/useNow.ts';
 import { useT } from '../../../hooks/useT.ts';
@@ -30,7 +31,7 @@ export const MapWindow = ({ chat, id, onClose }: Props) => {
   const t = useT();
   const [choosing, setChoosing] = useState(false);
   const now = useNow(5_000, true);
-  const messages = useAppSelector(state => state.chat.conversations[chat]);
+  const messages = useAppSelector(state => chatOf(state.chat, chat).messages);
   const contact = useAppSelector(state => state.contacts.list.find(c => c.id === chat));
   const ourPicture = useAppSelector(state => state.profile.picture);
   const ourLetter = useAppSelector(state => ourName(state.profile));

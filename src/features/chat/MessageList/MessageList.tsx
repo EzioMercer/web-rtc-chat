@@ -1,3 +1,4 @@
+import { chatOf } from '../../../core/chat/chatOf.ts';
 import { Fragment, useLayoutEffect, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { textOf } from '../../../core/chat/textOf.ts';
@@ -36,8 +37,6 @@ type Props = {
   pinSlot: HTMLElement | null;
 };
 
-const NONE: Message[] = [];
-
 const shown = (message: Message | undefined): message is ShownMessage => (
   message !== undefined && message.kind !== MessageKind.Deleted
 );
@@ -51,8 +50,8 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
   const peerName = usePeerName(convKey);
   // A blocked contact's chat can be read, but nothing in it answered or sent again; in Notes nothing is for everyone.
   const reach = useAppSelector(state => reachOf(state.contacts, convKey));
-  const pins = useAppSelector(state => state.chat.pins[convKey]);
-  const loaded = useAppSelector(state => state.chat.conversations[convKey] ?? NONE);
+  const pins = useAppSelector(state => chatOf(state.chat, convKey).pins);
+  const loaded = useAppSelector(state => chatOf(state.chat, convKey).messages);
   const line = useAppSelector(state => (state.ui.unreadLine?.key === convKey ? state.ui.unreadLine.id : null));
   // The messages selected, to forward, delete or copy together (see PickBar); null while none are.
   const picked = useAppSelector(state => (state.ui.picking?.key === convKey ? state.ui.picking.ids : null));

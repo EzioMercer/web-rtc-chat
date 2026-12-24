@@ -119,7 +119,7 @@ const locations = page => page.evaluate(async () => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
   const { MANUAL_KEY } = await import('/web-rtc-chat/src/core/webrtc/config.ts');
 
-  return (store.getState().chat.conversations[MANUAL_KEY] ?? []).filter(m => m.kind === 2);
+  return (store.getState().chat[MANUAL_KEY]?.messages ?? []).filter(m => m.kind === 2);
 });
 
 const openWindow = async (page) => {

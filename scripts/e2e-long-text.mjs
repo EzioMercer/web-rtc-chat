@@ -129,7 +129,7 @@ const run = async (type, name, options) => {
   const sent = await page.evaluate(async () => {
     const { store } = await import('/web-rtc-chat/src/store/store.ts');
 
-    return store.getState().chat.conversations.friend.at(-1).text?.length;
+    return store.getState().chat.friend.messages.at(-1).text?.length;
   });
 
   check('a text of 16,384 characters is sent whole', sent === 16_384);

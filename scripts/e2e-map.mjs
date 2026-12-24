@@ -297,7 +297,7 @@ const realMap = async () => {
       const { store } = await import('/web-rtc-chat/src/store/store.ts');
       const { MANUAL_KEY } = await import('/web-rtc-chat/src/core/webrtc/config.ts');
 
-      return store.getState().chat.conversations[MANUAL_KEY].filter(m => m.kind === 2).at(-1);
+      return store.getState().chat[MANUAL_KEY].messages.filter(m => m.kind === 2).at(-1);
     });
 
     check(sent.accuracy === undefined && Math.abs(sent.lat - BAKU.latitude) > 1e-4, 'the chosen place is sent');

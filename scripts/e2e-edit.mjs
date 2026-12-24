@@ -144,7 +144,7 @@ const byId = (page, id) => find(page, m => m.id === id);
 const waiting = page => page.evaluate(async () => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
 
-  return store.getState().chat.waiting.manual ?? [];
+  return store.getState().chat.manual?.waiting ?? [];
 });
 
 const editing = page => page.evaluate(async () => {
@@ -305,7 +305,7 @@ const pair = async (typeB, nameB) => {
     // Only the second one gets through, in a batch A didn't number: B can't make it without the first.
     await a.page.evaluate(async (messageId) => {
       const { store } = await import('/web-rtc-chat/src/store/store.ts');
-      const step = store.getState().chat.conversations.manual.find(m => m.id === messageId).edits[1];
+      const step = store.getState().chat.manual.messages.find(m => m.id === messageId).edits[1];
 
       window.realSend(JSON.stringify({
         t: 24,

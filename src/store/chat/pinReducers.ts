@@ -1,7 +1,8 @@
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { messageById } from '../../core/chat/messageById.ts';
-import { type ChatState, MessageAuthor, MessageKind, type Pins } from '../../core/chat/types.ts';
+import { type Chat, type ChatState, MessageAuthor, MessageKind, type Pins } from '../../core/chat/types.ts';
 import { changePins } from './changePins.ts';
+import { chatIn } from './chatIn.ts';
 import type { Keyed } from './Keyed.ts';
 
 // `ids` with `id` in it.
@@ -13,8 +14,8 @@ const queue = (pins: Pins, id: string, on: boolean) => {
 };
 
 // A message there to pin: one in the chat, not a marker or the app's own note.
-const pinnable = (state: ChatState, key: string, id: string) => {
-  const message = messageById(state.conversations[key], id);
+const pinnable = (chat: Chat | undefined, id: string): chat is Chat => {
+  const message = messageById(chat?.messages, id);
 
   return message !== undefined && message.kind !== MessageKind.Deleted && message.from !== MessageAuthor.System;
 };
@@ -26,12 +27,13 @@ export const pinReducers = {
   // pinned how is checked where it is offered (see pinReach).
   messagePinned: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; everyone: boolean }>>) => {
     const { key, id, everyone } = payload;
+    const chat = state[key];
 
-    if (!pinnable(state, key, id)) {
+    if (!pinnable(chat, id)) {
       return;
     }
 
-    changePins(state, key, (pins) => {
+    changePins(chat, (pins) => {
       if (everyone) {
         pins.shared = added(pins.shared, id);
         queue(pins, id, true);
@@ -44,7 +46,7 @@ export const pinReducers = {
   messageUnpinned: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; everyone: boolean }>>) => {
     const { key, id, everyone } = payload;
 
-    changePins(state, key, (pins) => {
+    changePins(chatIn(state, key), (pins) => {
       pins.mine = pins.mine?.filter(pinned => pinned !== id);
       pins.shared = pins.shared?.filter(pinned => pinned !== id);
 
@@ -57,12 +59,13 @@ export const pinReducers = {
   // or the app's own note isn't pinned.
   peerPinned: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; on: boolean }>>) => {
     const { key, id, on } = payload;
+    const chat = chatIn(state, key);
 
-    if (on && !pinnable(state, key, id)) {
+    if (on && !pinnable(chat, id)) {
       return;
     }
 
-    changePins(state, key, (pins) => {
+    changePins(chat, (pins) => {
       pins.shared = on ? added(pins.shared, id) : pins.shared?.filter(pinned => pinned !== id);
     });
   },

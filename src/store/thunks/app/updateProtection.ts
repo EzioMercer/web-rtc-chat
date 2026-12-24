@@ -25,17 +25,16 @@ export const updateProtection = (choice: ProtectionChoice): AppThunk<Promise<boo
     await historySaver.flush();
 
     const { contacts, chat, settings, profile } = getState();
-    const chats = Object.fromEntries(Object.entries(chat.conversations)
-      .filter(([key]) => isSavedChat(contacts, key)));
+    const chats = Object.fromEntries(Object.entries(chat).filter(([key]) => isSavedChat(contacts, key)));
 
     if (choice.mode === ProtectionMode.Temporary) {
       for (const [key, loaded] of Object.entries(chats)) {
-        const whole: Message[] = [];
+        const messages: Message[] = [];
 
-        await readChat(key, loaded, (page) => {
-          whole.push(...page);
+        await readChat(key, loaded.messages, (page) => {
+          messages.push(...page);
         });
-        chats[key] = whole;
+        chats[key] = { ...loaded, messages, gaps: [] };
       }
 
       await keepFilesInMemory(chats);
@@ -45,9 +44,9 @@ export const updateProtection = (choice: ProtectionChoice): AppThunk<Promise<boo
 
     if (choice.mode === ProtectionMode.Temporary) {
       historySaver.reset();
-      Object.entries(chats).forEach(([key, messages]) => dispatch(messagesLoaded({ key, messages, gaps: [] })));
+      Object.entries(chats).forEach(([key, { messages, gaps }]) => dispatch(messagesLoaded({ key, messages, gaps })));
     } else if (startsSaving) {
-      await saveAllChats(chats, chat);
+      await saveAllChats(chats);
       saveTheme(getState().theme);
       void requestPersistence();
     }

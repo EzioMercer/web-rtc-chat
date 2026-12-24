@@ -41,7 +41,7 @@ const user = (type, name, device = { width: 1000, height: 800 }, locale = 'en-US
 });
 
 const pins = page => run(page, `
-  return store.getState().chat.pins.manual ?? {};
+  return store.getState().chat.manual?.pins ?? {};
 `);
 
 const find = async (page, test) => (await messages(page)).find(test);

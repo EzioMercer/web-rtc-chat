@@ -1,6 +1,6 @@
-import { type Message, MessageAuthor, MessageKind } from '../../core/chat/types.ts';
+import { type Chat, type Message, MessageAuthor, MessageKind } from '../../core/chat/types.ts';
 
-type Chats = Record<string, Message[] | undefined>;
+type Chats = Record<string, Pick<Chat, 'messages'>>;
 
 // By chat, in its order.
 export type Arrived = Map<string, Message[]>;
@@ -10,14 +10,14 @@ export type Arrived = Map<string, Message[]>;
 export const arrivedSince = (before: Chats, after: Chats): Arrived => {
   const arrived: Arrived = new Map();
 
-  Object.entries(after).forEach(([key, messages = []]) => {
-    const old = before[key];
+  Object.entries(after).forEach(([key, { messages }]) => {
+    const old = before[key]?.messages ?? [];
 
-    if (messages === old || messages.at(-1)?.id === old?.at(-1)?.id) {
+    if (messages === old || messages.at(-1)?.id === old.at(-1)?.id) {
       return;
     }
 
-    const known = new Set(old?.map(({ id }) => id));
+    const known = new Set(old.map(({ id }) => id));
     const fresh: Message[] = [];
 
     // From the end, up to the newest one that was there.

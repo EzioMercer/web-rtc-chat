@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type Message, MessageAuthor, MessageKind } from '../../src/core/chat/types.ts';
+import { type Chat, type Message, MessageAuthor, MessageKind } from '../../src/core/chat/types.ts';
 import { SAVE_DELAY_MS } from '../../src/core/history/config.ts';
 import { deleteChat } from '../../src/core/history/deleteChat.ts';
 import { historySaver } from '../../src/core/history/historySaver.ts';
 import { historyState } from '../../src/core/history/historyState.ts';
 import { isSaving } from '../../src/core/history/isSaving.ts';
-import type { ChatSnapshot } from '../../src/core/history/types.ts';
+import { newChat } from '../../src/core/chat/newChat.ts';
 import { writeMessages } from '../../src/core/history/writeMessages.ts';
 
 vi.mock('../../src/core/history/isSaving.ts', () => ({ isSaving: vi.fn(() => true) }));
@@ -15,13 +15,9 @@ vi.mock('../../src/core/history/writeMessages.ts', () => ({ writeMessages: vi.fn
 
 const K = 'c1';
 
-const chat = (...ids: string[]): ChatSnapshot => ({
+const chat = (...ids: string[]): Chat => ({
+  ...newChat(),
   messages: ids.map((id): Message => ({ kind: MessageKind.Text, id, from: MessageAuthor.Me, text: id, at: 1 })),
-  waiting: [],
-  unread: undefined,
-  pins: undefined,
-  telling: undefined,
-  gaps: [],
 });
 
 const failed = vi.fn();

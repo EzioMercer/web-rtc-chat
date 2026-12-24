@@ -9,7 +9,7 @@ export const seenReducers = {
   // nothing.
   peerSaw: (state: ChatState, { payload }: PayloadAction<Keyed<{ ids: string[] }>>) => {
     payload.ids.forEach((id) => {
-      const message = messageById(state.conversations[payload.key], id);
+      const message = messageById(state[payload.key]?.messages, id);
 
       if (message?.from === MessageAuthor.Me && message.kind !== MessageKind.Deleted) {
         message.seen = true;

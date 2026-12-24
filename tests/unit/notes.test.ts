@@ -30,6 +30,7 @@ import { sendMessage } from '../../src/store/thunks/chat/sendMessage.ts';
 import { sendLocation } from '../../src/store/thunks/location/sendLocation.ts';
 import { pinMessage } from '../../src/store/thunks/pin/pinMessage.ts';
 import { reactToMessage } from '../../src/store/thunks/reaction/reactToMessage.ts';
+import { chatOf } from '../../src/core/chat/chatOf.ts';
 
 // Nothing in Notes may ever try to connect.
 const connect = vi.hoisted(() => vi.fn(() => () => Promise.resolve()));
@@ -55,7 +56,7 @@ const note = (extra: Partial<TextMessage> = {}): Message => (
   { kind: MessageKind.Text, id: 'n', from: MessageAuthor.Me, text: 'Milk', at: 1, ...extra }
 );
 
-const notes = () => store.getState().chat.conversations[NOTES_KEY] ?? [];
+const notes = () => chatOf(store.getState().chat, NOTES_KEY).messages;
 
 describe('which chat it is', () => {
   const contacts = { list: [contact('ann'), contact('bob', true)] };
@@ -118,7 +119,7 @@ describe('writing in Notes', () => {
     expect(file).toMatchObject({ status: FileStatus.Done, transferred: 3, caption: 'The list' });
     expect(place).not.toHaveProperty('pending');
     // Only what still waits for the world's time, which nothing asked here.
-    expect(store.getState().chat.waiting[NOTES_KEY]?.length ?? 0)
+    expect(chatOf(store.getState().chat, NOTES_KEY).waiting.length)
       .toBe(notes().filter(message => 'unsure' in message && message.unsure).length);
     expect(connect).not.toHaveBeenCalled();
   });
@@ -139,7 +140,7 @@ describe('writing in Notes', () => {
 
     store.dispatch(pinMessage(NOTES_KEY, id, true));
     store.dispatch(reactToMessage(NOTES_KEY, id, '👍'));
-    expect(store.getState().chat.pins[NOTES_KEY]).toEqual({ mine: [id] });
+    expect(chatOf(store.getState().chat, NOTES_KEY).pins).toEqual({ mine: [id] });
     expect(notes()[0]).not.toHaveProperty('reactions');
     expect(connect).not.toHaveBeenCalled();
   });
@@ -157,16 +158,16 @@ describe('writing in Notes', () => {
     expect(connect).not.toHaveBeenCalled();
 
     await store.dispatch(forwardMessages(NOTES_KEY, [notes()[0].id], ['ann', 'manual'], { mark: true, note: '' }));
-    expect(store.getState().chat.conversations.ann?.at(-1)).toMatchObject({ text: 'Buy bread', pending: true });
-    expect(store.getState().chat.conversations.ann?.at(-1)).not.toHaveProperty('forwarded');
-    expect(store.getState().chat.conversations.manual).toBeUndefined();
+    expect(chatOf(store.getState().chat, 'ann').messages.at(-1)).toMatchObject({ text: 'Buy bread', pending: true });
+    expect(chatOf(store.getState().chat, 'ann').messages.at(-1)).not.toHaveProperty('forwarded');
+    expect(chatOf(store.getState().chat, 'manual').messages).toEqual([]);
     expect(connect).toHaveBeenCalledWith('ann');
   });
 
   it('all of them are deleted together, with the pins', () => {
     store.dispatch(clearNotes());
     expect(notes()).toEqual([]);
-    expect(store.getState().chat.pins[NOTES_KEY]).toBeUndefined();
-    expect(store.getState().chat.conversations.ann).toHaveLength(2);
+    expect(chatOf(store.getState().chat, NOTES_KEY).pins).toEqual({});
+    expect(chatOf(store.getState().chat, 'ann').messages).toHaveLength(2);
   });
 });

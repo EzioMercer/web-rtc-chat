@@ -1,6 +1,6 @@
+import { chatOf } from '../core/chat/chatOf.ts';
 import { createListenerMiddleware, isAnyOf, type PayloadAction } from '@reduxjs/toolkit';
 import { messageById } from '../core/chat/messageById.ts';
-import { chatSnapshot } from '../core/history/chatSnapshot.ts';
 import { deleteChat } from '../core/history/deleteChat.ts';
 import { historySaver } from '../core/history/historySaver.ts';
 import { memoryFileKey } from '../core/history/memoryFileKey.ts';
@@ -125,26 +125,11 @@ persistence.startListening({
   },
 });
 
-// The chats whose messages, waiting list, unread state, pins or messages to tell as seen changed between these two
-// states (the store never changes them in place, so a changed one is a new object).
-const changedChats = (before: ChatState, now: ChatState): string[] => {
-  const keys = new Set([
-    ...Object.keys(before.conversations),
-    ...Object.keys(now.conversations),
-    ...Object.keys(before.waiting),
-    ...Object.keys(now.waiting),
-    ...Object.keys(before.unread),
-    ...Object.keys(now.unread),
-    ...Object.keys(before.pins),
-    ...Object.keys(now.pins),
-    ...Object.keys(before.telling),
-    ...Object.keys(now.telling),
-  ]);
-
-  return [...keys].filter(key => before.conversations[key] !== now.conversations[key]
-    || before.waiting[key] !== now.waiting[key] || before.unread[key] !== now.unread[key]
-    || before.pins[key] !== now.pins[key] || before.telling[key] !== now.telling[key]);
-};
+// The chats that changed between these two states (the store never changes one in place, so a changed one is a new
+// object).
+const changedChats = (before: ChatState, now: ChatState): string[] => [
+  ...new Set([...Object.keys(before), ...Object.keys(now)]),
+].filter(key => before[key] !== now[key]);
 
 // What we write or change in a chat ourselves, and tell the other side: it must not be lost here once they have it.
 // Also that it left (messagesSent, fileRestarted): an edit of one that never did isn't told (see editMessage).
@@ -177,7 +162,7 @@ persistence.startListening({
 
     changedChats(before, chat).forEach((key) => {
       if (isSavedChat(contacts, key)) {
-        const read = () => chatSnapshot((api.getState() as State).chat, key);
+        const read = () => chatOf((api.getState() as State).chat, key);
 
         if (isOurs(action)) {
           void historySaver.saveNow(key, read);
@@ -192,7 +177,7 @@ persistence.startListening({
 // A file's content is saved on the device, unless it was deleted meanwhile (or its chat isn't saved).
 const saveFile = (chat: string, id: string, from: MessageAuthor, state: State) => {
   const blob = memoryFiles.get(memoryFileKey(chat, id));
-  const file = messageById(state.chat.conversations[chat], id);
+  const file = messageById(chatOf(state.chat, chat).messages, id);
 
   if (!blob || file?.kind !== MessageKind.File || file.from !== from
     || !isSavedChat(state.contacts, chat)) {
@@ -228,8 +213,8 @@ persistence.startListening({
 
     const { chat, contacts } = api.getState() as State;
 
-    if (chat.conversations[payload]?.length && isSavedChat(contacts, payload)) {
-      historySaver.schedule(payload, () => chatSnapshot((api.getState() as State).chat, payload));
+    if (chatOf(chat, payload).messages.length && isSavedChat(contacts, payload)) {
+      historySaver.schedule(payload, () => chatOf((api.getState() as State).chat, payload));
     }
   },
 });

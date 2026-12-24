@@ -1,5 +1,4 @@
 import { NOTES_KEY } from '../../../core/chat/config.ts';
-import { chatSnapshots } from '../../../core/history/chatSnapshots.ts';
 import { historySaver } from '../../../core/history/historySaver.ts';
 import { loadHistory } from '../../../core/history/loadHistory.ts';
 import { ProtectionMode } from '../../../core/identity/types.ts';
@@ -53,8 +52,8 @@ export const loadSavedChats = (): AppThunk<Promise<void>> => async (dispatch, ge
     return null;
   });
 
-  dispatch(historyLoaded(history ?? { conversations: {}, unread: {}, waiting: {}, gaps: {}, pins: {}, telling: {} }));
-  historySaver.loaded(chatSnapshots(getState().chat));
+  dispatch(historyLoaded(history ?? {}));
+  historySaver.loaded(getState().chat);
 
   if (!history) {
     chats.forEach((chat) => {

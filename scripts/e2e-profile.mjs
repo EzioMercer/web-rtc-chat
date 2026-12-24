@@ -532,7 +532,7 @@ const testMaking = async (type, name) => {
     store.dispatch(hiddenChosen([3]));
 
     const { profile } = store.getState();
-    const source = { contacts: [], conversations: {}, choices: [], profile };
+    const source = { contacts: [], loaded: {}, scans: {}, choices: [], profile };
 
     await writeBackup(sink, 'test password', source, () => {}, new AbortController().signal);
 

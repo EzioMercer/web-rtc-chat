@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { needsCare } from '../../src/core/chat/needsCare.ts';
 import { stillToSend } from '../../src/core/chat/stillToSend.ts';
-import { type ChatState, FileStatus, type Message, MessageAuthor, MessageKind } from '../../src/core/chat/types.ts';
+import { type Chat, FileStatus, type Message, MessageAuthor, MessageKind } from '../../src/core/chat/types.ts';
 import { ControlType } from '../../src/core/webrtc/types.ts';
 import { hasToSend } from '../../src/store/chat/hasToSend.ts';
+import { newChat } from '../../src/core/chat/newChat.ts';
 
 const NOW = 1_000_000;
 const EDITS = [{ v: 1, changes: [{ at: 0, cut: 'a', add: 'b' }] }, { v: 2, changes: [{ at: 0, cut: 'b', add: 'c' }] }];
@@ -25,14 +26,7 @@ const deleted = { ...ours, kind: MessageKind.Deleted as const };
 
 const typesOf = (message: Message) => stillToSend(message).map(({ t }) => t);
 
-const chatOf = (message: Message): ChatState => ({
-  conversations: { key: [message] },
-  gaps: {},
-  unread: {},
-  waiting: { key: needsCare(message, NOW) ? [message.id] : [] },
-  pins: {},
-  telling: {},
-});
+const chatWith = (message: Message): Chat => ({ ...newChat(), messages: [message], waiting: [message.id] });
 
 describe('what a message still has to bring them', () => {
   const WAITS: [string, Message, ControlType[]][] = [
@@ -63,7 +57,7 @@ describe('what a message still has to bring them', () => {
   it.each(WAITS)('%s: it goes, so it is on the waiting list and we connect for it', (_name, message, types) => {
     expect(typesOf(message)).toEqual(types);
     expect(needsCare(message, NOW)).toBe(true);
-    expect(hasToSend(chatOf(message), 'key')).toBe(true);
+    expect(hasToSend(chatWith(message))).toBe(true);
   });
 
   const NOTHING: [string, Message, boolean][] = [
@@ -81,11 +75,11 @@ describe('what a message still has to bring them', () => {
   it.each(NOTHING)('%s: nothing, so nobody connects for it', (_name, message, cared) => {
     expect(typesOf(message)).toEqual([]);
     expect(needsCare(message, NOW)).toBe(cared);
-    expect(hasToSend(chatOf(message), 'key')).toBe(false);
+    expect(hasToSend(chatWith(message))).toBe(false);
   });
 
   it('a change of the shared pins makes us connect, what we have read alone doesn\'t', () => {
-    expect(hasToSend({ ...chatOf(text), pins: { key: { sending: [{ id: 'a', on: true }] } } }, 'key')).toBe(true);
-    expect(hasToSend({ ...chatOf(theirs), telling: { key: [theirs.id] } }, 'key')).toBe(false);
+    expect(hasToSend({ ...chatWith(text), pins: { sending: [{ id: 'a', on: true }] } })).toBe(true);
+    expect(hasToSend({ ...chatWith(theirs), telling: [theirs.id] })).toBe(false);
   });
 });

@@ -1,9 +1,9 @@
-import type { ChatState, Pins } from '../../core/chat/types.ts';
+import type { Chat, Pins } from '../../core/chat/types.ts';
 
-// Changes chat `key`'s pins (see Pins) through `change`, then leaves out what is empty, so a chat without pins has no
-// entry. Nothing is written when there were none and none were added.
-export const changePins = (state: ChatState, key: string, change: (pins: Pins) => void) => {
-  const pins: Pins = state.pins[key] ?? {};
+// Changes a chat's pins (see Pins) through `change`, then leaves out what is empty. Nothing is written when there were
+// none and none were added.
+export const changePins = (chat: Chat, change: (pins: Pins) => void) => {
+  const pins: Pins = { ...chat.pins };
 
   change(pins);
 
@@ -13,9 +13,7 @@ export const changePins = (state: ChatState, key: string, change: (pins: Pins) =
     ...(pins.sending?.length ? { sending: pins.sending } : {}),
   };
 
-  if (Object.keys(kept).length) {
-    state.pins[key] = kept;
-  } else if (state.pins[key]) {
-    delete state.pins[key];
+  if (Object.keys(kept).length || Object.keys(chat.pins).length) {
+    chat.pins = kept;
   }
 };

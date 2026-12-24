@@ -30,7 +30,7 @@ const user = (type, name, device = { width: 1100, height: 820 }) => newUser(type
 });
 
 const messages = (page, key = 'manual') => run(page, `
-  return (store.getState().chat.conversations[a] ?? []).filter(message => message.kind !== 3);
+  return (store.getState().chat[a]?.messages ?? []).filter(message => message.kind !== 3);
 `, key);
 
 const picking = page => run(page, `

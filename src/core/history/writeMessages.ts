@@ -1,4 +1,4 @@
-import { type Message, MessageKind } from '../chat/types.ts';
+import { type Chat, type Message, MessageKind } from '../chat/types.ts';
 import { data } from '../storage/data.ts';
 import { fileStore } from '../storage/fileStore.ts';
 import { type Change, ChangeType } from '../storage/engineTypes.ts';
@@ -6,9 +6,6 @@ import { chatInfoData } from './chatInfoData.ts';
 import { detachFiles } from './detachFiles.ts';
 import { planMessageWrites } from './planMessageWrites.ts';
 import { positions } from './positions.ts';
-import type { ChatSnapshot } from './types.ts';
-
-const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((id, i) => id === b[i]);
 
 // Saves `chat` as `now`, given `before`, what was written last, and `known`, each loaded message as it was last
 // written or read: only the messages that changed, in one transaction, with the saved content of file messages that
@@ -16,9 +13,9 @@ const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((
 // to be told as seen) if it changed, so the record never names messages other than those saved with it.
 export const writeMessages = async (
   chat: string,
-  before: ChatSnapshot,
+  before: Chat,
   known: ReadonlyMap<string, Message>,
-  now: ChatSnapshot,
+  now: Chat,
 ) => {
   const plan = planMessageWrites(known, now.messages, positions.get(chat) ?? new Map());
 
@@ -27,14 +24,12 @@ export const writeMessages = async (
     ...plan.deletes,
     ...plan.upserts.map(row => row.id).filter(id => kinds.get(id) !== MessageKind.File),
   ]);
+  const info = chatInfoData(now);
   const changes: Change[] = [
     ...(plan.upserts.length ? [{ type: ChangeType.PutMessages, chat, rows: plan.upserts } as const] : []),
     ...(plan.deletes.length ? [{ type: ChangeType.DeleteMessages, chat, ids: plan.deletes } as const] : []),
     ...files.changes,
-    ...(sameIds(before.waiting, now.waiting) && before.unread === now.unread && before.pins === now.pins
-      && before.telling === now.telling
-      ? []
-      : [{ type: ChangeType.SetChatInfo, chat, data: chatInfoData(now) } as const]),
+    ...(info === chatInfoData(before) ? [] : [{ type: ChangeType.SetChatInfo, chat, data: info } as const]),
   ];
 
   if (changes.length) {

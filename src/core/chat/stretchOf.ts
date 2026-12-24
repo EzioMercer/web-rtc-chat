@@ -1,6 +1,6 @@
 import type { Message } from './types.ts';
 
-// The loaded stretch of a chat that holds message `index` (see ChatState.gaps): the messages from the last one with
+// The loaded stretch of a chat that holds message `index` (see Chat.gaps): the messages from the last one with
 // unloaded ones before it up to the next such one, as [start, end). Nothing saved lies between two of them.
 export const stretchOf = (messages: Message[], gaps: string[] | undefined, index: number): [number, number] => {
   const marks = new Set(gaps);

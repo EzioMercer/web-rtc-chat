@@ -1,3 +1,4 @@
+import { chatOf } from '../../../core/chat/chatOf.ts';
 import { useEffect, useState } from 'react';
 import { canForward } from '../../../core/chat/canForward.ts';
 import { copyText } from '../../../core/chat/copyText.ts';
@@ -37,7 +38,7 @@ export const PickBar = ({ convKey }: Props) => {
   const format = useFormat();
   const dispatch = useAppDispatch();
   const ids = useAppSelector(state => state.ui.picking?.ids);
-  const list = useAppSelector(state => state.chat.conversations[convKey]);
+  const list = useAppSelector(state => chatOf(state.chat, convKey).messages);
   const reach = useAppSelector(state => reachOf(state.contacts, convKey));
   const me = useAppSelector(state => ourName(state.profile)) || t('copy.me');
   const them = usePeerName(convKey);

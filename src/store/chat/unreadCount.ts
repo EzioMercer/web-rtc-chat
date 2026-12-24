@@ -1,10 +1,10 @@
 import { countsAsUnread } from './countsAsUnread.ts';
-import type { Message } from '../../core/chat/types.ts';
+import type { Chat } from '../../core/chat/types.ts';
 
-// How many of their messages are unread: theirs from `from` (the first unread one) to the end. Counted from the end,
+// How many of a chat's messages are unread: theirs from the first unread one to the end. Counted from the end,
 // where unread messages are, so a long chat costs only its unread part.
-export const unreadCount = (messages: Message[] | undefined, from: string | undefined) => {
-  if (!messages || from === undefined) {
+export const unreadCount = ({ messages, unread: { from } }: Pick<Chat, 'messages' | 'unread'>) => {
+  if (from === undefined) {
     return 0;
   }
 
