@@ -97,10 +97,10 @@
   reload (no other theme painted first), whatever the device; System again, Delete everything and a temporary identity
   leaving nothing saved; a call always dark; with animations off windows opening at once and a GIF standing still; pass
   a folder to get screenshots.
-- `scripts/e2e-formats.mjs` (same dev server): in Chromium, Firefox and WebKit, patterns, a month next to a day,
-  each choice, the device's region, digits, sizes, day labels, Azerbaijani's words where Chrome lacks them; then the
+- `scripts/e2e-formats.mjs` (same dev server): in Chromium, Firefox and WebKit, patterns, a month next to a day, each
+  choice, the device's region, digits, sizes, day labels, Azerbaijani's words where Chrome lacks them; then the
   Formats window, a custom pattern, a chat following a change at once, kept after a reload, countries named in the
-  app's language; pass a folder to get screenshots.
+  app's language, the device taken to another time zone; pass a folder to get screenshots.
 - `scripts/e2e-contacts.mjs` (same dev server): the Contacts window in Chromium, Firefox and WebKit: everyone A to Z,
   archived and blocked marked, the search by names (no case or accents) and phone number, nothing found, a tap opening
   the chat, no contacts yet, a phone-sized window; pass a folder to get screenshots.

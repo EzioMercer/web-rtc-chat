@@ -416,6 +416,57 @@ const run = async (type, name) => {
   await browser.close();
 };
 
+// The device taken to another time zone while the app is open (only Chromium's tools can do that): once the app is
+// looked at again, times and day labels are those of the new place.
+const travel = async () => {
+  section('Another time zone');
+
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ locale: 'en-GB', serviceWorkers: 'block' });
+  const page = await context.newPage();
+  const tools = await context.newCDPSession(page);
+
+  const goTo = async (timezoneId) => {
+    await tools.send('Emulation.setTimezoneOverride', { timezoneId });
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  };
+
+  await blockWorldTime(page);
+  await goTo('America/New_York');
+  await page.goto(URL);
+  await page.getByText('No protection', { exact: true }).click();
+  await page.getByRole('button', { name: 'Create my identity' }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Connections', exact: true }).click();
+  await page.getByRole('button', { name: 'Connect manually' }).click();
+  await page.evaluate(async () => {
+    const { store } = await import('/web-rtc-chat/src/store/store.ts');
+    const { messagesLoaded } = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
+    const manual = await import('/web-rtc-chat/src/store/manual/manualSlice.ts');
+
+    store.dispatch(manual.connected([]));
+    // One day in New York, two in Tokyo.
+    store.dispatch(messagesLoaded({
+      key: 'manual',
+      messages: [Date.UTC(2020, 5, 10, 14, 30), Date.UTC(2020, 5, 10, 15, 30)]
+        .map((at, i) => ({ kind: 0, id: `p.z${i}`, from: 'peer', text: `zone ${i}`, at })),
+      gaps: [],
+    }));
+  });
+  await page.getByText('zone 1', { exact: true }).waitFor();
+
+  const shown = () => page.evaluate(() => [
+    [...document.querySelectorAll('section > div > button')].map(label => label.textContent),
+    [...document.querySelectorAll('time')].filter(time => !time.closest('[aria-hidden="true"]'))
+      .map(time => time.textContent),
+  ]);
+
+  same(await shown(), [['10 June 2020'], ['10:30', '11:30']], 'Times and days in New York');
+  await goTo('Asia/Tokyo');
+  same(await shown(), [['10 June 2020', '11 June 2020'], ['23:30', '0:30']], 'Times and days in Tokyo, once back');
+  await browser.close();
+};
+
 for (const [type, name] of [[chromium, 'Chromium'], [firefox, 'Firefox'], [webkit, 'WebKit']]) {
   section(`engine: ${name}`);
   await engine(type, name);
@@ -424,5 +475,7 @@ for (const [type, name] of [[chromium, 'Chromium'], [firefox, 'Firefox'], [webki
 for (const [type, name] of [[chromium, 'Chromium'], [firefox, 'Firefox'], [webkit, 'WebKit']]) {
   await run(type, name);
 }
+
+await travel();
 
 finish();

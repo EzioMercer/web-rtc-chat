@@ -1,42 +1,44 @@
 import type { IntlWords } from '../i18n/types.ts';
+import type { KeptIntl } from './keepIntl.ts';
 import { type PatternPart, Token } from './types.ts';
 
 // Dates are always of the Gregorian calendar, whatever a language would use by default.
 const CALENDAR = 'gregory';
 
-// A date as Intl writes it in `language`, whole or one of its parts.
-const written = (
-  at: Date,
-  language: string,
-  options: Intl.DateTimeFormatOptions,
-  type?: Intl.DateTimeFormatPartTypes,
-) => {
-  const format = new Intl.DateTimeFormat(language, { ...options, calendar: CALENDAR });
-
-  return type ? format.formatToParts(at).find(part => part.type === type)?.value ?? '' : format.format(at);
+type Style = {
+  // The language names are written in, and the one numbers are written as.
+  language: string;
+  numbers: string;
+  // The digits (undefined: the language's usual ones).
+  numberingSystem: string | undefined;
+  // Our names where the browser lacks the language's (see intlFallback).
+  words: IntlWords | null;
+  intl: KeptIntl;
 };
 
-// Writes a moment by a pattern (see readPattern): numbers with `numberingSystem` (undefined: the language's usual
-// digits) in `numbers`' way, names in `language`, or from `words` where the browser lacks them (see intlFallback).
-// A month name next to a day takes the form the language uses with a day ("29 февраля", not "февраль"), which Intl
-// gives only when asked for both; where that form is a bare number (Japanese "2" of "2月9日"), the month's own name
-// ("2月") is used instead.
+// Writes a moment by a pattern (see readPattern). A month name next to a day takes the form the language uses with a
+// day ("29 февраля", not "февраль"), which Intl gives only when asked for both; where that form is a bare number
+// (Japanese "2" of "2月9日"), the month's own name ("2月") is used instead.
 export const formatPattern = (
   at: number,
   parts: PatternPart[],
-  language: string,
-  numberingSystem: string | undefined,
-  words: IntlWords | null = null,
-  numbers = language,
+  { language, numbers, numberingSystem, words, intl }: Style,
 ): string => {
   const date = new Date(at);
   const withDay = parts.some(part => 'token' in part && (part.token === Token.Day || part.token === Token.Day2));
 
-  const number = (value: number, digits = 1) => new Intl.NumberFormat(numbers, {
+  const number = (value: number, digits = 1) => intl.number(numbers, {
     numberingSystem,
     minimumIntegerDigits: digits,
     useGrouping: false,
   }).format(value);
+
+  // The date as Intl writes it in the language, whole or one of its parts.
+  const written = (options: Intl.DateTimeFormatOptions, type?: Intl.DateTimeFormatPartTypes) => {
+    const format = intl.date(language, { ...options, calendar: CALENDAR });
+
+    return type ? format.formatToParts(at).find(part => part.type === type)?.value ?? '' : format.format(at);
+  };
 
   const month = (style: 'long' | 'short') => {
     if (words) {
@@ -47,14 +49,14 @@ export const formatPattern = (
       return names[date.getMonth()];
     }
 
-    const nextToDay = withDay ? written(date, language, { month: style, day: 'numeric' }, 'month') : '';
+    const nextToDay = withDay ? written({ month: style, day: 'numeric' }, 'month') : '';
 
-    return nextToDay && !/^\p{Nd}+$/u.test(nextToDay) ? nextToDay : written(date, language, { month: style });
+    return nextToDay && !/^\p{Nd}+$/u.test(nextToDay) ? nextToDay : written({ month: style });
   };
 
   const weekday = (style: 'long' | 'short') => (words
     ? (style === 'long' ? words.weekdays : words.weekdaysShort)[date.getDay()]
-    : written(date, language, { weekday: style }));
+    : written({ weekday: style }));
 
   const hour12 = date.getHours() % 12 || 12;
 
@@ -77,7 +79,7 @@ export const formatPattern = (
       case Token.Minute: return number(date.getMinutes(), 2);
       case Token.DayPeriod: return words
         ? words.dayPeriods[date.getHours() < 12 ? 0 : 1]
-        : written(date, language, { hour: 'numeric', hourCycle: 'h12' }, 'dayPeriod');
+        : written({ hour: 'numeric', hourCycle: 'h12' }, 'dayPeriod');
     }
   };
 

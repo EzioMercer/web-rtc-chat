@@ -1,15 +1,16 @@
-import { translate } from '../core/i18n/translate.ts';
-import type { TextKey, TextRef, TextValues, Translate } from '../core/i18n/types.ts';
-import { useFormat } from './useFormat.ts';
+import { useContext } from 'react';
+import type { Translate } from '../core/i18n/types.ts';
+import { FormatContext } from './FormatContext.ts';
 
 // `t`, which turns a key of src/locales/en.json into text in the language shown, its numbers, sizes and times written
-// as this device's formats say. A component using it is drawn again when the language or the formats change.
+// as this device's formats say: the one the page shares (see FormatProvider). A component using it is drawn again when
+// the language or the formats change.
 export const useT = (): Translate => {
-  const format = useFormat();
+  const shared = useContext(FormatContext);
 
-  return ((key: TextKey | TextRef, values?: TextValues) => (
-    typeof key === 'string'
-      ? translate(format.language, key, values, format)
-      : translate(format.language, key.key, key.values, format)
-  )) as Translate;
+  if (!shared) {
+    throw new Error('useT outside FormatProvider');
+  }
+
+  return shared.t;
 };

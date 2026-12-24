@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Provider } from 'react-redux';
 import { App } from './App.tsx';
 import { registerWorker } from './core/worker/registerWorker.ts';
+import { FormatProvider } from './hooks/FormatProvider.tsx';
 import { store } from './store/store.ts';
 import './styles/global.css';
 import { trackWindowHeight } from './utils/trackWindowHeight.ts';
@@ -13,7 +14,9 @@ registerWorker();
 createRoot(document.getElementById('root') as HTMLElement).render(
   <StrictMode>
     <Provider store={store}>
-      <App />
+      <FormatProvider>
+        <App />
+      </FormatProvider>
     </Provider>
   </StrictMode>,
 );

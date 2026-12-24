@@ -1,12 +1,15 @@
-import { makeFormat } from '../core/format/makeFormat.ts';
+import { useContext } from 'react';
 import type { Format } from '../core/format/types.ts';
-import { useAppSelector } from '../store/useAppSelector.ts';
+import { FormatContext } from './FormatContext.ts';
 
-// How this device writes numbers, sizes, durations, times and dates (see makeFormat). A component using it is drawn
-// again when the language or the formats change.
+// How this device writes numbers, sizes, durations, times and dates (see makeFormat): the one Format the page shares
+// (see FormatProvider). A component using it is drawn again when the language, the formats or the time zone change.
 export const useFormat = (): Format => {
-  const language = useAppSelector(state => state.app.language);
-  const formats = useAppSelector(state => state.settings.formats);
+  const shared = useContext(FormatContext);
 
-  return makeFormat(language, formats);
+  if (!shared) {
+    throw new Error('useFormat outside FormatProvider');
+  }
+
+  return shared.format;
 };

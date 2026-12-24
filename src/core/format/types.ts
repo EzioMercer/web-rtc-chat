@@ -47,4 +47,7 @@ export type Format = {
   // A day above its messages, with a capital: Today, Yesterday, the weekday within the last week, then the date (its
   // year only if it isn't this year). `today` is the start of today (see startOfDay).
   day: (at: number, today: number) => string;
+  // The start of a moment's day where the device is (see startOfDay): new with each Format, so what is grouped by day
+  // follows the device to another time zone.
+  startOfDay: (at: number) => number;
 };

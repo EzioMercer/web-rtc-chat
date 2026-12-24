@@ -53,7 +53,6 @@ import { ConfirmDialog } from '../../../ui/ConfirmDialog/ConfirmDialog.tsx';
 import { MessageMeta } from '../../../ui/MessageMeta/MessageMeta.tsx';
 import { MessageText } from '../MessageText/MessageText.tsx';
 import { cx } from '../../../utils/cx.ts';
-import { startOfDay } from '../../../utils/startOfDay.ts';
 import { LocationBubble } from '../../location/LocationBubble/LocationBubble.tsx';
 import { downloadFile } from '../downloadFile.ts';
 import { FileBubble } from '../FileBubble/FileBubble.tsx';
@@ -78,6 +77,7 @@ import { useSeenOnScreen } from './useSeenOnScreen.ts';
 import { useSwipeReply } from './useSwipeReply.ts';
 import { useRtl } from '../../../hooks/useRtl.ts';
 import { useT } from '../../../hooks/useT.ts';
+import type { Format } from '../../../core/format/types.ts';
 import type { Translate } from '../../../core/i18n/types.ts';
 import { useFormat } from '../../../hooks/useFormat.ts';
 import { now as clock } from '../../../core/time/now.ts';
@@ -114,7 +114,7 @@ type DayGroup = {
 // messages" line goes: before the first shown one from `line` (the message that was the first unread one) on. A
 // chat's times only go forward (see pushMessage), so each day shows once and in order; a time that went wrong never
 // pulls the messages after it under its label.
-const listMarks = (messages: Message[], line: string | null) => {
+const listMarks = (messages: Message[], line: string | null, dayOf: Format['startOfDay']) => {
   const groups: DayGroup[] = [];
   const seen = new Map<number, number>();
   const lineAt = line === null ? -1 : messages.findIndex(message => message.id === line);
@@ -125,7 +125,7 @@ const listMarks = (messages: Message[], line: string | null) => {
       return;
     }
 
-    const day = startOfDay(message.at);
+    const day = dayOf(message.at);
     const last = groups.at(-1);
 
     if (last?.day === day) {
@@ -284,7 +284,7 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
   // message (anywhere on its line) ticks or unticks it, and nothing else: no menu, reply, swipe, playing or opening.
   const picked = useAppSelector(state => (state.ui.picking?.key === convKey ? state.ui.picking.ids : null));
   const picking = picked !== null;
-  const marks = listMarks(messages, line);
+  const marks = listMarks(messages, line, format.startOfDay);
   const menuOf = messages.find((message): message is ShownMessage => (
     message.id === menu?.id && message.kind !== MessageKind.Deleted));
   // For ids on the page: a message's own can hold anything (theirs come from the other side).
