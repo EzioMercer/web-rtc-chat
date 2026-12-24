@@ -63,6 +63,6 @@
     "and_ff >= 126"
   ],
   "lint-staged": {
-    "*.{ts,tsx,js}": "eslint --fix"
+    "*.{ts,tsx,js,mjs}": "eslint --fix"
   }
 }
