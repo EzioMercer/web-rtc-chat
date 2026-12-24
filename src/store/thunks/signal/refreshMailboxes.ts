@@ -1,5 +1,6 @@
 import { deriveMailbox } from '../../../core/nostr/deriveMailbox.ts';
-import { listen, stopListening } from '../../../core/nostr/listen.ts';
+import { listen } from '../../../core/nostr/listen.ts';
+import { stopListening } from '../../../core/nostr/stopListening.ts';
 import { utcDay } from '../../../core/nostr/utcDay.ts';
 import { activeInvites } from '../../../core/signaling/activeInvites.ts';
 import { pendingJoins } from '../../../core/signaling/pendingJoins.ts';

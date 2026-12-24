@@ -4,7 +4,7 @@ import { useBackToList } from '../useBackToList.ts';
 import { useBackFromPick } from '../useBackFromPick.ts';
 import { useBackFromArchive } from '../useBackFromArchive.ts';
 import { historySaver } from '../../../core/history/historySaver.ts';
-import { reconnectRelays } from '../../../core/nostr/listen.ts';
+import { renewRelays } from '../../../core/nostr/renewRelays.ts';
 import { useCallSounds } from '../../calls/useCallSounds.ts';
 import { seeConversation } from '../../../store/thunks/chat/seeConversation.ts';
 import { connectContact } from '../../../store/thunks/contact/connectContact.ts';
@@ -25,7 +25,7 @@ import { RequestDialog } from '../../contacts/RequestDialog/RequestDialog.tsx';
 import { Sidebar } from '../Sidebar/Sidebar.tsx';
 import styles from './Messenger.module.css';
 
-// Back from the background after longer than this: renew relay connections and reconnect.
+// Back from the background after longer than this: test the relay connections and reconnect.
 const BACKGROUND_RENEW_MS = 10_000;
 
 // Contacts on the left, the open conversation on the right. On phones, one of the two fills the screen.
@@ -62,7 +62,8 @@ export const Messenger = () => {
     let hiddenAt = 0;
 
     // Coming back to the tab, what came to the open conversation meanwhile is seen. After a while in the background
-    // (phones pause apps there), the relay connections are renewed and the open conversation reconnects.
+    // (phones pause apps there, and relay connections may have died), the relay connections are tested, the dead ones
+    // opened again, and the open conversation reconnects.
     const onVisible = () => {
       const key = store.getState().ui.selected;
 
@@ -77,7 +78,7 @@ export const Messenger = () => {
       }
 
       if (hiddenAt && performance.now() - hiddenAt > BACKGROUND_RENEW_MS) {
-        reconnectRelays();
+        void renewRelays();
         reconnectSelected();
       }
 
