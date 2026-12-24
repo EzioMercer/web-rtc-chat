@@ -15,6 +15,7 @@ import { useAnyUnread } from '../../contacts/useAnyUnread.ts';
 import { FilesMoving } from '../FilesMoving/FilesMoving.tsx';
 import { UpdateNotice } from '../UpdateNotice/UpdateNotice.tsx';
 import { ClockNotice } from '../ClockNotice/ClockNotice.tsx';
+import { WindowBoundary } from '../../../ui/WindowBoundary/WindowBoundary.tsx';
 import styles from './Sidebar.module.css';
 import { useT } from '../../../hooks/useT.ts';
 import { cx } from '../../../utils/cx.ts';
@@ -37,6 +38,8 @@ export const Sidebar = ({ className, main }: Props) => {
   const [dialog, setDialog] = useState<SidebarDialog | null>(null);
   const anyUnread = useAnyUnread();
   const picking = useAppSelector(state => state.ui.chatPicking !== null);
+
+  const close = () => setDialog(null);
 
   return (
     <div className={cx(styles.sidebar, className)} role={main ? 'main' : 'complementary'}>
@@ -74,9 +77,13 @@ export const Sidebar = ({ className, main }: Props) => {
       <ContactList />
       <ClockNotice />
       <UpdateNotice />
-      {dialog === SidebarDialog.Add && <AddContactDialog onClose={() => setDialog(null)} />}
-      {dialog === SidebarDialog.Contacts && <ContactsDialog onClose={() => setDialog(null)} />}
-      {dialog === SidebarDialog.Settings && <SettingsDialog onClose={() => setDialog(null)} />}
+      {dialog !== null && (
+        <WindowBoundary onClose={close}>
+          {dialog === SidebarDialog.Add && <AddContactDialog onClose={close} />}
+          {dialog === SidebarDialog.Contacts && <ContactsDialog onClose={close} />}
+          {dialog === SidebarDialog.Settings && <SettingsDialog onClose={close} />}
+        </WindowBoundary>
+      )}
     </div>
   );
 };

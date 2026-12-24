@@ -130,6 +130,9 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   the app's language
 - 📱 **Phones and computers**, nothing to install
 - ✈️ **Opens offline**: your saved chats are there without internet
+- 🩹 **Says what went wrong** instead of showing a blank page: when the browser blocks its storage, a part of the app
+  can't be downloaded or shown. What can still work does (a call goes on, the words you are writing stay), and the
+  details for a bug report can be copied, with no messages, names or keys in them
 
 ## Browser support
 

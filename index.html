@@ -31,6 +31,63 @@
       page.motion = still ? 'off' : 'on';
     })();
   </script>
+  <script>
+    // Instead of a blank page when the app's code can't be downloaded or can't run in this browser (and later, when not
+    // even its own "Something went wrong" screen can be drawn: see main.tsx). In English and without any of the app's
+    // files, as they are what is missing.
+    (() => {
+      const show = (report) => {
+        const words = document.getElementById('failed-words');
+
+        // Too early, the words are further down this page: a moment later.
+        if (!words) {
+          addEventListener('DOMContentLoaded', () => show(report), { once: true });
+
+          return;
+        }
+
+        const failed = words.content.cloneNode(true).firstElementChild;
+
+        failed.querySelector('pre').textContent = report;
+        failed.querySelector('[data-reload]').onclick = () => location.reload();
+        failed.querySelector('[data-copy]').onclick = event => navigator.clipboard.writeText(report).then(() => {
+          event.target.textContent = 'Copied!';
+        });
+        document.getElementById('failed')?.remove();
+        document.getElementById('root').hidden = true;
+        document.body.append(failed);
+      };
+
+      const onError = (event) => {
+        const { target } = event;
+        // One of the app's files that couldn't be downloaded: its code, or its styles.
+        const missing = target instanceof HTMLScriptElement ? target.src
+          : target instanceof HTMLLinkElement && target.rel === 'stylesheet' ? target.href : '';
+        // An error in the app's own code, not in an extension's.
+        const broken = target === window && event.filename?.startsWith(location.origin);
+
+        if (missing || broken) {
+          const what = missing ? 'Not downloaded: ' : `${event.message} `;
+          const where = missing || `${event.filename}:${event.lineno}:${event.colno}`;
+
+          show(`${what}${where.replace(/^https?:.*\//, '')}\n${navigator.userAgent}`);
+        }
+      };
+
+      // The files' own errors don't rise to the window: they are only seen on their way down.
+      addEventListener('error', onError, true);
+      window.startFailure = { show, done: () => removeEventListener('error', onError, true) };
+    })();
+  </script>
+  <style>
+    /* The page's own words (below), without any of the app's styles: the browser's colours, light or dark. */
+    #failed, noscript { max-width: 28rem; margin: 0 auto; padding: 4rem 1rem; font: 1rem/1.5 system-ui, sans-serif; }
+    #failed h1 { font-size: 1.25rem; }
+    #failed button, #failed summary { min-height: 44px; padding: 0.5rem 1rem; font: inherit; cursor: pointer; }
+    #failed summary { padding-inline: 0; }
+    #failed pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8125rem; }
+    [data-theme^='dark'] { color-scheme: dark; }
+  </style>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -51,6 +108,23 @@
 </head>
 <body>
   <div id="root"></div>
+  <template id="failed-words">
+    <main id="failed">
+      <h1>P2P Chat couldn't open</h1>
+      <p role="alert">A part of the app couldn't be downloaded, or this browser can't run it. What was saved on this device is still there.</p>
+      <ul>
+        <li>Check the internet connection, then reload.</li>
+        <li>Update the browser, or try another one.</li>
+      </ul>
+      <button type="button" data-reload>Reload</button>
+      <details>
+        <summary>Details for a bug report</summary>
+        <pre></pre>
+        <button type="button" data-copy>Copy</button>
+      </details>
+    </main>
+  </template>
+  <noscript>P2P Chat runs in the browser and needs JavaScript. Allow it for this site, then reload.</noscript>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

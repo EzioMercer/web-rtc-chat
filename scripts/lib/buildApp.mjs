@@ -1,22 +1,32 @@
 // The build the browser tests run against, in dist-e2e: the same settings as the real one (vite.config.ts), so what is
-// tested is what ships. Only four things differ, all of them here, none in the app:
+// tested is what ships. Only five things differ, all of them here, none in the app:
 // - The app's modules that the tests import can be asked for at their own addresses (/web-rtc-chat/src/….ts), as in the
 //   dev server: each is a file that hands out the app's own instance.
 // - Connecting waits less for addresses that never come (see quickGathering).
 // - No TURN credentials are asked for: a test connects two browsers on the same machine.
 // - The service worker keeps no files, as in the dev server: a test that answers or stops a request itself has to see
 //   it. e2e-offline.mjs tests the worker, with real builds.
+// - A few components break when a test tells them to (see breakable).
 import { createHash } from 'node:crypto';
 import { cpSync, globSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { build, loadConfigFromFile, mergeConfig } from 'vite';
+import { breakable } from './breakable.mjs';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const DIR = join(ROOT, 'dist-e2e');
 
 // What the build was made from (see madeFrom), so it is made again only after a change.
 const STAMP = join(DIR, 'made-from.txt');
-const INPUTS = ['src/**', 'public/**', 'index.html', 'package-lock.json', 'vite.config.ts', 'scripts/lib/buildApp.mjs'];
+const INPUTS = [
+  'src/**',
+  'public/**',
+  'index.html',
+  'package-lock.json',
+  'vite.config.ts',
+  'scripts/lib/buildApp.mjs',
+  'scripts/lib/breakable.mjs',
+];
 
 // The app's modules the tests import: every path of one written in them, whole or from src/ on.
 const MODULE = /['"`](?:\/web-rtc-chat\/src\/)?((?:core|features|hooks|store|ui|utils)\/[\w./-]+\.tsx?)['"`]/g;
@@ -109,7 +119,7 @@ export const buildApp = async () => {
     root: ROOT,
     configFile: false,
     logLevel: 'error',
-    plugins: [testModules(modules, atStart), quickGathering()],
+    plugins: [testModules(modules, atStart), quickGathering(), breakable()],
     build: {
       outDir: DIR,
       emptyOutDir: true,

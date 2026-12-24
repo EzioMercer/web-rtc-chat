@@ -6,6 +6,12 @@
   min-height: 0;
 }
 
+/* In the messages' place: the composer stays at the bottom. */
+.failed {
+  flex: 1;
+  min-height: 0;
+}
+
 .dropZone {
   position: absolute;
   inset: 0;

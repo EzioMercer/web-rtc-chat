@@ -16,6 +16,8 @@ Folders without a CLAUDE.md of their own:
 - `backup/` the .p2pchat file: createBackupWriter / createRecordReader, writeBackup, restoreBackup, scanChats (each
   chat's count, files and a sample of text, read from the saved data, for the plan and the estimate), openStreamDownload
   (+ public/sw.js, which streams it to disk)
+- `failure/` what went wrong, for the screens that say so: failureOf (FailureKind, by the errors thrown for it:
+  StorageClosed, MissingFile), failureReport (for a bug report: nothing anyone wrote, no name, key or invite in it)
 - `tab/` claimTab: one tab at a time (Web Locks)
 - `worker/` registerWorker: public/sw.js keeps the app's own files (the page network-first, the rest by hashed name;
   vite.config.ts writes the file list into it at build), the downloaded languages' (their texts and emoji words;

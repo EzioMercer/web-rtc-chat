@@ -10,6 +10,16 @@ interface ImportMetaEnv {
 // Identifies the running build (see vite.config.ts).
 declare const __APP_VERSION__: string;
 
+interface Window {
+  // What the page shows when the app can't show anything itself (see index.html).
+  startFailure?: {
+    // `report`: for a bug report, see failureReport.
+    show: (report: string) => void;
+    // The app started: errors are its own business from now on.
+    done: () => void;
+  };
+}
+
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }

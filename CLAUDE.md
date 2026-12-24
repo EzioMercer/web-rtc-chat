@@ -35,6 +35,10 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 - **Start:** `App` → `initApp` thunk → `startLanguage` (the saved language or the device's, its file loaded before
   the first screen) → `claimTab` (a second tab waits) → `startTime` (the world's time asked, see Time) → setup,
   unlock or (no protection) straight in → `loadSavedChats` → `afterUnlock` starts listening on the Nostr mailboxes.
+- **When something goes wrong while starting or drawing**, the app says so, never a blank page: a start that fails ends
+  in `AppPhase.Failed` (`FailedScreen`), an error while drawing stays in the nearest `PartBoundary` (the list, the open
+  chat, its messages, one message, the composer, the call, a window), and what goes wrong before the app's code runs is
+  said by index.html's own words (`window.startFailure`). Put a new part or window in a boundary of its own.
 - **Connecting to a contact:** `connectContact` creates a session (`store/thunks/session/createSession.ts`), sends a sealed,
   signed offer to the contact's daily mailbox (`core/signaling`, `core/nostr`); `receiveOffer` / `receiveAnswer`
   answer it. Once the data channel opens, `sessionOpened` checks the route (direct or TURN) and starts

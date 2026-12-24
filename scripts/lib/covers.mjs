@@ -19,6 +19,7 @@ const COVERS = {
   'src/core/backup/': 'backup archive block last-connected notes pin profile read reply',
   'src/core/contacts/': 'contacts profile last-connected pick-chats',
   'src/core/emoji/': 'reaction profile',
+  'src/core/failure/': 'failed',
   'src/core/format/': 'formats time unread pages',
   'src/core/i18n/': 'language formats',
   'src/core/location/': 'location map place-search forward notes',
@@ -37,7 +38,7 @@ const COVERS = {
   'src/core/update/': 'offline connect',
   'src/core/worker/': 'offline backup',
 
-  'src/features/app/': 'a11y archive connect dialog pick pick-chats time storage',
+  'src/features/app/': 'a11y archive connect dialog failed pick pick-chats time storage',
   'src/features/backup/': 'backup dialog a11y',
   'src/features/calls/': 'watching camera media move archive block theme a11y',
   'src/features/contacts/': 'a11y archive block contacts delete-everyone drafts last-connected notes pick-chats '
@@ -63,7 +64,7 @@ const COVERS = {
   'src/features/chat/SelectionReply/': 'reply',
   'src/features/chat/SendFilesDialog/': 'caption drafts',
 
-  'src/store/app/': 'language storage time delete backup',
+  'src/store/app/': 'failed language storage time delete backup',
   'src/store/backup/': 'backup',
   'src/store/call/': 'watching camera media move archive block',
   'src/store/contacts/': 'archive block contacts last-connected notes pick-chats profile real-relays remove-chat',
@@ -72,7 +73,7 @@ const COVERS = {
   'src/store/profile/': 'profile backup',
   'src/store/settings/': 'formats known-files media read theme',
   'src/store/theme/': 'theme',
-  'src/store/thunks/app/': 'backup connect language storage time',
+  'src/store/thunks/app/': 'backup connect failed language storage time',
   'src/store/thunks/backup/': 'backup notes profile pin read',
   'src/store/thunks/call/': 'watching camera media move archive block',
   'src/store/thunks/contact/': 'connect block last-connected profile real-relays delete delete-everyone',
@@ -92,9 +93,14 @@ const COVERS = {
   'src/ui/Calendar/': 'pages a11y',
   'src/ui/Dialog/': 'dialog a11y',
   'src/ui/EmojiPicker/': 'reaction profile a11y',
+  'src/ui/ErrorBoundary/': 'failed',
+  'src/ui/FailureHelp/': 'failed',
   'src/ui/Menu/': 'a11y archive file-open pin reaction',
+  'src/ui/PartBoundary/': 'failed',
+  'src/ui/PartFailed/': 'failed',
   'src/ui/QrCode/': 'real-relays',
   'src/ui/QrScanner/': 'a11y',
+  'src/ui/WindowBoundary/': 'failed',
 };
 
 // The tests' names (of `all`) that check these files: none for what isn't in the app or its tests.

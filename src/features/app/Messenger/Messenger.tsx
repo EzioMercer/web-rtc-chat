@@ -16,6 +16,11 @@ import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { store } from '../../../store/store.ts';
 import { NOTES_KEY } from '../../../core/chat/config.ts';
 import { MANUAL_KEY, RETRY_BACK_MS } from '../../../core/webrtc/config.ts';
+import { selectConversation } from '../../../store/thunks/chat/selectConversation.ts';
+import { useT } from '../../../hooks/useT.ts';
+import { Button } from '../../../ui/Button/Button.tsx';
+import { ButtonVariant } from '../../../ui/Button/ButtonVariant.ts';
+import { PartBoundary } from '../../../ui/PartBoundary/PartBoundary.tsx';
 import { CallBanner } from '../../calls/CallBanner/CallBanner.tsx';
 import { ChatPane } from '../../chat/ChatPane/ChatPane.tsx';
 import { EmptyPane } from '../EmptyPane/EmptyPane.tsx';
@@ -33,6 +38,7 @@ const BACKGROUND_RENEW_MS = 10_000;
 
 export const Messenger = () => {
   const dispatch = useAppDispatch();
+  const t = useT();
   const selected = useAppSelector(state => state.ui.selected);
   const hasContacts = useAppSelector(state => state.contacts.list.length > 0);
 
@@ -110,9 +116,24 @@ export const Messenger = () => {
   return (
     <div className={styles.layout} data-open={Boolean(selected)}>
       <CallBanner />
-      {/* With no chat open, the list is the page's main part (on a phone, all of it). */}
-      <Sidebar className={styles.side} main={!selected} />
-      <div className={styles.pane} role={selected ? 'main' : 'complementary'}>{pane()}</div>
+      {/* The list and the open chat each on its own: when one can't be drawn, the other works on. */}
+      <PartBoundary className={styles.side}>
+        {/* With no chat open, the list is the page's main part (on a phone, all of it). */}
+        <Sidebar className={styles.side} main={!selected} />
+      </PartBoundary>
+      <div className={styles.pane} role={selected ? 'main' : 'complementary'}>
+        <PartBoundary
+          of={selected}
+          // The way back to the list, which the chat's header has otherwise (on a phone, only one of them shows).
+          keep={selected && (
+            <Button variant={ButtonVariant.Ghost} onClick={() => dispatch(selectConversation(null))}>
+              {t('chat.back')}
+            </Button>
+          )}
+        >
+          {pane()}
+        </PartBoundary>
+      </div>
       <ReceivedInviteDialog />
       <RequestDialog />
     </div>

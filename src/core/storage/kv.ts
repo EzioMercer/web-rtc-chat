@@ -1,3 +1,5 @@
+import { StorageClosed } from './StorageClosed.ts';
+
 // What is needed before unlock: the protection settings (meta), the device key and the app's languages. Everything
 // else is saved behind the data interface (see data). Only src/core/storage/ touches browser storage.
 const DB_NAME = 'web-rtc-chat';
@@ -9,12 +11,16 @@ export type KvWrite = { key: string; value?: unknown };
 let dbPromise: Promise<IDBDatabase> | null = null;
 
 const open = (): Promise<IDBDatabase> => {
-  dbPromise ??= new Promise((resolve, reject) => {
+  // A browser that allows no storage refuses in its own way: no IndexedDB at all, an exception, or a failed request.
+  dbPromise ??= new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, 1);
 
     request.onupgradeneeded = () => request.result.createObjectStore(STORE);
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
+  }).catch((err: unknown) => {
+    dbPromise = null;
+    throw new StorageClosed(err);
   });
 
   return dbPromise;

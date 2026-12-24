@@ -1,0 +1,13 @@
+.failed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-l);
+  padding: var(--space-xl);
+  text-align: center;
+  overflow-y: auto;
+}
+
+.text {
+  margin: 0;
+}

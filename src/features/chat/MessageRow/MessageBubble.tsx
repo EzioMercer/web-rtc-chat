@@ -2,6 +2,7 @@ import { editedOf } from '../../../core/chat/editedOf.ts';
 import { type Message, MessageAuthor, MessageKind, type ReplyPart } from '../../../core/chat/types.ts';
 import { useT } from '../../../hooks/useT.ts';
 import type { ChatReach } from '../../../store/contacts/ChatReach.ts';
+import { ErrorBoundary } from '../../../ui/ErrorBoundary/ErrorBoundary.tsx';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { MessageMeta } from '../../../ui/MessageMeta/MessageMeta.tsx';
 import { cx } from '../../../utils/cx.ts';
@@ -79,7 +80,18 @@ export const MessageBubble = ({
           {t('chat.forwarded')}
         </div>
       )}
-      <MessageContent convKey={convKey} message={message} room={!message.reactions && room} lit={lit} />
+      {/* One message that can't be drawn takes only its own place, not the whole chat's. */}
+      <ErrorBoundary
+        of={message}
+        fallback={() => (
+          <i>
+            {t('failed.message')}
+            {!message.reactions && room}
+          </i>
+        )}
+      >
+        <MessageContent convKey={convKey} message={message} room={!message.reactions && room} lit={lit} />
+      </ErrorBoundary>
       {message.reactions && (
         <div className={cx(styles.reactionLine, round && styles.bareReactions)}>
           <Reactions

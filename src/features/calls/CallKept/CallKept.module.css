@@ -1,0 +1,8 @@
+/* Only heard. Not display: none, which stops the sound in some browsers. */
+.sound {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}

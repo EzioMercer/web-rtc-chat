@@ -1,6 +1,7 @@
 import { readMeta } from '../../../core/identity/readMeta.ts';
+import { failureOf } from '../../../core/failure/failureOf.ts';
 import { claimTab } from '../../../core/tab/claimTab.ts';
-import { lockedFound, otherTabFound, setupNeeded } from '../../app/appSlice.ts';
+import { lockedFound, otherTabFound, setupNeeded, startFailed } from '../../app/appSlice.ts';
 import { AppPhase } from '../../app/types.ts';
 import type { AppThunk } from '../../store.ts';
 import { startLanguage } from './startLanguage.ts';
@@ -10,8 +11,8 @@ import { startTheme } from '../theme/startTheme.ts';
 import { startTime } from '../time/startTime.ts';
 import { ProtectionMode } from '../../../core/identity/types.ts';
 
-// On page load: first launch, locked identity, or (no protection) unlocked right away.
-export const initApp = (): AppThunk<Promise<void>> => async (dispatch, getState) => {
+// First launch, locked identity, or (no protection) unlocked right away.
+const start = (): AppThunk<Promise<void>> => async (dispatch, getState) => {
   takeInviteFromUrl();
   dispatch(startTheme());
   await dispatch(startLanguage());
@@ -31,5 +32,19 @@ export const initApp = (): AppThunk<Promise<void>> => async (dispatch, getState)
     }
   } else {
     dispatch(lockedFound(meta.mode));
+  }
+};
+
+// On page load. If anything keeps the app from starting, the screen says so instead of staying blank.
+export const initApp = (): AppThunk<Promise<void>> => async (dispatch, getState) => {
+  try {
+    await dispatch(start());
+  } catch (err) {
+    console.error('The app could not start', err);
+
+    // An error after the chats already showed leaves them there.
+    if (getState().app.phase !== AppPhase.Ready) {
+      dispatch(startFailed(failureOf(err)));
+    }
   }
 };

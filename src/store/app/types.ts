@@ -1,18 +1,22 @@
+import type { Failure } from '../../core/failure/types.ts';
 import type { TextRef } from '../../core/i18n/types.ts';
 import type { ProtectionMode, StoredMode } from '../../core/identity/types.ts';
 
 // loading: reading storage. setup: first launch. locked: waiting for the passkey or passphrase. ready: unlocked.
-// otherTab: the app is open in another tab (see claimTab).
+// otherTab: the app is open in another tab (see claimTab). failed: it couldn't start (see `failure`).
 export enum AppPhase {
   Loading,
   Setup,
   Locked,
   Ready,
   OtherTab,
+  Failed,
 }
 
 export type AppState = {
   phase: AppPhase;
+  // Why the app couldn't start.
+  failure: Failure | null;
   // Protection of the unlocked identity.
   mode: ProtectionMode | null;
   // Protection of the saved identity, while locked.

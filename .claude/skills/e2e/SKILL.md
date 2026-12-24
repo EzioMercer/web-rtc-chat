@@ -45,8 +45,8 @@ you changed).
 - `await import('/web-rtc-chat/src/core/webrtc/state.ts')` in `page.evaluate` gives the app's own module (e.g. set
   `session.route = SessionRoute.Relay` to test the TURN limit). The build has only the modules whose whole path, or the
   path from `src/` on, is written in a script: never put a path together from pieces.
-- The build is the real one but for four things, all in `buildApp.mjs`: those modules, a shorter wait for connection
-  addresses, no TURN, and a service worker that keeps no files. What tests exactly what ships makes its own
+- The build is the real one but for five things, all in `buildApp.mjs`: those modules, a shorter wait for connection
+  addresses, no TURN, a service worker that keeps no files, and components that break when told to (`breakable.mjs`). What tests exactly what ships makes its own
   (`scripts/lib/realBuild.mjs`).
 - Use `firefox` / `webkit` from `playwright` to check a feature in other browsers. WebKit's ordinary test contexts have
   no file storage (like Safari's private windows), so the app saves in IndexedDB there; `openApp` gives it a profile

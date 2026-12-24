@@ -1,11 +1,13 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { ProtectionMode, StoredMode } from '../../core/identity/types.ts';
+import type { Failure } from '../../core/failure/types.ts';
 import type { TextRef } from '../../core/i18n/types.ts';
 import { ENGLISH } from '../../core/i18n/languageFiles.ts';
 import { type AppState, AppPhase } from './types.ts';
 
 const initialState: AppState = {
   phase: AppPhase.Loading,
+  failure: null,
   mode: null,
   lockedMode: null,
   busy: false,
@@ -27,6 +29,10 @@ const appSlice = createSlice({
   reducers: {
     otherTabFound: (state) => {
       state.phase = AppPhase.OtherTab;
+    },
+    startFailed: (state, { payload }: PayloadAction<Failure>) => {
+      state.phase = AppPhase.Failed;
+      state.failure = payload;
     },
     setupNeeded: (state) => {
       state.phase = AppPhase.Setup;
@@ -89,6 +95,7 @@ const appSlice = createSlice({
 export const {
   otherTabFound,
   clockChecked,
+  startFailed,
   setupNeeded,
   lockedFound,
   unlocked,

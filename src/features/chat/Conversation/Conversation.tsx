@@ -1,6 +1,8 @@
 import { useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
+import { PartBoundary } from '../../../ui/PartBoundary/PartBoundary.tsx';
+import { CallKept } from '../../calls/CallKept/CallKept.tsx';
 import { CallPanel } from '../../calls/CallPanel/CallPanel.tsx';
 import { Composer, type ComposerHandle } from '../Composer/Composer.tsx';
 import { MessageList } from '../MessageList/MessageList.tsx';
@@ -25,7 +27,9 @@ const hasFiles = (e: DragEvent) => e.dataTransfer.types.includes('Files');
 // One conversation: header, call, messages and the composer. Files can be dropped anywhere on it: the composer shows
 // them before they go (see SendFilesDialog). Words selected in a message can be answered (see SelectionReply). While
 // messages are selected (see MessageList), what can be done with them takes the header's place (see PickBar). The
-// pinned messages' bar goes right under the header, above the banners: the list draws it there (see PinBar).
+// pinned messages' bar goes right under the header, above the banners: the list draws it there (see PinBar). The call,
+// the messages and the composer each fail on their own: messages that can't be drawn end neither a call nor the words
+// being written.
 export const Conversation = ({ convKey, connected, header, children, closed }: Props) => {
   const t = useT();
   const composer = useRef<ComposerHandle>(null);
@@ -60,10 +64,14 @@ export const Conversation = ({ convKey, connected, header, children, closed }: P
       {picking ? <PickBar convKey={convKey} /> : header}
       <div ref={setPinSlot} />
       {children}
-      {inCall && <CallPanel />}
-      <MessageList convKey={convKey} listRef={listRef} pinSlot={pinSlot} />
+      {inCall && <PartBoundary keep={<CallKept />}><CallPanel /></PartBoundary>}
+      <PartBoundary className={styles.failed}>
+        <MessageList convKey={convKey} listRef={listRef} pinSlot={pinSlot} />
+      </PartBoundary>
       {!closed && !picking && <SelectionReply convKey={convKey} listRef={listRef} />}
-      {closed ?? <Composer ref={composer} convKey={convKey} connected={connected} />}
+      {closed ?? (
+        <PartBoundary><Composer ref={composer} convKey={convKey} connected={connected} /></PartBoundary>
+      )}
       {dragging && <div className={styles.dropZone}>{t('chat.drop')}</div>}
     </section>
   );
