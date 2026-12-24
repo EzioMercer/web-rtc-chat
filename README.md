@@ -164,7 +164,9 @@ the build follows.
      [Nostr](https://nostr.com/) relays, hardcoded like the STUN server.
    - A relay only passes on the short "here's how to reach me" note needed to start a WebRTC connection.
    - That note is encrypted, signed with your key for that contact and sent from a throwaway key. It goes to a mailbox
-     address that changes every day and that only the two of you can compute.
+     address that changes every day and that only the two of you can compute. Your app asks the relays for today's
+     addresses only, and for a few minutes around midnight (UTC) also for the neighbouring day's, so they are rarely
+     shown which addresses of two days belong to the same person.
    - The events are *ephemeral*: relays forward them without storing them.
 5. **Then the browsers connect directly** using WebRTC:
    - text and files travel over data channels;

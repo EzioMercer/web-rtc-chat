@@ -1,23 +1,22 @@
 import { deriveMailbox } from '../../../core/nostr/deriveMailbox.ts';
 import { listen } from '../../../core/nostr/listen.ts';
 import { stopListening } from '../../../core/nostr/stopListening.ts';
-import { utcDay } from '../../../core/nostr/utcDay.ts';
+import { mailboxDays } from '../../../core/nostr/mailboxDays.ts';
 import { activeInvites } from '../../../core/signaling/activeInvites.ts';
 import { pendingJoins } from '../../../core/signaling/pendingJoins.ts';
 import { RouteKind, routes, type Route } from '../../../core/signaling/routes.ts';
 import type { AppThunk } from '../../store.ts';
 import { handleSignal } from './handleSignal.ts';
 import { isCutOff } from '../../contacts/isCutOff.ts';
-import { mailboxDay } from './mailboxDay.ts';
+import { listenedDays } from './listenedDays.ts';
 import { AppPhase } from '../../app/types.ts';
 import { now } from '../../../core/time/now.ts';
 
 let version = 0;
 
-// Listens on every mailbox where someone may reach us: each contact's (yesterday, today and tomorrow, to cover
-// clock differences around midnight, for every secret still in use) but those we blocked (unless our Delete chat for
-// everyone still waits for them: their answers come there), our open invite's, and
-// those of invites we used and wait on.
+// Listens on every mailbox where someone may reach us: each contact's (today's, and the neighbouring day's around
+// midnight, see mailboxDays, for every secret still in use) but those we blocked (unless our Delete chat for everyone
+// still waits for them: their answers come there), our open invite's, and those of invites we used and wait on.
 export const refreshMailboxes = (): AppThunk<Promise<void>> => async (dispatch, getState) => {
   if (getState().app.phase !== AppPhase.Ready) {
     return;
@@ -34,9 +33,9 @@ export const refreshMailboxes = (): AppThunk<Promise<void>> => async (dispatch, 
   const mine = ++version;
   const keys = new Map<string, Uint8Array>();
   const next = new Map<string, Route>();
-  const days = [utcDay(-1), utcDay(), utcDay(1)];
+  const days = mailboxDays();
 
-  mailboxDay.day = days[1];
+  listenedDays.days = days;
 
   for (const contact of getState().contacts.list.filter(c => !isCutOff(getState().contacts, c.id))) {
     for (const secret of contact.secrets) {

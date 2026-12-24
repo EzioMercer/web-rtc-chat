@@ -8,9 +8,10 @@ Folders without a CLAUDE.md of their own:
 - `contacts/` Contact's type, shownName
 - `settings/` the settings' types and DEFAULT_SETTINGS
 - `signaling/` what goes through relays (types.ts), sealing and invite links
-- `nostr/` relay pool, mailboxes, listen/publish: one subscription on each relay (subscribeTo), a relay that dropped
-  or closed it subscribed to again alone (checkRelays); renewRelays (each connection tested by a small question,
-  relayAnswers, only the dead ones opened again: after a while in the background, or when no relay took what we sent)
+- `nostr/` relay pool, mailboxes (mailboxDays: today's, both days' around midnight), listen/publish: one subscription on
+  each relay (subscribeTo), a relay that dropped or closed it subscribed to again alone (checkRelays); renewRelays (each
+  connection tested by a small question, relayAnswers, only the dead ones opened again: after a while in the background,
+  or when no relay took what we sent)
 - `identity/` keys, the encrypted vault (a data key under the protection's key), contacts, settings
 - `backup/` the .p2pchat file: createBackupWriter / createRecordReader, writeBackup, restoreBackup, scanChats (each
   chat's count, files and a sample of text, read from the saved data, for the plan and the estimate), openStreamDownload

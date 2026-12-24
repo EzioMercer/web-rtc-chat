@@ -20,6 +20,10 @@ export const SIGNAL_KIND = 20784;
 // Signals older or newer than this (in seconds) are rejected, so recorded ones can't be replayed later.
 export const MAX_SKEW_S = 300;
 
+// This long before and after midnight (UTC) we listen on both days' mailboxes: MAX_SKEW_S, and some more as the day is
+// looked at once a minute, in a hidden tab sometimes a little later.
+export const DAY_MARGIN_MS = (MAX_SKEW_S + 120) * 1000;
+
 // Check relay connections this often and reconnect the ones that dropped.
 export const RELAY_CHECK_MS = 30_000;
 

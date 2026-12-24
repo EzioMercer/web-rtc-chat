@@ -12,7 +12,8 @@ import { now } from '../../../core/time/now.ts';
 import { saveLastWorld } from '../../../core/time/saveLastWorld.ts';
 import { saveClock } from '../../../core/time/saveClock.ts';
 
-const DAY_CHECK_MS = 10 * 60 * 1000;
+// How often the mailboxes' days are looked at (see DAY_MARGIN_MS).
+const DAY_CHECK_MS = 60_000;
 
 // The expiry check and the network watch start once per page, however often we unlock (a restore unlocks again).
 let started = false;
