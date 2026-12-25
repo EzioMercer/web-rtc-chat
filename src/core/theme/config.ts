@@ -10,7 +10,10 @@ export const DEFAULT_THEME: ThemeSettings = {
 // The app's own colour (--blue-70 in colors.css), which the core colours were made around.
 export const OWN_COLOR = '#3f60de';
 
-// The page's <style> with the chosen colour: index.html puts it there before the first paint.
+// What is saved in place of the chosen colour when the colours are from a file.
+export const FROM_FILE = 'file';
+
+// The page's <style> with the chosen colours: index.html puts it there before the first paint.
 export const COLORS_STYLE = 'colors';
 
 // How the device says it is set (index.html asks the same before the first paint).

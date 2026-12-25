@@ -1,7 +1,9 @@
 import { Look } from '../types.ts';
 
-// WCAG 2.2: words against what they stand on, and a shape against what is around it.
+// WCAG 2.2: words against what they stand on (AA; AAA in the themes with higher contrast), and a shape against what is
+// around it.
 export const WORDS_CONTRAST = 4.5;
+export const HIGH_WORDS_CONTRAST = 7;
 export const SHAPE_CONTRAST = 3;
 
 // A chosen colour makes ours at most this much stronger: a very strong one would have the pale shades shine too.
@@ -23,3 +25,12 @@ export const PANELS = [
   [Look.Light, '--gray-0'],
   [Look.Dark, '--gray-95'],
 ] as const;
+
+// What a theme has besides colours: not in a colour file.
+export const NOT_COLORS = /^--(shadow|line)-/;
+
+// The most a colour file may have, in bytes: ours with every name is about 20 KB.
+export const MOST_FILE_BYTES = 256 * 1024;
+
+// The name a colour file is saved under.
+export const COLOR_FILE_NAME = 'p2p-chat-colours.css';

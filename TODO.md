@@ -2,11 +2,6 @@
 
 Only open items. Everything done is described in the README.
 
-- [ ] A colour file, for those who want to choose more than one colour: "Save these colours" (one file with every name and
-  its value now: the core colours, then each theme's, as in `src/styles`) and "Open a colour file". Only names we know
-  and plain colours are read from it, never run as CSS (a stranger's file could load pictures from their server or hide
-  a warning); only what differs from ours is kept, a name we don't know is said and skipped, and words that are hard to
-  read are warned about. The Appearance window keeps our own colours, so there is always a way back.
 - [ ] Settings per contact.
 - [ ] A setting "Let contacts delete my messages for everyone" (off: Delete for everyone stays on one's own messages
   only). It needs our choice sent to them (so their question offers it only when it works) and checked on our device

@@ -8,8 +8,9 @@ const files = readdirSync(DIR).filter(file => file.endsWith('.test.ts')).map(fil
 // files need modules of their own.
 const mocking = files.filter(file => /vi\.(mock|resetModules)\(/.test(readFileSync(file, 'utf8')));
 
-// Vitest takes any style file for an empty one, but for these: the core colours, which code reads as text (coreColors).
-const css = { include: [/colors\.css\?raw$/] };
+// Vitest takes any style file for an empty one, but for those code reads as text: the core colours and the themes (see
+// core/theme/colors).
+const css = { include: [/\.css\?raw$/] };
 
 // The unit tests: plain functions and reducers in Node, without the app's build steps (see vite.config.ts). Files that
 // mock nothing share the modules they load, instead of each loading them again (most of the time went there): one

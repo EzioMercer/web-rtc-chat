@@ -89,7 +89,7 @@ export const SettingsDialog = ({ onClose }: Props) => {
   }
 
   const list = (
-    <Dialog title={t('settings.title')} onClose={onClose}>
+    <Dialog title={t('settings.title')} ownColors onClose={onClose}>
       <div className={styles.group}>
         <SettingsLink title={t('profile.title')} onOpen={() => setPage(Page.Profile)} />
         <SettingsLink title={t('privacy.title')} onOpen={() => setPage(Page.Privacy)} />

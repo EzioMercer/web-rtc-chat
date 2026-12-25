@@ -1,6 +1,6 @@
 /* The core colours, from the lightest (0) to the darkest (110), each step as light as the same step of the other
    colours (made in OKLCH). Only the themes use them: everything else uses the themes' names, which say what a colour
-   is for (see themes/). */
+   is for. */
 :root {
   /* Slightly blue greys. */
   --gray-0: #ffffff;

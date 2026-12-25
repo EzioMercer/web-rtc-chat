@@ -121,6 +121,10 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   leaving nothing saved; the app's colour, a ready one and any: exactly it on a button, a shade of it with higher
   contrast, there from the first paint, blue again as it was; a call always dark; with animations off windows opening at
   once and a GIF standing still; screenshots.
+- `scripts/e2e-color-file.mjs`: in Chromium, Firefox and WebKit, Save these colours and Open a colour file: opened
+  unchanged, with a few colours changed (kept after a reload, there from the first paint), a hostile one (nothing asked
+  of its server, no styles but colours, what wasn't used said), one nobody can read (warned about, Settings in the app's
+  own colours), one without colours; a chosen colour saved and opened; what passes for a colour; screenshots.
 - `scripts/e2e-formats.mjs`: in Chromium, Firefox and WebKit, patterns, a month next to a day,
   each choice, the device's region, digits, sizes, day labels, Azerbaijani's words where Chrome lacks them; then the
   Formats window, a custom pattern, a chat following a change at once, kept after a reload, countries named in the

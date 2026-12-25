@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { MARK_PAIRS, WORD_PAIRS } from '../../src/core/theme/colors/pairs.ts';
 import { colorsCss } from '../../src/core/theme/colors/colorsCss.ts';
 import { FOLLOWING } from '../../src/core/theme/colors/config.ts';
 import { coreColors } from '../../src/core/theme/colors/coreColors.ts';
@@ -20,52 +21,11 @@ const LOOKS = Object.values(Look);
 
 const higher = (look: Look) => look === Look.LightContrast || look === Look.DarkContrast;
 
-const PLAIN = ['app', 'glow', 'panel', 'chat', 'chat-end', 'field', 'raised', 'soft'];
-const STATES = ['hover', 'selected'];
-
 const surfaces = (names: string[]) => names.map(name => `surface-${name}`);
 
-// Every pair of colours the app draws words with: the words, then what they can stand on.
-const WORDS: [string, string[]][] = [
-  ['text-main', [...surfaces([...PLAIN, ...STATES]), 'theirs-surface', 'theirs-soft', 'fill-lit']],
-  ['text-soft', [...surfaces([...PLAIN, ...STATES]), 'theirs-surface', 'theirs-soft']],
-  ['text-accent', [...surfaces([...PLAIN, ...STATES]), 'theirs-surface', 'theirs-soft']],
-  ['text-danger', [...surfaces(PLAIN), 'surface-hover', 'theirs-surface', 'theirs-soft']],
-  ['text-warn', [...surfaces([...PLAIN, 'warn']), 'theirs-surface', 'theirs-soft']],
-  ['text-ok', surfaces(PLAIN)],
-  ['text-on-accent', ['fill-accent', 'fill-accent-hover']],
-  ['text-on-fill', [
-    'fill-mark',
-    'fill-danger',
-    'fill-danger-hover',
-    'fill-success',
-    'fill-success-hover',
-  ]],
-  ['text-on-avatar', ['fill-avatar']],
-  ['mine-text', ['mine-surface', 'mine-soft', 'mine-hover', 'mine-selected', 'mine-lit']],
-  ['mine-text-soft', ['mine-surface', 'mine-soft', 'mine-hover']],
-  ['mine-text-accent', ['mine-surface', 'mine-soft', 'mine-hover']],
-  ['mine-text-danger', ['mine-surface', 'mine-soft']],
-  ['mine-text-warn', ['mine-surface']],
-  ['mine-text-on-fill', ['mine-fill']],
-  ['map-text', ['map-halo']],
-  ['media-on-live', ['media-live']],
-];
-
-// Marks, icons and edges.
-const GRAPHICS: [string, string[]][] = [
-  ['stroke-control', surfaces(['app', 'panel', 'field', 'raised', 'soft'])],
-  ['stroke-accent', surfaces(['panel', 'chat', 'field', 'selected'])],
-  ['stroke-focus', surfaces([...PLAIN, ...STATES])],
-  ['fill-mark', surfaces(['panel'])],
-  ['fill-online', surfaces(['panel', 'selected'])],
-  ['fill-waiting', surfaces(['panel'])],
-  ['mine-text-ok', ['mine-surface']],
-  ['mine-control', ['mine-surface', 'mine-soft']],
-  ['mine-stroke-accent', ['mine-soft', 'mine-selected']],
-  ['map-pin', ['map-block', 'map-block-other', 'map-park']],
-  ['media-text', ['map-pin']],
-];
+// Those of the app, and with the colours on media, which are the same in every theme.
+const WORDS: [string, string[]][] = [...WORD_PAIRS, ['media-on-live', ['media-live']]];
+const GRAPHICS: [string, string[]][] = [...MARK_PAIRS, ['media-text', ['map-pin']]];
 
 const tooLow = (look: Look, pairs: [string, string[]][], least: number, css = '') => {
   const color = themeColor(look, css);

@@ -36,7 +36,7 @@ export const AppearanceDialog = ({ onBack, onClose }: Props) => {
   const { theme, contrast, animations } = useAppSelector(state => state.theme);
 
   return (
-    <Dialog title={t('appearance.title')} onBack={onBack} onClose={onClose}>
+    <Dialog title={t('appearance.title')} ownColors onBack={onBack} onClose={onClose}>
       <p className={styles.note}>{t('appearance.systemText')}</p>
       <Choices
         title={t('appearance.theme')}

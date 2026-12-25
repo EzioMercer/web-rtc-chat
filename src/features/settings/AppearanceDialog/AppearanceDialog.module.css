@@ -85,3 +85,42 @@
   outline: 3px solid var(--stroke-focus);
   outline-offset: 2px;
 }
+
+.file {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-s);
+  margin-top: var(--space-m);
+  overflow-wrap: anywhere;
+}
+
+.fileButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-s);
+}
+
+.weak {
+  font-size: var(--font-s);
+}
+
+.weak summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-tap);
+  color: var(--text-accent);
+  cursor: pointer;
+}
+
+.weak h3 {
+  margin: var(--space-s) 0 var(--space-2xs);
+  font-size: var(--font-s);
+}
+
+.weak ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: var(--font-xs);
+}

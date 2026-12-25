@@ -20,11 +20,11 @@ export enum AnimationsChoice {
   Off = 2,
 }
 
-// The app in a colour the person chose.
+// The app in other colours than its own.
 export type ThemeColors = {
-  // As a hex colour ("#d81b60").
-  main: string;
-  // The styles made from it (see colorsCss), kept with it: the first paint needs them before any of the app's code.
+  // The one they are made from, as a hex colour ("#d81b60"). Null: they are from a colour file.
+  main: string | null;
+  // The page's styles with them (see partsCss), kept: the first paint needs them before any of the app's code.
   css: string;
 };
 

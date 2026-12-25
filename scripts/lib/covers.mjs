@@ -14,7 +14,7 @@ const COVERS = {
 
   'src/locales/': 'language formats a11y notes pick',
   'src/locales/emoji/': 'reaction profile',
-  'src/styles/': 'theme a11y',
+  'src/styles/': 'theme color-file a11y',
 
   'src/core/backup/': 'backup archive block last-connected notes pin profile read reply',
   'src/core/contacts/': 'contacts profile last-connected pick-chats',
@@ -34,7 +34,7 @@ const COVERS = {
   'src/core/signaling/': 'real-relays connect batches archive block',
   'src/core/sound/': 'camera a11y',
   'src/core/tab/': 'backup storage',
-  'src/core/theme/': 'theme a11y',
+  'src/core/theme/': 'theme color-file floating a11y',
   'src/core/time/': 'time connect unread pages delete',
   'src/core/turn/': 'real-relays move',
   'src/core/update/': 'offline connect',
@@ -51,7 +51,7 @@ const COVERS = {
   'src/features/manual/': 'media batches dialog a11y',
   'src/features/notes/': 'notes a11y',
   'src/features/recording/': 'media notes forward',
-  'src/features/settings/': 'a11y backup formats known-files language map profile read theme',
+  'src/features/settings/': 'a11y backup color-file formats known-files language map profile read theme',
   'src/features/setup/': 'backup language storage theme a11y',
 
   'src/features/chat/': 'a11y caption delete delete-everyone drafts edit file-open forward last-connected long-text '
@@ -89,7 +89,7 @@ const COVERS = {
   'src/store/thunks/profile/': 'profile',
   'src/store/thunks/reaction/': 'reaction batches',
   'src/store/thunks/seen/': 'read unread',
-  'src/store/thunks/theme/': 'theme',
+  'src/store/thunks/theme/': 'theme color-file',
   'src/store/thunks/time/': 'time',
   'src/store/ui/': 'archive drafts edit notes pick pick-chats reply unread',
 

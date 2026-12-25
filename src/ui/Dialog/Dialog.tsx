@@ -5,6 +5,7 @@ import { hasKeyboard } from '../../utils/hasKeyboard.ts';
 import { Icon } from '../Icon/Icon.tsx';
 import styles from './Dialog.module.css';
 import { useT } from '../../hooks/useT.ts';
+import { useAppSelector } from '../../store/useAppSelector.ts';
 
 type Props = {
   title: string;
@@ -19,6 +20,9 @@ type Props = {
   busy?: boolean;
   // False for a window whose own buttons answer it, Cancel among them: an X beside Cancel would only repeat it.
   closeButton?: boolean;
+  // In the app's own colours when those of a colour file are hard to see (see partsCss): the windows that lead back out
+  // of them.
+  ownColors?: boolean;
 };
 
 // The window that closed in this task, until the task ends: another one opened then replaces it (Settings ->
@@ -29,8 +33,17 @@ let closing: object | null = null;
 // A modal over the whole app: the browser's own <dialog>, opened with showModal(), so the browser keeps it on top of
 // everything (a call in full screen too), keeps focus inside it, blocks the page behind it, puts focus back where it
 // was when it closes, and lets only the top one hear Escape when a question opens over another window.
-export const Dialog = ({ title, children, onClose, onBack, busy = false, closeButton = true }: Props) => {
+export const Dialog = ({
+  title,
+  children,
+  onClose,
+  onBack,
+  busy = false,
+  closeButton = true,
+  ownColors = false,
+}: Props) => {
   const t = useT();
+  const look = useAppSelector(state => state.theme.look);
   const ref = useRef<HTMLDialogElement>(null);
   // Whether a press started beside the window: a click whose press began inside (selecting text) and ended beside
   // it must not close it.
@@ -99,6 +112,8 @@ export const Dialog = ({ title, children, onClose, onBack, busy = false, closeBu
       role={closeButton ? 'dialog' : 'alertdialog'}
       aria-label={title}
       tabIndex={-1}
+      data-theme={ownColors ? look : undefined}
+      data-colors={ownColors ? '' : undefined}
       onCancel={(e) => {
         // Not to a window under it (React passes it on through the portal), which would close that too.
         stop(e);

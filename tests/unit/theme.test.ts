@@ -161,6 +161,20 @@ describe('the theme shown', () => {
     });
   });
 
+  it('keeps the colours of a file, too, as they are', () => {
+    const localStorage = storage();
+    const colors = { main: null, css: '@media (forced-colors:none){:root:root{--blue-70:#007b45}}' };
+    const choose = vi.mocked(chooseColor).mockClear();
+
+    vi.stubGlobal('localStorage', localStorage);
+    saveTheme({ ...SYSTEM, colors });
+    expect(readTheme()).toEqual({ ...SYSTEM, colors });
+    expect(firstPaint(localStorage, { dark: false, contrast: false, still: false }).styles)
+      .toEqual([{ id: COLORS_STYLE, textContent: colors.css }]);
+    refreshColors()(vi.fn(), () => ({ theme: { ...SYSTEM, colors } }) as unknown as RootState, undefined);
+    expect(choose).not.toHaveBeenCalled();
+  });
+
   it('makes a colour\'s styles again after an update that makes them differently', () => {
     const look = (css: string | null) => {
       const theme = { ...SYSTEM, colors: css === null ? null : { main: '#d81b60', css } };

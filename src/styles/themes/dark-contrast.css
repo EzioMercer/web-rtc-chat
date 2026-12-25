@@ -67,7 +67,7 @@
   --theirs-soft: var(--gray-95);
   --theirs-stroke: var(--gray-30);
 
-  /* Our bubbles, with colours of their own (see MessageRow). */
+  /* Our bubbles, with colours of their own. */
   --mine-surface: var(--blue-90);
   --mine-soft: var(--blue-100);
   --mine-hover: var(--gray-110);
@@ -86,8 +86,8 @@
   --mine-track: var(--blue-100);
   --mine-lit: var(--gray-110);
 
-  /* The drawn map and the small text over the real one, whose colours are in mapColors. Water stays blue whatever
-     the app's colour: no core colour here that follows it (see core/theme/colors). */
+  /* The drawn map, and the small text over the real one. Water stays blue whatever the app's colour: no core colour
+     here that follows it. */
   --map-street: #182343;
   --map-block: var(--gray-110);
   --map-block-other: #101525;
