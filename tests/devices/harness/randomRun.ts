@@ -89,11 +89,13 @@ const ACTIONS: Record<string, Action> = {
         return null;
       }
 
-      const everyone = isOurs(message) && random() < 0.6;
+      // Both let the other delete their messages (see randomRun); until it is heard, theirs goes here only.
+      const lets = side.state.contacts.list[0].letsDelete === true;
+      const everyone = random() < 0.6 && (isOurs(message) || lets);
       const name = nameOf(side, pair, message);
 
       // Ours deleted here may have been taken back before it left, so the other side may not have it either.
-      [side, ...(isOurs(message) ? [pair.other(side)] : [])].forEach(who => gone[who.name].add(name));
+      [side, ...(isOurs(message) || everyone ? [pair.other(side)] : [])].forEach(who => gone[who.name].add(name));
 
       if (isOurs(message) && !everyone) {
         gone[pair.other(side).name].delete(name);
@@ -349,6 +351,9 @@ export const randomRun = async (seed: number, steps: number, restEvery = 40): Pr
   const pick: Pick = list => list[Math.floor(random() * list.length)];
 
   const pair = await createPair(seed);
+
+  [pair.anna, pair.boris].forEach(side => side.do(app => app.setLetDelete(true)));
+
   // `maybe`: deleted by its writer for themselves, perhaps before it left.
   const gone: Record<string, Set<string>> = { anna: new Set(), boris: new Set(), maybe: new Set() };
   const did: string[] = [];

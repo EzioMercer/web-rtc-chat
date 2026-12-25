@@ -40,7 +40,7 @@
   `network.keepNotes` (the relays keep notes for who listens later). Tests of what goes
   between two people belong here: every kind of change at every awkward moment (`changes`: a new kind gets an entry
   there), files that break anywhere (`files`), what waits, Delete chat, blocking, live locations and read marks
-  (`chats`), backups through the app's own functions (`backup`: used while one is made or its files come, damaged and cut
+  (`chats`), letting contacts delete our messages (`letDelete`: heard, refused, turned off meanwhile), backups through the app's own functions (`backup`: used while one is made or its files come, damaged and cut
   anywhere, stopped, a full device), that two contacts find each other again wherever the swap of their mailbox secret
   broke (`reaching`).
 - `random`: two people do random things while connections break and apps close, and their chats must agree in the end

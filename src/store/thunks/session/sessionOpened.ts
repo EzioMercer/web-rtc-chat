@@ -16,6 +16,7 @@ import { startRotation } from '../contact/startRotation.ts';
 import { tries } from '../contact/tries.ts';
 import { offerProfile } from '../profile/offerProfile.ts';
 import { sendPending } from '../chat/sendPending.ts';
+import { tellLetDelete } from '../chat/tellLetDelete.ts';
 import { checkRoute } from './checkRoute.ts';
 import { markersAfterOpen } from './markersAfterOpen.ts';
 import { watchPaths } from './watchPaths.ts';
@@ -74,5 +75,6 @@ export const sessionOpened = (session: Session): AppThunk<Promise<void>> => asyn
   dispatch(sessionStatusChanged({ key: session.key, status: SessionStatus.Connected }));
   dispatch(sessionDetail({ key: session.key, detail: null }));
   dispatch(startRotation(session.key));
+  dispatch(tellLetDelete(session.key));
   void dispatch(offerProfile(session.key));
 };

@@ -1,14 +1,16 @@
-// Deleting for everyone: two browsers connected by hand-copied codes (the manual connection stands in for a contact, as
-// in e2e-delete, so the chat is saved). A message of ours: Delete for everyone ticked in Delete's question (not on
-// theirs, not on one never sent), gone on both sides, its replies normal messages on both, a copy sent again kept out,
-// their own messages out of reach, a file's saved content gone on their side, one deleted while the connection was down
-// going once it is back (a month later), and the marker kept by Delete chat and across a reload. The whole chat: Delete
-// for everyone ticked in Delete chat's question (the contact's menu: Delete chat, Block, Delete contact), both chats
-// closed and empty (theirs too, with the reply they were writing), a copy of the request deleting nothing new, a
-// request that waited going before what was written after it, a file still coming stopped. Block with Delete chat and
-// Delete for everyone ticked: their chat gone, then the connection closes; while the request waits, what they send
-// isn't heard. Chromium with Chromium, then Chromium with WebKit (Firefox can't connect to another browser in the cloud
-// container). Pass a folder to get screenshots (with a phone).
+// Deleting for everyone: two browsers connected by hand-copied codes (the manual connection stands in for a contact,
+// as in e2e-delete, so the chat is saved). A message of ours: Delete for everyone ticked in Delete's question (not
+// on theirs, not on one never sent), gone on both sides, its replies normal messages on both, a copy sent again kept
+// out, their own messages out of reach until they let contacts delete them (Settings, Privacy; then one of theirs,
+// and several with ours; off again, the box goes from the open question), a file's saved content gone on their side,
+// one deleted while the connection was down going once it is back (a month later), and the marker kept by Delete
+// chat and across a reload. The whole chat: Delete for everyone ticked in Delete chat's question (the contact's
+// menu: Delete chat, Block, Delete contact), both chats closed and empty (theirs too, with the reply they were
+// writing), a copy of the request deleting nothing new, a request that waited going before what was written after
+// it, a file still coming stopped. Block with Delete chat and Delete for everyone ticked: their chat gone, then the
+// connection closes; while the request waits, what they send isn't heard. Chromium with Chromium, then Chromium with
+// WebKit (Firefox can't connect to another browser in the cloud container). Pass a folder to get screenshots (with a
+// phone).
 //   npm run e2e -- delete-everyone [--shots=folder]
 import { chromium, devices, webkit } from 'playwright';
 import { pause } from './lib/pause.mjs';
@@ -165,6 +167,96 @@ const closeWindows = async (page) => {
   }
 };
 
+const LET = 'Let contacts delete my messages for everyone';
+
+// Sets that box in Settings, Privacy, and closes the window. Whether it was set before.
+const setLetting = async (page, on, picture = null) => {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Privacy', exact: true }).click();
+
+  const box = page.getByRole('checkbox', { name: LET });
+  const before = await box.isChecked();
+
+  await box.setChecked(on);
+
+  if (picture) {
+    await box.scrollIntoViewIfNeeded();
+    await shot(page, picture);
+  }
+
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+
+  return before;
+};
+
+const letsUs = async page => (await contactOf(page))?.letsDelete === true;
+
+// Theirs, once they let contacts delete their messages: `b` says so in Settings, `a` deletes.
+const theirsToo = async (a, b, shots) => {
+  await sendText(b, 'first of theirs');
+  await sendText(b, 'second of theirs');
+  await sendText(b, 'third of theirs');
+  await sendText(a, 'one of ours');
+  await waitFor('all there', 10, async () => Boolean(await find(a, m => m.text === 'third of theirs'))
+    && Boolean(await find(b, m => m.text === 'one of ours')));
+
+  // The question is open while they turn it on, and off again.
+  await textBubble(a, 'first of theirs').click({ button: 'right' });
+  await a.getByRole('menuitem', { name: 'Delete', exact: true }).click();
+
+  const dialog = a.getByRole('alertdialog');
+  const box = dialog.getByRole('checkbox', { name: 'Delete for everyone' });
+
+  check(await box.count() === 0, 'theirs isn\'t offered while they don\'t let us');
+  check(await setLetting(b, true, shots ? '8-privacy' : null) === false, 'letting us is off at first');
+  check(await waitFor('A hears it', 5, () => letsUs(a)), 'turned on, we are told at once');
+  check(await waitFor('the box', 5, async () => await box.count() === 1), 'and the open question offers it');
+  await box.check();
+  check(await setLetting(b, false) === true, 'it was kept on');
+  check(await waitFor('no box', 5, async () => await box.count() === 0), 'turned off, the box goes');
+  check((await dialog.innerText()).includes('only on this device'), 'and the question says it is only here');
+  await setLetting(b, true);
+  await waitFor('the box again', 5, async () => await box.count() === 1);
+  await box.check();
+  check(
+    (await dialog.innerText()).includes('It is deleted on the other device too, but a copy may have been kept there.'),
+    'theirs ticked, it says it goes there too',
+  );
+
+  if (shots) {
+    await shot(a, '9-theirs-for-everyone');
+  }
+
+  await dialog.getByRole('button', { name: 'Delete' }).click();
+  check(await textBubble(a, 'first of theirs').count() === 0, 'theirs is gone from our screen');
+  check(
+    await waitFor('B deletes it', 10, async () => await textBubble(b, 'first of theirs').count() === 0),
+    'and from the screen of the one who wrote it',
+  );
+  check(!(await messages(b)).some(m => m.text === 'first of theirs'), 'nothing of it is left there');
+  check(
+    await waitFor('confirmed', 10, async () => !(await messages(a)).some(m => m.kind === DELETED && m.tell)),
+    'nothing waits here once they confirm it',
+  );
+
+  // Several, theirs and ours together.
+  await textBubble(a, 'second of theirs').click({ button: 'right' });
+  await a.getByRole('menuitem', { name: 'Select', exact: true }).click();
+  await textBubble(a, 'one of ours').click();
+  await a.getByRole('button', { name: 'Delete', exact: true }).click();
+  await box.check();
+  await dialog.getByRole('button', { name: 'Delete' }).click();
+  check(
+    await waitFor('B deletes both', 10, async () => await textBubble(b, 'second of theirs').count() === 0
+      && await textBubble(b, 'one of ours').count() === 0),
+    'several of theirs and ours go together',
+  );
+  check(await textBubble(b, 'third of theirs').count() === 1, 'and only those');
+
+  await setLetting(b, false);
+  await waitFor('A hears it', 5, async () => !await letsUs(a));
+};
+
 const run = async (typeB, nameB) => {
   section(`Chromium and ${nameB}`);
 
@@ -275,12 +367,14 @@ const run = async (typeB, nameB) => {
   await pause(500);
   check(await textBubble(b.page, 'hello there').count() === 0, 'a copy sent again doesn\'t come back');
 
-  // A Delete naming one of their own messages can't touch it: ids are kept apart.
+  // They don't let contacts delete their messages: a Delete naming one is refused, though our app wouldn't offer it.
   const answer = await find(b.page, m => m.text === 'their answer');
 
   await control(a.page, { t: ControlType.Delete, id: answer.id });
   await pause(500);
   check(Boolean(await find(b.page, m => m.text === 'their answer')), 'their own message can\'t be deleted by us');
+
+  await theirsToo(a.page, b.page, shots);
 
   // A file: its saved content goes on their side too.
   await sendFile(a.page, 'notes.txt', 3000);

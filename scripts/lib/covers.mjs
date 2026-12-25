@@ -30,7 +30,7 @@ const COVERS = {
   'src/core/nostr/': 'real-relays connect',
   'src/core/places/': 'place-search',
   'src/core/profile/': 'profile contacts',
-  'src/core/settings/': 'formats theme read known-files backup',
+  'src/core/settings/': 'formats theme read known-files backup delete-everyone',
   'src/core/signaling/': 'real-relays connect batches archive block',
   'src/core/sound/': 'camera a11y',
   'src/core/tab/': 'backup storage',
@@ -51,7 +51,8 @@ const COVERS = {
   'src/features/manual/': 'media batches dialog a11y',
   'src/features/notes/': 'notes a11y',
   'src/features/recording/': 'media notes forward',
-  'src/features/settings/': 'a11y backup color-file formats known-files language map profile read theme',
+  'src/features/settings/': 'a11y backup color-file delete-everyone formats known-files language map '
+    + 'profile read theme',
   'src/features/setup/': 'backup language storage theme a11y',
 
   'src/features/chat/': 'a11y caption delete delete-everyone drafts edit file-open forward last-connected long-text '
@@ -60,7 +61,7 @@ const COVERS = {
   'src/features/chat/EditBar/': 'edit',
   'src/features/chat/FileBubble/': 'previews file-open caption long-text theme notes performance',
   'src/features/chat/ForwardDialog/': 'forward notes pick',
-  'src/features/chat/PickBar/': 'pick',
+  'src/features/chat/PickBar/': 'pick delete-everyone',
   'src/features/chat/PinBar/': 'pin',
   'src/features/chat/ReactionDialog/': 'reaction a11y',
   'src/features/chat/Reactions/': 'reaction',
@@ -74,7 +75,7 @@ const COVERS = {
   'src/store/invites/': 'real-relays archive block',
   'src/store/manual/': 'media batches',
   'src/store/profile/': 'profile backup',
-  'src/store/settings/': 'formats known-files media read theme',
+  'src/store/settings/': 'delete-everyone formats known-files media read theme',
   'src/store/theme/': 'theme',
   'src/store/thunks/app/': 'backup connect failed language storage time',
   'src/store/thunks/backup/': 'backup notes profile pin read',

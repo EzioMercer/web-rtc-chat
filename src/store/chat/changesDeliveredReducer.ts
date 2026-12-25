@@ -96,10 +96,17 @@ const delivered = (chat: Chat, signal: KeptSignal) => {
       break;
     }
     case ControlType.Delete: {
-      const found = ourMessage(chat, signal.id);
+      const id = toTheirId(signal.id);
+      const index = messageIndex(chat.messages, id);
+      const marker = chat.messages[index];
 
-      if (found?.message.kind === MessageKind.Deleted && found.message.tell) {
-        markerDone(chat, signal.id, found.index);
+      if (marker?.kind === MessageKind.Deleted && marker.tell) {
+        if (marker.from === MessageAuthor.Me) {
+          markerDone(chat, id, index);
+        } else {
+          // Theirs still keeps a late copy out (see markersPassed).
+          delete marker.tell;
+        }
       }
 
       break;
@@ -149,7 +156,7 @@ const delivered = (chat: Chat, signal: KeptSignal) => {
 };
 
 // They confirmed a batch of ours (see BatchSignal): each change it carried stops going, as it was when it went. The
-// ids of pins, reactions and seen messages are in their terms (see toTheirId).
+// ids of deletes, pins, reactions and seen messages are in their terms (see toTheirId).
 export const changesDeliveredReducer = (
   state: ChatState,
   { payload }: PayloadAction<Keyed<{ signals: KeptSignal[] }>>,

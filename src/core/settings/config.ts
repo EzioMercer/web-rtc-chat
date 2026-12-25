@@ -9,4 +9,5 @@ export const DEFAULT_SETTINGS: SettingsState = {
   skipKnownFiles: false,
   pauseUnseenVideo: true,
   tellSeen: true,
+  letDelete: false,
 };

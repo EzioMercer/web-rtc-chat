@@ -296,10 +296,9 @@ const kept = (fields: unknown): KeptSignal | null => {
       return fileOffer(fields);
     case ControlType.FileStop:
       return isPeerId(fields.id) ? { t: ControlType.FileStop, id: fields.id } : null;
-    case ControlType.Delete:
-      return isPeerId(fields.id) ? { t: ControlType.Delete, id: fields.id } : null;
     case ControlType.Edit:
       return edit(fields);
+    case ControlType.Delete:
     case ControlType.Pin:
     case ControlType.Unpin: {
       const id = parseReplyTo(fields.id);
@@ -377,6 +376,8 @@ export const parseControl = (data: unknown): ControlMessage | null => {
       return move(fields);
     case ControlType.Route:
       return { t: ControlType.Route, relay: fields.relay === true };
+    case ControlType.LetDelete:
+      return { t: ControlType.LetDelete, on: fields.on === true };
     case ControlType.Profile:
     case ControlType.ProfileAsk:
       return profile(fields);

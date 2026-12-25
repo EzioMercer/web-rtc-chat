@@ -9,7 +9,7 @@ export enum MessageAction {
   DontSend,
   // A file of ours that failed: it goes to the end and is sent again.
   SendAgain,
-  // Asks first; ours can go from their device too (see deletesForEveryone).
+  // Asks first; it can go from their device too (see deletesForEveryone).
   Delete,
   // A file: opened in a new tab where the browser shows its type, else downloaded (see openFile).
   Open,

@@ -69,10 +69,15 @@ paths:
   location's stop (`stop`, until `until`: their side ends it then anyway), a delete for everyone (`tell`, instead of the
   two). Whatever it has to bring them goes now, or a connection is opened for it (`sendOrConnect`). `deleteMessage(…,
   everyone)` is Delete with "Delete for everyone" ticked (`ConfirmDialog`'s `option`; offered by `deletesForEveryone`:
-  only ours, at any time, not while blocked): ours leaves a marker with `tell`, whose `ControlType.Delete` is sent now
-  and by `sendPending` until confirmed (that takes the marker off); `receiveDelete` runs `deleteMessage` on their side,
-  so they keep the usual marker. Its id is ours, `p.` on their side, so it can never name one of their messages. Nothing
-  shows where it was.
+  ours, and theirs while they let us, at any time, not while blocked): the marker has `tell`, whose
+  `ControlType.Delete` (its id in their terms) is sent now and by `sendPending` until confirmed (that takes ours off;
+  theirs stays as the usual one); `receiveDelete` runs `deleteMessage` on their side. Nothing shows where it was.
+- **Letting them delete ours** (`settings.letDelete`, Settings → Privacy, `LetDeleteSection`, off by default, not in
+  backups): `setLetDelete` saves it and tells every connected contact, `sessionOpened` each one as it opens
+  (`tellLetDelete`, `ControlType.LetDelete`, never confirmed); they keep it as `Contact.letsDelete` (`receiveLetDelete`),
+  only to know what to offer. What counts is `receiveDelete`'s own check, by the setting as it is then: refused, ours
+  stays and they aren't told. Delete chat for everyone doesn't ask it (the owner's choice: a whole chat gone changes
+  nobody's words).
 - **What is still to send** (`waitingSignals`, `store/chat`): everything of a chat they haven't confirmed, as the very
   signals that go, in their order: each message's (`stillToSend`, `core/chat`: a text, location or file not there yet,
   its edits, its reaction, a stop, a withdrawal, a delete), then the changes of the shared pins (`Pins.sending`), then

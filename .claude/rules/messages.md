@@ -71,8 +71,8 @@ paths:
   and unticking the last ends it. `PickBar` takes the header's place: Copy (`copyText`: in the chat's order, each
   one's `stampWithZone` and who wrote it (our profile name, else "Me"), then its words or what it holds in brackets;
   the app's notes left out), Forward (only while each `canForward`; `forwardMessages` in the chat's order, one note
-  after them), Delete (one question; Delete for everyone only when each is ours, then only for those
-  `deletesForEveryone` allows: `deleteMessages`). X, Escape and back end it (`useBackFromPick`).
+  after them), Delete (one question; Delete for everyone only when each is ours, or theirs while they let us, then only
+  for those `deletesForEveryone` allows: `deleteMessages`). X, Escape and back end it (`useBackFromPick`).
 - **Forwarding** (`forwardMessages`, from the message menu's Forward, `PickBar` and `ForwardDialog`): what `canForward`
   allows (not the app's notes, not a file whose content isn't here) goes to Notes and each contact ticked (not blocked)
   as a new message of ours at the end of that chat, sent like any other (`sendMessage` / `sendLocation` with

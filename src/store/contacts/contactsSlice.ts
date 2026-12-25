@@ -76,6 +76,18 @@ const contactsSlice = createSlice({
         contact.clearedBy = payload.request;
       }
     },
+    // They told us whether we may delete their messages from their device too.
+    letDeleteHeard: (state, { payload }: PayloadAction<{ id: string; on: boolean }>) => {
+      const contact = find(state, payload.id);
+
+      if (contact) {
+        if (payload.on) {
+          contact.letsDelete = true;
+        } else {
+          delete contact.letsDelete;
+        }
+      }
+    },
     archivedSet: (state, { payload }: PayloadAction<{ id: string; archived: boolean }>) => {
       const contact = find(state, payload.id);
 
@@ -164,6 +176,7 @@ export const {
   chatClearAsked,
   chatClearConfirmed,
   chatClearDone,
+  letDeleteHeard,
   archivedSet,
   verifiedSet,
   pictureReceived,

@@ -25,6 +25,11 @@ export type SettingsState = {
   // Contacts are told which of their messages we have seen (see SeenSignal). Off: not told, also not later, and they
   // aren't told that it is off; we still see what they tell us. On by default.
   tellSeen: boolean;
+  // Contacts may delete our messages from this device too, one or a few at a time (their Delete for everyone). They are
+  // told our choice, so it is offered only when it works, and each such request is checked against it as it comes (see
+  // receiveDelete). Delete chat for everyone doesn't ask it: a whole chat gone changes nobody's words, a message taken
+  // out of it can. The same for every contact. Off by default, also on a new device: it isn't in backups.
+  letDelete: boolean;
 };
 
 // The map in the location windows: drawn by the app (made-up streets, nothing downloaded), or the real map

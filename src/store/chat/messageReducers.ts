@@ -178,7 +178,7 @@ export const messageReducers = {
     });
   },
   // A connection has been open long enough to bring every copy of these messages of theirs (see MARKER_KEEP_MS):
-  // the markers we kept for them go.
+  // the markers we kept for them go, but one whose delete for everyone they still have to confirm.
   markersPassed: (state: ChatState, { payload }: PayloadAction<Keyed<{ ids: string[] }>>) => {
     const chat = state[payload.key];
 
@@ -186,13 +186,13 @@ export const messageReducers = {
       const index = messageIndex(chat?.messages, id);
       const marker = chat?.messages[index];
 
-      if (marker?.kind === MessageKind.Deleted && marker.from === MessageAuthor.Peer) {
+      if (marker?.kind === MessageKind.Deleted && marker.from === MessageAuthor.Peer && !marker.tell) {
         removeMessage(chat, index);
         untrack(chat, id);
       }
     });
   },
-  // Deleted on this device, and with `everyone` ours on theirs too. Theirs leaves a marker for a while (see
+  // Deleted on this device, and with `everyone` on theirs too. Theirs leaves a marker for a while (see
   // DeletedMessage); ours goes completely, unless they must still hear of it (see markerLeft). Its replies become
   // normal messages here (see unlink), and it is no longer pinned here (see forgetPin).
   messageDeleted: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; everyone?: boolean }>>) => {
@@ -207,7 +207,14 @@ export const messageReducers = {
 
     const { id, from, at, unsure } = message;
     const marker = from === MessageAuthor.Peer
-      ? { kind: MessageKind.Deleted as const, id, from, at, ...(unsure ? { unsure } : {}) }
+      ? {
+          kind: MessageKind.Deleted as const,
+          id,
+          from,
+          at,
+          ...(unsure ? { unsure } : {}),
+          ...(payload.everyone ? { tell: true as const } : {}),
+        }
       : markerLeft(message, time, payload.everyone);
 
     unlink(chat.messages, message);

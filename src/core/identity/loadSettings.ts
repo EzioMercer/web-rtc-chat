@@ -55,6 +55,7 @@ export const loadSettings = async (): Promise<SettingsState> => {
       skipKnownFiles: saved.skipKnownFiles === true,
       pauseUnseenVideo: saved.pauseUnseenVideo !== false,
       tellSeen: saved.tellSeen !== false,
+      letDelete: saved.letDelete === true,
     };
   } catch {
     return DEFAULT_SETTINGS;

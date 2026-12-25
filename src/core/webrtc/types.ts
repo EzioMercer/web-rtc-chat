@@ -31,7 +31,7 @@ export enum ControlType {
   FileOffer = 15,
   // A file we offered won't come after all (see FileStopSignal).
   FileStop = 16,
-  // One of our messages deleted for everyone (see DeleteSignal).
+  // A message deleted for everyone (see DeleteSignal).
   Delete = 17,
   // The whole chat deleted for everyone (see ChatDeleteSignal).
   ChatDelete = 18,
@@ -46,6 +46,8 @@ export enum ControlType {
   Seen = 23,
   // Changes of the chat, numbered and confirmed together (see BatchSignal).
   Batch = 24,
+  // Whether they may delete our messages from our device too (see LetDeleteSignal).
+  LetDelete = 25,
 }
 
 // Saved or sent as numbers: never change a value; add new ones at the end.
@@ -176,17 +178,23 @@ export type FileOfferSignal = {
 // whole); sent again later (Send again), it comes as new.
 export type FileStopSignal = { t: ControlType.FileStop; id: string };
 
-// One of our messages deleted for everyone: their device deletes it too, as Delete for me does there (its replies
-// become normal messages; a file stops coming and its content goes), and keeps the usual marker so a late copy stays
-// out. `id` is ours, so it only ever names a message we wrote (see peerMessageId). Sent again whenever a connection
-// opens until it is confirmed (see DeletedMessage.tell).
+// Whether they may delete our messages from our device too (see SettingsState.letDelete): told as the connection opens
+// and when we change it, never confirmed (the next connection tells it again).
+export type LetDeleteSignal = { t: ControlType.LetDelete; on: boolean };
+
+// A message deleted for everyone: their device deletes it too, as Delete for me does there (its replies become normal
+// messages; a file stops coming and its content goes). It may be either side's, so `id` is in the receiver's terms (see
+// toTheirId): ours always goes there, and the usual marker keeps a late copy out; theirs only if they let us, as it is
+// set when it comes (see SettingsState.letDelete), and if they don't, it stays there and we aren't told. Sent again
+// whenever a connection opens until it is confirmed (see DeletedMessage.tell).
 export type DeleteSignal = { t: ControlType.Delete; id: string };
 
 // One edit of one of our texts or captions (see Edits): edit number `v`, the changes from the one before it. Sent
 // when it is made, and again, with every other one not confirmed yet, in order, whenever a connection opens. Their
 // device makes each that follows the last one it made and skips those it made already; one that doesn't fit their copy
 // is left out (only a bug or a cheating app makes one), and so is one whose message they don't have (it comes later as
-// it is now, with its number, or they deleted it). `id` is ours, as for DeleteSignal.
+// it is now, with its number, or they deleted it). `id` is ours, so it only ever names a message we wrote (see
+// peerMessageId).
 export type EditSignal = { t: ControlType.Edit; id: string; v: number; changes: EditChange[] };
 
 // A message pinned or unpinned for everyone (see Pins): their device puts it in its shared pins or takes it out. It
@@ -259,6 +267,7 @@ export type ControlMessage =
   | RotateSignal
   | MoveSignal
   | ProfileSignal
+  | LetDeleteSignal
   | LocationMoveSignal
   | { t: ControlType.Route; relay: boolean };
 

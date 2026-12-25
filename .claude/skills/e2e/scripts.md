@@ -93,8 +93,8 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   read / unread, a reload, Chromium with Chromium and with WebKit; then the day labels with a set clock and time zone,
   and midnight passing; screenshots.
 - `scripts/e2e-delete-everyone.mjs`: Delete for everyone between Chromium and Chromium and WebKit
-  (the box in Delete's question only on ours, both sides, replies, a copy kept out, their own messages out of reach, a
-  file's content, one that waited a month, after a reload); Delete chat for everyone (the box in Delete chat's question, both chats
+  (the box in Delete's question only on ours, both sides, replies, a copy kept out, their own messages out of reach until
+  they turn that on in Settings, then one and several of theirs, off again under the open question, a file's content, one that waited a month, after a reload); Delete chat for everyone (the box in Delete chat's question, both chats
   closed and empty, a copy of the request, one that waited going first, a file coming stopped); Block with Delete chat
   and Delete for everyone ticked (the connection closes after, nothing of theirs heard while it waits); screenshots (a phone too).
 - `scripts/e2e-block.mjs`: the backup check, a new invite keeping the block, then blocking from the

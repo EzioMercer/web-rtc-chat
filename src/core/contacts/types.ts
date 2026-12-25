@@ -39,6 +39,9 @@ export type Contact = {
   clearChat?: string;
   // Their last Delete chat for everyone done here (the request's id): a copy of it sent again deletes nothing new.
   clearedBy?: string;
+  // They let us delete their messages from their device too, as they last told us (see LetDeleteSignal); missing: they
+  // don't, or haven't said yet.
+  letsDelete?: true;
 };
 
 export type ContactsState = {

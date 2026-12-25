@@ -91,8 +91,8 @@ describe('a note\'s menu and marks', () => {
       MessageAction.Delete,
     ]);
     expect(messageActions(note(), ChatReach.Here, { mine: ['n'] })).not.toContain(MessageAction.PinEveryone);
-    expect(deletesForEveryone(note(), ChatReach.Here)).toBe(false);
-    expect(deletesForEveryone(note(), ChatReach.Everyone)).toBe(true);
+    expect(deletesForEveryone(note(), ChatReach.Here, false)).toBe(false);
+    expect(deletesForEveryone(note(), ChatReach.Everyone, false)).toBe(true);
   });
 
   it('deleting says it is for good', () => {

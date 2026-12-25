@@ -87,12 +87,22 @@ describe('parseControl', () => {
   it('takes a delete for everyone only with a message id, and a chat delete with a request id', () => {
     expect(parseKept({ t: ControlType.Delete, id: 'abc' })).toEqual({ t: ControlType.Delete, id: 'abc' });
     expect(parseKept({ t: ControlType.Delete, id: 'abc', text: 'x' })).toEqual({ t: ControlType.Delete, id: 'abc' });
-    expect(parseKept({ t: ControlType.Delete, id: 'p.abc' })).toBeNull();
+    // One of ours, by its id here.
+    expect(parseKept({ t: ControlType.Delete, id: 'p.abc' })).toEqual({ t: ControlType.Delete, id: 'p.abc' });
+    expect(parseKept({ t: ControlType.Delete, id: 'p.p.abc' })).toBeNull();
     expect(parseKept({ t: ControlType.Delete, id: 'x'.repeat(65) })).toBeNull();
     expect(parseKept({ t: ControlType.Delete })).toBeNull();
     expect(parseKept({ t: ControlType.ChatDelete, id: 'req-1' })).toEqual({ t: ControlType.ChatDelete, id: 'req-1' });
     expect(parseKept({ t: ControlType.ChatDelete, id: '../x' })).toBeNull();
     expect(parseKept({ t: ControlType.ChatDelete, id: 5 })).toBeNull();
+  });
+
+  it('takes only a plain yes as letting us delete their messages', () => {
+    expect(parse({ t: ControlType.LetDelete, on: true, x: 1 })).toEqual({ t: ControlType.LetDelete, on: true });
+
+    [false, 1, 'true', undefined].forEach((on) => {
+      expect(parse({ t: ControlType.LetDelete, on })).toEqual({ t: ControlType.LetDelete, on: false });
+    });
   });
 
   it('checks offers, answers and addresses', () => {

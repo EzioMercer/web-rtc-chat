@@ -239,11 +239,11 @@ export type LocationMessage = GeoPoint & ReplyLinks & ForwardMark & Reacted & Se
 
 // A message we deleted on our side, never shown. Theirs leaves only its id and time, so a copy they send again (when
 // our confirmation was lost) is known and dropped: they send copies when a connection opens, so it goes once a
-// connection that opened after it came has been open a while (see MARKER_KEEP_MS). Ours leaves one only while they must
-// still hear of it, sent whenever a connection opens until they confirm it (see markerLeft): one deleted for everyone
-// (`tell`), a file offered that won't come (`withdraw`: gone there too, unless it arrived), a live location's stop
-// (`stop`: its last place, only until `until`, when their side ends it anyway). Other messages of ours are simply
-// removed.
+// connection that opened after it came has been open a while (see MARKER_KEEP_MS), but never before they confirmed a
+// delete for everyone (`tell`). Ours leaves one only while they must still hear of it, sent whenever a connection opens
+// until they confirm it (see markerLeft): one deleted for everyone (`tell`), a file offered that won't come
+// (`withdraw`: gone there too, unless it arrived), a live location's stop (`stop`: its last place, only until `until`,
+// when their side ends it anyway). Other messages of ours are simply removed.
 export type DeletedMessage = {
   kind: MessageKind.Deleted;
   id: string;

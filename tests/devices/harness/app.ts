@@ -27,6 +27,7 @@ export { sendAgain } from '../../../src/store/thunks/chat/sendAgain.ts';
 export { sendFiles } from '../../../src/store/thunks/chat/sendFiles.ts';
 export { sendLocation } from '../../../src/store/thunks/location/sendLocation.ts';
 export { sendMessage } from '../../../src/store/thunks/chat/sendMessage.ts';
+export { setLetDelete } from '../../../src/store/thunks/chat/setLetDelete.ts';
 export { setupIdentity } from '../../../src/store/thunks/app/setupIdentity.ts';
 export { startLiveLocation } from '../../../src/store/thunks/location/startLiveLocation.ts';
 export { stopLiveLocation } from '../../../src/store/thunks/location/stopLiveLocation.ts';
@@ -35,6 +36,7 @@ export { unblockContact } from '../../../src/store/thunks/contact/unblockContact
 export { unpinMessage } from '../../../src/store/thunks/pin/unpinMessage.ts';
 export { resetApp } from '../../../src/store/thunks/app/resetApp.ts';
 export { updateProtection } from '../../../src/store/thunks/app/updateProtection.ts';
+export { letDeleteHeard } from '../../../src/store/contacts/contactsSlice.ts';
 export { replyStarted } from '../../../src/store/ui/uiSlice.ts';
 export { skipKnownFilesChosen, tellSeenChosen } from '../../../src/store/settings/settingsSlice.ts';
 export { loadFileBlob } from '../../../src/core/history/loadFileBlob.ts';

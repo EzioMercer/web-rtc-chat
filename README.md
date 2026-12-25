@@ -69,12 +69,14 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   says who wrote it. A live location goes as its last place. A file isn't copied on your device, and isn't sent
   again to the contact who sent it to you
 - 🗑️ **Delete** a message, file or location: from your device only, or, with **Delete for everyone** ticked in its
-  question, one of yours (never theirs) from their device too, at any time; nothing shows where it was. If they are
-  offline, it goes as soon as you connect again
+  question, from their device too, at any time; nothing shows where it was. That is for your own messages, and for
+  theirs only if they allow it: **Let contacts delete my messages for everyone** (Settings → Privacy, off by default).
+  If they are offline, it goes as soon as you connect again
 - ☑️ **Select several messages** (Select in a message's menu, a long press beside a bubble on a phone, a click beside
   it on a computer; then a tap ticks or unticks), then **Copy** them as plain text (each one's time with its
   difference to UTC and who wrote it, then the words, or a file, voice message or location in brackets), **Forward**
-  them in their order with one note after them, or **Delete** them (Delete for everyone when they are all yours).
+  them in their order with one note after them, or **Delete** them (Delete for everyone when they are all yours, or
+  theirs too if they allow it).
   Back, Escape or X ends it
 - 🚫 **Block a contact** without deleting them: their messages and calls stop reaching you, you never look online to
   them, and they aren't told; unblock any time. Its question can also delete the chat, here or for everyone
@@ -253,12 +255,18 @@ the build follows.
      your device (◷) can be held back with **Don't send** (a file already on its way disappears on their side too).
      Deleting your live location stops sharing it. Their deleted message leaves only its id, hidden, until a later
      connection has been open a minute, so a copy they send again (when your ✓✓ was lost) doesn't bring it back.
-   - **Delete for everyone** (a box in Delete's question, only on your own messages, at any time) deletes it here
-     and asks their device to delete it too, as Delete does there: its replies become normal messages, a file stops coming and its
-     content is deleted, a live location ends, and nothing shows where it was. The request only ever names a message
-     you wrote: their own messages can't be touched. It is sent again each time you connect until their device
-     confirms it, however long that takes. Their app does it by itself, but a changed app, a screenshot or a copy
-     saved elsewhere could still keep it.
+   - **Delete for everyone** (a box in Delete's question, at any time) deletes it here and asks their device to
+     delete it too, as Delete does there: its replies become normal messages, a file stops coming and its content is
+     deleted, a live location ends, and nothing shows where it was. It is sent again each time you connect until their
+     device confirms it, however long that takes. Their app does it by itself, but a changed app, a screenshot or a
+     copy saved elsewhere could still keep it.
+   - **Your messages stay unless you say otherwise:** the box is always there on one's own messages, and on the other
+     person's only if they turned on **Let contacts delete my messages for everyone** (Settings → Privacy, off by
+     default, the same for every contact). Your choice is told to your contacts' apps over the direct connection, when
+     it opens and when you change it, so they offer only what works. Your app checks it again whenever such a request
+     comes: if it is off by then, your message stays, whatever their app was told or tries, and they aren't told that it
+     stayed. It isn't in backups, so a new device starts with it off. It is about single messages, as one taken out can
+     change what the others mean; deleting the whole chat (below) doesn't ask it.
    - **Delete chat** with **Delete for everyone** ticked (a contact's menu) deletes the chat here, then asks their device to delete all of
      it too, their messages and yours, without asking them (their open chat closes, with what they were writing). The
      request goes first whenever you connect, before anything written after it, and is sent again until confirmed; a

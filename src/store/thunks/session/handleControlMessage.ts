@@ -1,6 +1,7 @@
 import type { AppDispatch, AppThunk } from '../../store.ts';
 import { isBlocked } from '../../contacts/isBlocked.ts';
 import { receiveCallSignal } from '../call/receiveCallSignal.ts';
+import { receiveLetDelete } from '../chat/receiveLetDelete.ts';
 import { receiveLocationMove } from '../location/receiveLocationMove.ts';
 import { receiveRotate } from '../contact/receiveRotate.ts';
 import { receiveMove } from '../move/receiveMove.ts';
@@ -66,6 +67,9 @@ export const handleControlMessage = (session: Session, data: unknown, dispatch: 
     case ControlType.Profile:
     case ControlType.ProfileAsk:
       void dispatch(receiveProfile(key, message));
+      break;
+    case ControlType.LetDelete:
+      dispatch(receiveLetDelete(key, message.on));
       break;
     case ControlType.LocationMove:
       void peerQueue.add(key, () => dispatch(receiveLocationMove(key, message)));

@@ -40,6 +40,7 @@ import {
   contactSeen,
   favouriteSet,
   infoReceived,
+  letDeleteHeard,
   pictureReceived,
   secretAdopted,
   secretConfirmed,
@@ -53,6 +54,7 @@ import type { ProfileState } from '../core/profile/types.ts';
 import {
   echoGuardChosen,
   formatsChosen,
+  letDeleteChosen,
   mapChosen,
   pauseUnseenVideoChosen,
   settingsLoaded,
@@ -83,6 +85,7 @@ persistence.startListening({
     contactSeen,
     favouriteSet,
     infoReceived,
+    letDeleteHeard,
     pictureReceived,
     secretAdopted,
     secretConfirmed,
@@ -107,6 +110,7 @@ persistence.startListening({
   matcher: isAnyOf(
     echoGuardChosen,
     formatsChosen,
+    letDeleteChosen,
     mapChosen,
     pauseUnseenVideoChosen,
     skipKnownFilesChosen,

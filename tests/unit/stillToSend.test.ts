@@ -4,7 +4,7 @@ import { stillToSend } from '../../src/core/chat/stillToSend.ts';
 import { type Chat, FileStatus, type Message, MessageAuthor, MessageKind } from '../../src/core/chat/types.ts';
 import { MAX_SEEN_IDS } from '../../src/core/webrtc/config.ts';
 import { ControlType, type KeptSignal } from '../../src/core/webrtc/types.ts';
-import { changesDelivered, chatReducer } from '../../src/store/chat/chatSlice.ts';
+import { changesDelivered, chatReducer, conversationEmptied, markersPassed } from '../../src/store/chat/chatSlice.ts';
 import { hasToSend } from '../../src/store/chat/hasToSend.ts';
 import { waitingSignals } from '../../src/store/chat/waitingSignals.ts';
 import { newChat } from '../../src/core/chat/newChat.ts';
@@ -53,6 +53,9 @@ describe('what a message still has to bring them', () => {
     ['a live location\'s stop', { ...place, liveUntil: NOW - 1, stopUntil: NOW + 1 }, [ControlType.LocationStop]],
     ['the stop of one deleted', { ...deleted, until: NOW + 1, stop: { lat: 1, lng: 2 } }, [ControlType.LocationStop]],
     ['a delete for everyone', { ...deleted, tell: true }, [ControlType.Delete]],
+    ['theirs deleted for everyone', { ...deleted, id: 'p.a', from: MessageAuthor.Peer, tell: true }, [
+      ControlType.Delete,
+    ]],
     ['our reaction to theirs', { ...theirs, reactions: { mine: '👍', telling: true } }, [ControlType.React]],
     ['our reaction taken away', { ...text, reactions: { theirs: '👍', telling: true } }, [ControlType.React]],
   ];
@@ -98,6 +101,33 @@ const WAITING: Record<Exclude<KeptSignal['t'], ControlType.ChatDelete>, Chat> = 
   [ControlType.Unpin]: { ...newChat(), messages: [text], pins: { sending: [{ id: 'a', on: false }] } },
   [ControlType.Seen]: { ...newChat(), messages: [theirs], telling: [theirs.id] },
 };
+
+describe('theirs deleted for everyone', () => {
+  const chat = chatWith({ ...deleted, id: 'p.b', from: MessageAuthor.Peer, tell: true });
+  const marker = { ...deleted, id: 'p.b', from: MessageAuthor.Peer };
+
+  it('goes by the id they know it by, and ours by the one it has there', () => {
+    expect(waitingSignals(chat)).toEqual([{ t: ControlType.Delete, id: 'b' }]);
+    expect(waitingSignals(WAITING[ControlType.Delete])).toEqual([{ t: ControlType.Delete, id: 'p.a' }]);
+  });
+
+  it('leaves the usual marker once confirmed, which goes only then', () => {
+    const early = chatReducer({ key: chat }, markersPassed({ key: 'key', ids: ['p.b'] }));
+
+    expect(early.key.messages).toEqual(chat.messages);
+
+    const told = chatReducer(early, changesDelivered({ key: 'key', signals: waitingSignals(chat) }));
+
+    expect(told.key.messages).toEqual([marker]);
+    expect(told.key.waiting).toEqual(['p.b']);
+    expect(chatReducer(told, markersPassed({ key: 'key', ids: ['p.b'] })).key.messages).toEqual([]);
+  });
+
+  it('still goes after Delete chat, which takes a marker with nothing to tell', () => {
+    expect(chatReducer({ key: chat }, conversationEmptied('key')).key.messages).toEqual(chat.messages);
+    expect(chatReducer({ key: chatWith(marker) }, conversationEmptied('key')).key).toBeUndefined();
+  });
+});
 
 describe('what a chat still has to bring them', () => {
   const KINDS = Object.entries(WAITING).map(([t, chat]) => (

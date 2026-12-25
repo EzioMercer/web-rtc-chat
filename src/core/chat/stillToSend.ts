@@ -58,7 +58,7 @@ export const stillToSend = (message: StoredMessage): KeptSignal[] => {
     return [
       ...(message.stop ? [{ t: ControlType.LocationStop as const, id: message.id, ...message.stop }] : []),
       ...(message.withdraw ? [{ t: ControlType.FileStop as const, id: message.id }] : []),
-      ...(message.tell ? [{ t: ControlType.Delete as const, id: message.id }] : []),
+      ...(message.tell ? [{ t: ControlType.Delete as const, id: toTheirId(message.id) }] : []),
     ];
   }
 

@@ -17,17 +17,17 @@ const runsUntil = (message: Message, time: number) => {
   return until > time ? until : null;
 };
 
-// What stays of message `message` of ours when it, or its whole chat, is deleted here at `time`: a marker for what they
-// must still hear of it (see DeletedMessage), sent until they confirm it. Null when there is nothing. `everyone`: it is
-// deleted on their device too.
+// What stays of message `message` when its whole chat is deleted here at `time`, or it alone if it is ours: a marker
+// for what they must still hear of it (see DeletedMessage), sent until they confirm it. Null when there is nothing: of
+// theirs, there is only a delete for everyone asked before. `everyone`: it is deleted on their device too.
 export const markerLeft = (message: Message, time: number, everyone = false): DeletedMessage | null => {
-  if (message.from !== MessageAuthor.Me) {
-    return null;
-  }
-
   // Deleted before, and still to be heard of.
   if (message.kind === MessageKind.Deleted) {
-    return message;
+    return message.from === MessageAuthor.Me || message.tell ? message : null;
+  }
+
+  if (message.from !== MessageAuthor.Me) {
+    return null;
   }
 
   const { id, from, at, unsure } = message;

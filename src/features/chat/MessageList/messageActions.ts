@@ -21,7 +21,7 @@ const pinActions = (message: Message, pins: Pins | undefined, chat: ChatReach): 
 };
 
 // The menu of one message. Ours that never left can only be held back ("Don't send"); once a connection took it (it
-// may have arrived), or for anything else, it is deleted, and ours can go from their device too (see
+// may have arrived), or for anything else, it is deleted, and can go from their device too (see
 // deletesForEveryone). A file of ours that failed can be sent again.
 // Anything the other side has, or gets first, can be answered (see canReply), and our texts and captions edited (see
 // canEdit; not a file that failed: it goes again as new); what is on this device can be forwarded

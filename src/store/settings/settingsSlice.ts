@@ -26,6 +26,9 @@ const settingsSlice = createSlice({
     tellSeenChosen: (state, { payload }: PayloadAction<boolean>) => {
       state.tellSeen = payload;
     },
+    letDeleteChosen: (state, { payload }: PayloadAction<boolean>) => {
+      state.letDelete = payload;
+    },
   },
 });
 
@@ -37,6 +40,7 @@ export const {
   skipKnownFilesChosen,
   pauseUnseenVideoChosen,
   tellSeenChosen,
+  letDeleteChosen,
 } = settingsSlice.actions;
 
 export const settingsReducer = settingsSlice.reducer;

@@ -35,6 +35,7 @@ import {
   unreadArrived,
   messagesLoaded,
 } from '../../src/store/chat/chatSlice.ts';
+import { toTheirId } from '../../src/core/chat/toTheirId.ts';
 import { ControlType } from '../../src/core/webrtc/types.ts';
 import { messageDelivered } from './helpers/messageDelivered.ts';
 import { chatOf } from '../../src/core/chat/chatOf.ts';
@@ -60,7 +61,11 @@ const peerText = (id: string, at = NOW, replyTo?: string) => {
 // The world's time is known in these tests (see the time tests for times stamped while it isn't).
 vi.mock('../../src/core/time/stamp.ts', () => ({ stamp: () => ({ at: Date.now() }) }));
 
-const deleteDelivered = (id: string) => changesDelivered({ key: K, signals: [{ t: ControlType.Delete, id }] });
+// The message's id here: it goes by the one it has there.
+const deleteDelivered = (id: string) => changesDelivered({
+  key: K,
+  signals: [{ t: ControlType.Delete, id: toTheirId(id) }],
+});
 
 const stopDelivered = (id: string) => changesDelivered({
   key: K,
@@ -269,11 +274,14 @@ describe('deleting', () => {
       .toEqual({ kind: MessageKind.Deleted, id: 'l', from: MessageAuthor.Me, at: NOW, tell: true });
   });
 
-  it('a confirmation of a delete for everyone takes only our marker', () => {
+  it('a confirmation of a delete for everyone leaves the usual marker of theirs', () => {
+    const marker = { kind: MessageKind.Deleted, id: 'p.x', from: MessageAuthor.Peer, at: NOW };
     const before = run(empty(), peerText('p.x'), messageDeleted({ key: K, id: 'p.x', everyone: true }));
 
-    expect(byId(before, 'p.x')).toEqual({ kind: MessageKind.Deleted, id: 'p.x', from: MessageAuthor.Peer, at: NOW });
-    expect(run(before, deleteDelivered('p.x'))).toBe(before);
+    expect(byId(before, 'p.x')).toEqual({ ...marker, tell: true });
+    // One of ours with the same id isn't it.
+    expect(run(before, deleteDelivered('x'))).toBe(before);
+    expect(byId(run(before, deleteDelivered('p.x')), 'p.x')).toEqual(marker);
   });
 
   it('a reply to a message that isn\'t there comes as a normal one', () => {

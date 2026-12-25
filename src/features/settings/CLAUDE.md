@@ -2,7 +2,8 @@
 
 SettingsDialog (rows in groups, each opening its own window), SettingsLink (such a row: its title, what is set now),
 PrivacyDialog (ProfilePrivacy: each part of our profile seen by My contacts or Nobody, chosen in a small window;
-SeenSection: Tell contacts when I read their messages; FilesSection), ProtectionDialog (Change protection, Lock now),
+SeenSection: Tell contacts when I read their messages; LetDeleteSection: Let contacts delete my messages for everyone;
+FilesSection), ProtectionDialog (Change protection, Lock now),
 ChatsDialog (StorageSection, Back up, Restore, Delete everything), CallsDialog (Echo guard, PauseVideoSection),
 ConnectionsDialog (relays, Connect manually), AppearanceDialog (theme, higher contrast, animations: each System or
 chosen, by Choices; the app's colour: ColorChoice, and colour files: ColorFile), MapsDialog (drawn or real map, the

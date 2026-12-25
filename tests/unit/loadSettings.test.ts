@@ -50,6 +50,20 @@ describe('loadSettings: telling contacts when we read their messages', () => {
   });
 });
 
+describe('loadSettings: letting contacts delete our messages', () => {
+  it('is off, unless it was saved as on', async () => {
+    expect(DEFAULT_SETTINGS.letDelete).toBe(false);
+
+    for (const value of [undefined, false, 1, 'true', null]) {
+      saved = { letDelete: value };
+      expect((await loadSettings()).letDelete).toBe(false);
+    }
+
+    saved = { letDelete: true };
+    expect((await loadSettings()).letDelete).toBe(true);
+  });
+});
+
 describe('loadSettings: pausing their video while nobody looks', () => {
   it('is on, unless it was saved as off', async () => {
     expect(DEFAULT_SETTINGS.pauseUnseenVideo).toBe(true);

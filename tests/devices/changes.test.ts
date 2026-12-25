@@ -55,6 +55,13 @@ const ourText = async ({ pair, from, to }: Scene) => {
   return id;
 };
 
+// They let us delete their messages from their device too, and we heard it.
+const lets = ({ pair, from, to }: Scene) => {
+  to.do(app => app.setLetDelete(true));
+
+  return pair.eventually('allowed', () => from.state.contacts.list[0].letsDelete === true);
+};
+
 const sendFile = async (side: Side, file: File, extra = {}) => {
   await side.finish(app => app.sendFiles(side.chat, [file], extra));
 
@@ -178,6 +185,34 @@ const CHANGES: Change[] = [
     before: ourFile,
     act: async ({ from }, id) => void await from.finish(app => app.deleteMessage(from.chat, id, true)),
     there: ({ to, from }, id) => isGone(to, from, id),
+  },
+  {
+    name: 'a text of theirs deleted for everyone, as they let us',
+    type: ControlType.Delete,
+    before: async (scene) => {
+      await lets(scene);
+
+      return theirText(scene);
+    },
+    act: async ({ from }, id) => void await from.finish(app => app.deleteMessage(from.chat, p(id), true)),
+    there: ({ to, from }, id) => isGone(to, to, id) && isGone(from, to, id),
+  },
+  {
+    name: 'a file of theirs deleted for everyone, as they let us',
+    type: ControlType.Delete,
+    before: async (scene) => {
+      const { pair, from, to } = scene;
+
+      await lets(scene);
+
+      const id = await sendFile(to, to.file('c.txt', 'content'));
+
+      await pair.eventually('their file', () => isDone(from, to, id) && isDone(to, to, id));
+
+      return id;
+    },
+    act: async ({ from }, id) => void await from.finish(app => app.deleteMessage(from.chat, p(id), true)),
+    there: ({ to, from }, id) => isGone(to, to, id) && isGone(from, to, id),
   },
   {
     name: 'a pin for everyone',

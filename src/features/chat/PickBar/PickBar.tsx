@@ -9,6 +9,7 @@ import { useFormat } from '../../../hooks/useFormat.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { isAwaited } from '../../../store/backup/isAwaited.ts';
 import { ChatReach } from '../../../store/contacts/ChatReach.ts';
+import { letsDelete } from '../../../store/contacts/letsDelete.ts';
 import { reachOf } from '../../../store/contacts/reachOf.ts';
 import { ourName } from '../../../store/profile/ourName.ts';
 import { deleteMessages } from '../../../store/thunks/chat/deleteMessages.ts';
@@ -32,9 +33,9 @@ type Props = {
 
 // In place of the chat's header while messages are selected (see MessageList): how many, and what can be done with
 // them all, in their order in the chat. Copy writes them as plain text (see copyText); Forward shows only while each
-// can be forwarded; Delete asks first, offering "Delete for everyone" only when each is ours (and they can be
-// told), and then deletes from their device those that may have reached it, the others only held back. X, Escape and
-// the back gesture (see useBackFromPick) end the selection.
+// can be forwarded; Delete asks first, offering "Delete for everyone" only when each is ours, or theirs while they let
+// us (and they can be told), and then deletes from their device those that may have reached it, the others only held
+// back. X, Escape and the back gesture (see useBackFromPick) end the selection.
 export const PickBar = ({ convKey }: Props) => {
   const t = useT();
   const format = useFormat();
@@ -42,10 +43,10 @@ export const PickBar = ({ convKey }: Props) => {
   const ids = useAppSelector(state => state.ui.picking?.ids);
   const list = useAppSelector(state => chatOf(state.chat, convKey).messages);
   const reach = useAppSelector(state => reachOf(state.contacts, convKey));
+  const theirsToo = useAppSelector(state => letsDelete(state.contacts, convKey));
   const me = useAppSelector(state => ourName(state.profile)) || t('copy.me');
   const them = usePeerName(convKey);
   const [forwarding, setForwarding] = useState(false);
-  // The delete question, and whether "Delete for everyone" is ticked.
   // Delete's question: whether "Delete for everyone" is ticked, and when it was asked.
   const [asking, setAsking] = useState<{ everyone: boolean; at: number } | null>(null);
   // Those still there (one may have been deleted meanwhile), in the chat's order.
@@ -59,8 +60,8 @@ export const PickBar = ({ convKey }: Props) => {
   const forwards = count > 0 && !awaited && picked.every(canForward);
   const copies = picked.some(message => message.from !== MessageAuthor.System);
   const offersEveryone = reach === ChatReach.Everyone && count > 0
-    && picked.every(message => message.from === MessageAuthor.Me)
-    && picked.some(message => deletesForEveryone(message, reach));
+    && picked.every(({ from }) => from === MessageAuthor.Me || (theirsToo && from === MessageAuthor.Peer))
+    && picked.some(message => deletesForEveryone(message, reach, theirsToo));
   const everyone = offersEveryone && (asking?.everyone ?? false);
   const live = asking !== null
     && picked.some(message => deleteQuestion(message, asking.at, reach) === 'chat.delete.textLive');
@@ -95,7 +96,7 @@ export const PickBar = ({ convKey }: Props) => {
   const remove = () => {
     const choices = picked.map(message => ({
       id: message.id,
-      everyone: everyone && deletesForEveryone(message, reach),
+      everyone: everyone && deletesForEveryone(message, reach, theirsToo),
     }));
 
     setAsking(null);

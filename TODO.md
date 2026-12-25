@@ -2,10 +2,8 @@
 
 Only open items. Everything done is described in the README.
 
-- [ ] Settings per contact.
-- [ ] A setting "Let contacts delete my messages for everyone" (off: Delete for everyone stays on one's own messages
-  only). It needs our choice sent to them (so their question offers it only when it works) and checked on our device
-  when a Delete names one of our messages; globally or per contact (see "Settings per contact").
+- [ ] Settings per contact, over the choice for everyone: e.g. who may delete my messages for everyone (today one
+  choice for all contacts, `settings.letDelete`).
 - [ ] A contact's own page (like WhatsApp or Telegram), with links, files and media in tabs. The lists are ready:
   `chatShelves` / `store/chat/shelfMessages` (media, files, voice, links; see `shelfOf`), but only over the loaded
   messages: chats are read in pages, so the whole chat's lists need reading from the saved data (an index of them).
