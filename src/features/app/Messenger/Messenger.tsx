@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { useAnnouncements } from '../useAnnouncements.ts';
 import { useBackToList } from '../useBackToList.ts';
 import { useBackFromPick } from '../useBackFromPick.ts';
 import { useBackFromArchive } from '../useBackFromArchive.ts';
@@ -27,6 +26,7 @@ import { FloatingCall } from '../../calls/FloatingCall/FloatingCall.tsx';
 import { SmallVideo } from '../../calls/SmallVideo/SmallVideo.tsx';
 import { ChatPane } from '../../chat/ChatPane/ChatPane.tsx';
 import { EmptyPane } from '../EmptyPane/EmptyPane.tsx';
+import { News } from '../../notifications/News/News.tsx';
 import { NotesPane } from '../../notes/NotesPane/NotesPane.tsx';
 import { ReceivedInviteDialog } from '../../contacts/ReceivedInviteDialog/ReceivedInviteDialog.tsx';
 import { RequestDialog } from '../../contacts/RequestDialog/RequestDialog.tsx';
@@ -51,7 +51,6 @@ export const Messenger = () => {
   useBackFromPick();
   useCallSounds();
   usePausedVideo();
-  useAnnouncements();
 
   useEffect(() => {
     // An invite link pasted into the address bar while the app is open.
@@ -144,6 +143,7 @@ export const Messenger = () => {
       </div>
       <PartBoundary className={styles.under}><SmallVideo /></PartBoundary>
       <PartBoundary className={styles.under}><FloatingCall /></PartBoundary>
+      <PartBoundary className={styles.under}><News /></PartBoundary>
       <ReceivedInviteDialog />
       <RequestDialog />
     </div>

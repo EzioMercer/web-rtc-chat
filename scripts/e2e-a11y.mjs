@@ -364,11 +364,19 @@ const spoken = async (type) => {
     store.dispatch(chat.peerTextReceived({ key: 'bob', id: 'p.b' + n, text: 'Secret' }));
   }`);
   await says(page, 'polite: 2 new messages from Bob', 'two at once: how many');
+  await run(page, `
+    const { snoozedSet } = await import('/web-rtc-chat/src/store/contacts/contactsSlice.ts');
+
+    store.dispatch(snoozedSet({ id: 'bob', until: 8.64e15 }));
+    store.dispatch(chat.peerTextReceived({ key: 'bob', id: 'p.b4', text: 'Quiet' }));
+    window.said = [];
+  `);
   await run(page, `store.dispatch(chat.messageQueued({ key: 'anna', id: 'ours', text: 'Ours' }));`);
   await run(page, `store.dispatch(chat.addNotice({ key: 'anna', notice: { key: 'notice.callEnded' } }));`);
   await says(page, 'polite: Call ended.', 'the app\'s note');
   await pause(600);
   check(!await page.evaluate(() => window.said.some(text => text.includes('Ours'))), 'ours isn\'t said');
+  check(!await page.evaluate(() => window.said.some(text => text.includes('Bob'))), 'nor one in a snoozed chat');
 
   await call(page, 'store.dispatch(call.callStarted({ key: \'bob\', status: 2, video: false, echoGuard: false }));');
   await says(page, 'assertive: Incoming call from Bob', 'an incoming call, at once');

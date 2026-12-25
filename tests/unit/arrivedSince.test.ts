@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type Message, MessageAuthor, MessageKind } from '../../src/core/chat/types.ts';
-import { arrivedSince } from '../../src/features/app/arrivedSince.ts';
+import { arrivedSince } from '../../src/features/notifications/arrivedSince.ts';
 
 const text = (id: string, from = MessageAuthor.Peer) => (
   { id, from, kind: MessageKind.Text, text: id, at: 1 } as Message);

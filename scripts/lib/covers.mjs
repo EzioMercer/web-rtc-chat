@@ -50,6 +50,7 @@ const COVERS = {
   'src/features/location/': 'location map place-search a11y notes',
   'src/features/manual/': 'media batches dialog a11y',
   'src/features/notes/': 'notes a11y',
+  'src/features/notifications/': 'a11y snooze unread',
   'src/features/recording/': 'media notes forward',
   'src/features/settings/': 'a11y backup color-file delete-everyone formats known-files language map '
     + 'profile read theme',
