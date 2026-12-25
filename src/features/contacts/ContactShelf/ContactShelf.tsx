@@ -8,7 +8,7 @@ import { Status } from '../../../ui/Status/Status.tsx';
 import styles from './ContactShelf.module.css';
 import { FileLine } from './FileLine.tsx';
 import { LinkLine } from './LinkLine.tsx';
-import type { ShelfList } from './types.ts';
+import { MediaGrid } from './MediaGrid.tsx';
 import { useShelf } from './useShelf.ts';
 import { VoiceLine } from './VoiceLine.tsx';
 
@@ -16,16 +16,18 @@ type Props = {
   // The contact, and what they are called here.
   chat: string;
   name: string;
-  shelf: ShelfList;
+  shelf: Shelf;
 };
 
-const EMPTY: Record<ShelfList, PlainKey> = {
+const EMPTY: Record<Shelf, PlainKey> = {
+  [Shelf.Media]: 'contactPage.noMedia',
   [Shelf.Files]: 'contactPage.noFiles',
   [Shelf.Voice]: 'contactPage.noVoice',
   [Shelf.Links]: 'contactPage.noLinks',
 };
 
-// One of the lists of our chat with a contact (see useShelf), the newest first, a line each.
+// One of the lists of our chat with a contact (see useShelf), the newest first: a line each, photos and videos in a
+// grid.
 export const ContactShelf = ({ chat, name, shelf }: Props) => {
   const t = useT();
   const today = useToday();
@@ -43,9 +45,13 @@ export const ContactShelf = ({ chat, name, shelf }: Props) => {
       : null;
   };
 
+  const list = shelf === Shelf.Media
+    ? <MediaGrid chat={chat} name={name} messages={messages} today={today} />
+    : <ul className={styles.list}>{messages.map(line)}</ul>;
+
   return (
     <>
-      {messages.length > 0 && <ul className={styles.list}>{messages.map(line)}</ul>}
+      {messages.length > 0 && list}
       <Status className={styles.empty}>{!more && !messages.length && t(EMPTY[shelf])}</Status>
       <div ref={endRef} className={styles.end}>{more && <Spinner label={t('common.loading')} />}</div>
     </>

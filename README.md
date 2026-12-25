@@ -93,9 +93,9 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   for them or their own, accents and capitals don't matter) or phone number; a tap opens the chat
 - 📇 **Contact info**: a tap on the name or picture above a chat (or Contact info in its menu) opens the contact's own
   page: their picture, mood, when you were last connected, the name they gave themselves, their description, phone
-  number (a tap calls it with your phone) and birthday, and everything you can do with them. Its tabs list the files,
-  the voice and round video messages and the links of your whole chat, however long, the newest first: open or play them
-  there, or go to the message in the chat. A link shows which site it really goes to; nothing is asked of that site
+  number (a tap calls it with your phone) and birthday, and everything you can do with them. Its tabs show the
+  photos and videos (small, in a grid), the files, the voice and round video messages and the links of your whole chat,
+  however long, the newest first: open or play them there, or go to the message in the chat. A link shows which site it really goes to; nothing is asked of that site
   until you tap it
 - 💬 **Chats**: the list shows chats with messages, the newest message's chat on top (favourites as their own group
   above the others); a new contact's chat opens by itself, and anyone else is a tap away in Contacts
@@ -422,7 +422,8 @@ says the map is drawn, with a link to the real one.
     in IndexedDB, each encrypted, chats and messages found by keyed hashes rather than their ids.
   - Files are saved apart from the rows, in 1 MB encrypted pieces: one file per content in the private file storage,
     named by a random id, or in IndexedDB. A content's fingerprint (a hash, to find a file already kept) is saved only
-    inside the encrypted database.
+    inside the encrypted database. So is a small copy of each photo and video (320 pixels) that a contact's Media tab
+    showed: made on your device, never sent or put in a backup, and deleted with its file.
   - All of it is encrypted (AES-GCM, or the database's own cipher) with a random data key. The data key is encrypted
     with your passkey or passphrase key; changing the protection only encrypts the data key again. With "no
     protection" the key that opens it is saved right next to it, so anyone with a copy of the browser's files can read

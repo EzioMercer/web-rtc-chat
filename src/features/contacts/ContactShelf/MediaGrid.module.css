@@ -1,0 +1,63 @@
+/* Three beside each other on a phone; fewer with bigger text, so what is written on one still fits. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(5.5rem, 100%), 1fr));
+  gap: var(--space-2xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile {
+  min-width: 0;
+}
+
+.open {
+  /* What the focus goes to isn't left under the tabs, which stay at the top while the grid scrolls. */
+  scroll-margin-block: calc(3 * var(--size-tap)) var(--space-s);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2xs);
+  width: 100%;
+  min-height: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-s);
+  background: var(--surface-soft);
+  color: var(--text-soft);
+  font: inherit;
+  cursor: pointer;
+}
+
+.image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.about {
+  max-width: 100%;
+  padding: 0 var(--space-2xs);
+  font-size: var(--font-xs);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+/* Tells a video from a photo. */
+.mark {
+  position: absolute;
+  inset-block-end: var(--space-2xs);
+  inset-inline-start: var(--space-2xs);
+  display: inline-flex;
+  padding: var(--space-3xs);
+  border-radius: var(--radius-s);
+  background: var(--media-cover);
+  color: var(--media-text);
+}

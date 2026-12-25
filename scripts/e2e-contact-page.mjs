@@ -282,6 +282,7 @@ const phone = async (type) => {
   await shot(page, `${type.name()}-phone-arabic`);
 
   // The lists too, also with text twice as big.
+  await film(page);
   await talk(page);
 
   const tabs = page.getByRole('dialog', { name: title }).getByRole('tab');
@@ -291,7 +292,7 @@ const phone = async (type) => {
       document.documentElement.style.fontSize = fontSize;
     }, size);
 
-    for (const [i, name] of ['files', 'voice', 'links'].entries()) {
+    for (const [i, name] of ['media', 'files', 'voice', 'links'].entries()) {
       await tabs.nth(i + 1).click();
       await waitFor(name, 5, async () => await lines(page.getByRole('dialog', { name: title })).count() > 1);
 
@@ -371,6 +372,7 @@ const lists = async (type) => {
   await tabOf(dialog, 'Info').focus();
 
   for (const [tab, empty] of [
+    ['Media', 'No photos or videos yet.'],
     ['Files', 'No files yet.'],
     ['Voice', 'No voice messages yet.'],
     ['Links', 'No links yet.'],
@@ -463,6 +465,276 @@ const lists = async (type) => {
     'Show in chat: her chat opens, the focus on the message',
   );
   check(await run(page, 'return store.getState().ui.selected;') === 'anna', 'the chat is hers');
+  await browser.close();
+};
+
+// A blue video of about a second, as base64: recorded by Chromium for all of them, as WebKit can't here.
+const recordFilm = async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  const recorded = await page.evaluate(async () => {
+    const canvas = document.createElement('canvas');
+    const brush = canvas.getContext('2d');
+
+    canvas.width = 640;
+    canvas.height = 480;
+
+    const recorder = new MediaRecorder(canvas.captureStream(25), { mimeType: 'video/webm' });
+    const parts = [];
+
+    const paint = () => {
+      brush.fillStyle = '#00f';
+      brush.fillRect(0, 0, 640, 480);
+    };
+
+    recorder.ondataavailable = ({ data }) => parts.push(data);
+
+    const done = new Promise((resolve) => {
+      recorder.onstop = resolve;
+    });
+
+    paint();
+    recorder.start();
+
+    for (let i = 0; i < 30; i += 1) {
+      await new Promise(resolve => setTimeout(resolve, 40));
+      paint();
+    }
+
+    recorder.stop();
+    await done;
+
+    return btoa(String.fromCharCode(...new Uint8Array(await new Blob(parts).arrayBuffer())));
+  });
+
+  await browser.close();
+
+  return recorded;
+};
+
+// Photos and a video in Anna's chat, the names saying what each is like. Resolves with their names.
+const film = async page => run(page, `
+  const { memoryFiles } = await import('/web-rtc-chat/src/core/history/memoryFiles.ts');
+  const { memoryFileKey } = await import('/web-rtc-chat/src/core/history/memoryFileKey.ts');
+  const names = [];
+  let at = Date.now() - 20 * 60_000;
+
+  const add = (id, name, blob) => {
+    at += 60_000;
+    names.push(name);
+    memoryFiles.set(memoryFileKey('anna', id), blob);
+    store.dispatch(chat.fileAdded({ key: 'anna', file: {
+      id, from: id.startsWith('p.') ? 'peer' : 'me', name, size: blob.size, mime: blob.type, url: null, transferred: 0,
+      status: 0, at,
+    } }));
+    store.dispatch(chat.fileCompleted({ key: 'anna', id, url: URL.createObjectURL(blob) }));
+  };
+
+  // Two colours beside each other, the second from \`from\` on.
+  const canvasOf = (width, height, from, colours) => {
+    const canvas = document.createElement('canvas');
+    const brush = canvas.getContext('2d');
+
+    canvas.width = width;
+    canvas.height = height;
+    brush.fillStyle = colours[0];
+    brush.fillRect(0, 0, width, height);
+    brush.fillStyle = colours[1];
+    brush.fillRect(from, 0, width - from, height);
+
+    return canvas;
+  };
+
+  const file = (canvas, type) => new Promise(resolve => canvas.toBlob(resolve, type, 0.9));
+
+  // Red at the left, blue at the right, and the camera's mark that it was held on its side: red is up.
+  const plain = await file(canvasOf(400, 400, 200, ['#f00', '#00f']), 'image/jpeg');
+  const turned = [0xff, 0xe1, 0, 34, 0x45, 0x78, 0x69, 0x66, 0, 0, 0x4d, 0x4d, 0, 0x2a, 0, 0, 0, 8, 0, 1,
+    0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0];
+
+  add('p.turned', 'turned.jpg', new Blob([plain.slice(0, 2), new Uint8Array(turned), plain.slice(2)],
+    { type: 'image/jpeg' }));
+  // Its middle, a quarter of it red.
+  add('wide', 'wide.png', await file(canvasOf(3000, 1000, 1250, ['#f00', '#00f']), 'image/png'));
+  add('p.drawing', 'drawing.svg', new Blob([
+    '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#00f"/></svg>',
+  ], { type: 'image/svg+xml' }));
+  add('p.broken', 'broken.jpg', new Blob(['not a photo at all'], { type: 'image/jpeg' }));
+
+  add('p.film', 'film.webm', new Blob([Uint8Array.from(atob(a), byte => byte.charCodeAt(0))], { type: 'video/webm' }));
+
+  return names;
+`, await recordFilm());
+
+// The colours of a tile's picture: near its top, bottom, left and right edges' middles; null while it has none.
+const coloursOf = tile => tile.evaluate((button) => {
+  const image = button.querySelector('img');
+
+  if (!image?.complete || !image.naturalWidth) {
+    return null;
+  }
+
+  const canvas = document.createElement('canvas');
+  const brush = canvas.getContext('2d');
+  const size = image.naturalWidth;
+
+  canvas.width = size;
+  canvas.height = size;
+  brush.drawImage(image, 0, 0);
+
+  return [[0.5, 0.1], [0.5, 0.9], [0.1, 0.5], [0.9, 0.5]].map(([x, y]) => {
+    const [red, green, blue] = brush.getImageData(Math.floor(size * x), Math.floor(size * y), 1, 1).data;
+
+    return green > 80 ? 'other' : red > 150 && blue < 90 ? 'red' : blue > 150 && red < 90 ? 'blue' : 'other';
+  }).join(' ');
+});
+
+const COLOURS = {
+  'turned.jpg': 'red blue red red',
+  'wide.png': 'blue blue red blue',
+  'drawing.svg': 'blue blue blue blue',
+  'film.webm': 'blue blue blue blue',
+};
+
+const media = async (type) => {
+  const name = type.name();
+
+  section(`${name}: photos and videos`);
+
+  const { browser, page } = await open(type);
+  const dialog = pageOf(page);
+  const tiles = dialog.getByRole('tabpanel').getByRole('listitem').getByRole('button');
+
+  await addContact(page, ANNA);
+  await select(page, 'anna');
+
+  const names = (await film(page)).reverse();
+
+  const openMedia = async () => {
+    await page.getByRole('main').getByRole('button', { name: 'Anna from work', exact: true }).click();
+    await tabOf(dialog, 'Media').click();
+    await waitFor('the grid', 10, async () => await tiles.count() === names.length);
+  };
+
+  const pictured = async (what) => {
+    for (const [i, file] of names.entries()) {
+      const expected = COLOURS[file];
+
+      if (expected) {
+        await waitFor(`${file} pictured`, 15, async () => await coloursOf(tiles.nth(i)) !== null);
+
+        // Turned by its mark, its middle not at an edge: the red at the left and right are the top half's end.
+        const colours = await coloursOf(tiles.nth(i));
+        const same = file === 'turned.jpg' ? colours?.startsWith('red blue') : colours === expected;
+
+        check(same, `${what}: ${file} is its middle square, turned right (${colours})`);
+      }
+    }
+  };
+
+  await openMedia();
+  await pictured('made');
+
+  const label = await tiles.last().getAttribute('aria-label');
+
+  check(/^Photo, Anna from work, Today \d/.test(label), `each says what it is, whose and when (${label})`);
+
+  check(/^Video, /.test(await tiles.first().getAttribute('aria-label')), 'a video says that it is one');
+
+  const broken = tiles.nth(names.indexOf('broken.jpg'));
+
+  check(
+    !await broken.locator('img').count() && /18 byte/.test(await broken.innerText()),
+    'one that isn\'t a photo: its size',
+  );
+  await shot(page, `${name}-media`);
+
+  // One Tab stop, arrows inside.
+  await tabOf(dialog, 'Media').focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+
+  const at = () => tiles.evaluateAll(all => all.indexOf(document.activeElement));
+
+  check(await at() === 0, `Tab comes to the first (${await at()})`);
+  await page.keyboard.press('ArrowRight');
+  check(await at() === 1, `an arrow goes to the next (${await at()})`);
+  await page.keyboard.press('End');
+  check(await at() === names.length - 1, `End to the last (${await at()})`);
+
+  // Its menu.
+  await page.keyboard.press('Enter');
+
+  const menu = page.getByRole('menu');
+
+  await menu.waitFor();
+  check((await menu.getByRole('menuitem').allTextContents()).join() === 'Open,Show in chat', 'Enter opens its menu');
+  await page.keyboard.press('Escape');
+  check(!await menu.count() && await dialog.isVisible(), 'Escape closes only the menu');
+  check(await at() === names.length - 1, 'the focus back on the photo');
+
+  const [tab] = await Promise.all([
+    page.context().waitForEvent('page', { timeout: 5000 }).catch(() => null),
+    (async () => {
+      await page.keyboard.press('Enter');
+      await menu.getByRole('menuitem', { name: 'Open' }).click();
+    })(),
+  ]);
+
+  check(tab !== null, 'Open: the photo in a tab');
+  await tab?.close();
+
+  // Saved: the same after a reload, with no photo read whole again.
+  const saved = () => run(page, `
+    const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
+    const { fileIndex } = await import('/web-rtc-chat/src/core/history/fileIndex.ts');
+    const sizes = await Promise.all(['p.turned', 'wide', 'p.broken'].map(async (id) => {
+      const content = fileIndex.of('anna', id);
+
+      return content ? (await data.thumb(content.id))?.length ?? 0 : -1;
+    }));
+
+    return sizes;
+  `);
+
+  const [turned, wide, none] = await saved();
+
+  check(turned > 0 && wide > 0 && turned < 60_000 && wide < 60_000, `small ones are saved (${turned}, ${wide} bytes)`);
+  check(none === 0, `none of what isn't a photo (${none})`);
+  await saveHistory(page);
+  await page.reload();
+  await page.getByRole('button', { name: /^Anna from work/ }).first().click();
+  await openMedia();
+  await pictured('after a reload');
+
+  await tiles.nth(names.indexOf('wide.png')).click();
+  await menu.getByRole('menuitem', { name: 'Show in chat' }).click();
+  await dialog.waitFor({ state: 'detached' });
+  check(
+    await waitFor('the message', 5, () => page.evaluate(() => document.activeElement?.closest('[data-id]')
+      ?.getAttribute('data-id') === 'wide')),
+    'Show in chat: the focus on its message',
+  );
+
+  // Gone with the photo.
+  await page.evaluate(async () => {
+    const { store } = await import('/web-rtc-chat/src/store/store.ts');
+    const { fileIndex } = await import('/web-rtc-chat/src/core/history/fileIndex.ts');
+
+    window.wideContent = fileIndex.of('anna', 'wide').id;
+
+    const { deleteMessage } = await import('/web-rtc-chat/src/store/thunks/chat/deleteMessage.ts');
+
+    await store.dispatch(deleteMessage('anna', 'wide'));
+  });
+  check(
+    await waitFor('its small one deleted', 10, () => page.evaluate(async () => {
+      const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
+
+      return await data.thumb(window.wideContent) === null;
+    })),
+    'a photo deleted takes its small one with it',
+  );
   await browser.close();
 };
 
@@ -571,5 +843,6 @@ await runParts(Object.fromEntries([chromium, firefox, webkit].flatMap(type => [
   [`does ${type.name()}`, () => actions(type)],
   [`phone ${type.name()}`, () => phone(type)],
   [`lists ${type.name()}`, () => lists(type)],
+  [`media ${type.name()}`, () => media(type)],
   [`long ${type.name()}`, () => long(type)],
 ])));

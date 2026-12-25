@@ -1,10 +1,6 @@
-import type { Shelf } from '../../../core/chat/Shelf.ts';
 import type { Message } from '../../../core/chat/types.ts';
 
-// The lists drawn a line each.
-export type ShelfList = Exclude<Shelf, Shelf.Media>;
-
-// What each line of a list is given: its chat (the contact), what they are called here, and the start of today.
+// What each line or tile of a list is given: its chat (the contact), what they are called here, and the start of today.
 export type LineProps = {
   chat: string;
   name: string;

@@ -642,10 +642,18 @@ const chatScreens = async (type) => {
       firstName: 'Anna', lastName: 'Virtanen', mood: '🎨', phone: '+994501234567', about: 'Paints.', birthday: '--02-28',
     } }));
     store.dispatch(chat.peerTextReceived({ key: 'anna', id: 'p.link', text: 'See www.example.com/map' }));
+    store.dispatch(chat.fileAdded({ key: 'anna', file: {
+      id: 'p.photo', from: 'peer', name: 'photo.jpg', mime: 'image/jpeg', size: 1200, url: null, transferred: 1200,
+      status: 1, at: Date.now(),
+    } }));
   `);
   await page.getByRole('main').getByRole('button', { name: 'Anna', exact: true }).click();
   await page.getByRole('dialog').waitFor();
   await scan(page, 'Contact info');
+
+  await page.getByRole('tab', { name: 'Media', exact: true }).click();
+  await page.getByRole('button', { name: /^Photo, Anna/ }).waitFor();
+  await scan(page, 'Contact info: Media');
 
   for (const name of ['Files', 'Voice', 'Links']) {
     await page.getByRole('tab', { name, exact: true }).click();

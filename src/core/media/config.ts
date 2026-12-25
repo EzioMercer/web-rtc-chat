@@ -66,3 +66,15 @@ export const SMALLER_VIDEO_LEAST_BYTES = 1024 * 1024;
 
 // The biggest canvas drawn on, in pixels: phones limit it.
 export const MAX_CANVAS_PX = 4096 * 4096;
+
+// The small picture of a photo or video in a contact's Media (see makeThumb): this many pixels wide, sharp in a grid of
+// three on a phone, and its JPEG quality: 15 to 35 KB each.
+export const THUMB_SIZE = 320;
+export const THUMB_QUALITY = 0.7;
+
+// A video's is how it looks this long after its start (seconds), given up when the browser needs longer than this.
+export const THUMB_VIDEO_AT = 1;
+export const THUMB_VIDEO_WAIT_MS = 8000;
+
+// Bigger photos and videos get none: all of the file would have to be read into memory for it.
+export const THUMB_MAX_BYTES = 100 * 1024 * 1024;

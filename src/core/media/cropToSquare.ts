@@ -1,4 +1,5 @@
 import { VIDEO_NOTE_FPS, VIDEO_NOTE_SIZE } from './config.ts';
+import { hiddenVideo } from './hiddenVideo.ts';
 
 export type SquareVideo = {
   track: MediaStreamTrack;
@@ -15,14 +16,9 @@ export const cropToSquare = async (camera: MediaStream): Promise<SquareVideo | n
     return null;
   }
 
-  // Safari only draws videos that are on the page, so this one is there, invisible.
-  const video = document.createElement('video');
+  const video = hiddenVideo();
 
-  video.muted = true;
-  video.playsInline = true;
   video.srcObject = camera;
-  video.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none';
-  document.body.append(video);
   canvas.width = VIDEO_NOTE_SIZE;
   canvas.height = VIDEO_NOTE_SIZE;
 

@@ -29,12 +29,14 @@ type Props = {
 
 const TABS: { value: ContactTab; key: PlainKey }[] = [
   { value: ContactTab.Info, key: 'contactPage.info' },
+  { value: ContactTab.Media, key: 'contactPage.media' },
   { value: ContactTab.Files, key: 'contactPage.files' },
   { value: ContactTab.Voice, key: 'contactPage.voice' },
   { value: ContactTab.Links, key: 'contactPage.links' },
 ];
 
 const SHELVES = {
+  [ContactTab.Media]: Shelf.Media,
   [ContactTab.Files]: Shelf.Files,
   [ContactTab.Voice]: Shelf.Voice,
   [ContactTab.Links]: Shelf.Links,
@@ -42,8 +44,8 @@ const SHELVES = {
 
 // A contact's own page: their picture, name and mood, when we were last connected to them, what they are to us
 // (favourite, verified, archived, blocked), then in tabs what they told us of themselves with what can be done with
-// them, and the files, voice messages and links of our chat (see ContactShelf). Opened from their chat's header or
-// their menu (`ui.contactPage`), whichever chat is open.
+// them, and the photos, files, voice messages and links of our chat (see ContactShelf). Opened from their chat's header
+// or their menu (`ui.contactPage`), whichever chat is open.
 export const ContactDialog = ({ id, onClose }: Props) => {
   const t = useT();
   const today = useToday();

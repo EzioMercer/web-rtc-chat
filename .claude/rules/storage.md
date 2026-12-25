@@ -34,7 +34,8 @@ paths:
   `shelvesOf`), and both engines have an index of each list only (SQLite: a partial index per list; IndexedDB: a keyed
   hash of list and chat), so a page of one is as quick in any chat. `loadShelf` reads it from the newest back, each
   message on its own among the loaded ones; its edge says how far, as an older one loaded by chance may have others
-  missing before it.
+  missing before it. Media shows small pictures (`loadThumb`): made when first wanted, saved by content (`PutThumb`), gone
+  with it (`DeleteBlob`), never in a backup.
 - **Files kept once** (`saveFileBytes`): a content's fingerprint is the SHA-256 of its 1 MB pieces' SHA-256s
   (`fingerprints`, `createPieceWriter` as pieces come), saved only inside the encrypted rows (`BlobRow.hash`). Same
   fingerprint and size: the message only points to it (`Attach`); otherwise the content is written first, then its

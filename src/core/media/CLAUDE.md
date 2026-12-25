@@ -2,7 +2,10 @@
 
 Recording (startRecorder: MediaRecorder; pickRecordingType, cropToSquare, meterLevels and toWave for the waveform,
 recordErrorText), measureFrame (a chosen picture's or video's own size), playOne (one sound at a time), scaleDown
-(draws an area of a picture at another size, in halves so nothing is lost: also the profile picture), config.ts.
+(draws an area of a picture at another size, in halves so nothing is lost), drawSquare (the middle of a picture with it:
+the profile picture and thumb/), withImage (a picture's file, to draw from), hiddenVideo (a video to draw from: Safari
+draws only what is on the screen), config.ts. thumb/: makeThumb, the small picture of a photo (in a worker) or a video in
+a contact's Media, read and saved through history/loadThumb.
 
 ## smaller/: photos and videos sent in a lower resolution
 

@@ -22,6 +22,11 @@
   padding: var(--space-2xs) var(--space-s);
 }
 
+/* Five of them beside each other on a phone. */
+.wide.tabs .segment {
+  padding-inline: var(--space-2xs);
+}
+
 .wide.byText .segment {
   flex: 1 1 auto;
 }

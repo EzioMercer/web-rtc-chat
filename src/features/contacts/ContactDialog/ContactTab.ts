@@ -2,6 +2,7 @@
 // (see Shelf).
 export enum ContactTab {
   Info,
+  Media,
   Files,
   Voice,
   Links,

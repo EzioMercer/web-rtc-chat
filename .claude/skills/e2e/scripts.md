@@ -146,8 +146,9 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
 - `scripts/e2e-contact-page.mjs`: a contact's own page in Chromium, Firefox and WebKit: opened from the chat's header (by
   keyboard, the focus back after) and from the menu of a chat that isn't open, what they told us and nothing they
   didn't, the phone number spaced and to call, each action with the page staying open, deleting the contact closing it;
-  its lists (Files, Voice, Links): by keyboard, empty, filling while open, whose and when, a file opened, where a link
-  really goes, Show in chat with the focus on the message; `long`: 400 saved messages read page by page, a list that
+  its lists (Media, Files, Voice, Links): by keyboard, empty, filling while open, whose and when, a file opened, where a link
+  really goes, Show in chat with the focus on the message; `media`: small pictures of photos (turned, wide, a drawing,
+  a broken one) and a video, saved and gone with the photo, the grid by keyboard, a tile's menu; `long`: 400 saved messages read page by page, a list that
   couldn't be read tried again, an old message gone to; on a phone with a long name, text twice as big and Arabic;
   screenshots.
 - `scripts/e2e-remove-chat.mjs`: what counts as a chat with messages, then the chat list (contacts
