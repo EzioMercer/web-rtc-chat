@@ -16,6 +16,8 @@ type Props = {
   disabled?: boolean;
   // For one that opens a menu: whether it is open.
   expanded?: boolean;
+  // The id of the text that says which of many alike it is (one on each line of a list), read after its name.
+  describedBy?: string;
   ref?: Ref<HTMLButtonElement>;
   onClick: () => void;
 };
@@ -27,6 +29,7 @@ export const IconButton = ({
   variant = IconButtonVariant.Plain,
   disabled,
   expanded,
+  describedBy,
   ref,
   onClick,
 }: Props) => {
@@ -40,6 +43,7 @@ export const IconButton = ({
         type="button"
         title={label}
         aria-label={label}
+        aria-describedby={describedBy}
         {...menu}
         disabled={disabled}
         onClick={onClick}
@@ -58,6 +62,7 @@ export const IconButton = ({
       // Someone who speaks to their device says the word they see: it is the name, with what it does read after it,
       // unless the label has the word in it already.
       aria-label={label.toLowerCase().includes(caption.toLowerCase()) ? label : caption}
+      aria-describedby={describedBy}
       {...menu}
       disabled={disabled}
       onClick={onClick}

@@ -550,6 +550,14 @@
   "contact.options": "{name} 的选项",
   "contactPage.title": "联系人信息",
   "contactPage.theirName": "对方自己设置的名字",
+  "contactPage.info": "信息",
+  "contactPage.files": "文件",
+  "contactPage.voice": "语音",
+  "contactPage.links": "链接",
+  "contactPage.noFiles": "还没有文件。",
+  "contactPage.noVoice": "还没有语音消息。",
+  "contactPage.noLinks": "还没有链接。",
+  "contactPage.showInChat": "在聊天中显示",
   "pick.more": "更多操作",
   "contacts.removeChats.title": {
     "other": "删除 {count} 个聊天？"

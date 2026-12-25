@@ -13,5 +13,5 @@ its words exactly there, not all of it), parseFrame (a picture's or video's own 
 canEdit, editedOf, makeEdit (what changed, word by word: EditChange), applyEdit, movePart (a reply's part following its
 words); the lists for quick access (a contact's page): Shelf (media, files, voice, links), shelvesOf (the one rule of
 which lists a message is on, also saved with it), findLinks, chatShelves (the loaded messages of each list, worked out
-once per version of a chat) and store/chat/shelfMessages to select one (loadShelf reads the rest); stretchOf (the loaded
-stretch around a message, see Chat.gaps)
+once per version of a chat) and store/chat/shelfMessages to select one (loadShelf reads the rest); linkAddress (where a
+written link goes, null when it isn't a web page); stretchOf (the loaded stretch around a message, see Chat.gaps)

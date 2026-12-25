@@ -32,6 +32,7 @@ export const SegmentedControl = <T extends string | number>(
   { label, labelledBy, options, value, onChange, kind = SegmentKind.Radio, wide, byText, panel }: Props<T>,
 ) => {
   const rtl = useRtl();
+  const tabs = kind === SegmentKind.Tabs;
   const groupRef = useRef<HTMLDivElement>(null);
 
   const move = (step: number) => {
@@ -45,8 +46,8 @@ export const SegmentedControl = <T extends string | number>(
   return (
     <div
       ref={groupRef}
-      className={cx(styles.control, wide && styles.wide, byText && styles.byText)}
-      role={kind === SegmentKind.Tabs ? 'tablist' : 'radiogroup'}
+      className={cx(styles.control, wide && styles.wide, byText && styles.byText, tabs && styles.tabs)}
+      role={tabs ? 'tablist' : 'radiogroup'}
       aria-label={label}
       aria-labelledby={labelledBy}
       onKeyDown={(e) => {
@@ -66,9 +67,9 @@ export const SegmentedControl = <T extends string | number>(
           type="button"
           id={panel && tabId(panel, option.value)}
           aria-controls={panel && option.value === value ? panel : undefined}
-          role={kind === SegmentKind.Tabs ? 'tab' : 'radio'}
-          aria-checked={kind === SegmentKind.Radio ? option.value === value : undefined}
-          aria-selected={kind === SegmentKind.Tabs ? option.value === value : undefined}
+          role={tabs ? 'tab' : 'radio'}
+          aria-checked={tabs ? undefined : option.value === value}
+          aria-selected={tabs ? option.value === value : undefined}
           // Only the chosen one is in the Tab order; arrows move inside the group.
           tabIndex={option.value === value ? 0 : -1}
           onClick={() => onChange(option.value)}

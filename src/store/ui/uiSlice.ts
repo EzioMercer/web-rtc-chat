@@ -29,6 +29,7 @@ const initialState: UiState = {
   picking: null,
   chatPicking: null,
   contactPage: null,
+  goingTo: null,
 };
 
 const uiSlice = createSlice({
@@ -116,6 +117,9 @@ const uiSlice = createSlice({
     contactPageClosed: (state) => {
       state.contactPage = null;
     },
+    goingToSet: (state, { payload }: PayloadAction<UiState['goingTo']>) => {
+      state.goingTo = payload;
+    },
   },
   extraReducers: (builder) => {
     // From their page, or on it.
@@ -144,6 +148,7 @@ export const {
   chatPickEnded,
   contactPageOpened,
   contactPageClosed,
+  goingToSet,
 } = uiSlice.actions;
 
 export const uiReducer = uiSlice.reducer;

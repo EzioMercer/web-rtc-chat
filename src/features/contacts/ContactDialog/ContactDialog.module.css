@@ -42,13 +42,30 @@
   gap: var(--space-2xs);
 }
 
+/* Stays at the top while a list scrolls under it, over the whole width of the window. */
+.tabs {
+  position: sticky;
+  /* Up to the header, over the space the window leaves above what is in it. */
+  top: calc(-1 * var(--space-2xl));
+  z-index: var(--layer-bar);
+  margin-inline: calc(-1 * var(--space-2xl));
+  padding: var(--space-s) var(--space-2xl);
+  background: var(--surface-panel);
+}
+
+/* High enough that the window, and the tabs in it, hardly move from one tab to the next. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-l);
+  min-height: min(420px, 50dvh);
+}
+
 .facts {
   display: flex;
   flex-direction: column;
   gap: var(--space-l);
   margin: 0;
-  padding-top: var(--space-l);
-  border-top: 1px solid var(--stroke-soft);
 }
 
 .facts dt {

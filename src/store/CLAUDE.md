@@ -11,5 +11,6 @@ each changing one chat's record (Chat; chatIn), waitingSignals (what of a chat i
 share (track, untrack, pushMessage, linked, unlink, removeMessage, …), timesSettledReducer. thunks/session/: the glue
 between a connection and the store (createSession, wirePeer, bindChannel, handleControlMessage, receiveBatch,
 receiveChange, batchConfirmed, peerQueue, markersAfterOpen). thunks/time/: startTime, timeChecked, settleTimes.
-thunks/pages/: reading more of a chat (readSaved, loadOlder, loadNewer, loadAround, loadMessages, loadShelf: one of its lists) and the questions
-about a whole chat (chatPeriods, chatSpan, findDay, partlyLoaded).
+thunks/pages/: reading more of a chat (readSaved, loadOlder, loadNewer, loadAround, loadMessages, loadShelf: one of its
+lists) and the questions about a whole chat (chatPeriods, chatSpan, findDay, partlyLoaded). thunks/chat/showInChat: to a
+message from outside its chat (`ui.goingTo`).

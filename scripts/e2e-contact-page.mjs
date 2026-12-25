@@ -10,6 +10,7 @@ import { addContact } from './lib/addContact.mjs';
 import { newUser } from './lib/newUser.mjs';
 import { run } from './lib/run.mjs';
 import { runParts } from './lib/runParts.mjs';
+import { saveHistory } from './lib/saveHistory.mjs';
 import { shot } from './lib/shot.mjs';
 import { SHOTS } from './lib/shots.mjs';
 import { waitFor } from './lib/waitFor.mjs';
@@ -279,6 +280,289 @@ const phone = async (type) => {
   check(await number.evaluate(link => getComputedStyle(link).direction) === 'ltr', 'the number left to right');
   check(!(await tooWide(page, title)).length, 'Arabic: within the screen');
   await shot(page, `${type.name()}-phone-arabic`);
+
+  // The lists too, also with text twice as big.
+  await talk(page);
+
+  const tabs = page.getByRole('dialog', { name: title }).getByRole('tab');
+
+  for (const size of ['', '200%']) {
+    await page.evaluate((fontSize) => {
+      document.documentElement.style.fontSize = fontSize;
+    }, size);
+
+    for (const [i, name] of ['files', 'voice', 'links'].entries()) {
+      await tabs.nth(i + 1).click();
+      await waitFor(name, 5, async () => await lines(page.getByRole('dialog', { name: title })).count() > 1);
+
+      const out = await tooWide(page, title);
+      const spills = await page.getByRole('dialog', { name: title }).getByRole('heading', { name: title })
+        .evaluate(({ parentElement: header }) => header.scrollHeight - header.clientHeight);
+
+      check(!out.length, `Arabic${size && ', text twice as big'}: ${name} within the screen (${out})`);
+      check(spills <= 0, `the window's title within its header (${spills})`);
+      await shot(page, `${type.name()}-phone-arabic-${name}${size && '-big'}`);
+    }
+  }
+
+  // The arrows turn with the language: the next tab is at the left.
+  await tabs.nth(1).click();
+  await page.keyboard.press('ArrowLeft');
+  check(await tabs.nth(2).getAttribute('aria-selected') === 'true', 'Arabic: the left arrow goes on');
+  await browser.close();
+};
+
+// A chat with Anna that has something of everything, the times a minute apart, the last one now.
+const talk = page => run(page, `
+  const { memoryFiles } = await import('/web-rtc-chat/src/core/history/memoryFiles.ts');
+  const { memoryFileKey } = await import('/web-rtc-chat/src/core/history/memoryFileKey.ts');
+  const wave = Array.from({ length: 40 }, (_, i) => (i * 7) % 32);
+  let at = Date.now() - 20 * 60_000;
+
+  const text = (id, words) => {
+    at += 60_000;
+    store.dispatch(chat.peerTextReceived({ key: 'anna', id, text: words, at }));
+  };
+
+  const file = (id, name, mime, more = {}) => {
+    const blob = new Blob(['content of ' + name], { type: mime });
+
+    at += 60_000;
+    memoryFiles.set(memoryFileKey('anna', id), blob);
+    store.dispatch(chat.fileAdded({ key: 'anna', file: {
+      id, from: id.startsWith('p.') ? 'peer' : 'me', name, size: blob.size, mime, url: null, transferred: 0,
+      status: 0, at, ...more,
+    } }));
+    store.dispatch(chat.fileCompleted({ key: 'anna', id, url: URL.createObjectURL(blob) }));
+  };
+
+  text('p.hello', 'Hello');
+  file('p.report', 'report.pdf', 'application/pdf');
+  text('p.links', 'Look: www.example.com/a and https://xn--80ak6aa92e.com/login, again www.example.com/a');
+  file('p.voice', 'voice.webm', 'audio/webm', { note: { type: 0, duration: 65_000, wave } });
+  file('song', 'song.mp3', 'audio/mpeg');
+  file('round', 'round.webm', 'video/webm', { note: { type: 1, duration: 4_000 } });
+  text('p.trick', 'https://good.example@evil.example/' + 'path/'.repeat(60));
+  file('long', 'quarterly-numbers-'.repeat(8) + '.zip', 'application/zip', { caption: 'From https://files.example' });
+  text('p.last', 'Bye');
+`);
+
+const tabOf = (dialog, name) => dialog.getByRole('tab', { name, exact: true });
+
+const lines = dialog => dialog.getByRole('tabpanel').locator('li');
+
+const lists = async (type) => {
+  const name = type.name();
+
+  section(`${name}: the lists`);
+
+  const { browser, page } = await open(type);
+  const dialog = pageOf(page);
+  const panel = dialog.getByRole('tabpanel');
+
+  await addContact(page, ANNA);
+  await addContact(page, { id: 'bob', name: 'Bob' });
+  await select(page, 'anna');
+  await page.getByRole('main').getByRole('button', { name: 'Anna from work', exact: true }).click();
+  await dialog.waitFor();
+  check(await tabOf(dialog, 'Info').getAttribute('aria-selected') === 'true', 'it opens on Info');
+
+  // By keyboard alone, while there is nothing yet.
+  await tabOf(dialog, 'Info').focus();
+
+  for (const [tab, empty] of [
+    ['Files', 'No files yet.'],
+    ['Voice', 'No voice messages yet.'],
+    ['Links', 'No links yet.'],
+  ]) {
+    await page.keyboard.press('ArrowRight');
+    check(await focusedText(page) === tab, `an arrow goes to ${tab} (${await focusedText(page)})`);
+    check(
+      await waitFor(empty, 5, () => panel.getByRole('status').getByText(empty, { exact: true }).isVisible()),
+      `${tab}: says that it is empty`,
+    );
+  }
+
+  check(
+    await panel.getAttribute('aria-labelledby') === await tabOf(dialog, 'Links').getAttribute('id'),
+    'the tab names it',
+  );
+  await page.keyboard.press('Tab');
+  check(await panel.evaluate(element => element === document.activeElement), 'Tab goes on to the empty list');
+
+  // What comes while it is open shows at once.
+  await talk(page);
+  check(await waitFor('links', 5, async () => await lines(dialog).count() === 3), 'what comes meanwhile is there');
+
+  const links = await panel.getByRole('link').evaluateAll(all => all.map(link => [
+    link.getAttribute('href'),
+    link.target,
+    link.rel,
+    link.innerText.split('\n')[0],
+  ]));
+  const safe = links.every(([, target, rel]) => target === '_blank' && /noopener/.test(rel) && /noreferrer/.test(rel));
+
+  check(safe, 'links open in a tab of their own that knows nothing of us');
+  check(
+    JSON.stringify(links.map(([href, , , site]) => [href.slice(0, 34), site])) === JSON.stringify([
+      ['https://files.example/', 'files.example'],
+      ['https://good.example@evil.example/', 'evil.example'],
+      ['https://www.example.com/a', 'www.example.com'],
+      ['https://xn--80ak6aa92e.com/login', 'xn--80ak6aa92e.com'],
+    ]),
+    `the newest first, each link once, a caption's too, with the site it really goes to (${JSON.stringify(links)})`,
+  );
+  await shot(page, `${name}-links`);
+
+  await tabOf(dialog, 'Files').click();
+  await waitFor('files', 5, async () => await lines(dialog).count() === 3);
+
+  const files = await lines(dialog).allInnerTexts();
+
+  check(
+    /^quarterly/.test(files[0]) && /^song\.mp3/.test(files[1]) && /^report\.pdf/.test(files[2]),
+    `Files: the newest first, music too (${JSON.stringify(files)})`,
+  );
+  check(/You · Today · /.test(files[1]) && /Anna from work · Today · /.test(files[2]), 'whose, and when');
+  await shot(page, `${name}-files`);
+
+  const [tab] = await Promise.all([
+    page.context().waitForEvent('page', { timeout: 5000 }).catch(() => null),
+    page.waitForEvent('download', { timeout: 1500 }).catch(() => null),
+    lines(dialog).getByRole('button', { name: 'report.pdf' }).click(),
+  ]);
+
+  check(tab !== null, 'a tap opens the file, as in the chat');
+  await tab?.close();
+
+  await tabOf(dialog, 'Voice').click();
+  await waitFor('voice', 5, async () => await lines(dialog).count() === 2);
+  check(
+    await lines(dialog).nth(0).getByRole('button', { name: /Play video message/ }).count() === 1
+    && await lines(dialog).nth(1).getByRole('button', { name: /Play/ }).count() === 1,
+    'Voice: voice and round video messages, to play',
+  );
+
+  const round = await lines(dialog).nth(0).getByRole('button', { name: /Play video/ }).boundingBox();
+
+  check(Math.abs(round.width - round.height) < 1, `a round video message is round (${round.width}×${round.height})`);
+  await shot(page, `${name}-voice`);
+
+  // To its message, whichever chat is open.
+  await page.keyboard.press('Escape');
+  await select(page, 'bob');
+  await page.getByRole('button', { name: 'Options for Anna from work' }).click();
+  await page.getByRole('menuitem', { name: 'Contact info' }).click();
+  await tabOf(dialog, 'Voice').click();
+  await lines(dialog).nth(1).getByRole('button', { name: 'Show in chat' }).focus();
+  await page.keyboard.press('Enter');
+  await dialog.waitFor({ state: 'detached' });
+  check(
+    await waitFor('the message', 5, () => page.evaluate(() => document.activeElement?.closest('[data-id]')
+      ?.getAttribute('data-id') === 'p.voice')),
+    'Show in chat: her chat opens, the focus on the message',
+  );
+  check(await run(page, 'return store.getState().ui.selected;') === 'anna', 'the chat is hers');
+  await browser.close();
+};
+
+const LONG = 400;
+
+// A long saved chat, of which only the newest page is loaded.
+const long = async (type) => {
+  const name = type.name();
+
+  section(`${name}: a long chat`);
+
+  const { browser, page } = await open(type, { viewport: PHONE });
+  const dialog = pageOf(page);
+
+  await addContact(page, ANNA);
+  await run(page, `
+    const from = Date.now() - a * 60_000;
+
+    for (let n = 0; n < a; n += 1) {
+      store.dispatch(chat.peerTextReceived({
+        key: 'anna', id: 'p.' + n, text: n % 3 ? 'words ' + n : 'https://site-' + n + '.example/', at: from + n * 60_000,
+      }));
+    }
+  `, LONG);
+  await saveHistory(page);
+  await page.reload();
+  await page.getByRole('button', { name: /^Anna from work/ }).first().click();
+  await page.getByRole('main').getByRole('button', { name: 'Anna from work', exact: true }).click();
+  await dialog.waitFor();
+
+  // Storage that doesn't answer once.
+  await run(page, `
+    const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
+    const { shelfBefore } = data;
+
+    data.shelfBefore = () => {
+      data.shelfBefore = shelfBefore;
+
+      return Promise.reject(new Error('made up by the test'));
+    };
+  `);
+  await tabOf(dialog, 'Links').click();
+  check(
+    await waitFor('the failure', 10, () => dialog.getByRole('alert').isVisible()),
+    'a list that can\'t be read says so, the page stays',
+  );
+  await dialog.getByRole('button', { name: 'Try again' }).click();
+  await waitFor('the first page', 10, async () => await lines(dialog).count() > 0);
+
+  const expected = Array.from({ length: LONG }, (_, n) => n).filter(n => n % 3 === 0).reverse();
+  const first = await lines(dialog).count();
+
+  check(first < expected.length, `not all at once (${first} of ${expected.length})`);
+
+  const body = page.getByRole('dialog').getByRole('tabpanel');
+
+  check(
+    await waitFor('all of them', 20, async () => {
+      await body.evaluate(element => element.lastElementChild.scrollIntoView());
+
+      return await lines(dialog).count() === expected.length;
+    }),
+    `scrolled, all of them come (${await lines(dialog).count()})`,
+  );
+
+  const shown = await body.getByRole('link').evaluateAll(all => all.map(link => Number(/site-(\d+)/.exec(link.href)[1])));
+
+  check(JSON.stringify(shown) === JSON.stringify(expected), 'the newest first, none missing or twice');
+
+  // From the header down to the first line under them.
+  const covered = await tabOf(dialog, 'Links').evaluate((tab) => {
+    const bar = tab.closest('[role="tablist"]').parentElement;
+    const header = tab.closest('dialog').querySelector('header, h2').closest('div, header').getBoundingClientRect();
+    const { left, top } = tab.getBoundingClientRect();
+    const over = [];
+
+    for (let y = header.bottom + 2; y < top + 10; y += 2) {
+      over.push(bar.contains(document.elementFromPoint(left + 5, y)));
+    }
+
+    return over;
+  });
+
+  check(covered.length > 0 && covered.every(Boolean), `the tabs stay at the top, nothing shows above (${covered})`);
+  await shot(page, `${name}-long`);
+
+  // An old message, not loaded with the ones around it.
+  await lines(dialog).nth(expected.length - 5).getByRole('button', { name: 'Show in chat' }).click();
+  await dialog.waitFor({ state: 'detached' });
+
+  const goal = page.locator('[data-id="p.12"]');
+
+  check(
+    await waitFor('the old message', 10, () => goal.evaluate(message => message === document.activeElement
+      && message.getBoundingClientRect().top > 0 && message.getBoundingClientRect().bottom < window.innerHeight)
+      .catch(() => false)),
+    'Show in chat: an old message is in view, with the focus',
+  );
+  check(await page.locator('[data-id="p.13"]').count() === 1, 'and what was written around it');
+  await shot(page, `${name}-shown`);
   await browser.close();
 };
 
@@ -286,4 +570,6 @@ await runParts(Object.fromEntries([chromium, firefox, webkit].flatMap(type => [
   [`shows ${type.name()}`, () => contents(type)],
   [`does ${type.name()}`, () => actions(type)],
   [`phone ${type.name()}`, () => phone(type)],
+  [`lists ${type.name()}`, () => lists(type)],
+  [`long ${type.name()}`, () => long(type)],
 ])));

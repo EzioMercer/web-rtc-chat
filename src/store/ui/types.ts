@@ -30,6 +30,9 @@ export type UiState = {
   chatPicking: string[] | null;
   // The contact whose page is open (see ContactDialog), whichever chat is; null while none is. Not saved.
   contactPage: string | null;
+  // The message to go to in a conversation, asked for outside it (Show in chat on a contact's page): its list goes
+  // there once it is on the screen, and takes this away. Not saved.
+  goingTo: { key: string; id: string } | null;
 };
 
 // One of our messages being edited: its words are in the box (see UiState.drafts) meanwhile, and `before` is what was

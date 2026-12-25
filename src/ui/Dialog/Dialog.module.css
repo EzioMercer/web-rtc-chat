@@ -50,8 +50,10 @@
   transition: none;
 }
 
+/* As high as its title needs, also one on two lines: only the body gives way. */
 .header {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: space-between;
   min-height: var(--size-bar);
@@ -92,10 +94,13 @@
   color: var(--text-main);
 }
 
+/* What is scrolled ends at the card's round corners too. */
 .body {
   display: flex;
   flex-direction: column;
   gap: var(--space-l);
   padding: var(--space-2xl);
+  border-end-start-radius: var(--radius-l);
+  border-end-end-radius: var(--radius-l);
   overflow-y: auto;
 }

@@ -93,7 +93,10 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   for them or their own, accents and capitals don't matter) or phone number; a tap opens the chat
 - 📇 **Contact info**: a tap on the name or picture above a chat (or Contact info in its menu) opens the contact's own
   page: their picture, mood, when you were last connected, the name they gave themselves, their description, phone
-  number (a tap calls it with your phone) and birthday, and everything you can do with them
+  number (a tap calls it with your phone) and birthday, and everything you can do with them. Its tabs list the files,
+  the voice and round video messages and the links of your whole chat, however long, the newest first: open or play them
+  there, or go to the message in the chat. A link shows which site it really goes to; nothing is asked of that site
+  until you tap it
 - 💬 **Chats**: the list shows chats with messages, the newest message's chat on top (favourites as their own group
   above the others); a new contact's chat opens by itself, and anyone else is a tap away in Contacts
 - ☑️ **Select several chats** (Select in a chat's menu, a long press on a phone, Ctrl-click or Cmd-click on a

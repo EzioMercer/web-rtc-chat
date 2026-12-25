@@ -641,10 +641,18 @@ const chatScreens = async (type) => {
     store.dispatch(infoReceived({ id: 'anna', info: {
       firstName: 'Anna', lastName: 'Virtanen', mood: '🎨', phone: '+994501234567', about: 'Paints.', birthday: '--02-28',
     } }));
+    store.dispatch(chat.peerTextReceived({ key: 'anna', id: 'p.link', text: 'See www.example.com/map' }));
   `);
   await page.getByRole('main').getByRole('button', { name: 'Anna', exact: true }).click();
   await page.getByRole('dialog').waitFor();
   await scan(page, 'Contact info');
+
+  for (const name of ['Files', 'Voice', 'Links']) {
+    await page.getByRole('tab', { name, exact: true }).click();
+    await page.getByRole('button', { name: 'Show in chat' }).first().waitFor();
+    await scan(page, `Contact info: ${name}`);
+  }
+
   await closeAll(page);
   await page.locator('nav').getByRole('button', { name: 'Notes' }).click();
   await scan(page, 'Notes');

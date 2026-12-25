@@ -550,6 +550,14 @@
   "contact.options": "{name} のオプション",
   "contactPage.title": "連絡先情報",
   "contactPage.theirName": "相手が自分で付けた名前",
+  "contactPage.info": "情報",
+  "contactPage.files": "ファイル",
+  "contactPage.voice": "ボイス",
+  "contactPage.links": "リンク",
+  "contactPage.noFiles": "ファイルはまだありません。",
+  "contactPage.noVoice": "ボイスメッセージはまだありません。",
+  "contactPage.noLinks": "リンクはまだありません。",
+  "contactPage.showInChat": "チャットで表示",
   "pick.more": "その他の操作",
   "contacts.removeChats.title": {
     "other": "{count} 件のチャットを削除しますか？"

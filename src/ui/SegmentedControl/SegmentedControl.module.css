@@ -12,6 +12,11 @@
   display: flex;
 }
 
+/* Tabs that don't fit side by side (big text, long words) go on in a second row. */
+.tabs {
+  flex-wrap: wrap;
+}
+
 .wide .segment {
   flex: 1;
   padding: var(--space-2xs) var(--space-s);

@@ -1,0 +1,121 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  padding: var(--space-s) 0;
+  border-bottom: 1px solid var(--stroke-soft);
+}
+
+/* Its icon, not its edge, stands under the end of the tabs. */
+.line > button {
+  margin-inline-end: calc(-1 * var(--space-s));
+}
+
+.line:last-child {
+  border-bottom: none;
+}
+
+/* What the focus goes to isn't left under the tabs, which stay at the top while the list scrolls. */
+.line :is(a, button) {
+  scroll-margin-top: calc(3 * var(--size-tap));
+}
+
+.what {
+  --note-size: 120px;
+
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+/* A round video message, centred in a chat, starts where the other lines do. */
+.what > :not(.open, .when) {
+  align-self: flex-start;
+}
+
+/* The file or link itself: its icon and name. */
+.open {
+  display: flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: var(--space-m);
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--space-3xl);
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+}
+
+button.open {
+  cursor: pointer;
+}
+
+.open > svg {
+  flex-shrink: 0;
+}
+
+@media (hover: hover) {
+  :is(a, button).open:hover .name {
+    text-decoration: underline;
+  }
+}
+
+.name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.address {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* A long one ends after a few lines: where it goes, the site's name, is above it. */
+.link {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: var(--text-soft);
+  font-size: var(--font-s);
+}
+
+.when {
+  color: var(--text-soft);
+  font-size: var(--font-xs);
+  overflow-wrap: anywhere;
+}
+
+.failed {
+  color: var(--text-danger);
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-3xl) 0;
+  color: var(--text-soft);
+  text-align: center;
+}
+
+.end {
+  display: flex;
+  justify-content: center;
+}

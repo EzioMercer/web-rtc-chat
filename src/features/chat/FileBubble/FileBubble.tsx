@@ -10,8 +10,9 @@ import { useT } from '../../../hooks/useT.ts';
 import { useRestoringText } from '../../../hooks/useRestoringText.ts';
 import { frameSeen } from '../../../store/chat/chatSlice.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
-import { fileErrorText } from '../fileErrorText.ts';
+import { fileStateText } from '../fileStateText.ts';
 import { useFormat } from '../../../hooks/useFormat.ts';
+import { cx } from '../../../utils/cx.ts';
 import { openFile } from '../openFile.ts';
 import { Preview, previewOf } from '../previewOf.ts';
 import { shortFileName } from '../shortFileName.ts';
@@ -44,8 +45,11 @@ export const FileBubble = ({ chat, file: message, room }: Props) => {
   const file: FileMessage = openError !== null
     ? { ...message, url: null, status: FileStatus.Failed, error: openError }
     : { ...message, url: openedUrl };
-  const { name, size, mime, url, transferred, status, from, error, packed, making } = file;
+  const { name, size, mime, url, transferred, status, from, packed, making } = file;
   const mine = from === MessageAuthor.Me;
+  const state = fileStateText(t, file, restoring);
+  // How big theirs will be isn't known while they make it smaller.
+  const sizeKnown = making === undefined || mine;
   // `transferred` counts what travels: the zipped bytes when it was sent zipped. Ours whose smaller copy is being made
   // shows how far that is.
   const total = packed ?? size;
@@ -68,27 +72,6 @@ export const FileBubble = ({ chat, file: message, room }: Props) => {
       dispatch(frameSeen({ key: chat, id: message.id, frame: seen }));
     }
   };
-
-  // What is happening to it now, if anything.
-  const progress = () => {
-    if (making !== undefined) {
-      return t(mine ? 'file.makingSmaller' : 'file.gettingReady', { percent });
-    }
-
-    if (file.queued) {
-      return t('file.turn');
-    }
-
-    if (status === FileStatus.Transferring) {
-      return t(mine ? 'file.sending' : 'file.receiving', { percent });
-    }
-
-    return status === FileStatus.Waiting && restoring === null ? t(file.tried ? 'file.again' : 'file.waiting') : null;
-  };
-
-  const doing = progress();
-  // How big theirs will be isn't known while they make it smaller.
-  const sizeKnown = making === undefined || mine;
 
   // While it is coming or closed, a picture's or video's place is as big, if its size is known.
   const preview = () => {
@@ -169,14 +152,9 @@ export const FileBubble = ({ chat, file: message, room }: Props) => {
           </span>
         )}
         <span className={styles.meta}>
-          {restoring !== null && `${restoring} · `}
-          {doing !== null && (sizeKnown ? `${doing} · ` : doing)}
-          {status === FileStatus.Failed && (
-            <span className={styles.failed}>
-              {fileErrorText(t, error)}
-              {' '}
-              ·
-              {' '}
+          {state !== null && (
+            <span className={cx(status === FileStatus.Failed && restoring === null && styles.failed)}>
+              {sizeKnown ? `${state} · ` : state}
             </span>
           )}
           {sizeKnown && format.bytes(size)}

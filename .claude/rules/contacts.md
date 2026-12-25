@@ -47,7 +47,11 @@ paths:
 - **A contact's page** (`ContactDialog`, `ui.contactPage`, not saved): opened from the chat's header or a chat's menu,
   drawn by `Messenger`, not by what opened it: archiving moves or removes the contact's row, and the page must stay. The
   same actions as the menu's (`useContactActions`); deleting the contact closes it. The phone rules (libphonenumber) are
-  loaded only by a page with a number (`usePhoneText`).
+  loaded only by a page with a number (`usePhoneText`). Its lists (`ContactShelf`, see A chat's lists in storage.md) show
+  the newest first, from the store, only as far back as they are read (`ShelfEdge`), and open files as the chat does
+  (`useFileUrl`, `openFile`). Show in chat (`showInChat`) closes the page and leaves the message in `ui.goingTo` for the
+  chat's list, which goes there with the focus. A link shows the site the browser would go to (`linkAddress`), not only
+  what was written.
 - **Selecting chats** (`ui.chatPicking`, not saved; starting it ends `ui.picking` and the other way round): a chat
   menu's Select, a long press on a row (a finger, `HOLD_MS`) or a Ctrl- or Cmd-click starts it; then a tap on a row
   ticks or unticks it and opens nothing, and unticking the last ends it. Only the list shown counts (the archived

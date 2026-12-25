@@ -5,11 +5,13 @@ import { loadAround } from '../../../store/thunks/pages/loadAround.ts';
 import { loadMessages } from '../../../store/thunks/pages/loadMessages.ts';
 import { loadNewer } from '../../../store/thunks/pages/loadNewer.ts';
 import { loadOlder } from '../../../store/thunks/pages/loadOlder.ts';
+import { goingToSet } from '../../../store/ui/uiSlice.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import type { AppThunk } from '../../../store/store.ts';
 import { PRELOAD_SCREENS } from '../config.ts';
 import { firstInView, type Held } from './firstInView.ts';
+import { focusMessage } from './focusMessage.ts';
 import { holdInView } from './holdInView.ts';
 import type { Goal } from '../MessageRow/types.ts';
 import { chatOf } from '../../../core/chat/chatOf.ts';
@@ -130,10 +132,15 @@ export const useChatPages = (key: string, listRef: RefObject<HTMLDivElement | nu
     const kept = before.first !== undefined && first !== before.first
       && messages.some(message => message.id === before.first);
 
-    const goal = target && list.querySelector(`[data-id="${CSS.escape(target.id)}"]`);
+    const goal = target && list.querySelector<HTMLElement>(`[data-id="${CSS.escape(target.id)}"]`);
 
     if (goal) {
       goal.scrollIntoView({ block: 'center' });
+
+      if (target.focus) {
+        focusMessage(goal);
+      }
+
       toEnd.current = false;
       setTarget(null);
       setFlash(target);
@@ -196,6 +203,31 @@ export const useChatPages = (key: string, listRef: RefObject<HTMLDivElement | nu
   // check reads this render's stretch: it runs again when the stretch changes or a page is in.
   useEffect(check, [messages, reads]);
 
+  // Goes to message `id`: read with the messages around it if it isn't loaded, then shown in the middle of the list,
+  // standing out for a moment, or only `part` of its words if they are there (see MessageText). Nothing happens if it
+  // isn't in the chat.
+  const goTo = (id: string, part?: ReplyPart, focus?: true) => {
+    dispatch(loadAround(key, id))
+      .then((found) => {
+        if (found) {
+          setAnchor(id);
+          setTarget({ id, part, focus });
+        }
+      })
+      .catch((err: unknown) => console.warn('The chat could not be read', err));
+  };
+
+  // Asked for outside the chat (see UiState.goingTo), before or after it opened.
+  const asked = useAppSelector(state => (state.ui.goingTo?.key === key ? state.ui.goingTo.id : null));
+  const onAsked = useEffectEvent((id: string) => goTo(id, undefined, true));
+
+  useEffect(() => {
+    if (asked !== null) {
+      dispatch(goingToSet(null));
+      onAsked(asked);
+    }
+  }, [dispatch, asked]);
+
   return {
     messages,
     // Every loaded message by id, for the quotes of replies (the one a reply answers may be loaded on its own).
@@ -207,19 +239,7 @@ export const useChatPages = (key: string, listRef: RefObject<HTMLDivElement | nu
       check();
     },
     flash,
-    // Goes to message `id`: read with the messages around it if it isn't loaded, then shown in the middle of the list,
-    // standing out for a moment, or only `part` of its words if they are there (see MessageText). Nothing happens if it
-    // isn't in the chat.
-    goTo: (id: string, part?: ReplyPart) => {
-      dispatch(loadAround(key, id))
-        .then((found) => {
-          if (found) {
-            setAnchor(id);
-            setTarget(part ? { id, part } : { id });
-          }
-        })
-        .catch((err: unknown) => console.warn('The chat could not be read', err));
-    },
+    goTo,
     // Back to the newest messages, at the end of the chat.
     toNewest: () => {
       toEnd.current = true;

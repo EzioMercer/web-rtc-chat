@@ -48,6 +48,7 @@ const COVERS = {
   'src/features/contacts/': 'a11y archive block contact-page contacts delete-everyone drafts last-connected notes '
     + 'pick-chats profile real-relays remove-chat snooze unread',
   'src/features/contacts/ContactDialog/': 'contact-page a11y',
+  'src/features/contacts/ContactShelf/': 'contact-page a11y',
   'src/features/contacts/ContactTicks/': 'forward profile a11y',
   'src/features/language/': 'language a11y',
   'src/features/later/': 'failed dialog a11y',
@@ -55,17 +56,17 @@ const COVERS = {
   'src/features/manual/': 'media batches dialog a11y',
   'src/features/notes/': 'notes a11y',
   'src/features/notifications/': 'a11y notifications snooze unread',
-  'src/features/recording/': 'media notes forward',
+  'src/features/recording/': 'contact-page media notes forward',
   'src/features/settings/': 'a11y backup color-file delete-everyone formats known-files language map '
     + 'profile read theme',
   'src/features/setup/': 'backup language storage theme a11y',
 
-  'src/features/chat/': 'a11y caption delete delete-everyone drafts edit file-open forward last-connected long-text '
-    + 'media notes pages performance pick pin previews reaction read reply time unread',
+  'src/features/chat/': 'a11y caption contact-page delete delete-everyone drafts edit file-open forward last-connected '
+    + 'long-text media notes pages performance pick pin previews reaction read reply time unread',
   'src/features/chat/ChatHeader/': 'contact-page last-connected elsewhere notes a11y',
   'src/features/chat/DateDialog/': 'pages a11y',
   'src/features/chat/EditBar/': 'edit',
-  'src/features/chat/FileBubble/': 'previews file-open caption long-text theme notes performance smaller',
+  'src/features/chat/FileBubble/': 'previews file-open caption contact-page long-text theme notes performance smaller',
   'src/features/chat/ForwardDialog/': 'forward notes pick',
   'src/features/chat/PickBar/': 'pick delete-everyone',
   'src/features/chat/PinBar/': 'pin',
@@ -93,7 +94,7 @@ const COVERS = {
   'src/store/thunks/location/': 'location forward notes',
   'src/store/thunks/manual/': 'media batches',
   'src/store/thunks/move/': 'watching move',
-  'src/store/thunks/pages/': 'pages reply edit',
+  'src/store/thunks/pages/': 'contact-page pages reply edit',
   'src/store/thunks/pin/': 'pin batches',
   'src/store/thunks/profile/': 'profile',
   'src/store/thunks/reaction/': 'reaction batches',

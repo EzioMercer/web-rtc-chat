@@ -6,8 +6,9 @@ export type Point = { x: number; y: number };
 // A message the list draws: a deleted one's marker draws nothing.
 export type ShownMessage = Exclude<Message, DeletedMessage>;
 
-// A message gone to, and the words of it to light up (a reply's part, see ReplyPart).
-export type Goal = { id: string; part?: ReplyPart };
+// A message gone to, and the words of it to light up (a reply's part, see ReplyPart). `focus`: the focus goes there too
+// (from another window, whose own is gone).
+export type Goal = { id: string; part?: ReplyPart; focus?: true };
 
 // What a message's line does in the list (see useRowPress, useMessageMenu). The same functions from one drawing of the
 // list to the next, so a line is drawn again only when something of its own changes.
