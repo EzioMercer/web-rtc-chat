@@ -85,6 +85,16 @@ measure before and after instead of guessing. Limits that tests hold, so they ca
 away (`connect`), memory during a backup (`backup`) and while a file is sent (`tests/unit/sendFile.test.ts`). A new kind
 of cost gets a limit there, counted rather than timed: counts are the same on a busy machine.
 
+## Accessibility
+
+Think of it while designing too: everyone can use everything (WCAG 2.2 AA). Before building, know how it is done by
+keyboard alone, what a screen reader says (its name, and what changes by itself), where the focus goes after, and what
+is left of it without colour, sound or movement. How we do each is in `.claude/rules/styles.md`.
+
+Try a new thing by keyboard alone, with the browser's text twice as big, higher contrast, animations off and in Arabic,
+and run `npm run e2e -- a11y`. Axe finds a missing name, not one that makes no sense: for something new, tell the owner
+what to listen to with a real screen reader (VoiceOver, TalkBack, NVDA).
+
 ## Browser support and adaptive building blocks
 
 - **Floor:** baseline widely available as of May 2024: Chrome and Edge 125+, Firefox 126+, Safari 17.5+ (iOS 17.5+),
@@ -99,10 +109,9 @@ of cost gets a limit there, counted rather than timed: counts are the same on a 
   WebAuthn PRF, a language's Intl data), its check and fallback live in one `ui/` component or one `core/` or
   `utils/` helper, never spread across pages.
 
-## Themes and accessibility
+## Themes
 
-- CSS uses only the names of a theme, `sizes.css` and `media.css`: never a colour. WCAG 2.2 AA; everything works by
-  keyboard and has a name. The rest is in `.claude/rules/styles.md`.
+- CSS uses only the names of a theme, `sizes.css` and `media.css`: never a colour (`.claude/rules/styles.md`).
 
 ## Code style (lint enforces most of it: run `npm run lint` and `npm run typecheck`)
 
