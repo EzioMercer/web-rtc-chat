@@ -46,7 +46,7 @@ describe('a snoozed chat', () => {
 
   it('comes from a backup only with a moment in it', () => {
     expect(validContact(contact({ snoozedUntil: 100 }))).toBe(true);
-    expect([-1, 1.5, Infinity, '100', null].filter(
+    expect([-1, 1.5, NO_END + 1000, Infinity, '100', null].filter(
       until => validContact({ ...contact(), snoozedUntil: until }),
     )).toEqual([]);
   });
