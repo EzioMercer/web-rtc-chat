@@ -4,7 +4,6 @@ import { removeLostContent } from '../../../core/history/removeLostContent.ts';
 import { historyLoaded } from '../../chat/chatSlice.ts';
 import { contactsLoaded } from '../../contacts/contactsSlice.ts';
 import { profileRestored } from '../../profile/profileSlice.ts';
-import { restoredProfile } from '../../profile/restoredProfile.ts';
 import { tellSeenChosen } from '../../settings/settingsSlice.ts';
 import type { AppThunk } from '../../store.ts';
 import { loadSavedChats } from '../app/loadSavedChats.ts';
@@ -18,10 +17,9 @@ export const takeRestored = (
   dispatch(contactsLoaded(contacts));
 
   const { profile: ours, chat } = getState();
-  const restored = restoredProfile(ours, profile);
 
-  if (restored !== ours) {
-    dispatch(profileRestored(restored));
+  if (profile !== ours) {
+    dispatch(profileRestored(profile));
   }
 
   if (isSaving()) {

@@ -1,5 +1,5 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import type { ProfileInfo } from '../../core/profile/types.ts';
+import type { ProfileInfo, ProfilePart } from '../../core/profile/types.ts';
 import type { Contact, ContactsState } from '../../core/contacts/types.ts';
 
 const initialState: ContactsState = {
@@ -142,6 +142,24 @@ const contactsSlice = createSlice({
         }
       }
     },
+    // Exactly these contacts are the exceptions of one choice about a part of our profile (see isExcepted).
+    exceptionsChosen: (
+      state,
+      { payload: { part, hidden, ids } }: PayloadAction<{ part: ProfilePart; hidden: boolean; ids: string[] }>,
+    ) => {
+      const field = hidden ? 'shownParts' : 'hiddenParts';
+
+      for (const contact of state.list) {
+        const others = (contact[field] ?? []).filter(p => p !== part);
+        const now = ids.includes(contact.id) ? [...others, part].sort((a, b) => a - b) : others;
+
+        if (now.length) {
+          contact[field] = now;
+        } else {
+          delete contact[field];
+        }
+      }
+    },
     // We are connected to them, or just were, at `at`.
     contactSeen: (state, { payload }: PayloadAction<{ id: string; at: number }>) => {
       const contact = find(state, payload.id);
@@ -196,6 +214,7 @@ export const {
   verifiedSet,
   pictureReceived,
   infoReceived,
+  exceptionsChosen,
   contactSeen,
   secretProposed,
   secretAdopted,

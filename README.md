@@ -123,8 +123,9 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   scroll, a screen before you reach them. A reply's quote or a date takes you to a message far back, with a button
   back to the newest
 - 🖼️ **Profile**: first and last name, picture, mood (one emoji next to your name), phone number, description and
-  birthday, seen only by your contacts. A contact you leave unnamed is shown by the name they gave themselves. Any part
-  can be hidden from them (Settings → Privacy: Nobody), and their devices remove it
+  birthday, seen only by your contacts. A contact you leave unnamed is shown by the name they gave themselves. You
+  choose who sees each part (Settings → Privacy): all your contacts or nobody, except the ones you tick. The devices of
+  those who no longer see it remove it
 - 🔒 **End-to-end encrypted**: no server ever sees your messages
 - 👤 **No account**: no phone number needed, no email, no sign-up
 - 💾 **Your chats stay with you**, encrypted on your device
@@ -175,7 +176,7 @@ the build follows.
    accounts.
 2. **Your identity is keys, not an account.** For each contact the app creates a new key pair on your device, so no
    two contacts see the same key and they can't tell they know the same person (unless you add a name, picture,
-   mood, phone number, description or birthday: everyone gets the same ones). There is no sign-up, email, phone
+   mood, phone number, description or birthday: everyone who sees them gets the same ones). There is no sign-up, email, phone
    number or password. You choose how the keys and chats are protected on this device:
    - **passkey:** fingerprint, face or device PIN (recommended);
    - **passphrase;**
@@ -217,8 +218,10 @@ the build follows.
    app sends two fingerprints (hashes): one of the picture, one of the name, mood, phone, description and birthday. Only
    for a part that differs do they ask, over the direct link. A change reaches connected contacts right away, the others
    when they connect next. In Settings → Privacy each part (the name is first and last together, the birthday whole)
-   is seen by My contacts or by Nobody. A hidden part is sent as none, so it can't be told from one never set, and a contact's device that had it removes it,
-   the same way it follows a removal; it could still have kept a copy. The choice is the same for every contact.
+   is seen by My contacts or by Nobody, except the contacts you tick: with My contacts they are the ones who don't see
+   it, with Nobody the only ones who do. To whoever doesn't see it a part is sent as none, so it can't be told from one
+   never set, and a contact's device that had it removes it, the same way it follows a removal; it could still have kept
+   a copy. Contacts never learn who else sees what. A restored backup shows nobody a part you hid from them.
 6. **Chats stay on your device.** Everything is saved encrypted and comes back after a reload: in an SQLite
    database in the browser's private file storage, or, where that can't run (no WebAssembly, as in Apple's Lockdown
    Mode, or in a private window), in the browser's IndexedDB. When SQLite becomes possible later, the app moves the

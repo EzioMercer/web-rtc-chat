@@ -50,7 +50,8 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   without the year), the country guessed and searched, backups; two browsers swap, change and remove profiles, and
   keep them after a reload; a contact added without a name shows theirs, ours for them wins, and clearing it brings
   theirs back; parts set to Nobody in Privacy removed on the other side (also when hidden while it was away), Escape
-  closing only the choice, back when set to My contacts, kept after a reload and in backups.
+  closing only the choice, back when set to My contacts, kept after a reload and in backups; Except: the search, taken
+  only with Save, the only one who doesn't see a part or the only one who does, each choice with its own.
 - `scripts/e2e-real-relays.mjs` (the build that ships, real relays): Chromium adds Firefox and
   WebKit with invites, checks safety codes, one saved key per contact and a reconnect after reload.
 - `scripts/e2e-location.mjs`: a one-time and a live location between Chromium and Chromium and

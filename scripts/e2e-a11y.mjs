@@ -567,6 +567,13 @@ const windowScreens = async (type) => {
   }
 
   await closeAll(page);
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Privacy' }).click();
+  await page.getByRole('dialog', { name: 'Privacy' }).getByRole('button', { name: /^Phone number/ }).click();
+  await scan(page, 'Who sees the phone number');
+  await page.getByRole('dialog', { name: 'Phone number' }).getByRole('button', { name: 'Except' }).click();
+  await scan(page, 'Who is an exception');
+  await closeAll(page);
   await page.getByRole('button', { name: 'Contacts', exact: true }).click();
   await scan(page, 'Contacts');
   await closeAll(page);

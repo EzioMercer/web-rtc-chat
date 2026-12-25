@@ -47,7 +47,7 @@ export type ProfileState = {
   about: string;
   // "2001-02-28", or "--02-28" without the year (see isBirthday), or '' for none. Sent like the picture.
   birthday: string;
-  // The parts nobody sees (Settings → Privacy), in ProfilePart's order: sent to our contacts as none, so their
-  // devices remove them (see shownProfile). Kept here for us.
+  // The parts nobody sees (Settings → Privacy) but the contacts it says so for (`Contact.shownParts`), in ProfilePart's
+  // order: sent to the others as none, so their devices remove them (see shownProfile). Kept here for us.
   hidden: ProfilePart[];
 };

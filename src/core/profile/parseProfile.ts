@@ -4,9 +4,8 @@ import { isEmoji } from '../emoji/isEmoji.ts';
 import { isName } from './isName.ts';
 import { isPhone } from './isPhone.ts';
 import { isPicture } from './isPicture.ts';
-import { type ProfileState, ProfilePart } from './types.ts';
-
-const PARTS = new Set<unknown>(Object.values(ProfilePart).filter(value => typeof value === 'number'));
+import { isProfilePart } from './isProfilePart.ts';
+import type { ProfileState } from './types.ts';
 
 // Our profile as saved or put in a backup: each part checked, anything missing or wrong as none (nothing hidden).
 export const parseProfile = (saved: unknown): ProfileState => {
@@ -21,6 +20,6 @@ export const parseProfile = (saved: unknown): ProfileState => {
     phone: isPhone(value.phone) ? value.phone : '',
     about: isAbout(value.about) ? value.about : '',
     birthday: isBirthday(value.birthday) ? value.birthday : '',
-    hidden: [...new Set(hidden.filter((part): part is ProfilePart => PARTS.has(part)))].sort((a, b) => a - b),
+    hidden: [...new Set(hidden.filter(isProfilePart))].sort((a, b) => a - b),
   };
 };

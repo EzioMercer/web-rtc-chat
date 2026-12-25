@@ -1,58 +1,44 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
+import { isExcepted } from '../../../core/profile/isExcepted.ts';
 import { isHidden } from '../../../core/profile/isHidden.ts';
 import type { ProfilePart } from '../../../core/profile/types.ts';
-import { setHidden } from '../../../store/thunks/profile/setHidden.ts';
-import { useAppDispatch } from '../../../store/useAppDispatch.ts';
-import { useAppSelector } from '../../../store/useAppSelector.ts';
-import { Dialog } from '../../../ui/Dialog/Dialog.tsx';
-import { SegmentedControl } from '../../../ui/SegmentedControl/SegmentedControl.tsx';
-import { SettingsLink } from '../SettingsLink/SettingsLink.tsx';
-import settingsStyles from '../SettingsDialog/SettingsDialog.module.css';
-import { profileParts } from './profileParts.ts';
 import { useT } from '../../../hooks/useT.ts';
+import { useAppSelector } from '../../../store/useAppSelector.ts';
+import settingsStyles from '../SettingsDialog/SettingsDialog.module.css';
+import { SettingsLink } from '../SettingsLink/SettingsLink.tsx';
+import { PartPrivacy } from './PartPrivacy.tsx';
+import { profileParts } from './profileParts.ts';
 
-// Who sees each part of our profile: a row per part saying My contacts or Nobody, opening a small window to choose.
-// A choice is taken at once and goes to every connected contact.
+// Who sees each part of our profile: a row per part saying My contacts or Nobody, and how many are an exception to
+// that, opening a small window to choose.
 export const ProfilePrivacy = () => {
-  const dispatch = useAppDispatch();
   const t = useT();
-  const hidden = useAppSelector(state => state.profile.hidden);
+  const profile = useAppSelector(state => state.profile);
+  const contacts = useAppSelector(state => state.contacts.list);
   const [open, setOpen] = useState<ProfilePart | null>(null);
   const opened = profileParts.find(p => p.part === open);
-  const questionId = useId();
+
+  const whoSees = (part: ProfilePart) => {
+    const hidden = isHidden(profile, part);
+    const count = contacts.filter(contact => isExcepted(contact, part, hidden)).length;
+
+    if (count) {
+      return t(hidden ? 'privacy.nobodyExcept' : 'privacy.contactsExcept', { count });
+    }
+
+    return t(hidden ? 'privacy.nobody' : 'privacy.contacts');
+  };
 
   return (
     <section className={settingsStyles.section}>
       <h3>{t('profile.title')}</h3>
       <div>
         {profileParts.map(({ part, label }) => (
-          <SettingsLink
-            key={part}
-            title={t(label)}
-            value={t(isHidden({ hidden }, part) ? 'privacy.nobody' : 'privacy.contacts')}
-            onOpen={() => setOpen(part)}
-          />
+          <SettingsLink key={part} title={t(label)} value={whoSees(part)} onOpen={() => setOpen(part)} />
         ))}
       </div>
       <p>{t('privacy.note')}</p>
-      {opened && (
-        <Dialog title={t(opened.label)} onClose={() => setOpen(null)}>
-          <section className={settingsStyles.section}>
-            <p id={questionId}>{t('privacy.whoSees')}</p>
-            <SegmentedControl
-              labelledBy={questionId}
-              wide
-              options={[
-                { value: 0, label: t('privacy.contacts') },
-                { value: 1, label: t('privacy.nobody') },
-              ]}
-              value={isHidden({ hidden }, opened.part) ? 1 : 0}
-              onChange={value => void dispatch(setHidden(opened.part, value === 1))}
-              onPress={() => setOpen(null)}
-            />
-          </section>
-        </Dialog>
-      )}
+      {opened && <PartPrivacy part={opened.part} title={t(opened.label)} onClose={() => setOpen(null)} />}
     </section>
   );
 };

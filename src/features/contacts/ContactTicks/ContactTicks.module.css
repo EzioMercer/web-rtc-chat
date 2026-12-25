@@ -1,0 +1,52 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  max-height: min(40dvh, 320px);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+/* The whole row ticks its contact. */
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-l);
+  padding: var(--space-s) var(--space-m);
+  border-radius: var(--radius-m);
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.row:hover,
+.row:has(:focus-visible) {
+  background: var(--surface-hover);
+}
+
+/* A long name is cut, never the mood after it. */
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mood {
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.blocked {
+  flex-shrink: 0;
+  display: inline-flex;
+  margin-inline-start: auto;
+  color: var(--text-danger);
+}
+
+.none {
+  margin: 0;
+  padding: var(--space-m);
+  color: var(--text-soft);
+  font-size: var(--font-s);
+}

@@ -45,6 +45,9 @@ export const saveContact = ({ id, name, identity, secret, safety, replaceId }: N
     blocked: old?.blocked ?? false,
     archived: old?.archived ?? false,
     ...(old?.snoozedUntil === undefined ? {} : { snoozedUntil: old.snoozedUntil }),
+    // They see of us what they saw before.
+    ...(old?.hiddenParts ? { hiddenParts: old.hiddenParts } : {}),
+    ...(old?.shownParts ? { shownParts: old.shownParts } : {}),
     verified: false,
     identity,
     myKey: key.publicKey,

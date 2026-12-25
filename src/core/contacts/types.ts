@@ -1,3 +1,5 @@
+import type { ProfilePart } from '../profile/types.ts';
+
 export type Contact = {
   // Local id, never sent anywhere.
   id: string;
@@ -34,6 +36,10 @@ export type Contact = {
   phone?: string;
   about?: string;
   birthday?: string;
+  // Settings → Privacy's exceptions for them, in ProfilePart's order, none when missing: the parts of our profile they
+  // don't see though our contacts do, and those they see though nobody else does (see seesPart). Never sent.
+  hiddenParts?: ProfilePart[];
+  shownParts?: ProfilePart[];
   // When we were last connected to them (ms since 1970), as this device saw it: set when the connection opens,
   // every few minutes while it stays open, and when it closes. Null until the first connection.
   lastConnected: number | null;

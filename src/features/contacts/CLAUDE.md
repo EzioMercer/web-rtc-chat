@@ -8,4 +8,4 @@ ContactActions (contactActions: what one chat or several offer; useContactAction
 RemoveChatDialog, BlockDialog, DeleteContactDialog, RenameDialog, SnoozeDialog, each for one or several), UnreadBadge
 (a row's count or dot), SnoozeMark (a snoozed row's bell, saying until when), ContactDialog (a contact's own page,
 `ui.contactPage`: what they told us, then contactActions), SafetyPanel, ContactsDialog (everyone A to Z with a
-search: matchesContact), dialogs
+search: matchesContact), ContactTicks (contacts to tick, with the search: Forward and Privacy's Except), dialogs

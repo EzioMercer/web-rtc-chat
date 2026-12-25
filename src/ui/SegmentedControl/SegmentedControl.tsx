@@ -17,9 +17,6 @@ type Props<T extends string | number> = {
   options: Option<T>[];
   value: T;
   onChange: (value: T) => void;
-  // One was tapped (or Enter pressed on it), also the chosen one: the choice is made. Going over them with the arrow
-  // keys isn't.
-  onPress?: () => void;
   kind?: SegmentKind;
   // Fills the width, segments sharing it equally.
   wide?: boolean;
@@ -32,7 +29,7 @@ type Props<T extends string | number> = {
 
 // One choice out of a few, as joined buttons (like iOS). Arrow keys move between them, like radio buttons.
 export const SegmentedControl = <T extends string | number>(
-  { label, labelledBy, options, value, onChange, onPress, kind = SegmentKind.Radio, wide, byText, panel }: Props<T>,
+  { label, labelledBy, options, value, onChange, kind = SegmentKind.Radio, wide, byText, panel }: Props<T>,
 ) => {
   const rtl = useRtl();
   const groupRef = useRef<HTMLDivElement>(null);
@@ -74,10 +71,7 @@ export const SegmentedControl = <T extends string | number>(
           aria-selected={kind === SegmentKind.Tabs ? option.value === value : undefined}
           // Only the chosen one is in the Tab order; arrows move inside the group.
           tabIndex={option.value === value ? 0 : -1}
-          onClick={() => {
-            onChange(option.value);
-            onPress?.();
-          }}
+          onClick={() => onChange(option.value)}
         >
           {option.label}
         </button>

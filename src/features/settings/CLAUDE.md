@@ -1,7 +1,8 @@
 # features/settings
 
 SettingsDialog (rows in groups, each opening its own window), SettingsLink (such a row: its title, what is set now),
-PrivacyDialog (ProfilePrivacy: each part of our profile seen by My contacts or Nobody, chosen in a small window;
+PrivacyDialog (ProfilePrivacy: each part of our profile seen by My contacts or Nobody, chosen in a small window,
+PartPrivacy, with ExceptDialog: the contacts ticked are the exceptions to that choice, taken with Save;
 SeenSection: Tell contacts when I read their messages; LetDeleteSection: Let contacts delete my messages for everyone;
 FilesSection), ProtectionDialog (Change protection, Lock now),
 ChatsDialog (StorageSection, Back up, Restore, Delete everything), CallsDialog (Echo guard, PauseVideoSection),

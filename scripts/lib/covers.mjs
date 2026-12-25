@@ -48,6 +48,7 @@ const COVERS = {
   'src/features/contacts/': 'a11y archive block contact-page contacts delete-everyone drafts last-connected notes '
     + 'pick-chats profile real-relays remove-chat snooze unread',
   'src/features/contacts/ContactDialog/': 'contact-page a11y',
+  'src/features/contacts/ContactTicks/': 'forward profile a11y',
   'src/features/language/': 'language a11y',
   'src/features/later/': 'failed dialog a11y',
   'src/features/location/': 'location map place-search a11y notes',

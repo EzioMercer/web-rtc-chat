@@ -5,6 +5,8 @@
 // removals, and keep them after a reload and a backup restore; a contact left unnamed shows the name they gave
 // themselves. Parts set to Nobody in Settings, Privacy are removed on the other side (also when hidden while it was
 // away) and come back when set to My contacts again; what is hidden is kept after a reload and goes with a restore.
+// Except: a contact ticked there (taken only with Save) is the only one who doesn't see a part, or the only one who
+// does.
 //   npm run e2e -- profile
 import { chromium, firefox, webkit } from 'playwright';
 import { connect } from './lib/connect.mjs';
@@ -185,14 +187,27 @@ const openPrivacy = async (page) => {
 const privacyRow = (page, part) => page.getByRole('dialog', { name: 'Privacy' })
   .getByRole('button', { name: new RegExp(`^${part}`) });
 
-// Who sees a part, as its row says: My contacts or Nobody.
+// Who sees a part, as its row says: My contacts or Nobody, and how many are an exception to it.
 const whoSees = async (page, part) => (await privacyRow(page, part).innerText()).replace(part, '').trim();
 
-// Chooses who sees a part in its own small window, which closes with the choice.
-const choose = async (page, part, who) => {
+// Opens the small window of who sees a part.
+const openPart = async (page, part) => {
   await privacyRow(page, part).click();
-  await page.getByRole('dialog', { name: part }).getByRole('radio', { name: who }).click();
+
+  return page.getByRole('dialog', { name: part });
+};
+
+const closePart = async (page, part) => {
+  await page.keyboard.press('Escape');
   await page.getByRole('dialog', { name: part }).waitFor({ state: 'detached' });
+};
+
+// Chooses who sees a part.
+const choose = async (page, part, who) => {
+  const window = await openPart(page, part);
+
+  await window.getByRole('radio', { name: who }).click();
+  await closePart(page, part);
 };
 
 const PARTS = ['Picture', 'First and last name', 'Mood', 'Phone number', 'Description', 'Birthday'];
@@ -609,6 +624,66 @@ const offer = page => page.evaluate(async () => {
   await store.dispatch(offerProfile('manual'));
 });
 
+// One contact is an exception to who sees the phone number. Starts and ends in A's Privacy, with all seen by B, whom A
+// calls Peer.
+const exceptions = async (a, b) => {
+  const phone = async () => (await theirProfile(b)).phone;
+
+  const except = a.getByRole('dialog', { name: 'Except', exact: true });
+  const zoe = except.getByRole('checkbox', { name: 'Zoe' });
+  const peer = except.getByRole('checkbox', { name: 'Peer' });
+
+  await addContact(a, { id: 'zoe', name: 'Zoe' });
+
+  const part = await openPart(a, 'Phone number');
+  const row = part.getByRole('button', { name: /^Except/ });
+
+  await row.click();
+  check(await except.getByText('The contacts you tick don\'t see it.').isVisible(), 'Except: what a tick does');
+  check(!await zoe.isChecked() && !await peer.isChecked(), 'Except: nobody at first');
+  await peer.check();
+  await except.getByLabel('Search').fill('zo');
+  check(await zoe.isVisible() && !await peer.count(), 'Except: the search');
+  await zoe.check();
+  await a.waitForTimeout(500);
+  check(await phone() !== '', 'Except: nothing is taken before Save');
+  await a.keyboard.press('Escape');
+  await except.waitFor({ state: 'detached' });
+  await row.click();
+  check(!await peer.isChecked(), 'Except: closed without Save, nothing is taken');
+  await peer.check();
+  await except.getByRole('button', { name: 'Save' }).click();
+  await except.waitFor({ state: 'detached' });
+  check(await waitFor('B loses it', 10, async () => await phone() === ''), 'My contacts, except B: B loses the number');
+  check(
+    await row.evaluate(button => button === document.activeElement && button.textContent.includes('1')),
+    'Except: the focus is back on its row, which counts them',
+  );
+  check((await theirProfile(b)).firstName === 'Ayselka', 'B keeps the rest');
+
+  // Each choice has its own exceptions.
+  await part.getByRole('radio', { name: 'Nobody' }).click();
+  check(await part.isVisible(), 'a choice leaves the window open');
+  await row.click();
+  check(await except.getByText('Only the contacts you tick see it.').isVisible(), 'Nobody: a tick shows it instead');
+  check(!await peer.isChecked(), 'Nobody: nobody is ticked yet');
+  await peer.check();
+  await except.getByRole('button', { name: 'Save' }).click();
+  check(await waitFor('B gets it', 10, async () => await phone() !== ''), 'Nobody, except B: B gets the number');
+  await closePart(a, 'Phone number');
+  check(await whoSees(a, 'Phone number') === 'Nobody, except 1', `its row (${await whoSees(a, 'Phone number')})`);
+  await choose(a, 'Phone number', 'My contacts');
+  check(await whoSees(a, 'Phone number') === 'My contacts, except 1', 'My contacts again: its own exception is back');
+  check(await waitFor('B loses it', 10, async () => await phone() === ''), 'and B loses the number again');
+  await openPart(a, 'Phone number');
+  await row.click();
+  check(await peer.isChecked(), 'Except: B is ticked');
+  await peer.uncheck();
+  await except.getByRole('button', { name: 'Save' }).click();
+  check(await waitFor('B gets it back', 10, async () => await phone() !== ''), 'unticked: B gets the number back');
+  await closePart(a, 'Phone number');
+};
+
 const testSwap = async () => {
   const a = await user(chromium, 'A');
   const b = await user(chromium, 'B');
@@ -917,6 +992,7 @@ const testSwap = async () => {
     }),
     'Shown again, B gets the name, mood and phone number back',
   );
+  await exceptions(a.page, b.page);
   await a.page.getByRole('button', { name: 'Close', exact: true }).click();
 
   // Then A removes everything.

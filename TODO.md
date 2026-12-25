@@ -4,13 +4,11 @@ Only open items. Everything done is described in the README.
 
 - [ ] Settings per contact, over the choice for everyone: e.g. who may delete my messages for everyone (today one
   choice for all contacts, `settings.letDelete`).
-- [ ] A contact's own page (`ContactDialog`, there with what they told us and the actions) still needs, in this order:
-  - Hiding our profile info from this contact, or showing it to them, one piece at a time, over the choice for everyone
-    (Settings → Privacy).
-  - Links, files, voice and media in tabs (like WhatsApp or Telegram). The lists are ready: `chatShelves` /
-    `store/chat/shelfMessages` (see `shelfOf`), but only over the loaded messages: chats are read in pages, so the whole
-    chat's lists need reading from the saved data (an index of them). A file with a link in its caption goes on the
-    links list too (`shelfOf` gives one list). The media tab needs small pictures, saved encrypted.
+- [ ] Tabs on a contact's own page (`ContactDialog`), like in WhatsApp or Telegram: media, files, voice (voice messages
+  and circles) and links. The lists are ready: `chatShelves` / `store/chat/shelfMessages` (see `shelfOf`), but only over
+  the loaded messages: chats are read in pages, so the whole chat's lists need reading from the saved data (an index of
+  them). A file with a link in its caption goes on the links list too (`shelfOf` gives one list). The media tab needs
+  small pictures, saved encrypted.
 - [ ] Search in all chats.
 - [ ] Big files never whole in memory: a video or sound near the screen, and a file downloaded or opened in a tab, are
   read whole today (`loadFileBlob`); one that is sent isn't (`openContent`). They are saved in 1 MB pieces already, so only the
