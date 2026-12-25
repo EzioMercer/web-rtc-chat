@@ -10,6 +10,8 @@ import sqlite3InitModule, {
   type Sqlite3Error,
   type SqlValue,
 } from '../../vendor/sqlite3mc/sqlite3.mjs';
+import { SHELVES } from '../chat/config.ts';
+import type { Shelf } from '../chat/Shelf.ts';
 import {
   MAX_READ_ROWS,
   SQLITE_CIPHER_CHECK,
@@ -50,30 +52,44 @@ const SQL = {
       id TEXT NOT NULL,
       pos REAL NOT NULL,
       at INTEGER NOT NULL,
+      shelves INTEGER NOT NULL,
       data TEXT NOT NULL,
       UNIQUE (chat, id)
     );
     CREATE INDEX messages_order ON messages (chat, pos);
     CREATE INDEX messages_time ON messages (chat, at, pos);
+    ${SHELVES.map(shelf => `CREATE INDEX messages_shelf_${shelf} ON messages (chat, pos)
+      WHERE shelves & ${1 << shelf};`).join('\n')}
     CREATE TABLE attachments (chat TEXT NOT NULL, message TEXT NOT NULL, blob TEXT NOT NULL, UNIQUE (chat, message));
     CREATE INDEX attachments_blob ON attachments (blob);
     CREATE TABLE blobs (id TEXT NOT NULL UNIQUE, size INTEGER NOT NULL, count INTEGER NOT NULL, hash TEXT NOT NULL);
+    CREATE TABLE thumbs (blob TEXT NOT NULL UNIQUE, bytes BLOB NOT NULL);
     CREATE TABLE map (id TEXT NOT NULL UNIQUE, bytes BLOB NOT NULL);
     CREATE TABLE chat_info (chat TEXT NOT NULL UNIQUE, data TEXT NOT NULL);
     PRAGMA user_version = ${SQLITE_SCHEMA}`,
   value: 'SELECT value FROM vals WHERE name = ?',
   setValue: 'INSERT INTO vals (name, value) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value',
   chats: 'SELECT chat FROM messages UNION SELECT chat FROM attachments UNION SELECT chat FROM chat_info',
-  lastMessages: 'SELECT id, pos, at, data FROM messages WHERE chat = ? ORDER BY pos DESC LIMIT ?',
-  messagesBefore: 'SELECT id, pos, at, data FROM messages WHERE chat = ? AND pos < ? ORDER BY pos DESC LIMIT ?',
-  messagesAfter: 'SELECT id, pos, at, data FROM messages WHERE chat = ? AND pos > ? ORDER BY pos LIMIT ?',
-  firstMessages: 'SELECT id, pos, at, data FROM messages WHERE chat = ? ORDER BY pos LIMIT ?',
-  messageById: 'SELECT id, pos, at, data FROM messages WHERE chat = ? AND id = ?',
+  lastMessages: 'SELECT id, pos, at, shelves, data FROM messages WHERE chat = ? ORDER BY pos DESC LIMIT ?',
+  messagesBefore: `SELECT id, pos, at, shelves, data FROM messages WHERE chat = ? AND pos < ?
+    ORDER BY pos DESC LIMIT ?`,
+  messagesAfter: 'SELECT id, pos, at, shelves, data FROM messages WHERE chat = ? AND pos > ? ORDER BY pos LIMIT ?',
+  firstMessages: 'SELECT id, pos, at, shelves, data FROM messages WHERE chat = ? ORDER BY pos LIMIT ?',
+  // Each list through an index of its own, which holds only the messages on it: as quick in a chat of any length. By
+  // list, written out beforehand.
+  shelfBefore: Object.fromEntries(SHELVES.map(shelf => [shelf, `SELECT id, pos, at, shelves, data
+    FROM messages INDEXED BY messages_shelf_${shelf}
+    WHERE chat = ? AND shelves & ${1 << shelf} AND pos < ? ORDER BY pos DESC LIMIT ?`])),
+  shelfLast: Object.fromEntries(SHELVES.map(shelf => [shelf, `SELECT id, pos, at, shelves, data
+    FROM messages INDEXED BY messages_shelf_${shelf}
+    WHERE chat = ? AND shelves & ${1 << shelf} ORDER BY pos DESC LIMIT ?`])),
+  messageById: 'SELECT id, pos, at, shelves, data FROM messages WHERE chat = ? AND id = ?',
   // Through messages_time: straight to the time, however long the chat.
-  messageFrom: 'SELECT id, pos, at, data FROM messages WHERE chat = ? AND at >= ? ORDER BY at, pos LIMIT 1',
+  messageFrom: 'SELECT id, pos, at, shelves, data FROM messages WHERE chat = ? AND at >= ? ORDER BY at, pos LIMIT 1',
   messageCount: 'SELECT count(*) FROM messages WHERE chat = ?',
-  putMessage: `INSERT INTO messages (chat, id, pos, at, data) VALUES (?, ?, ?, ?, ?)
-    ON CONFLICT (chat, id) DO UPDATE SET pos = excluded.pos, at = excluded.at, data = excluded.data`,
+  putMessage: `INSERT INTO messages (chat, id, pos, at, shelves, data) VALUES (?, ?, ?, ?, ?, ?)
+    ON CONFLICT (chat, id) DO UPDATE SET pos = excluded.pos, at = excluded.at, shelves = excluded.shelves,
+      data = excluded.data`,
   deleteMessage: 'DELETE FROM messages WHERE chat = ? AND id = ?',
   deleteChatMessages: 'DELETE FROM messages WHERE chat = ?',
   deleteChatAttachments: 'DELETE FROM attachments WHERE chat = ?',
@@ -90,6 +106,9 @@ const SQL = {
   putBlob: `INSERT INTO blobs (id, size, count, hash) VALUES (?, ?, ?, ?)
     ON CONFLICT (id) DO UPDATE SET size = excluded.size, count = excluded.count, hash = excluded.hash`,
   deleteBlob: 'DELETE FROM blobs WHERE id = ?',
+  thumb: 'SELECT bytes FROM thumbs WHERE blob = ?',
+  putThumb: 'INSERT INTO thumbs (blob, bytes) VALUES (?, ?) ON CONFLICT (blob) DO UPDATE SET bytes = excluded.bytes',
+  deleteThumb: 'DELETE FROM thumbs WHERE blob = ?',
   mapPieceIds: 'SELECT id FROM map',
   mapPiece: 'SELECT bytes FROM map WHERE id = ?',
   putMapPiece: 'INSERT INTO map (id, bytes) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET bytes = excluded.bytes',
@@ -100,6 +119,7 @@ const SQL = {
     'DELETE FROM messages',
     'DELETE FROM attachments',
     'DELETE FROM blobs',
+    'DELETE FROM thumbs',
     'DELETE FROM chat_info',
   ],
 };
@@ -155,12 +175,14 @@ const time = (value: unknown): number => (Number.isSafeInteger(value) ? value as
 
 const valueName = (value: unknown): number => (VALUE_NAMES.has(value as number) ? value as number : fail('value'));
 
+const shelfOf = (value: unknown): Shelf => (SHELVES.includes(value as Shelf) ? value as Shelf : fail('list'));
+
 const row = (value: MessageRow): SqlValue[] => {
   if (!Number.isFinite(value?.pos) || !Number.isSafeInteger(value.at) || typeof value.data !== 'string') {
     fail('row');
   }
 
-  return [id(value.id), value.pos, value.at, value.data];
+  return [id(value.id), value.pos, value.at, count(value.shelves), value.data];
 };
 
 // SQLite, or a failure at once when its code can't be downloaded or run (its own loader would never answer then).
@@ -298,7 +320,9 @@ const statements = (change: Change): [string, SqlValue[]][] => {
       return [[SQL.putBlob, [name(blob.id), count(blob.size), count(blob.count), fingerprint(blob.hash)]]];
     }
     case ChangeType.DeleteBlob:
-      return [[SQL.deleteBlob, [name(change.id)]]];
+      return [[SQL.deleteBlob, [name(change.id)]], [SQL.deleteThumb, [name(change.id)]]];
+    case ChangeType.PutThumb:
+      return [[SQL.putThumb, [name(change.blob), bytes(change.bytes)]]];
     case ChangeType.PutMapPiece:
       return [[SQL.putMapPiece, [name(change.id), bytes(change.bytes)]]];
     case ChangeType.DeleteMapPieces:
@@ -350,10 +374,11 @@ const wipe = async () => {
 };
 
 const messageRows = (sql: string, bind: SqlValue[]): MessageRow[] => rows(sql, bind)
-  .map(([message, pos, at, data]): MessageRow => ({
+  .map(([message, pos, at, shelves, data]): MessageRow => ({
     id: String(message),
     pos: Number(pos),
     at: Number(at),
+    shelves: Number(shelves),
     data: String(data),
   }));
 
@@ -384,6 +409,14 @@ const handle = async (request: SqliteRequest): Promise<SqliteAnswer> => {
       return request.pos === null
         ? messageRows(SQL.firstMessages, [name(request.chat), limit(request.limit)])
         : messageRows(SQL.messagesAfter, [name(request.chat), place(request.pos), limit(request.limit)]);
+    case SqliteOp.ShelfBefore: {
+      const chat = name(request.chat);
+      const shelf = shelfOf(request.shelf);
+
+      return (request.pos === null
+        ? messageRows(SQL.shelfLast[shelf], [chat, limit(request.limit)])
+        : messageRows(SQL.shelfBefore[shelf], [chat, place(request.pos), limit(request.limit)])).reverse();
+    }
     case SqliteOp.MessagesById: {
       const chat = name(request.chat);
       const ids = list<string>(request.ids);
@@ -414,6 +447,8 @@ const handle = async (request: SqliteRequest): Promise<SqliteAnswer> => {
         count: Number(pieces),
         hash: String(hash),
       }));
+    case SqliteOp.Thumb:
+      return blobOf(SQL.thumb, [name(request.blob)]);
     case SqliteOp.MapPieceIds:
       return firstColumn(SQL.mapPieceIds);
     case SqliteOp.MapPiece:

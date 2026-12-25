@@ -164,8 +164,8 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   leaving nothing; the move to SQLite with its progress, stopped and resumed, the files after it in the background (the bar, 16 MB
   batches deleted from IndexedDB once copied, files opening meanwhile, also half moved, a new file saved at once, a
   deleted one not copied, resumed), the old copy deleted; every page read (the last messages, before and after a
-  place, by id, the first at or after a time, the count) against what was written, also with times out of order, and
-  the places only growing (1500 messages joining at the end, each writing only itself). Parts `old`,
+  place, by id, the first at or after a time, the count, each list page by page) against what was written, also with
+  times out of order, small pictures, and the places only growing (1500 messages joining at the end, each writing only itself). Parts `old`,
   `data` (with the pages), `files`, `not downloaded`, `moving`, `private window`.
 - `scripts/e2e-file-open.mjs`: a file's bubble in Chromium, Firefox and WebKit and as an iPhone and
   an Android phone: a tap on the file opens a picture, video or PDF in a new tab and downloads anything else (HTML and

@@ -1,3 +1,5 @@
+import { Shelf } from './Shelf.ts';
+
 // The longest text message or caption (in UTF-16 units, as the text box counts them), sent or accepted: 2^14. Far more
 // than anyone writes in a chat (Telegram and WhatsApp stop at 4,096), and well inside one control channel message (see
 // MAX_CONTROL_CHARS).
@@ -14,3 +16,6 @@ export const NOTES_KEY = 'notes';
 
 // A picture's or video's longest side the app believes, in its own pixels (see Frame): as much as a JPEG can have.
 export const MAX_FRAME_PX = 65_535;
+
+// Every list a message can be on (see Shelf).
+export const SHELVES = Object.values(Shelf).filter((value): value is Shelf => typeof value === 'number');

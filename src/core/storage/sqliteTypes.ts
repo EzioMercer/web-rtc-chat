@@ -1,3 +1,4 @@
+import type { Shelf } from '../chat/Shelf.ts';
 import type { BlobRow, Change, ChatInfoRow, MessageRow, SavedAttachment, ValueName } from './engineTypes.ts';
 
 // What the page asks the SQLite worker (see sqliteWorker). Sent as numbers between the page and the worker only.
@@ -19,6 +20,8 @@ export enum SqliteOp {
   MessagesById = 14,
   MessageFrom = 15,
   MessageCount = 16,
+  ShelfBefore = 17,
+  Thumb = 18,
 }
 
 export type SqliteRequest =
@@ -28,11 +31,13 @@ export type SqliteRequest =
   | { op: SqliteOp.LastMessages; chat: string; limit: number }
   | { op: SqliteOp.MessagesBefore; chat: string; pos: number; limit: number }
   | { op: SqliteOp.MessagesAfter; chat: string; pos: number | null; limit: number }
+  | { op: SqliteOp.ShelfBefore; chat: string; shelf: Shelf; pos: number | null; limit: number }
   | { op: SqliteOp.MessagesById; chat: string; ids: string[] }
   | { op: SqliteOp.MessageFrom; chat: string; at: number }
   | { op: SqliteOp.MessageCount; chat: string }
   | { op: SqliteOp.Attachments }
   | { op: SqliteOp.Blobs }
+  | { op: SqliteOp.Thumb; blob: string }
   | { op: SqliteOp.MapPieceIds }
   | { op: SqliteOp.MapPiece; id: string }
   | { op: SqliteOp.Write; changes: Change[] }

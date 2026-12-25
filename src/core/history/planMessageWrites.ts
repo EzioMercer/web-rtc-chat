@@ -1,5 +1,6 @@
 import type { Message } from '../chat/types.ts';
 import type { MessageRow } from '../storage/engineTypes.ts';
+import { messageRow } from './messageRow.ts';
 import { sameStored } from './sameStored.ts';
 import { toStored } from './toStored.ts';
 
@@ -9,13 +10,6 @@ export type MessageWrites = {
   // Every loaded message's place after these writes.
   positions: Map<string, number>;
 };
-
-const row = (message: Message, pos: number): MessageRow => ({
-  id: message.id,
-  pos,
-  at: Number.isFinite(message.at) ? Math.trunc(message.at) : 0,
-  data: JSON.stringify(toStored(message)),
-});
 
 // What to write so the saved chat matches `now`, its loaded messages (see Chat.gaps): a message is a row whose
 // place (`pos`) sorts it. `before` holds each loaded message as it was last written or read, and `saved` its place. A
@@ -71,7 +65,7 @@ export const planMessageWrites = (
 
   list.forEach((message, i) => {
     if (saved.get(message.id) !== ordered[i] || !sameStored(before.get(message.id), message)) {
-      upserts.push(row(message, ordered[i]));
+      upserts.push(messageRow(toStored(message), ordered[i]));
     }
   });
 

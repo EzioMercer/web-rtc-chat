@@ -1,4 +1,4 @@
-import { MOVE_ROWS } from './config.ts';
+import { MOVE_ROWS, MOVE_THUMBS } from './config.ts';
 import { type Change, ChangeType, type Engine, ValueName } from './engineTypes.ts';
 
 const VALUE_NAMES = Object.values(ValueName).filter((value): value is ValueName => typeof value === 'number');
@@ -56,6 +56,16 @@ export const moveData = async (
     })),
     ...blobs.map((blob): Change => ({ type: ChangeType.PutBlob, blob })),
   ]);
+
+  for (let i = 0; i < blobs.length; i += MOVE_THUMBS) {
+    const group = blobs.slice(i, i + MOVE_THUMBS);
+    const thumbs = await Promise.all(group.map(({ id }) => from.thumb(id)));
+
+    signal.throwIfAborted();
+    await to.write(thumbs.flatMap((bytes, n): Change[] => (bytes
+      ? [{ type: ChangeType.PutThumb, blob: group[n].id, bytes }]
+      : [])));
+  }
 
   const had = new Set(await to.mapPieceIds());
   const keep = new Set(mapIds);

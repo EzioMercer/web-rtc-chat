@@ -2,6 +2,7 @@ import type { Pins } from '../chat/types.ts';
 import { waitingOf } from '../chat/waitingOf.ts';
 import { chatInfoData } from '../history/chatInfoData.ts';
 import { keepPins } from '../history/keepPins.ts';
+import { messageRow } from '../history/messageRow.ts';
 import type { StoredMessage } from '../history/types.ts';
 import { type Change, ChangeType } from '../storage/engineTypes.ts';
 import { now } from '../time/now.ts';
@@ -12,12 +13,7 @@ export const chatChanges = (chat: string, messages: StoredMessage[], pins: Pins 
   {
     type: ChangeType.PutMessages,
     chat,
-    rows: messages.map((message, i) => ({
-      id: message.id,
-      pos: i,
-      at: Number.isFinite(message.at) ? Math.trunc(message.at) : 0,
-      data: JSON.stringify(message),
-    })),
+    rows: messages.map(messageRow),
   },
   {
     type: ChangeType.SetChatInfo,

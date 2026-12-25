@@ -327,7 +327,10 @@ const run = async (type, name) => {
   // A new version is out: its files are downloaded beside the ones in use (only those that changed), then it is said.
   served = builds.v2;
   await comeBack();
-  check(await soon(() => notice.isVisible(), 20000), `${name}: a new version is said`);
+
+  const said = await soon(() => notice.isVisible(), 20000);
+
+  check(said, `${name}: a new version is said (asked for: ${describe(requests)})`);
   check(
     await runs('v1') && await whole(page, 'v1') && await whole(page, 'v2'),
     `${name}: with its files here, beside the old ones`,

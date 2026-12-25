@@ -1,3 +1,5 @@
+import { SHELVES } from '../chat/config.ts';
+import type { Shelf } from '../chat/Shelf.ts';
 import { bytesToB64 } from '../crypto/bytesToB64.ts';
 import { randomBytes } from '../crypto/randomBytes.ts';
 import { sealBytes } from '../crypto/sealBytes.ts';
@@ -23,14 +25,27 @@ const MESSAGES = 'messages';
 const ATTACHMENTS = 'attachments';
 const BLOBS = 'blobs';
 const MAP = 'map';
+// Pictures' and videos' small pictures, each under its content's id.
+const THUMBS = 'thumbs';
 // Each chat's own record, under the chat's hash.
 const CHAT_INFO = 'chatInfo';
-const ALL = [VALUES, MESSAGES, ATTACHMENTS, BLOBS, MAP, CHAT_INFO];
+const ALL = [VALUES, MESSAGES, ATTACHMENTS, BLOBS, MAP, CHAT_INFO, THUMBS];
 // Where the hash key is kept, in the values store, encrypted with the data key (ValueName starts at 0).
 const HASH_KEY = -1;
 
-// A message as saved: its place in plain (to read a chat in order); its ids, time and content encrypted.
-type StoredRow = { chat: string; id: string; pos: number; box: Uint8Array<ArrayBuffer> };
+// The messages indexes: every message of a chat by its place, and those on each of its lists (see Shelf) by theirs.
+const ORDER = 'order';
+const LISTS = 'shelves';
+
+// A message as saved: its place in plain (to read a chat in order), with a hash for each list it is on (of the list and
+// the chat: it doesn't say which list it is); its ids, time and content encrypted.
+type StoredRow = {
+  chat: string;
+  id: string;
+  pos: number;
+  shelves: [string, number][];
+  box: Uint8Array<ArrayBuffer>;
+};
 type StoredAttachment = { chat: string; message: string; box: Uint8Array<ArrayBuffer> };
 type StoredBlob = { id: string; box: Uint8Array<ArrayBuffer> };
 
@@ -47,6 +62,7 @@ const context = {
   blob: (id: string) => utf8(`b\n${id}`),
   map: (id: string) => utf8(`p\n${id}`),
   chatInfo: (chat: string) => utf8(`i\n${chat}`),
+  thumb: (blob: string) => utf8(`t\n${blob}`),
 };
 
 // Every key of a chat (or blob): [chat] sorts before [chat, anything], and [chat, []] after it (arrays sort after
@@ -65,11 +81,16 @@ const openDb = (): Promise<IDBDatabase> => new Promise((resolve, reject) => {
     const db = request.result;
 
     db.createObjectStore(VALUES);
-    db.createObjectStore(MESSAGES, { keyPath: ['chat', 'id'] }).createIndex('order', ['chat', 'pos']);
+
+    const messages = db.createObjectStore(MESSAGES, { keyPath: ['chat', 'id'] });
+
+    messages.createIndex(ORDER, ['chat', 'pos']);
+    messages.createIndex(LISTS, 'shelves', { multiEntry: true });
     db.createObjectStore(ATTACHMENTS, { keyPath: ['chat', 'message'] });
     db.createObjectStore(BLOBS, { keyPath: 'id' });
     db.createObjectStore(MAP);
     db.createObjectStore(CHAT_INFO);
+    db.createObjectStore(THUMBS);
   };
   request.onsuccess = () => {
     const db = request.result;
@@ -153,10 +174,10 @@ export const createIdbEngine = async (key: CryptoKey): Promise<Engine> => {
   // A message row opened: null if it can't be (it is skipped).
   const openRow = async (row: StoredRow): Promise<MessageRow | null> => {
     try {
-      const [, id, at, text] = JSON.parse(await open(row.box, context.message(row.chat, row.id))) as
-        [string, string, number, string];
+      const [, id, at, shelves, text] = JSON.parse(await open(row.box, context.message(row.chat, row.id))) as
+        [string, string, number, number, string];
 
-      return { id, pos: row.pos, at, data: text };
+      return { id, pos: row.pos, at, shelves, data: text };
     } catch (err) {
       console.error('A saved message could not be read', err);
 
@@ -171,12 +192,12 @@ export const createIdbEngine = async (key: CryptoKey): Promise<Engine> => {
     return IDBKeyRange.bound([hashed, -Infinity], [hashed, Infinity]);
   };
 
-  // Up to `limit` message rows of the order index in `range`, from its start ('next') or its end ('prev'), opened and
-  // given back in the chat's order.
-  const readRows = async (range: IDBKeyRange, direction: IDBCursorDirection, limit: number) => {
+  // Up to `limit` message rows of an index in `range`, from its start ('next') or its end ('prev'), opened and given
+  // back in the chat's order.
+  const readRows = async (range: IDBKeyRange, direction: IDBCursorDirection, limit: number, index = ORDER) => {
     const stored = await new Promise<StoredRow[]>((resolve, reject) => {
       const found: StoredRow[] = [];
-      const request = db.transaction(MESSAGES, 'readonly').objectStore(MESSAGES).index('order')
+      const request = db.transaction(MESSAGES, 'readonly').objectStore(MESSAGES).index(index)
         .openCursor(range, direction);
 
       request.onsuccess = () => {
@@ -201,7 +222,7 @@ export const createIdbEngine = async (key: CryptoKey): Promise<Engine> => {
   // The first place in `range` of the order index and its message's key, without opening anything.
   const firstKeyFrom = (range: IDBKeyRange) => new Promise<{ pos: number; id: IDBValidKey } | null>(
     (resolve, reject) => {
-      const request = db.transaction(MESSAGES, 'readonly').objectStore(MESSAGES).index('order').openKeyCursor(range);
+      const request = db.transaction(MESSAGES, 'readonly').objectStore(MESSAGES).index(ORDER).openKeyCursor(range);
 
       request.onsuccess = () => {
         const cursor = request.result;
@@ -212,6 +233,9 @@ export const createIdbEngine = async (key: CryptoKey): Promise<Engine> => {
     },
   );
 
+  // The hash one of a chat's lists is found by.
+  const shelfHash = (chat: string, shelf: Shelf) => hash(`${shelf}\n${chat}`);
+
   const prepare = async (change: Change): Promise<Step[]> => {
     switch (change.type) {
       case ChangeType.SetValue: {
@@ -221,11 +245,20 @@ export const createIdbEngine = async (key: CryptoKey): Promise<Engine> => {
       }
       case ChangeType.PutMessages: {
         const chat = await hash(change.chat);
+        const shelves = await Promise.all(SHELVES.map(shelf => shelfHash(change.chat, shelf)));
         const rows = await Promise.all(change.rows.map(async (row): Promise<StoredRow> => {
           const id = await hash(row.id);
-          const plain = JSON.stringify([change.chat, row.id, row.at, row.data]);
+          const plain = JSON.stringify([change.chat, row.id, row.at, row.shelves, row.data]);
 
-          return { chat, id, pos: row.pos, box: await sealBytes(key, utf8(plain), context.message(chat, id)) };
+          return {
+            chat,
+            id,
+            pos: row.pos,
+            shelves: SHELVES.flatMap((shelf, i): [string, number][] => (row.shelves & 1 << shelf
+              ? [[shelves[i], row.pos]]
+              : [])),
+            box: await sealBytes(key, utf8(plain), context.message(chat, id)),
+          };
         }));
 
         return [stores => rows.forEach(row => stores(MESSAGES).put(row))];
@@ -282,7 +315,15 @@ export const createIdbEngine = async (key: CryptoKey): Promise<Engine> => {
         return [stores => stores(BLOBS).put(stored)];
       }
       case ChangeType.DeleteBlob:
-        return [stores => stores(BLOBS).delete(change.id)];
+        return [(stores) => {
+          stores(BLOBS).delete(change.id);
+          stores(THUMBS).delete(change.id);
+        }];
+      case ChangeType.PutThumb: {
+        const sealed = await sealBytes(key, change.bytes, context.thumb(change.blob));
+
+        return [stores => stores(THUMBS).put(sealed, change.blob)];
+      }
       case ChangeType.PutMapPiece: {
         const sealed = await sealBytes(key, change.bytes, context.map(change.id));
 
@@ -300,6 +341,7 @@ export const createIdbEngine = async (key: CryptoKey): Promise<Engine> => {
           stores(ATTACHMENTS).clear();
           stores(BLOBS).clear();
           stores(CHAT_INFO).clear();
+          stores(THUMBS).clear();
         }];
       default:
         throw new Error('Unknown change');
@@ -371,6 +413,12 @@ export const createIdbEngine = async (key: CryptoKey): Promise<Engine> => {
 
       return readRows(range, 'next', limit);
     },
+    shelfBefore: async (chat, shelf, pos, limit) => {
+      const hashed = await shelfHash(chat, shelf);
+      const range = IDBKeyRange.bound([hashed, -Infinity], [hashed, pos ?? Infinity], false, true);
+
+      return readRows(range, 'prev', limit, LISTS);
+    },
     messagesById: async (chat, ids) => {
       const hashed = await hash(chat);
       const keys = await Promise.all(ids.map(async id => [hashed, await hash(id)]));
@@ -435,7 +483,7 @@ export const createIdbEngine = async (key: CryptoKey): Promise<Engine> => {
     messageCount: async (chat) => {
       const range = await chatRange(chat);
 
-      return read(MESSAGES, stores => done(stores(MESSAGES).index('order').count(range)));
+      return read(MESSAGES, stores => done(stores(MESSAGES).index(ORDER).count(range)));
     },
     chatInfo: readChatInfo,
     attachments: async () => {
@@ -470,6 +518,12 @@ export const createIdbEngine = async (key: CryptoKey): Promise<Engine> => {
       }));
 
       return rows.filter((row): row is BlobRow => row !== null);
+    },
+    thumb: async (blob) => {
+      const sealed = await read(THUMBS, stores => done(stores(THUMBS).get(blob))) as
+        Uint8Array<ArrayBuffer> | undefined;
+
+      return sealed ? new Uint8Array(await unsealBytes(key, sealed, context.thumb(blob))) : null;
     },
     mapPieceIds: async () => (await read(MAP, stores => done(stores(MAP).getAllKeys()))).map(String),
     mapPiece: async (id) => {

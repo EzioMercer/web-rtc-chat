@@ -1,3 +1,4 @@
+import type { Shelf } from '../chat/Shelf.ts';
 import { bytesToHex } from '../crypto/bytesToHex.ts';
 import { randomBytes } from '../crypto/randomBytes.ts';
 import { seal } from '../crypto/seal.ts';
@@ -262,12 +263,16 @@ export const data = {
   lastMessages: (chat: string, limit: number) => engine().lastMessages(chat, limit),
   messagesBefore: (chat: string, pos: number, limit: number) => engine().messagesBefore(chat, pos, limit),
   messagesAfter: (chat: string, pos: number | null, limit: number) => engine().messagesAfter(chat, pos, limit),
+  shelfBefore: (chat: string, shelf: Shelf, pos: number | null, limit: number) => (
+    engine().shelfBefore(chat, shelf, pos, limit)
+  ),
   messagesById: (chat: string, ids: string[]) => engine().messagesById(chat, ids),
   messageFrom: (chat: string, at: number) => engine().messageFrom(chat, at),
   messageCount: (chat: string) => engine().messageCount(chat),
   chatInfo: () => engine().chatInfo(),
   attachments: () => engine().attachments(),
   blobs: () => engine().blobs(),
+  thumb: (blob: string) => engine().thumb(blob),
   mapPieceIds: () => engine().mapPieceIds(),
   mapPiece: (id: string) => engine().mapPiece(id),
   write: (changes: Change[]) => enqueue(opened => opened.write(changes)),

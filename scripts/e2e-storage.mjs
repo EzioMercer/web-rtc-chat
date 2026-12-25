@@ -176,7 +176,10 @@ const pageChecks = page => page.evaluate(async () => {
 
     const data = JSON.stringify({ kind: 0, id: `m${i}`, from: 'peer', text: `t${i}`, at });
 
-    rows.push({ id: `m${i}`, pos, at, data });
+    // On the lists (a bit each): a few pictures close together, some files, links now and then, one voice message.
+    const shelves = (i % 500 < 60 ? 1 : 0) | (i % 40 === 7 ? 2 : 0) | (i === 1200 ? 4 : 0) | (i % 11 === 0 ? 8 : 0);
+
+    rows.push({ id: `m${i}`, pos, at, shelves, data });
   }
 
   // The same, with a few earlier than the ones before them.
@@ -213,6 +216,46 @@ const pageChecks = page => page.evaluate(async () => {
 
   check(same(ids(found).sort(), ['m10', 'm2500']), 'by id: only those saved');
   check(same(await data.messagesById(chat, []), []), 'by no ids: none');
+
+  // Each list, page by page from its end: exactly the messages on it, in order.
+  for (const [shelf, name] of ['pictures', 'files', 'voice', 'links'].entries()) {
+    const on = rows.filter(row => row.shelves & 1 << shelf);
+    const read = [];
+    let pages = 0;
+
+    for (let page = await data.shelfBefore(chat, shelf, null, 50); page.length; pages += 1) {
+      read.unshift(...page);
+      page = page.length < 50 ? [] : await data.shelfBefore(chat, shelf, page[0].pos, 50);
+    }
+
+    check(on.length > 0 && same(read, on), `the ${name}, page by page (${read.length} in ${pages})`);
+  }
+
+  check(same(await data.shelfBefore('nobody', 0, null, 50), []), 'no pictures in an empty chat');
+
+  // A message changed is on its new lists only, and one deleted on none.
+  await data.write([
+    { type: 1, chat, rows: [{ ...rows[1200], shelves: 0 }] },
+    { type: 1, chat, rows: [{ ...rows[1201], shelves: 4 }] },
+    { type: 2, chat, ids: ['m2999'] },
+  ]);
+  check(same(ids(await data.shelfBefore(chat, 2, null, 50)), ['m1201']), 'one that changed moves to its new list');
+  await data.write([{ type: 1, chat, rows: [rows[1200], rows[1201], rows[2999]] }]);
+
+  // Small pictures: read back, changed, and gone with their content.
+  const thumb = async id => new TextDecoder().decode(await data.thumb(id) ?? new Uint8Array());
+
+  const small = text => new TextEncoder().encode(text);
+
+  await data.write([
+    { type: 6, blob: { id: 'thumbed', size: 1, count: 1, hash: 'ab'.repeat(32) } },
+    { type: 13, blob: 'thumbed', bytes: small('small') },
+  ]);
+  check(await thumb('thumbed') === 'small', 'a small picture read back');
+  await data.write([{ type: 13, blob: 'thumbed', bytes: small('smaller') }]);
+  check(await thumb('thumbed') === 'smaller', 'made again: the new one');
+  await data.write([{ type: 7, id: 'thumbed' }]);
+  check(await data.thumb('thumbed') === null, 'deleted with its content');
 
   let wrong = 0;
   let lateWrong = 0;
@@ -461,7 +504,7 @@ const valueChecks = (page, { key, sqlite }) => page.evaluate(async ({ key, sqlit
 
   const realRows = await count(key);
 
-  const row = (id, extra = {}) => ({ id, pos: 1, at: 1, data: '{}', ...extra });
+  const row = (id, extra = {}) => ({ id, pos: 1, at: 1, shelves: 0, data: '{}', ...extra });
 
   const put = (chat, rows) => ({ type: 1, chat, rows });
 
@@ -485,6 +528,8 @@ const valueChecks = (page, { key, sqlite }) => page.evaluate(async ({ key, sqlit
       ['a place that is no number', [put('bad', [row('a', { pos: Number.NaN })])]],
       ['an endless place', [put('bad', [row('a', { pos: Infinity })])]],
       ['a time with a fraction', [put('bad', [row('a', { at: 1.5 })])]],
+      ['lists that are no number', [put('bad', [row('a', { shelves: '1); DROP TABLE messages; --' })])]],
+      ['a small picture that is no bytes', [put('bad', [row('a')]), { type: 13, blob: 'b', bytes: 'x' }]],
       ['data that is no text', [put('bad', [row('a', { data: 5 })])]],
       ['a good row then a bad one', [put('bad', [row('a'), row('b', { pos: 'x' })])]],
       ['a good row and a bad delete', [put('bad', [row('a')]), { type: 2, chat: 'bad', ids: [7] }]],
@@ -506,6 +551,10 @@ const valueChecks = (page, { key, sqlite }) => page.evaluate(async ({ key, sqlit
 
     ok(await count('bad') === 0, 'a refused write wrote nothing');
     ok(await refused(data.lastMessages('x'.repeat(65), 5000)), 'reading a bad chat refused');
+
+    for (const bad of [4, -1, 0.5, '0', '0 OR 1=1', 'constructor', null]) {
+      ok(await refused(data.shelfBefore(key, bad, null, 50)), `reading a list there isn't refused: ${bad}`);
+    }
   }
 
   const sneaky = '\' OR \'1\'=\'1';
@@ -811,7 +860,7 @@ const notDownloaded = async () => {
   await browser.close();
 };
 
-// A file of `size` random bytes in the chat, and a map piece, saved as the app saves them.
+// A file of `size` random bytes in the chat, its small picture and a map piece, saved as the app saves them.
 const seedFile = (page, key, size) => page.evaluate(async ({ key, size }) => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
   const chat = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
@@ -848,10 +897,14 @@ const seedFile = (page, key, size) => page.evaluate(async ({ key, size }) => {
   store.dispatch(chat.fileCompleted({ key, id, url: URL.createObjectURL(blob) }));
   await saveFileBytes(key, id, blob);
   await historySaver.flush();
-  await data.write([{ type: 8, id: 'piece-1', bytes: new TextEncoder().encode('a map piece') }]);
+  await data.write([
+    { type: 8, id: 'piece-1', bytes: new TextEncoder().encode('a map piece') },
+    { type: 13, blob: (await data.attachments()).find(row => row.message === id).blob, bytes: bytes.slice(0, 9) },
+  ]);
 }, { key, size });
 
-// The chat's texts, the file's hash read back from storage, and the map piece.
+// The chat's texts, the file's hash read back from storage, its small picture, its place on the files list and the map
+// piece.
 const contentOf = (page, key) => page.evaluate(async (key) => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
   const { loadFileBlob } = await import('/web-rtc-chat/src/core/history/loadFileBlob.ts');
@@ -874,10 +927,13 @@ const contentOf = (page, key) => page.evaluate(async (key) => {
   }
 
   const piece = await data.mapPiece('piece-1');
+  const { blob } = (await data.attachments()).find(row => row.chat === key && row.message === 'file-1');
 
   return {
     texts: list.filter(m => m.kind !== 1).map(m => m.text),
     hash,
+    thumb: [...await data.thumb(blob) ?? []].join(),
+    files: (await data.shelfBefore(key, 1, null, 50)).map(row => row.id).filter(id => id === 'file-1'),
     map: piece && new TextDecoder().decode(piece),
   };
 }, key);
@@ -1210,7 +1266,8 @@ const moving = async () => {
   const before = await contentOf(page, key);
 
   check(
-    (await kvOf(page)).store === INDEXED_DB && !before.hash.startsWith('error') && before.map === 'a map piece',
+    (await kvOf(page)).store === INDEXED_DB && !before.hash.startsWith('error') && before.map === 'a map piece'
+    && before.thumb.length > 8 && before.files.length === 1,
     'saved in IndexedDB, with files and a map piece',
   );
 
@@ -1302,7 +1359,10 @@ const moving = async () => {
     `the next unlock goes on from where it stopped: every piece copied once (${copied} + ${copied2})`,
   );
   check(!(await moveState(page3, key, 'file-1')).moving, 'then the bar goes');
-  check(same(await contentOf(page3, key), before), 'everything moved: texts, the file, the map piece');
+  check(
+    same(await contentOf(page3, key), before),
+    'everything moved: texts, the file, its small picture, the lists, the map piece',
+  );
 
   const names = await idbNames(page3);
 

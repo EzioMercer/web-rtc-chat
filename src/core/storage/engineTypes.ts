@@ -1,3 +1,5 @@
+import type { Shelf } from '../chat/Shelf.ts';
+
 // What the app saves after unlock, behind one interface (see `data`). Two engines keep it: SQLite in the browser's
 // file storage, or IndexedDB where SQLite can't run. Callers never write SQL or touch storage: they read with the
 // engine's fixed reads and write with Change lists, each list all or nothing.
@@ -20,11 +22,13 @@ export enum ValueName {
   Restores = 7,
 }
 
-// A message of a chat: `pos` sorts it among the chat's others, `at` is its time, `data` the message as JSON.
+// A message of a chat: `pos` sorts it among the chat's others, `at` is its time, `shelves` the lists it is on (one bit
+// each: 1 << Shelf), `data` the message as JSON.
 export type MessageRow = {
   id: string;
   pos: number;
   at: number;
+  shelves: number;
   data: string;
 };
 
@@ -66,15 +70,18 @@ export enum ChangeType {
   Attach = 4,
   Detach = 5,
   PutBlob = 6,
-  // Only the row: its content goes after it (see Engine).
+  // The row and its small picture: its content goes after it (see Engine).
   DeleteBlob = 7,
   PutMapPiece = 8,
   DeleteMapPieces = 9,
   ClearMap = 10,
-  // Every value, message, attachment, chat record and content row (not the map): a move starts from nothing.
+  // Every value, message, attachment, chat record, content row and small picture (not the map): a move starts from
+  // nothing.
   ClearRows = 11,
   // A chat's own record (see ChatInfoRow), written with the messages it names (null: it goes).
   SetChatInfo = 12,
+  // A picture's or video's small picture (a JPEG), under its content's id.
+  PutThumb = 13,
 }
 
 export type Change =
@@ -90,7 +97,8 @@ export type Change =
   | { type: ChangeType.DeleteMapPieces; ids: string[] }
   | { type: ChangeType.ClearMap }
   | { type: ChangeType.ClearRows }
-  | { type: ChangeType.SetChatInfo; chat: string; data: string | null };
+  | { type: ChangeType.SetChatInfo; chat: string; data: string | null }
+  | { type: ChangeType.PutThumb; blob: string; bytes: Uint8Array<ArrayBuffer> };
 
 // One storage engine. Rows change only through `write`, a transaction. A file's content is saved apart (see
 // fileStore), before its row, and deleted after it, so a closed tab leaves at most content that no row names, which
@@ -106,6 +114,8 @@ export type Engine = {
   messagesBefore: (chat: string, pos: number, limit: number) => Promise<MessageRow[]>;
   // The `limit` messages right after place `pos` (null: from the first one).
   messagesAfter: (chat: string, pos: number | null, limit: number) => Promise<MessageRow[]>;
+  // The `limit` messages on list `shelf` right before place `pos` (null: its last ones), however far apart they are.
+  shelfBefore: (chat: string, shelf: Shelf, pos: number | null, limit: number) => Promise<MessageRow[]>;
   // The messages with these ids that are saved (in no particular order).
   messagesById: (chat: string, ids: string[]) => Promise<MessageRow[]>;
   // The earliest message written at or after time `at` (ms since 1970), if any.
@@ -116,6 +126,8 @@ export type Engine = {
   chatInfo: () => Promise<ChatInfoRow[]>;
   attachments: () => Promise<SavedAttachment[]>;
   blobs: () => Promise<BlobRow[]>;
+  // The small picture of a content, if one was made.
+  thumb: (blob: string) => Promise<Uint8Array<ArrayBuffer> | null>;
   mapPieceIds: () => Promise<string[]>;
   mapPiece: (id: string) => Promise<Uint8Array<ArrayBuffer> | null>;
   write: (changes: Change[]) => Promise<void>;

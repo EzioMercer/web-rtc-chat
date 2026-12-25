@@ -1,7 +1,7 @@
 # core/history
 
 shareContent (a forwarded file pointing to the same content); saved chats through `data`: messages as rows
-(writeMessages: only those that changed, planMessageWrites: places that only grow), files' content kept once per device
+(messageRow; writeMessages: only those that changed, planMessageWrites: places that only grow), files' content kept once per device
 (saveFileBytes: fingerprints, attachContent, newContent (content being written that no row names yet), removeLostContent
 (what a closed tab left, once the app shows); fileIndex: which content each message has), createPieceWriter (new content
 piece by piece, in any order, saved or kept in memory or only checked: ContentSink; then attachWritten),
