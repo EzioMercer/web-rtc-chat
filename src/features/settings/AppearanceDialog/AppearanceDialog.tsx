@@ -6,6 +6,7 @@ import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { Dialog } from '../../../ui/Dialog/Dialog.tsx';
 import styles from './AppearanceDialog.module.css';
 import { Choices } from './Choices.tsx';
+import { ColorChoice } from './ColorChoice.tsx';
 import { THEME_KEYS } from './THEME_KEYS.ts';
 
 type Props = {
@@ -27,8 +28,8 @@ const ANIMATIONS = [
   { value: AnimationsChoice.Off, title: 'appearance.off' },
 ] as const;
 
-// Light or dark, higher contrast in either, and whether things move: each as the device is set, or chosen. The window
-// itself shows the change at once.
+// Light or dark, the app's colour, higher contrast in either, and whether things move: each as the device is set (the
+// colour: the app's own), or chosen. The window itself shows the change at once.
 export const AppearanceDialog = ({ onBack, onClose }: Props) => {
   const t = useT();
   const dispatch = useAppDispatch();
@@ -43,6 +44,7 @@ export const AppearanceDialog = ({ onBack, onClose }: Props) => {
         chosen={theme}
         onChoose={value => dispatch(chooseTheme({ theme: value }))}
       />
+      <ColorChoice />
       <Choices
         title={t('appearance.contrast')}
         choices={CONTRASTS.map(({ value, title }) => ({ value, title: t(title) }))}

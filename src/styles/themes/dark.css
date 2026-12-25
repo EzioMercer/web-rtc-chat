@@ -24,9 +24,11 @@
   --text-warn: var(--amber-50);
   --text-ok: var(--green-50);
 
-  /* Filled buttons and badges, and what is on them. */
+  /* Filled buttons (accent: in the app's colour, exactly as chosen), small marks in a shade of it that stands out
+     anywhere (ticks, counts, bars), and what is on them. */
   --fill-accent: var(--blue-70);
   --fill-accent-hover: var(--blue-75);
+  --fill-mark: var(--blue-70);
   --fill-danger: var(--red-70);
   --fill-danger-hover: var(--red-75);
   --fill-success: var(--green-75);
@@ -36,14 +38,16 @@
   --fill-online: var(--green-50);
   --fill-waiting: var(--amber-50);
   --fill-lit: var(--navy-80);
+  --text-on-accent: var(--gray-0);
   --text-on-fill: var(--gray-0);
   --text-on-avatar: var(--blue-20);
 
-  /* Lines: between things, around a field, a button, a menu or window, beside what is chosen, and where the
-     keyboard is. */
+  /* Lines: between things, around a field, a button, one in the app's colour (seen only where a chosen colour is too
+     close to the page's), a menu or window, beside what is chosen, and where the keyboard is. */
   --stroke-soft: var(--gray-85);
   --stroke-control: var(--gray-60);
   --stroke-button: var(--gray-70);
+  --stroke-button-accent: transparent;
   --stroke-raised: var(--gray-85);
   --stroke-accent: var(--blue-50);
   --stroke-focus: var(--blue-50);
@@ -80,17 +84,18 @@
   --mine-track: var(--blue-90);
   --mine-lit: var(--blue-90);
 
-  /* The drawn map, and the small text over the real one (its own colours: mapColors). */
-  --map-street: var(--navy-85);
-  --map-block: var(--navy-100);
-  --map-block-other: var(--navy-90);
+  /* The drawn map and the small text over the real one, whose colours are in mapColors. Water stays blue whatever
+     the app's colour: no core colour here that follows it (see core/theme/colors). */
+  --map-street: #2a3862;
+  --map-block: #182343;
+  --map-block-other: #242f4d;
   --map-park: var(--green-100);
-  --map-water: var(--navy-80);
-  --map-road: var(--navy-70);
-  --map-road-edge: var(--navy-100);
+  --map-water: #32447b;
+  --map-road: #485b91;
+  --map-road-edge: #182343;
   --map-shade: rgb(8 12 28 / 0.55);
   --map-pin: var(--red-60);
-  --map-here: var(--blue-60);
-  --map-text: var(--gray-30);
-  --map-halo: var(--gray-95);
+  --map-here: #6c91fe;
+  --map-text: #d5d9e4;
+  --map-halo: #151b2c;
 }

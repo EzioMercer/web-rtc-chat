@@ -22,7 +22,8 @@
 .action {
   min-height: var(--size-tap);
   background: var(--fill-accent);
-  color: var(--text-on-fill);
+  color: var(--text-on-accent);
+  box-shadow: inset 0 0 0 1px var(--stroke-button-accent);
   border: none;
   border-radius: var(--radius-m);
   padding: var(--space-m) var(--space-xl);

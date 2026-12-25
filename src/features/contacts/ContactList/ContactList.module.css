@@ -124,7 +124,7 @@
   height: 1.375rem;
   padding: 0 var(--space-s);
   border-radius: var(--radius-full);
-  background: var(--fill-accent);
+  background: var(--fill-mark);
   color: var(--text-on-fill);
   font-size: var(--font-xs);
   font-weight: 700;

@@ -16,10 +16,10 @@
   width: max-content;
   max-width: calc(100% - 24px);
   padding: var(--space-m) var(--space-xl);
-  border: none;
+  border: 1px solid var(--stroke-button-accent);
   border-radius: var(--radius-full);
   background: var(--fill-accent);
-  color: var(--text-on-fill);
+  color: var(--text-on-accent);
   box-shadow: var(--shadow-l);
   font: inherit;
   font-size: var(--font-l);

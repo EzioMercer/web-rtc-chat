@@ -40,5 +40,6 @@
 
 .selected {
   background: var(--fill-accent);
-  color: var(--text-on-fill);
+  color: var(--text-on-accent);
+  box-shadow: inset 0 0 0 1px var(--stroke-button-accent);
 }

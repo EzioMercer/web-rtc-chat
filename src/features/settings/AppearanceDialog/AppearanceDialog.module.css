@@ -26,3 +26,62 @@
   color: var(--text-soft);
   font-size: var(--font-s);
 }
+
+.colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+}
+
+/* A circle, with room around it for a finger. */
+.color,
+.any {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: var(--size-tap);
+  min-height: var(--size-tap);
+  cursor: pointer;
+}
+
+.color {
+  justify-content: center;
+}
+
+.any {
+  gap: var(--space-l);
+  align-self: flex-start;
+  margin-bottom: var(--space-2xs);
+  /* Its circle under the first one. */
+  padding-inline-start: calc((var(--size-tap) - 2rem) / 2);
+}
+
+/* The browser's own button or colour field, over all of it, unseen: the circle is what shows. */
+.color .pick,
+.any .pick {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.dot {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--media-rainbow);
+}
+
+.chosen {
+  outline: 2px solid var(--text-main);
+  outline-offset: 2px;
+}
+
+.pick:focus-visible + .dot {
+  outline: 3px solid var(--stroke-focus);
+  outline-offset: 2px;
+}

@@ -29,6 +29,6 @@
 /* Only its width changes: it grows from the start of the line in either direction of text. */
 .bar {
   height: 100%;
-  background: var(--fill-accent);
+  background: var(--fill-mark);
   transition: width var(--motion-slow) ease;
 }

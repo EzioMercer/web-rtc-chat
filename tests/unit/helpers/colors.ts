@@ -31,9 +31,21 @@ const parts = (color: string): Rgb => {
   return numbers.slice(0, 3).map(Number) as Rgb;
 };
 
-// A name of a theme (or a core colour) as the colour it ends up being.
-export const themeColor = (look: string) => {
-  const names: Record<string, string> = { ...FIXED, ...properties(read(`themes/${look}.css`)) };
+// What the styles of a chosen colour (colorsCss) set in a theme: the core colours, then the names of the theme.
+const chosenIn = (look: string, css: string) => {
+  const rules = [...css.replace(/^@media [^{]+\{/, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+
+  const set = (is: (selector: string) => boolean) => Object.assign({}, ...rules
+    .filter(([, selector]) => is(selector))
+    .map(([, , body]) => properties(`${body};`))) as Record<string, string>;
+
+  return { core: set(selector => selector === ':root:root'), own: set(selector => selector.includes(`"${look}"`)) };
+};
+
+// A name of a theme (or a core colour) as the colour it ends up being, with the styles of a chosen colour or without.
+export const themeColor = (look: string, css = '') => {
+  const { core, own } = chosenIn(look, css);
+  const names: Record<string, string> = { ...FIXED, ...core, ...properties(read(`themes/${look}.css`)), ...own };
 
   const resolve = (value: string): string => {
     const name = /^var\((--[\w-]+)\)$/.exec(value)?.[1];

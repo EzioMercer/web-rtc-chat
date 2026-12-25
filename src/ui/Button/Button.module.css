@@ -22,8 +22,9 @@
 }
 
 .primary {
+  border-color: var(--stroke-button-accent);
   background: var(--fill-accent);
-  color: var(--text-on-fill);
+  color: var(--text-on-accent);
 }
 
 .primary:hover:enabled {

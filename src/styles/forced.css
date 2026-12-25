@@ -33,6 +33,7 @@
 
     --fill-accent: Highlight;
     --fill-accent-hover: Highlight;
+    --fill-mark: Highlight;
     --fill-danger: Highlight;
     --fill-danger-hover: Highlight;
     --fill-success: Highlight;
@@ -42,12 +43,14 @@
     --fill-online: Highlight;
     --fill-waiting: CanvasText;
     --fill-lit: Mark;
+    --text-on-accent: HighlightText;
     --text-on-fill: HighlightText;
     --text-on-avatar: CanvasText;
 
     --stroke-soft: CanvasText;
     --stroke-control: CanvasText;
     --stroke-button: CanvasText;
+    --stroke-button-accent: transparent;
     --stroke-raised: CanvasText;
     --stroke-accent: Highlight;
     --stroke-focus: Highlight;

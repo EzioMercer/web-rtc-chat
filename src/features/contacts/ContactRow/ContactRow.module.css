@@ -40,7 +40,7 @@
 
 .ticked,
 .ticked:hover {
-  background: color-mix(in srgb, var(--fill-accent) 24%, transparent);
+  background: color-mix(in srgb, var(--fill-mark) 24%, transparent);
 }
 
 /* A line around it, in the themes that have one. */
@@ -128,7 +128,7 @@
   height: 1.375rem;
   padding: 0 var(--space-s);
   border-radius: var(--radius-full);
-  background: var(--fill-accent);
+  background: var(--fill-mark);
   color: var(--text-on-fill);
   font-size: var(--font-xs);
   font-weight: 700;
@@ -173,6 +173,6 @@
 }
 
 .ticked .tick {
-  border-color: var(--fill-accent);
-  background: var(--fill-accent);
+  border-color: var(--fill-mark);
+  background: var(--fill-mark);
 }

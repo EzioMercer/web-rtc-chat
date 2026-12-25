@@ -109,6 +109,7 @@ export const createPage = async (machine: Machine, clock: Clock, network: Networ
   const document = Object.assign(new EventTarget(), {
     visibilityState: 'visible',
     documentElement: { lang: 'en', dir: 'ltr', dataset: {}, style: {} },
+    getElementById: () => null,
     querySelector: () => null,
     querySelectorAll: () => [],
     createElement: () => {

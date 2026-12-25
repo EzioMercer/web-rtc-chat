@@ -1,9 +1,9 @@
 // A call in a window over all other programs (picture-in-picture): two browsers connect by hand-copied codes and call
 // each other. `window`: where a window of our own can float (Chrome, Edge, Firefox on a computer), it has their video,
-// styled, and mute, camera and hang up that work; it stays while chats change, counts as looking while the app is out
-// of sight, and goes with the call. `video`: where only a <video> can (Safari, Android), that floats, also from chat
-// to chat. `none`: where neither can, there is no button. `refused`: it can't be had, and the chat says so. Chromium
-// is all of them: what it has more than the others is taken away.
+// styled, and mute, camera and hang up that work; it follows the app's colour, stays while chats change, counts as
+// looking while the app is out of sight, and goes with the call. `video`: where only a <video> can (Safari, Android),
+// that floats, also from chat to chat. `none`: where neither can, there is no button. `refused`: it can't be had, and
+// the chat says so. Chromium is all of them: what it has more than the others is taken away.
 //   npm run e2e -- floating
 import { chromium } from 'playwright';
 import { answerEcho } from './lib/answerEcho.mjs';
@@ -139,6 +139,20 @@ const inWindow = async (a, b) => {
   await video.waitFor();
   check(await waitFor('their video', 5, plays), 'and on again: it is back');
 
+  // The app's colour chosen meanwhile, and the app's own again.
+  const chosen = color => dispatch(b, 'store/thunks/theme/chooseColor.ts', 'chooseColor', color);
+
+  const blue = () => win.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--blue-70'));
+
+  const own = await blue();
+
+  await chosen('#d81b60');
+
+  const pink = await blue();
+
+  await chosen('#3f60de');
+  check(own === '#3f60de' && pink !== own && await blue() === own, `the app's colour is followed (${own}, ${pink})`);
+
   // Closed with the bar's button, as with the browser's own.
   await button(b, CLOSE).click();
   check(await waitFor('closed', 5, () => win.isClosed()), 'the bar\'s button closes it');
@@ -163,7 +177,8 @@ const inWindow = async (a, b) => {
 
   await third.locator('video').waitFor();
   check(await small(b).count() === 0, 'the browser may open it by itself');
-  await third.getByRole('button', { name: 'Hang up' }).click();
+  // The window goes as it is clicked, sometimes before the click is done.
+  await third.getByRole('button', { name: 'Hang up' }).click().catch(() => undefined);
   await end(a).waitFor({ state: 'detached' });
   check(await waitFor('closed', 5, () => third.isClosed()), 'hung up there: the call ends, and the window with it');
   check(!await offered(b), 'and it isn\'t offered any more');

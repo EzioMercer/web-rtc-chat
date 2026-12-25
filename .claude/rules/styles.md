@@ -21,7 +21,14 @@ paths:
   the same names, that nothing else is used, and the contrast of every pair of text and surface: add new pairs there).
 - Our bubble gives the ordinary names other values (`.mine` in MessageRow: `--text-soft` is `--mine-text-soft` in it),
   so what is drawn in a bubble needn't know whose it is.
-- A theme is only a list of names, so custom ones need no change in any component.
+- The app's colour can be chosen (`ThemeSettings.colors`; null: our own blue, the values in the files as they are).
+  `colorsCss` (`core/theme/colors`) makes the page's `<style id="colors">` from it: every blue, navy, grey and violet
+  core colour in its hue, each exactly as bright as ours (WCAG's luminance), so every contrast stays; and in light and
+  dark the colour itself on buttons and our bubbles, with white or black words. It is saved with the choice, for the
+  first paint, and made again after an update (`refreshColors`). So: a button in the app's colour is `--fill-accent`
+  with `--text-on-accent` and a line of `--stroke-button-accent` (seen when it is too close to the page's colour); a
+  small mark (tick, count, bar) is `--fill-mark` with `--text-on-fill`; a name that must not follow it (the map's) uses
+  none of those core colours. `themes.test.ts` checks every pair with hundreds of chosen colours.
 - In a palette forced by the system (`forced-colors`) `forced.css` gives every name one of the system's colours; what
   only a pale colour tells apart (an avatar) gets a line there: `--stroke-forced`, or an outline.
 - What is chosen in a list has a shade (`--surface-selected`) and a line around it (`--stroke-selected`,

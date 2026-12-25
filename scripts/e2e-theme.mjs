@@ -1,14 +1,17 @@
 // The app's look, in Chromium, Firefox and WebKit: the device's (light or dark, higher contrast, animations) followed
 // from the first paint and as it changes; Settings, Appearance: theme, higher contrast and animations chosen, shown at
 // once, kept after a reload with no other theme painted first, whatever the device; System again leaving nothing
-// saved; a call always dark; Delete everything and a temporary identity leaving nothing; with animations off windows
-// open at once and a GIF in a chat stands still; the names there are in a forced palette (Windows' high contrast).
+// saved; the app's colour, a ready one or any from the browser's picker: exactly it on a button with words that can be
+// read, a shade of it with higher contrast, there from the first paint, gone with the app's own again; a call always
+// dark; Delete everything and a temporary identity leaving nothing; with animations off windows open at once and a GIF
+// in a chat stands still; the names there are in a forced palette (Windows' high contrast).
 //   npm run e2e -- theme [--shots=folder]
 import { chromium, firefox, webkit } from 'playwright';
 import { APP_URL } from './lib/address.mjs';
 import { SHOTS } from './lib/shots.mjs';
 import { createIdentity } from './lib/createIdentity.mjs';
 import { runParts } from './lib/runParts.mjs';
+import { soon } from './lib/soon.mjs';
 import { report } from './report.mjs';
 
 const KEY = 'web-rtc-chat:theme';
@@ -57,6 +60,96 @@ const is = async (page, name, what) => {
   check(shown === name, `${what}: ${name} (${shown})`);
   check(name.startsWith('dark') ? light < 60 : light > 200, `${what}: drawn so (${Math.round(light)})`);
   check(same, `${what}: the browser's own bars in the top bar's colour`);
+};
+
+// The Add contact button: its colour and its words', and the line around it, if it has one.
+const button = page => page.getByRole('button', { name: 'Add contact' }).evaluate((element) => {
+  const { backgroundColor, color, borderTopColor } = getComputedStyle(element);
+
+  return { back: backgroundColor, words: color, line: borderTopColor !== 'rgba(0, 0, 0, 0)' };
+});
+
+const WHITE = 'rgb(255, 255, 255)';
+const BLACK = 'rgb(0, 0, 0)';
+const PINK = 'rgb(216, 27, 96)';
+const YELLOW = 'rgb(255, 214, 10)';
+const OWN = 'rgb(63, 96, 222)';
+
+// The button once its colour is as wanted (it fades into it), or as it is after three seconds.
+const buttonOnce = async (page, wanted) => {
+  await soon(async () => wanted((await button(page)).back), 3000);
+
+  return button(page);
+};
+
+// The app's colour, on a light device, with Settings closed before and after.
+const colour = async (page, name) => {
+  const open = async () => {
+    await openAppearance(page);
+
+    return page.getByRole('group', { name: 'Colour' });
+  };
+
+  const close = () => page.keyboard.press('Escape').then(() => page.keyboard.press('Escape'));
+
+  const own = await button(page);
+
+  let group = await open();
+
+  check(await group.getByLabel('Blue').isChecked(), 'the app\'s own blue at first');
+  await group.getByLabel('Pink').check();
+
+  const pink = await buttonOnce(page, back => back === PINK);
+
+  check(
+    pink.back === PINK && pink.words === WHITE && !pink.line,
+    `Pink: on the button, with white words (${JSON.stringify(pink)})`,
+  );
+  await is(page, 'light', 'in pink');
+  await shot(page, `${name}-window-pink`);
+
+  await group.getByLabel('Any colour').fill('#ffd60a');
+
+  const yellow = await buttonOnce(page, back => back === YELLOW);
+
+  check(
+    yellow.back === YELLOW && yellow.words === BLACK && yellow.line,
+    `any colour: exactly it, with black words and a line around it (${JSON.stringify(yellow)})`,
+  );
+  check(await group.getByRole('radio', { checked: true }).count() === 0, 'none of the ready ones is chosen');
+  await shot(page, `${name}-window-yellow`);
+  await page.getByRole('group', { name: 'Higher contrast' }).getByLabel('On').check();
+
+  const strong = await buttonOnce(page, back => back !== YELLOW);
+
+  check(
+    strong.back !== YELLOW && strong.words === WHITE,
+    `with higher contrast a shade of it (${JSON.stringify(strong)})`,
+  );
+  await page.getByRole('group', { name: 'Higher contrast' }).getByLabel('Off').check();
+  await close();
+  await page.reload();
+  await page.getByRole('button', { name: 'Settings', exact: true }).waitFor();
+  check((await button(page)).back === YELLOW, 'kept after a reload');
+  check(await page.evaluate(() => window.colouredEarly), 'and there before the app\'s code');
+
+  if (name === 'chromium') {
+    await page.emulateMedia({ forcedColors: 'active' });
+    check(
+      (await buttonOnce(page, back => back !== YELLOW)).back !== YELLOW,
+      'a palette forced by the system stays the system\'s',
+    );
+    await page.emulateMedia({ forcedColors: 'none' });
+  }
+
+  group = await open();
+  await group.getByLabel('Blue').check();
+
+  const again = await buttonOnce(page, back => back === OWN);
+
+  check(JSON.stringify(again) === JSON.stringify(own), 'Blue again: as it was');
+  check(!(await saved(page) ?? '').includes('#'), 'and no colour saved');
+  await close();
 };
 
 // Two frames, red and blue, over and over: 8 x 8 pixels.
@@ -122,6 +215,10 @@ const run = async (type) => {
           window.looks.push(look);
         }
       }).observe(document, { attributes: true, childList: true, subtree: true, attributeFilter: ['data-theme'] });
+      // The page is read, and its scripts (the app) come next.
+      document.addEventListener('readystatechange', () => {
+        window.colouredEarly ??= Boolean(document.getElementById('colors')?.textContent);
+      });
     });
 
     const page = await context.newPage();
@@ -183,8 +280,11 @@ const run = async (type) => {
     await moves(page, true, 'On chosen, also on a device asking for fewer');
     await shot(page, `${name}-window-light`);
 
-    // A call is dark in any theme, also around the videos.
     await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await colour(page, name);
+
+    // A call is dark in any theme, also around the videos.
     await page.evaluate(async () => {
       const { store } = await import('/web-rtc-chat/src/store/store.ts');
       const { callStarted } = await import('/web-rtc-chat/src/store/call/callSlice.ts');

@@ -44,11 +44,14 @@
   --text-warn: var(--mine-text-warn);
   --text-ok: var(--mine-text-ok);
   --fill-accent: var(--mine-fill);
+  --fill-mark: var(--mine-fill);
+  --text-on-accent: var(--mine-text-on-fill);
   --text-on-fill: var(--mine-text-on-fill);
   --fill-track: var(--mine-track);
   --fill-lit: var(--mine-lit);
   --stroke-soft: color-mix(in srgb, var(--mine-control) 45%, transparent);
   --stroke-control: var(--mine-control);
+  --stroke-button-accent: transparent;
   --stroke-accent: var(--mine-stroke-accent);
   --stroke-focus: var(--mine-text);
 
@@ -178,7 +181,7 @@
 }
 
 .swipeArrow.ready {
-  background: var(--fill-accent);
+  background: var(--fill-mark);
   color: var(--text-on-fill);
 }
 
@@ -276,7 +279,7 @@
 }
 
 .ticked {
-  background: color-mix(in srgb, var(--fill-accent) 16%, transparent);
+  background: color-mix(in srgb, var(--fill-mark) 16%, transparent);
 }
 
 .tick {
@@ -295,8 +298,8 @@
 }
 
 .ticked .tick {
-  border-color: var(--fill-accent);
-  background: var(--fill-accent);
+  border-color: var(--fill-mark);
+  background: var(--fill-mark);
 }
 
 /* The reactions under the content, with the time's room at their end when it sits in the corner (see .room). */

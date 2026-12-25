@@ -1,6 +1,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { colorsCss } from '../../src/core/theme/colors/colorsCss.ts';
+import { FOLLOWING } from '../../src/core/theme/colors/config.ts';
+import { coreColors } from '../../src/core/theme/colors/coreColors.ts';
+import { followingColors } from '../../src/core/theme/colors/followingColors.ts';
+import { OWN_COLOR } from '../../src/core/theme/config.ts';
 import { Look } from '../../src/core/theme/types.ts';
+import { READY_COLORS } from '../../src/features/settings/AppearanceDialog/READY_COLORS.ts';
 import { mapColors } from '../../src/features/location/RealMap/mapColors.ts';
 import { contrast, themeColor, themeFile, themeNames } from './helpers/colors.ts';
 
@@ -27,9 +33,9 @@ const WORDS: [string, string[]][] = [
   ['text-danger', [...surfaces(PLAIN), 'surface-hover', 'theirs-surface', 'theirs-soft']],
   ['text-warn', [...surfaces([...PLAIN, 'warn']), 'theirs-surface', 'theirs-soft']],
   ['text-ok', surfaces(PLAIN)],
+  ['text-on-accent', ['fill-accent', 'fill-accent-hover']],
   ['text-on-fill', [
-    'fill-accent',
-    'fill-accent-hover',
+    'fill-mark',
     'fill-danger',
     'fill-danger-hover',
     'fill-success',
@@ -51,7 +57,7 @@ const GRAPHICS: [string, string[]][] = [
   ['stroke-control', surfaces(['app', 'panel', 'field', 'raised', 'soft'])],
   ['stroke-accent', surfaces(['panel', 'chat', 'field', 'selected'])],
   ['stroke-focus', surfaces([...PLAIN, ...STATES])],
-  ['fill-accent', surfaces(['panel'])],
+  ['fill-mark', surfaces(['panel'])],
   ['fill-online', surfaces(['panel', 'selected'])],
   ['fill-waiting', surfaces(['panel'])],
   ['mine-text-ok', ['mine-surface']],
@@ -61,8 +67,8 @@ const GRAPHICS: [string, string[]][] = [
   ['media-text', ['map-pin']],
 ];
 
-const tooLow = (look: Look, pairs: [string, string[]][], least: number) => {
-  const color = themeColor(look);
+const tooLow = (look: Look, pairs: [string, string[]][], least: number, css = '') => {
+  const color = themeColor(look, css);
 
   return pairs.flatMap(([front, backs]) => backs
     .map(back => ({ pair: `${front} on ${back}`, ratio: contrast(color(front), color(back)) }))
@@ -70,16 +76,32 @@ const tooLow = (look: Look, pairs: [string, string[]][], least: number) => {
     .map(({ pair, ratio }) => `${pair}: ${ratio.toFixed(2)}`));
 };
 
+// A button in the app's colour stands out itself, or the line around it does.
+const buttonShows = (look: Look, css = '') => {
+  const color = themeColor(look, css);
+  const line = color('stroke-button-accent');
+
+  return contrast(line === 'transparent' ? color('fill-accent') : line, color('surface-panel')) >= GRAPHIC;
+};
+
+// In the themes with higher contrast: the lines between things, and around what is chosen, told apart from the
+// keyboard's, which comes in its place, without seeing colours.
+const weakLines = (look: Look, css = '') => [
+  ...tooLow(look, [['stroke-soft', surfaces(['app', 'panel', 'chat', 'field', 'raised'])]], AAA, css),
+  ...tooLow(look, [['stroke-selected', surfaces(['panel', 'raised'])]], AA, css),
+  ...tooLow(look, [['stroke-selected', ['surface-selected', 'stroke-focus']]], GRAPHIC, css),
+];
+
 describe('themes', () => {
   it('every theme gives a colour to the same names', () => {
     LOOKS.forEach(look => expect(themeNames(look)).toEqual(themeNames(Look.Light)));
   });
 
-  it('is made only of the core colours, but for shadows and shades', () => {
+  it('is made only of the core colours, but for shadows, shades and the map', () => {
     LOOKS.forEach((look) => {
       const literals = [...themeFile(look).matchAll(/(--[\w-]+):[^;]*(?:#[0-9a-f]{3,8}\b|rgb\()/g)].map(([, name]) => name);
 
-      expect(literals.filter(name => !/shadow|shade/.test(name))).toEqual([]);
+      expect(literals.filter(name => !/shadow|shade|map/.test(name))).toEqual([]);
     });
   });
 
@@ -93,14 +115,69 @@ describe('themes', () => {
 
   it.each(LOOKS)('%s: marks, edges and the focus stand out', (look) => {
     expect(tooLow(look, GRAPHICS, GRAPHIC)).toEqual([]);
+    expect(buttonShows(look)).toBe(true);
   });
 
   it.each(LOOKS.filter(higher))('%s: lines show what is chosen and where a part ends', (look) => {
     expect(themeColor(look)('line-selected')).toBe('2px');
-    expect(tooLow(look, [['stroke-soft', surfaces(['app', 'panel', 'chat', 'field', 'raised'])]], AAA)).toEqual([]);
-    expect(tooLow(look, [['stroke-selected', surfaces(['panel', 'raised'])]], AA)).toEqual([]);
-    // The keyboard's line comes in its place: told apart without seeing colours.
-    expect(tooLow(look, [['stroke-selected', ['surface-selected', 'stroke-focus']]], GRAPHIC)).toEqual([]);
+    expect(weakLines(look)).toEqual([]);
+  });
+});
+
+describe('a chosen colour', () => {
+  // Every mix of a few amounts of red, green and blue: greys, pale, dark and shining ones, black and white.
+  const AMOUNTS = ['00', '24', '5d', '80', 'b9', 'e8', 'ff'];
+  const chosen = AMOUNTS.flatMap(red => AMOUNTS.flatMap(green => AMOUNTS.map(blue => `#${red}${green}${blue}`)));
+  const ready = READY_COLORS.map(({ color }) => color);
+
+  it.each(LOOKS)('%s: every text can be read, and marks, edges and buttons stand out, whichever it is', (look) => {
+    const low = [...ready, ...chosen].flatMap((color) => {
+      const css = colorsCss(color);
+
+      return [
+        ...tooLow(look, WORDS, higher(look) ? AAA : AA, css),
+        ...tooLow(look, WORDS.slice(0, 1), AAA, css),
+        ...tooLow(look, GRAPHICS, GRAPHIC, css),
+        ...(buttonShows(look, css) ? [] : ['a button is lost']),
+        ...(higher(look) ? weakLines(look, css) : []),
+      ].map(what => `${color}: ${what}`);
+    });
+
+    expect(low).toEqual([]);
+  });
+
+  it('is on the buttons and our bubbles as it is, but with higher contrast in a shade of it', () => {
+    const css = colorsCss('#ffd60a');
+
+    expect([Look.Light, Look.Dark].flatMap(look => ['fill-accent', 'mine-surface'].map(themeColor(look, css))))
+      .toEqual(Array(4).fill('#ffd60a'));
+    expect(themeColor(Look.Light, css)('text-on-accent')).toBe('#000000');
+    expect(themeColor(Look.LightContrast, css)('fill-accent')).toBe(followingColors('#ffd60a')['--blue-90']);
+  });
+
+  it('gives white words to every ready colour', () => {
+    expect(ready.filter(color => themeColor(Look.Light, colorsCss(color))('text-on-accent') !== '#ffffff')).toEqual([]);
+  });
+
+  it('leaves the maps, and what is red, green or amber, as they are', () => {
+    const kept = themeNames(Look.Light).filter(name => /^--(map-|fill-(danger|success|online|waiting)|text-(danger|warn|ok)$)/.test(name));
+
+    expect(kept.length).toBeGreaterThan(15);
+    LOOKS.forEach(look => kept.map(name => name.slice(2)).forEach(name => (
+      expect(themeColor(look, colorsCss('#ffd60a'))(name)).toBe(themeColor(look)(name)))));
+  });
+
+  // Or a colour just beside our own would change the whole app.
+  it('gives our own colours back when it is our own', () => {
+    const parts = (color: string) => [1, 3, 5].map(at => parseInt(color.slice(at, at + 2), 16));
+
+    const far = Object.entries(followingColors(OWN_COLOR)).filter(([name, color]) => (
+      parts(color).some((part, at) => Math.abs(part - parts(coreColors[name])[at]) > 6)));
+
+    expect(coreColors['--blue-70']).toBe(OWN_COLOR);
+    expect(far).toEqual([]);
+    expect(Object.keys(coreColors).filter(name => FOLLOWING.test(name)).length)
+      .toBe(Object.keys(followingColors(OWN_COLOR)).length + 2);
   });
 });
 
@@ -122,6 +199,7 @@ describe('a forced palette (forced.css)', () => {
     expect(names.filter(({ name, value }) => !name.startsWith('--line-') && !system.includes(value))).toEqual([]);
     expect(names.filter(({ name }) => name.endsWith('on-fill')).map(({ value }) => value))
       .toEqual(['HighlightText', 'HighlightText']);
+    expect(names.find(({ name }) => name === '--text-on-accent')?.value).toBe('HighlightText');
   });
 });
 

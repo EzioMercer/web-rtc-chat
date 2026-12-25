@@ -8,8 +8,9 @@
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#151b2c" media="(prefers-color-scheme: dark)">
   <script>
-    // The theme, and whether things move, before the first paint, so the page never flashes in the other one: as chosen
-    // (see early.ts and saveTheme), or as the device is set. The same rules as lookFor and motionFor in src/core/theme.
+    // The theme, its colour and whether things move, before the first paint, so the page never flashes in another one: as
+    // chosen (see early.ts and saveTheme), or as the device is set. The same rules as lookFor, motionFor and showColors in
+    // src/core/theme.
     (() => {
       let saved = '';
 
@@ -19,7 +20,8 @@
         // No storage allowed: as the device is set.
       }
 
-      const [theme, contrast, animations] = saved.split(',');
+      const [choices, css] = saved.split('\n');
+      const [theme, contrast, animations] = choices.split(',');
       const dark = theme === '2' || (theme !== '1' && matchMedia('(prefers-color-scheme: dark)').matches);
       const more = contrast === '1' || (contrast !== '2' && matchMedia('(prefers-contrast: more)').matches);
 
@@ -29,6 +31,14 @@
 
       page.theme = (dark ? 'dark' : 'light') + (more ? '-contrast' : '');
       page.motion = still ? 'off' : 'on';
+
+      if (css) {
+        const style = document.createElement('style');
+
+        style.id = 'colors';
+        style.textContent = css;
+        document.head.append(style);
+      }
     })();
   </script>
   <script>

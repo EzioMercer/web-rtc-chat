@@ -1,5 +1,5 @@
-// What the very first paint needs, before any of the app's code: the theme chosen, or the page would flash in the
-// other one. Only localStorage can be read that early (by the script in index.html, under the same key). Not
+// What the very first paint needs, before any of the app's code: the theme and colour chosen, or the page would flash
+// in another one. Only localStorage can be read that early (by the script in index.html, under the same key). Not
 // encrypted: it is the app's setting, nothing the user wrote. A browser that allows no storage just doesn't keep it.
 const THEME_KEY = 'web-rtc-chat:theme';
 

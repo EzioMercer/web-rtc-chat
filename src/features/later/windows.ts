@@ -12,3 +12,5 @@ export { MapWindow } from '../location/MapWindow/MapWindow.tsx';
 export { ManualPane } from '../manual/ManualPane/ManualPane.tsx';
 export { LegalDialog } from '../settings/LegalDialog/LegalDialog.tsx';
 export { SettingsDialog } from '../settings/SettingsDialog/SettingsDialog.tsx';
+// Not a window, but made of what one of them needs (Appearance) and a start doesn't.
+export { refreshColors } from '../../store/thunks/theme/refreshColors.ts';

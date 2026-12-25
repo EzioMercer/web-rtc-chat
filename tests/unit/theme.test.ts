@@ -2,6 +2,11 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isSaving } from '../../src/core/history/isSaving.ts';
+import type { RootState } from '../../src/store/store.ts';
+import { chooseColor } from '../../src/store/thunks/theme/chooseColor.ts';
+import { refreshColors } from '../../src/store/thunks/theme/refreshColors.ts';
+import { colorsCss } from '../../src/core/theme/colors/colorsCss.ts';
+import { COLORS_STYLE } from '../../src/core/theme/config.ts';
 import { darkLook } from '../../src/core/theme/darkLook.ts';
 import { lookFor } from '../../src/core/theme/lookFor.ts';
 import { motionFor } from '../../src/core/theme/motionFor.ts';
@@ -17,12 +22,18 @@ import {
 } from '../../src/core/theme/types.ts';
 
 vi.mock('../../src/core/history/isSaving.ts', () => ({ isSaving: vi.fn(() => true) }));
+vi.mock('../../src/store/thunks/theme/chooseColor.ts', () => ({ chooseColor: vi.fn() }));
 
 const THEMES = [ThemeChoice.System, ThemeChoice.Light, ThemeChoice.Dark];
 const CONTRASTS = [ContrastChoice.System, ContrastChoice.On, ContrastChoice.Off];
 const ANIMATIONS = [AnimationsChoice.System, AnimationsChoice.On, AnimationsChoice.Off];
 
-const SYSTEM = { theme: ThemeChoice.System, contrast: ContrastChoice.System, animations: AnimationsChoice.System };
+const SYSTEM = {
+  theme: ThemeChoice.System,
+  contrast: ContrastChoice.System,
+  animations: AnimationsChoice.System,
+  colors: null,
+};
 
 // The browser's storage, as a map.
 const storage = () => {
@@ -46,7 +57,12 @@ const blocked = {
 const firstPaint = (localStorage: object, { dark, contrast, still }: DeviceLook) => {
   const page = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
   const script = /<script>([\s\S]*?)<\/script>/.exec(page)?.[1] ?? '';
-  const document = { documentElement: { dataset: {} as Record<string, string> } };
+  const styles: { id: string; textContent: string }[] = [];
+  const document = {
+    documentElement: { dataset: {} as Record<string, string> },
+    createElement: () => ({}),
+    head: { append: (style: { id: string; textContent: string }) => styles.push(style) },
+  };
 
   const matchMedia = (query: string) => ({
     matches: (query.includes('contrast') && contrast)
@@ -56,7 +72,7 @@ const firstPaint = (localStorage: object, { dark, contrast, still }: DeviceLook)
 
   runInNewContext(script, { document, localStorage, matchMedia });
 
-  return document.documentElement.dataset;
+  return { ...document.documentElement.dataset, ...(styles.length && { styles }) };
 };
 
 afterEach(() => vi.unstubAllGlobals());
@@ -84,7 +100,7 @@ describe('the theme shown', () => {
   it('is the same before the first paint as after, for every choice and device', () => {
     const both = [false, true];
     const settings = THEMES.flatMap(theme => (
-      CONTRASTS.flatMap(contrast => ANIMATIONS.map(animations => ({ theme, contrast, animations })))));
+      CONTRASTS.flatMap(contrast => ANIMATIONS.map(animations => ({ ...SYSTEM, theme, contrast, animations })))));
     const devices = both.flatMap(dark => both.flatMap(contrast => both.map(still => ({ dark, contrast, still }))));
 
     for (const chosen of settings) {
@@ -126,6 +142,38 @@ describe('the theme shown', () => {
     expect(localStorage.saved.size).toBe(1);
     saveTheme(SYSTEM);
     expect(localStorage.saved.size).toBe(0);
+  });
+
+  it('keeps the colour chosen with the styles made from it, there from the first paint', () => {
+    const localStorage = storage();
+    const colors = { main: '#d81b60', css: colorsCss('#d81b60') };
+    const device = { dark: false, contrast: false, still: false };
+
+    vi.stubGlobal('localStorage', localStorage);
+    saveTheme({ ...SYSTEM, colors });
+    expect(readTheme()).toEqual({ ...SYSTEM, colors });
+    expect(firstPaint(localStorage, device))
+      .toEqual({ theme: Look.Light, motion: Motion.On, styles: [{ id: COLORS_STYLE, textContent: colors.css }] });
+
+    ['0,0,0,red\nx{}', '0,0,0,#d81b60', '0,0,0,#D81B60;\nx{}'].forEach((odd) => {
+      localStorage.setItem([...localStorage.saved.keys()][0], odd);
+      expect(readTheme()).toEqual(SYSTEM);
+    });
+  });
+
+  it('makes a colour\'s styles again after an update that makes them differently', () => {
+    const look = (css: string | null) => {
+      const theme = { ...SYSTEM, colors: css === null ? null : { main: '#d81b60', css } };
+
+      vi.mocked(chooseColor).mockClear();
+      refreshColors()(vi.fn(), () => ({ theme }) as RootState, undefined);
+
+      return vi.mocked(chooseColor).mock.calls;
+    };
+
+    expect(look('as another version made them')).toEqual([['#d81b60']]);
+    expect(look(colorsCss('#d81b60'))).toEqual([]);
+    expect(look(null)).toEqual([]);
   });
 
   it('keeps nothing for a temporary identity', () => {

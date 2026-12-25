@@ -124,6 +124,9 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   Settings), then works offline too. Remove the ones you don't need
 - 🎨 **Light and dark themes**: as your device is set, or the one you choose (Settings → Appearance), each also in a
   **higher contrast** version with stronger text and clear lines around everything. The maps follow the theme too
+- 🖌️ **Your own colour**: one of the ready ones or any you pick (Settings → Appearance). Buttons and your messages are
+  exactly that colour (with higher contrast, a stronger shade of it), everything around them is made from it, and the
+  text on it can always be read
 - 🧘 **Animations** can be turned off, also in moving pictures (GIFs stay still until you open them); by default as your
   device asks
 - ♿ **For everyone**: everything works by keyboard alone (arrows move between messages, in menus, the emojis and the
@@ -387,9 +390,9 @@ says the map is drawn, with a link to the real one.
     protection" the key that opens it is saved right next to it, so anyone with a copy of the browser's files can read
     everything. **Delete identity, contacts and chats** (Settings → Chats and backup) deletes both databases and every
     saved file.
-  - Only the app's language and appearance (theme, contrast, animations), if you chose them, are saved unencrypted,
-    because the first screen needs them before unlocking. They are the app's settings, nothing you wrote. So is the list of languages downloaded to the
-    device.
+  - Only the app's language and appearance (theme, colour, contrast, animations), if you chose them, are saved
+    unencrypted, because the first screen needs them before unlocking. They are the app's settings, nothing you wrote.
+    So is the list of languages downloaded to the device.
     The language files come from the app's own site (GitHub Pages), like the rest of the app, so it can see which
     one was downloaded; nothing is sent anywhere else.
   - Each saved record and piece is bound to its place, so they can't be swapped around. A saved file is decrypted

@@ -33,7 +33,7 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   it says, mute, hang up), the small video (dragged by mouse and keyboard, never over the bars, a tap back to the call,
   closed: their video isn't sent after 10 seconds), a call coming in. `wide` and `phone`, Chromium and WebKit;
   screenshots.
-- `scripts/e2e-floating.mjs`: the call in a floating window. `window`: ours (its video, buttons and looks, kept from
+- `scripts/e2e-floating.mjs`: the call in a floating window. `window`: ours (its video, buttons and looks, the app's colour followed, kept from
   chat to chat, their video coming while the app is out of sight, closed by the button, by the browser and with the
   call, offered to the browser only while there is video); `video`: where only a `<video>` floats; `none`: no button;
   `refused`: said in the chat. Chromium with things taken away. That Chrome opens it by itself can't be seen here: its
@@ -118,7 +118,9 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
 - `scripts/e2e-theme.mjs`: in Chromium, Firefox and WebKit, the device's theme, contrast and
   animations followed from the first paint and as they change, Settings → Appearance shown at once and kept after a
   reload (no other theme painted first), whatever the device; System again, Delete everything and a temporary identity
-  leaving nothing saved; a call always dark; with animations off windows opening at once and a GIF standing still; screenshots.
+  leaving nothing saved; the app's colour, a ready one and any: exactly it on a button, a shade of it with higher
+  contrast, there from the first paint, blue again as it was; a call always dark; with animations off windows opening at
+  once and a GIF standing still; screenshots.
 - `scripts/e2e-formats.mjs`: in Chromium, Firefox and WebKit, patterns, a month next to a day,
   each choice, the device's region, digits, sizes, day labels, Azerbaijani's words where Chrome lacks them; then the
   Formats window, a custom pattern, a chat following a change at once, kept after a reload, countries named in the

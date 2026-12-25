@@ -127,8 +127,8 @@
 
 .face {
   border: 2px solid var(--media-text);
-  background: var(--fill-accent);
-  color: var(--media-text);
+  background: var(--fill-mark);
+  color: var(--text-on-fill);
 }
 
 .pulse {

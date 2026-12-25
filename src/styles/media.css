@@ -16,6 +16,9 @@
   /* Under a pin, and around what stands on a map. */
   --media-shade: rgb(0 0 0 / 0.45);
 
+  /* Any colour at all: what opens the colour picker. */
+  --media-rainbow: conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
+
   /* Behind a QR code: cameras read black on white best. */
   --media-code: #fff;
 }

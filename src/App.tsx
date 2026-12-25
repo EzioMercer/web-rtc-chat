@@ -33,9 +33,11 @@ export const App = () => {
   // Once the first screen shows, so opening a window never waits for its file.
   useEffect(() => {
     if (showing) {
-      whenIdle(() => void laterWindows.load().catch(() => undefined));
+      whenIdle(() => void laterWindows.load()
+        .then(({ refreshColors }) => dispatch(refreshColors()))
+        .catch(() => undefined));
     }
-  }, [showing]);
+  }, [dispatch, showing]);
 
   const screen = () => {
     switch (phase) {

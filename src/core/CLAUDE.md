@@ -38,7 +38,8 @@ Folders without a CLAUDE.md of their own:
 - `crypto/` small WebCrypto helpers
 - `theme/` what is chosen (ThemeChoice, ContrastChoice, AnimationsChoice) and what is shown (Look: the names in
   styles/themes; Motion): lookFor, motionFor, watchDevice (the device's own settings), showLook (puts them on the page),
-  darkLook, readTheme / saveTheme
+  darkLook, readTheme / saveTheme, showColors (a chosen colour's styles). colors/: colorsCss makes those from the colour:
+  followingColors (our core colours in its hue, as bright as ours) and exactColors (what stands on the colour itself)
 - `turn/, update/, map/fetchMapFile.ts, time/askSource.ts, places/searchPlaces.ts` the only modules allowed to fetch
   (lint enforces it)
 - `places/` finding a place by its address: searchPlaces (Nominatim, one search at a time at least SEARCH_GAP_MS apart,
