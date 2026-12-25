@@ -561,6 +561,8 @@
   "contact.blocked": "Blocked",
   "contact.blockedName": "{name}, blocked",
   "contact.options": "Options for {name}",
+  "contactPage.title": "Contact info",
+  "contactPage.theirName": "Their own name",
   "pick.more": "More actions",
   "contacts.removeChats.title": {
     "one": "Delete {count} chat?",

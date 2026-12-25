@@ -26,6 +26,16 @@
   margin-inline-end: var(--space-xs);
 }
 
+/* The picture and the titles: all of it opens the contact's page (.open covers it). */
+.who {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: var(--size-tap);
+  display: flex;
+  align-items: center;
+}
+
 .titles {
   flex: 1;
   min-width: 0;
@@ -46,9 +56,34 @@
   margin: 0;
   font-size: inherit;
   font-weight: 600;
+}
+
+/* Too long for its place. On the button itself, not around it, which would cut its outline off. */
+.cut {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.open {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.open::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.open:hover {
+  color: var(--text-accent);
 }
 
 .mood {

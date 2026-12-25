@@ -574,6 +574,8 @@
   "contact.blocked": "Bloqueado",
   "contact.blockedName": "{name}, bloqueado",
   "contact.options": "Opciones de {name}",
+  "contactPage.title": "Información del contacto",
+  "contactPage.theirName": "Nombre que se puso",
   "pick.more": "Más acciones",
   "contacts.removeChats.title": {
     "one": "¿Eliminar {count} chat?",

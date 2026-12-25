@@ -36,18 +36,22 @@ paths:
   (`ProfileState.hidden`, `ProfilePart`: the name is first and last together; Settings → Privacy, Nobody) is sent as
   none, so their device removes it as it does a removal and can't tell it from one never set; `setHidden` tells
   everyone connected, the others hear it when they connect.
-  The same for every contact (per contact waits for a contact's own page, see TODO). A restore brings back the
+  The same for every contact (per contact is still to do, see TODO). A restore brings back the
   backup's choices only with the parts it brings back (`restoredProfile`). Theirs is `Contact.firstName` / `lastName` /
-  `picture` / `mood` / `phone` / `about` / `birthday`; the mood is shown after their name in the contact list and the
-  chat header. `Contact.name` is ours for them, '' when we left it empty: then their own name is shown (`shownName`;
+  `picture` / `mood` / `phone` / `about` / `birthday`, all shown on their page; the mood also after their name in the
+  contact list and the chat header. `Contact.name` is ours for them, '' when we left it empty: then their own name is shown (`shownName`;
   `contactName` says "New contact" until it comes).
+- **A contact's page** (`ContactDialog`, `ui.contactPage`, not saved): opened from the chat's header or a chat's menu,
+  drawn by `Messenger`, not by what opened it: archiving moves or removes the contact's row, and the page must stay. The
+  same actions as the menu's (`useContactActions`); deleting the contact closes it. The phone rules (libphonenumber) are
+  loaded only by a page with a number (`usePhoneText`).
 - **Selecting chats** (`ui.chatPicking`, not saved; starting it ends `ui.picking` and the other way round): a chat
   menu's Select, a long press on a row (a finger, `HOLD_MS`) or a Ctrl- or Cmd-click starts it; then a tap on a row
   ticks or unticks it and opens nothing, and unticking the last ends it. Only the list shown counts (the archived
   view or the other): the Archived row and the archived view's back button wait meanwhile. `ChatPickBar` takes the
   sidebar header's place with everything a chat's menu does (`contactActions`, `useContactActions`, shared with
-  `ContactMenu`): an action that turns something on (favourite, snooze, archive, block) while any lacks it, for those; its
-  opposite once all have it; Rename for one only. Each question names the chat when there is one and counts them
+  `ContactMenu`): an action that turns something on (favourite, snooze, archive, block) while any lacks it, for those;
+  its opposite once all have it; Contact info and Rename for one only. Each question names the chat when there is one and counts them
   otherwise (plural forms). Anything done, X, Escape and back end it (`useBackFromPick`).
 - **Blocking** (`blockContact` / `unblockContact`, `Contact.blocked`, `isBlocked`): ends a call and closes the
   connection (`disconnectContact`, shared with `deleteContact`), then `refreshMailboxes` skips their mailboxes and

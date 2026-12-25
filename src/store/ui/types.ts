@@ -28,6 +28,8 @@ export type UiState = {
   // ChatPickBar); null while none are. Only one selection at a time: starting this one ends `picking`, and the other
   // way round. Not saved.
   chatPicking: string[] | null;
+  // The contact whose page is open (see ContactDialog), whichever chat is; null while none is. Not saved.
+  contactPage: string | null;
 };
 
 // One of our messages being edited: its words are in the box (see UiState.drafts) meanwhile, and `before` is what was

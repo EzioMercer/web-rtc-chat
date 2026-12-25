@@ -262,8 +262,8 @@ const phone = async (label, type, device, language = null) => {
   await snooze(page, 'bea', null);
   await page.locator('nav [aria-haspopup="menu"]').first().click();
   await shot(page, `phone-${label}-2-menu`);
-  // After Mark as read, Select, Rename and Remove from favourites.
-  await page.getByRole('menuitem').nth(4).click();
+  // After Select, Contact info, Mark as read, Rename and Remove from favourites.
+  await page.getByRole('menuitem').nth(5).click();
   check(await question(page).locator('button').count() === 5, 'its window: X and four lengths');
   await shot(page, `phone-${label}-3-window`);
   check(await fits(), 'which fits too');

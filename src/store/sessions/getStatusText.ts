@@ -1,6 +1,6 @@
-import type { TextRef } from '../../../core/i18n/types.ts';
-import { formatLastConnected } from '../../../utils/formatLastConnected.ts';
-import { SessionStatus } from '../../../store/sessions/types.ts';
+import type { TextRef } from '../../core/i18n/types.ts';
+import { formatLastConnected } from '../../utils/formatLastConnected.ts';
+import { SessionStatus } from './types.ts';
 
 // Under the contact's name, as other messengers show it: online, or when we were last connected to them (also while
 // connecting, which the bar below the header tells).

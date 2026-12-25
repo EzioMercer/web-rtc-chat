@@ -31,7 +31,7 @@ const COVERS = {
   'src/core/media/scaleDown.ts': 'smaller profile',
   'src/core/nostr/': 'real-relays connect',
   'src/core/places/': 'place-search',
-  'src/core/profile/': 'profile contacts',
+  'src/core/profile/': 'profile contacts contact-page',
   'src/core/settings/': 'formats theme read known-files backup delete-everyone',
   'src/core/signaling/': 'real-relays connect batches archive block',
   'src/core/sound/': 'camera a11y notifications',
@@ -45,8 +45,9 @@ const COVERS = {
   'src/features/app/': 'a11y archive connect dialog elsewhere failed pick pick-chats time storage',
   'src/features/backup/': 'backup dialog a11y',
   'src/features/calls/': 'elsewhere floating watching camera media move archive block theme a11y',
-  'src/features/contacts/': 'a11y archive block contacts delete-everyone drafts last-connected notes pick-chats '
-    + 'profile real-relays remove-chat snooze unread',
+  'src/features/contacts/': 'a11y archive block contact-page contacts delete-everyone drafts last-connected notes '
+    + 'pick-chats profile real-relays remove-chat snooze unread',
+  'src/features/contacts/ContactDialog/': 'contact-page a11y',
   'src/features/language/': 'language a11y',
   'src/features/later/': 'failed dialog a11y',
   'src/features/location/': 'location map place-search a11y notes',
@@ -60,6 +61,7 @@ const COVERS = {
 
   'src/features/chat/': 'a11y caption delete delete-everyone drafts edit file-open forward last-connected long-text '
     + 'media notes pages performance pick pin previews reaction read reply time unread',
+  'src/features/chat/ChatHeader/': 'contact-page last-connected elsewhere notes a11y',
   'src/features/chat/DateDialog/': 'pages a11y',
   'src/features/chat/EditBar/': 'edit',
   'src/features/chat/FileBubble/': 'previews file-open caption long-text theme notes performance smaller',
@@ -79,6 +81,7 @@ const COVERS = {
   'src/store/invites/': 'real-relays archive block',
   'src/store/manual/': 'media batches',
   'src/store/profile/': 'profile backup',
+  'src/store/sessions/': 'contact-page last-connected connect elsewhere block',
   'src/store/settings/': 'delete-everyone formats known-files media notifications read theme',
   'src/store/theme/': 'theme',
   'src/store/thunks/app/': 'backup connect failed language storage time',
@@ -96,7 +99,7 @@ const COVERS = {
   'src/store/thunks/seen/': 'read unread',
   'src/store/thunks/theme/': 'theme color-file',
   'src/store/thunks/time/': 'time',
-  'src/store/ui/': 'archive drafts edit notes pick pick-chats reply unread',
+  'src/store/ui/': 'archive contact-page drafts edit notes pick pick-chats reply unread',
 
   'src/ui/BackgroundBar/': 'backup storage a11y',
   'src/ui/Calendar/': 'pages a11y',

@@ -5,6 +5,7 @@ export { DateDialog } from '../chat/DateDialog/DateDialog.tsx';
 export { ForwardDialog } from '../chat/ForwardDialog/ForwardDialog.tsx';
 export { ReactionDialog } from '../chat/ReactionDialog/ReactionDialog.tsx';
 export { AddContactDialog } from '../contacts/AddContactDialog/AddContactDialog.tsx';
+export { ContactDialog } from '../contacts/ContactDialog/ContactDialog.tsx';
 export { ContactsDialog } from '../contacts/ContactsDialog/ContactsDialog.tsx';
 export { LanguageDialog } from '../language/LanguageDialog/LanguageDialog.tsx';
 export { LocationDialog } from '../location/LocationDialog/LocationDialog.tsx';

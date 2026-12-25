@@ -587,6 +587,8 @@
   "contact.blocked": "Zablokowany",
   "contact.blockedName": "{name}, zablokowany",
   "contact.options": "Opcje kontaktu {name}",
+  "contactPage.title": "Informacje o kontakcie",
+  "contactPage.theirName": "Imię, które kontakt podał sam",
   "pick.more": "Więcej działań",
   "contacts.removeChats.title": {
     "one": "Usunąć {count} czat?",

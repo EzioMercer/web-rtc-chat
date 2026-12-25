@@ -8,6 +8,7 @@ import { markChatsRead } from '../../../store/thunks/seen/markChatsRead.ts';
 import { isUnread } from '../../../store/chat/isUnread.ts';
 import { archivedSet, favouriteSet, snoozedSet } from '../../../store/contacts/contactsSlice.ts';
 import { unblockContact } from '../../../store/thunks/contact/unblockContact.ts';
+import { contactPageOpened } from '../../../store/ui/uiSlice.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { useT } from '../../../hooks/useT.ts';
@@ -22,6 +23,7 @@ import { contactActions } from './contactActions.ts';
 
 // Each action's words in a menu, for one chat (see `label` for several).
 const LABELS: Record<ContactAction, PlainKey> = {
+  [ContactAction.Info]: 'contactPage.title',
   [ContactAction.Read]: 'contact.markRead',
   [ContactAction.Unread]: 'contact.markUnread',
   [ContactAction.Rename]: 'contact.rename',
@@ -42,7 +44,7 @@ const DANGER = new Set([ContactAction.RemoveChat, ContactAction.Block, ContactAc
 
 // The actions on one chat or several (see contactActions), for its menu and the selected chats' bar: `run` does one,
 // asking first where it deletes, blocks, renames or snoozes (`dialog`, to be shown by the caller while it isn't null).
-// `onDone` once something was done; `onCancel` when its question was closed without doing anything.
+// `onDone` once something was done; `onCancel` when nothing was: its question was closed, or it only opened their page.
 export const useContactActions = (contacts: Contact[], onDone: () => void, onCancel: () => void) => {
   const dispatch = useAppDispatch();
   const t = useT();
@@ -52,6 +54,13 @@ export const useContactActions = (contacts: Contact[], onDone: () => void, onCan
   const ids = contacts.map(contact => contact.id);
 
   const run = (action: ContactAction) => {
+    if (action === ContactAction.Info) {
+      dispatch(contactPageOpened(ids[0]));
+      onCancel();
+
+      return;
+    }
+
     if (action === ContactAction.Read) {
       dispatch(markChatsRead(ids));
     } else if (action === ContactAction.Unread) {

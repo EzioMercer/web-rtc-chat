@@ -548,6 +548,8 @@
   "contact.blocked": "已屏蔽",
   "contact.blockedName": "{name}，已屏蔽",
   "contact.options": "{name} 的选项",
+  "contactPage.title": "联系人信息",
+  "contactPage.theirName": "对方自己设置的名字",
   "pick.more": "更多操作",
   "contacts.removeChats.title": {
     "other": "删除 {count} 个聊天？"

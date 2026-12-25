@@ -587,6 +587,8 @@
   "contact.blocked": "Заблокирован",
   "contact.blockedName": "{name}, заблокирован",
   "contact.options": "Действия с контактом {name}",
+  "contactPage.title": "Данные контакта",
+  "contactPage.theirName": "Имя, которое контакт указал сам",
   "pick.more": "Другие действия",
   "contacts.removeChats.title": {
     "one": "Удалить {count} чат?",

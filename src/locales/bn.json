@@ -561,6 +561,8 @@
   "contact.blocked": "ব্লক করা",
   "contact.blockedName": "{name}, ব্লক করা",
   "contact.options": "{name}-এর বিকল্প",
+  "contactPage.title": "পরিচিতির তথ্য",
+  "contactPage.theirName": "নিজের দেওয়া নাম",
   "pick.more": "আরও কাজ",
   "contacts.removeChats.title": {
     "one": "{count}টি চ্যাট মুছবেন?",

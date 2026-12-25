@@ -561,6 +561,8 @@
   "contact.blocked": "Engellendi",
   "contact.blockedName": "{name}, engellendi",
   "contact.options": "{name} seçenekleri",
+  "contactPage.title": "Kişi bilgisi",
+  "contactPage.theirName": "Kendine verdiği ad",
   "pick.more": "Diğer işlemler",
   "contacts.removeChats.title": {
     "one": "{count} sohbet silinsin mi?",

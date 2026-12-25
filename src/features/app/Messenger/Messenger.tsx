@@ -10,6 +10,7 @@ import { seeConversation } from '../../../store/thunks/chat/seeConversation.ts';
 import { connectWaiting } from '../../../store/thunks/chat/connectWaiting.ts';
 import { openInvite } from '../../../store/thunks/invite/openInvite.ts';
 import { revokeFiles } from '../../../store/thunks/chat/revokeFiles.ts';
+import { contactPageClosed } from '../../../store/ui/uiSlice.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { store } from '../../../store/store.ts';
@@ -34,6 +35,7 @@ import { Sidebar } from '../Sidebar/Sidebar.tsx';
 import styles from './Messenger.module.css';
 import { laterWindows } from '../../later/laterWindows.ts';
 import { Later } from '../../../ui/Later/Later.tsx';
+import { LaterWindow } from '../../../ui/LaterWindow/LaterWindow.tsx';
 
 // Back from the background after longer than this: test the relay connections and reconnect.
 const BACKGROUND_RENEW_MS = 10_000;
@@ -45,6 +47,7 @@ export const Messenger = () => {
   const t = useT();
   const selected = useAppSelector(state => state.ui.selected);
   const hasContacts = useAppSelector(state => state.contacts.list.length > 0);
+  const contactPage = useAppSelector(state => state.ui.contactPage);
 
   useBackToList();
   useBackFromArchive();
@@ -104,6 +107,8 @@ export const Messenger = () => {
     };
   }, [dispatch]);
 
+  const closePage = () => dispatch(contactPageClosed());
+
   const pane = () => {
     if (selected === MANUAL_KEY) {
       return <Later file={laterWindows}>{({ ManualPane }) => <ManualPane />}</Later>;
@@ -144,6 +149,13 @@ export const Messenger = () => {
       <PartBoundary className={styles.under}><SmallVideo /></PartBoundary>
       <PartBoundary className={styles.under}><FloatingCall /></PartBoundary>
       <PartBoundary className={styles.under}><News /></PartBoundary>
+      {/* Here rather than where it was opened: a chat's row moves or goes when the page makes it a favourite or
+          archives it, and the page stays. */}
+      {contactPage && (
+        <LaterWindow file={laterWindows} onClose={closePage}>
+          {({ ContactDialog }) => <ContactDialog key={contactPage} id={contactPage} onClose={closePage} />}
+        </LaterWindow>
+      )}
       <ReceivedInviteDialog />
       <RequestDialog />
     </div>

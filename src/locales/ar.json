@@ -613,6 +613,8 @@
   "contact.blocked": "محظورة",
   "contact.blockedName": "{name}، محظورة",
   "contact.options": "خيارات {name}",
+  "contactPage.title": "معلومات جهة الاتصال",
+  "contactPage.theirName": "الاسم الذي اختارته لنفسها",
   "pick.more": "إجراءات أخرى",
   "contacts.removeChats.title": {
     "zero": "حذف المحادثات المحددة ({count})؟",

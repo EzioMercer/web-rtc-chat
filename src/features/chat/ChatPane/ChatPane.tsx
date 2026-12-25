@@ -3,6 +3,7 @@ import { inviteSafetyCode } from '../../../core/signaling/inviteSafetyCode.ts';
 import { verifiedSet } from '../../../store/contacts/contactsSlice.ts';
 import { connectContact } from '../../../store/thunks/contact/connectContact.ts';
 import { unblockContact } from '../../../store/thunks/contact/unblockContact.ts';
+import { contactPageOpened } from '../../../store/ui/uiSlice.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { ChatHeader } from '../ChatHeader/ChatHeader.tsx';
@@ -11,7 +12,7 @@ import { Avatar } from '../../../ui/Avatar/Avatar.tsx';
 import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
 import { SafetyPanel } from '../../contacts/SafetyPanel/SafetyPanel.tsx';
 import styles from './ChatPane.module.css';
-import { getStatusText } from './getStatusText.ts';
+import { getStatusText } from '../../../store/sessions/getStatusText.ts';
 import { SessionRoute } from '../../../core/webrtc/SessionRoute.ts';
 import { SessionStatus } from '../../../store/sessions/types.ts';
 import { useToday } from '../../../hooks/useToday.ts';
@@ -55,6 +56,7 @@ export const ChatPane = ({ id }: Props) => {
       subtitle={t(statusText)}
       connected={connected}
       avatar={<Avatar picture={contact.picture} name={shownName(contact)} size={36} />}
+      onOpen={() => dispatch(contactPageOpened(id))}
       actions={(
         <>
           {/* Its icon shows how the open connection travels: straight between the devices, or through the relay. */}

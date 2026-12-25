@@ -142,6 +142,10 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
 - `scripts/e2e-contacts.mjs`: the Contacts window in Chromium, Firefox and WebKit: everyone A to Z,
   archived and blocked marked, the search by names (no case or accents) and phone number, nothing found, a tap opening
   the chat, no contacts yet, a phone-sized window; screenshots.
+- `scripts/e2e-contact-page.mjs`: a contact's own page in Chromium, Firefox and WebKit: opened from the chat's header (by
+  keyboard, the focus back after) and from the menu of a chat that isn't open, what they told us and nothing they
+  didn't, the phone number spaced and to call, each action with the page staying open, deleting the contact closing it;
+  on a phone with a long name, text twice as big and Arabic; screenshots.
 - `scripts/e2e-remove-chat.mjs`: what counts as a chat with messages, then the chat list (contacts
   without messages left out, an empty chat shown while open) and Delete chat from the menu (asked first, Cancel keeps
   it, no Clear conversation): the open chat closes and empties, the contact stays in Contacts, their text or ours

@@ -548,6 +548,8 @@
   "contact.blocked": "ブロック中",
   "contact.blockedName": "{name}、ブロック中",
   "contact.options": "{name} のオプション",
+  "contactPage.title": "連絡先情報",
+  "contactPage.theirName": "相手が自分で付けた名前",
   "pick.more": "その他の操作",
   "contacts.removeChats.title": {
     "other": "{count} 件のチャットを削除しますか？"

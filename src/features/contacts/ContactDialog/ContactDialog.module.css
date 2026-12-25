@@ -1,0 +1,114 @@
+.who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2xs);
+  text-align: center;
+}
+
+.name {
+  max-width: 100%;
+  margin: var(--space-s) 0 0;
+  font-size: var(--font-2xl);
+  overflow-wrap: anywhere;
+}
+
+/* Right after the last word, also of a name of several lines. */
+.mood {
+  margin-inline-start: var(--space-xs);
+}
+
+.status {
+  margin: 0;
+  font-size: var(--font-s);
+  color: var(--text-soft);
+}
+
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2xs) var(--space-l);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-s);
+  color: var(--text-soft);
+}
+
+.marks li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-l);
+  margin: 0;
+  padding-top: var(--space-l);
+  border-top: 1px solid var(--stroke-soft);
+}
+
+.facts dt {
+  font-size: var(--font-s);
+  color: var(--text-soft);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.about {
+  white-space: pre-wrap;
+}
+
+/* As high as a finger needs, without pushing the lines around it apart. */
+.phone {
+  position: relative;
+  color: var(--text-accent);
+}
+
+.phone::after {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: var(--size-tap);
+  translate: 0 -50%;
+  content: '';
+}
+
+.actions {
+  --focus-offset: -2px;
+
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--stroke-soft);
+}
+
+.action {
+  min-height: calc(var(--size-tap) + 1px);
+  padding: var(--space-s) 0;
+  border: none;
+  border-bottom: 1px solid var(--stroke-soft);
+  background: transparent;
+  color: var(--text-main);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.action:last-child {
+  border-bottom: none;
+}
+
+.action:hover {
+  color: var(--text-accent);
+}
+
+.danger,
+.danger:hover {
+  color: var(--text-danger);
+}

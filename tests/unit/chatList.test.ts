@@ -92,8 +92,9 @@ describe('the actions on chats', () => {
   const NOW = 1000;
   const EVERYTHING = { favourite: true, archived: true, blocked: true, snoozedUntil: NOW + 1 };
 
-  it('offers all of one chat\'s, Rename only for one', () => {
+  it('offers all of one chat\'s, Contact info and Rename only for one', () => {
     expect(contactActions([contact('a')], false, NOW)).toEqual([
+      ContactAction.Info,
       ContactAction.Unread,
       ContactAction.Rename,
       ContactAction.Favourite,

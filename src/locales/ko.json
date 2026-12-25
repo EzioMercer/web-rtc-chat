@@ -548,6 +548,8 @@
   "contact.blocked": "차단됨",
   "contact.blockedName": "{name}, 차단됨",
   "contact.options": "{name} 옵션",
+  "contactPage.title": "연락처 정보",
+  "contactPage.theirName": "상대가 직접 정한 이름",
   "pick.more": "더 보기",
   "contacts.removeChats.title": {
     "other": "채팅 {count}개를 삭제할까요?"

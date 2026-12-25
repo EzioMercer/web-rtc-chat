@@ -561,6 +561,8 @@
   "contact.blocked": "Bloklanıb",
   "contact.blockedName": "{name}, bloklanıb",
   "contact.options": "{name} üçün seçimlər",
+  "contactPage.title": "Kontakt məlumatı",
+  "contactPage.theirName": "Özünə verdiyi ad",
   "pick.more": "Digər əməliyyatlar",
   "contacts.removeChats.title": {
     "one": "{count} söhbət silinsin?",

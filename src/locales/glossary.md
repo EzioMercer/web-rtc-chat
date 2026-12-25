@@ -30,6 +30,7 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | manual connection | ручное подключение | ручне підключення | połączenie ręczne | manuelle Verbindung | connexion manuelle | conexión manual | conexão manual | connessione manuale |
 | Delete for everyone | Удалить у всех | Видалити в усіх | Usuń u wszystkich | Für alle löschen | Supprimer pour tous | Eliminar para todos | Apagar para todos | Elimina per tutti |
 | Profile info | Профиль | Профіль | Profil | Profil | Profil | Perfil | Perfil | Profilo |
+| Contact info (a contact's page) | Данные контакта | Дані контакту | Informacje o kontakcie | Kontaktinfo | Infos du contact | Información del contacto | Dados do contato | Info contatto |
 | mood | настроение | настрій | nastrój | Stimmung | humeur | estado de ánimo | humor | umore |
 | first name | имя | ім'я | imię | Vorname | prénom | nombre | nome | nome |
 | last name | фамилия | прізвище | nazwisko | Nachname | nom | apellido | sobrenome | cognome |
@@ -83,6 +84,7 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | manual connection | elle bağlantı | əl ilə bağlantı | 手動接続 | 수동 연결 | 手动连接 | मैन्युअल कनेक्शन | ম্যানুয়াল সংযোগ | اتصال يدوي |
 | Delete for everyone | Herkesten sil | Hamıda sil | 全員から削除 | 모두에게서 삭제 | 为所有人删除 | सबके लिए मिटाएं | সবার জন্য মুছুন | حذف لدى الجميع |
 | Profile info | Profil | Profil | プロフィール | 프로필 | 个人资料 | प्रोफ़ाइल | প্রোফাইল | الملف الشخصي |
+| Contact info (a contact's page) | Kişi bilgisi | Kontakt məlumatı | 連絡先情報 | 연락처 정보 | 联系人信息 | संपर्क की जानकारी | পরিচিতির তথ্য | معلومات جهة الاتصال |
 | mood | ruh hali | əhval | 気分 | 기분 | 心情 | मूड | মুড | المزاج |
 | first name | ad | ad | 名 | 이름 | 名 | पहला नाम | নামের প্রথম অংশ | الاسم الأول |
 | last name | soyad | soyad | 姓 | 성 | 姓 | अंतिम नाम | পদবি | اسم العائلة |

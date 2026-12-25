@@ -627,6 +627,18 @@ const chatScreens = async (type) => {
   await scan(page, 'Snooze');
   await page.getByRole('button', { name: 'Until I end it' }).click();
   await scan(page, 'A snoozed chat');
+  await closeAll(page);
+  await run(page, `
+    const { infoReceived } = await import('/web-rtc-chat/src/store/contacts/contactsSlice.ts');
+
+    store.dispatch(infoReceived({ id: 'anna', info: {
+      firstName: 'Anna', lastName: 'Virtanen', mood: '🎨', phone: '+994501234567', about: 'Paints.', birthday: '--02-28',
+    } }));
+  `);
+  await page.getByRole('main').getByRole('button', { name: 'Anna', exact: true }).click();
+  await page.getByRole('dialog').waitFor();
+  await scan(page, 'Contact info');
+  await closeAll(page);
   await page.locator('nav').getByRole('button', { name: 'Notes' }).click();
   await scan(page, 'Notes');
 

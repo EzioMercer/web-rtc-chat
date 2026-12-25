@@ -91,6 +91,9 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   select and delete work as in any chat. Nothing in it is ever sent, and it can go into your backup
 - 👥 **Contacts**: everyone you added, archived and blocked ones too, from A to Z, with a search by name (yours
   for them or their own, accents and capitals don't matter) or phone number; a tap opens the chat
+- 📇 **Contact info**: a tap on the name or picture above a chat (or Contact info in its menu) opens the contact's own
+  page: their picture, mood, when you were last connected, the name they gave themselves, their description, phone
+  number (a tap calls it with your phone) and birthday, and everything you can do with them
 - 💬 **Chats**: the list shows chats with messages, the newest message's chat on top (favourites as their own group
   above the others); a new contact's chat opens by itself, and anyone else is a tap away in Contacts
 - ☑️ **Select several chats** (Select in a chat's menu, a long press on a phone, Ctrl-click or Cmd-click on a

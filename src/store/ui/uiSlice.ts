@@ -1,4 +1,5 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { contactDeleted } from '../contacts/contactsSlice.ts';
 import type { Picking, Replying, UiState } from './types.ts';
 
 // Editing ends: the box gets back what was written before it started.
@@ -27,6 +28,7 @@ const initialState: UiState = {
   unreadLine: null,
   picking: null,
   chatPicking: null,
+  contactPage: null,
 };
 
 const uiSlice = createSlice({
@@ -108,6 +110,20 @@ const uiSlice = createSlice({
     chatPickEnded: (state) => {
       state.chatPicking = null;
     },
+    contactPageOpened: (state, { payload }: PayloadAction<string>) => {
+      state.contactPage = payload;
+    },
+    contactPageClosed: (state) => {
+      state.contactPage = null;
+    },
+  },
+  extraReducers: (builder) => {
+    // From their page, or on it.
+    builder.addCase(contactDeleted, (state, { payload }) => {
+      if (state.contactPage === payload) {
+        state.contactPage = null;
+      }
+    });
   },
 });
 
@@ -126,6 +142,8 @@ export const {
   pickEnded,
   chatPickToggled,
   chatPickEnded,
+  contactPageOpened,
+  contactPageClosed,
 } = uiSlice.actions;
 
 export const uiReducer = uiSlice.reducer;
