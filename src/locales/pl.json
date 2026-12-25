@@ -512,6 +512,13 @@
   "contact.rename": "Zmień nazwę",
   "contact.unfavourite": "Usuń z ulubionych",
   "contact.favourite": "Dodaj do ulubionych",
+  "contact.snooze": "Wycisz",
+  "contact.unsnooze": "Wyłącz wyciszenie",
+  "contact.snooze.title": "Wyciszyć czat „{name}”?",
+  "contact.snooze.text": "Wiadomości nadal przychodzą, tylko bez powiadomień. Połączenia nadal dzwonią i nikt nie dostanie o tym informacji.",
+  "contact.snooze.noEnd": "Do wyłączenia",
+  "contact.snoozed": "Wyciszony",
+  "contact.snoozedUntil": "Wyciszony do {when}",
   "contact.archive": "Archiwizuj",
   "contact.unarchive": "Przywróć z archiwum",
   "contact.removeChat": "Usuń czat",
@@ -559,6 +566,12 @@
   "contacts.removeChats.text": "Wiadomości i pliki zostaną usunięte tylko na tym urządzeniu, a czaty znikną z listy. Kontakty zostają: czat wróci, gdy otworzysz kontakt w Kontaktach albo gdy ta osoba do Ciebie napisze.",
   "contacts.removeChats.textEveryone": "Wszystkie ich wiadomości i pliki, Twoje i tych osób, zostaną usunięte na tym i na pozostałych urządzeniach, ale mogła tam zostać zachowana kopia.",
   "contacts.removeChats.textEveryoneSome": "Wszystkie ich wiadomości i pliki, Twoje i tych osób, zostaną usunięte na tym i na pozostałych urządzeniach, ale mogła tam zostać zachowana kopia. Czaty z zablokowanymi kontaktami zostaną usunięte tylko na tym urządzeniu.",
+  "contacts.snoozeMany.title": {
+    "one": "Wyciszyć {count} czat?",
+    "few": "Wyciszyć {count} czaty?",
+    "many": "Wyciszyć {count} czatów?",
+    "other": "Wyciszyć {count} czatu?"
+  },
   "contacts.blockMany.title": {
     "one": "Zablokować {count} kontakt?",
     "few": "Zablokować {count} kontakty?",
@@ -923,6 +936,12 @@
     "few": "{count} godziny",
     "many": "{count} godzin",
     "other": "{count} godziny"
+  },
+  "left.wholeWeeks": {
+    "one": "{count} tydzień",
+    "few": "{count} tygodnie",
+    "many": "{count} tygodni",
+    "other": "{count} tygodnia"
   },
   "position.blocked": "Dostęp do lokalizacji jest zablokowany. Zezwól na niego dla tej witryny w ustawieniach przeglądarki i spróbuj ponownie.",
   "position.timeout": "Ustalanie lokalizacji trwało za długo. Spróbuj ponownie, najlepiej przy oknie lub na zewnątrz.",

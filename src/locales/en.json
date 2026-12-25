@@ -490,6 +490,13 @@
   "contact.rename": "Rename",
   "contact.unfavourite": "Remove from favourites",
   "contact.favourite": "Add to favourites",
+  "contact.snooze": "Snooze",
+  "contact.unsnooze": "End snooze",
+  "contact.snooze.title": "Snooze the chat with {name}?",
+  "contact.snooze.text": "Messages still come, only without notifications. Calls still ring, and nobody is told.",
+  "contact.snooze.noEnd": "Until I end it",
+  "contact.snoozed": "Snoozed",
+  "contact.snoozedUntil": "Snoozed until {when}",
   "contact.archive": "Archive",
   "contact.unarchive": "Unarchive",
   "contact.removeChat": "Delete chat",
@@ -531,6 +538,10 @@
   "contacts.removeChats.text": "Their messages and files are deleted on this device only, and they leave the list. The contacts stay: a chat comes back when you open them from Contacts, or when they write to you.",
   "contacts.removeChats.textEveryone": "All their messages and files, yours and theirs, are deleted on this device and on the other ones, but a copy may have been kept there.",
   "contacts.removeChats.textEveryoneSome": "All their messages and files, yours and theirs, are deleted on this device and on the other ones, but a copy may have been kept there. The chats with blocked contacts are deleted on this device only.",
+  "contacts.snoozeMany.title": {
+    "one": "Snooze {count} chat?",
+    "other": "Snooze {count} chats?"
+  },
   "contacts.blockMany.title": {
     "one": "Block {count} contact?",
     "other": "Block {count} contacts?"
@@ -887,6 +898,10 @@
   "left.wholeHours": {
     "one": "{count} hour",
     "other": "{count} hours"
+  },
+  "left.wholeWeeks": {
+    "one": "{count} week",
+    "other": "{count} weeks"
   },
   "position.blocked": "Location access is blocked. Allow it for this site in the browser's settings, then try again.",
   "position.timeout": "Finding your location took too long. Try again, maybe near a window or outside.",

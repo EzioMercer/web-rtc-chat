@@ -89,8 +89,8 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   above the others); a new contact's chat opens by itself, and anyone else is a tap away in Contacts
 - ☑️ **Select several chats** (Select in a chat's menu, a long press on a phone, Ctrl-click or Cmd-click on a
   computer; then a tap ticks or unticks), then do to all of them whatever a chat's menu does: mark as read or unread,
-  add to or remove from favourites, archive or unarchive, block or unblock, **Delete chats** (Delete for everyone
-  reaches the contacts who aren't blocked) or **Delete contacts**; each asked first where it deletes or blocks.
+  add to or remove from favourites, snooze, archive or unarchive, block or unblock, **Delete chats** (Delete for
+  everyone reaches the contacts who aren't blocked) or **Delete contacts**; each asked first where it deletes or blocks.
   Back, Escape or X ends it
 - 🧹 **Delete chat** (a contact's menu): its messages and files go from your device and it leaves the list, but the
   contact stays in Contacts. The next message, yours or theirs, brings it back; they aren't told. With **Delete for
@@ -98,6 +98,8 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   question has the same two boxes: Delete chat, and Delete for everyone under it. **Delete contact** removes the contact from your device
 - 🗃️ **Archive a contact** to tidy your list: their chat moves under one "Archived" row that still counts what is
   unread there; messages and calls still come, and they aren't told; unarchive any time
+- 🔕 **Snooze a chat** for an hour, 8 hours, a week or until you end it, one chat or several selected: its messages come
+  without notifications, its row says until when and its unread count turns grey. Calls still ring, and nobody is told
 - 🔵 **Unread chats**: a count on each chat and an "Unread messages" line where you stopped; mark a chat as read,
   or as unread with a dot, or every chat as read at once
 - 🟢 **Online and last connected**: "online" while you're connected, then "last connected at 20:13", "yesterday",
@@ -301,6 +303,8 @@ the build follows.
      a new message doesn't take them out of the archive, and nothing is sent to them. A favourite stays one and is
      back among the favourites when unarchived. Archiving is saved with the contact and in backups, and a new invite
      from them doesn't undo it.
+   - **Snoozing** (a contact's menu) is only on your device too: nothing is sent to them. When it ends is saved with the
+     contact and in backups, and a new invite from them doesn't undo it.
 
 Some networks block direct connections. Then the browsers send their (still end-to-end encrypted) traffic through
 a **TURN relay** on Cloudflare instead. It can't read anything and stores nothing. The connection log button in the chat

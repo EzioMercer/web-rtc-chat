@@ -490,6 +490,13 @@
   "contact.rename": "Adını dəyiş",
   "contact.unfavourite": "Seçilmişlərdən çıxar",
   "contact.favourite": "Seçilmişlərə əlavə et",
+  "contact.snooze": "Səssizə al",
+  "contact.unsnooze": "Səssizdən çıxar",
+  "contact.snooze.title": "{name} ilə söhbət səssizə alınsın?",
+  "contact.snooze.text": "Mesajlar yenə gəlir, sadəcə bildirişsiz. Zənglər yenə səslənir və heç kimə xəbər verilmir.",
+  "contact.snooze.noEnd": "Səssizdən çıxarana qədər",
+  "contact.snoozed": "Səssizdə",
+  "contact.snoozedUntil": "Səssizdə, bitir: {when}",
   "contact.archive": "Arxivlə",
   "contact.unarchive": "Arxivdən çıxar",
   "contact.removeChat": "Söhbəti sil",
@@ -531,6 +538,10 @@
   "contacts.removeChats.text": "Mesajlar və fayllar yalnız bu cihazda silinir, söhbətlər isə siyahıdan çıxır. Kontaktlar qalır: onu Kontaktlardan açanda və ya o sizə yazanda söhbət geri qayıdır.",
   "contacts.removeChats.textEveryone": "Onların bütün mesajları və faylları, sizinkilər də, onlarınkı da, həm bu cihazda, həm də digərlərində silinir, amma orada surəti saxlanmış ola bilər.",
   "contacts.removeChats.textEveryoneSome": "Onların bütün mesajları və faylları, sizinkilər də, onlarınkı da, həm bu cihazda, həm də digərlərində silinir, amma orada surəti saxlanmış ola bilər. Bloklanmış kontaktlarla söhbətlər yalnız bu cihazda silinir.",
+  "contacts.snoozeMany.title": {
+    "one": "{count} söhbət səssizə alınsın?",
+    "other": "{count} söhbət səssizə alınsın?"
+  },
   "contacts.blockMany.title": {
     "one": "{count} kontakt bloklansın?",
     "other": "{count} kontakt bloklansın?"
@@ -887,6 +898,10 @@
   "left.wholeHours": {
     "one": "{count} saat",
     "other": "{count} saat"
+  },
+  "left.wholeWeeks": {
+    "one": "{count} həftə",
+    "other": "{count} həftə"
   },
   "position.blocked": "Məkana giriş bloklanıb. Bu sayt üçün brauzer ayarlarında icazə verib yenidən cəhd edin.",
   "position.timeout": "Məkanınızı tapmaq çox uzun çəkdi. Yenidən cəhd edin, yaxşısı pəncərənin yanında və ya çöldə.",

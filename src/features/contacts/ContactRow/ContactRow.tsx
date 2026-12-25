@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import { isSnoozed } from '../../../core/contacts/isSnoozed.ts';
 import type { Contact } from '../../../core/contacts/types.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
@@ -8,6 +9,9 @@ import { Avatar } from '../../../ui/Avatar/Avatar.tsx';
 import { Hidden } from '../../../ui/Hidden/Hidden.tsx';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { SessionStatus } from '../../../store/sessions/types.ts';
+import { SnoozeMark } from '../SnoozeMark/SnoozeMark.tsx';
+import { UnreadBadge } from '../UnreadBadge/UnreadBadge.tsx';
+import { useSnoozeTime } from '../useSnoozeTime.ts';
 import { useUnread } from '../useUnread.ts';
 import styles from './ContactRow.module.css';
 import { useT } from '../../../hooks/useT.ts';
@@ -27,10 +31,10 @@ const DOT_CLASSES: Partial<Record<SessionStatus, string>> = {
   [SessionStatus.Connected]: styles.connected,
 };
 
-// One chat in the list: picture, name with their mood, status, a mark when blocked, and unread count, or a dot when
-// marked as unread (never a message preview). A tap opens it. Held with a finger, Ctrl- or Cmd-clicked, or from its
-// menu's Select, it starts selecting chats (see ChatPickBar); then a tap ticks or unticks it, and its menu gives way
-// to its tick.
+// One chat in the list: picture, name with their mood, status, marks when blocked or snoozed, and unread count (grey
+// when snoozed), or a dot when marked as unread (never a message preview). A tap opens it. Held with a finger, Ctrl- or
+// Cmd-clicked, or from its menu's Select, it starts selecting chats (see ChatPickBar); then a tap ticks or unticks it,
+// and its menu gives way to its tick.
 export const ContactRow = ({ contact }: Props) => {
   const t = useT();
   const dispatch = useAppDispatch();
@@ -40,6 +44,7 @@ export const ContactRow = ({ contact }: Props) => {
   const ticked = useAppSelector(state => state.ui.chatPicking?.includes(contact.id) === true);
   const { count, dot } = useUnread(contact.id);
   const unread = count > 0 || dot;
+  const snoozed = isSnoozed(contact, useSnoozeTime([contact]));
   const [menu, setMenu] = useState(false);
   // A finger held on the row (its timer and where it started), and whether it was held long enough: then the click
   // that follows it lifting only ends it.
@@ -47,6 +52,7 @@ export const ContactRow = ({ contact }: Props) => {
   const held = useRef(false);
   const more = useRef<HTMLButtonElement>(null);
   const marksId = useId();
+  const snoozeId = useId();
 
   const name = contactName(contact, t);
 
@@ -103,13 +109,14 @@ export const ContactRow = ({ contact }: Props) => {
     return dot ? t('contact.unread', { name }) : contact.blocked ? t('contact.blockedName', { name }) : name;
   };
 
-  // What the dot and the icons show, for screen readers.
+  // What the dot and the icons show, for screen readers (the snooze's says it itself).
   const marks = [
     status === SessionStatus.Connected && t('status.online'),
     status === SessionStatus.Connecting && t('connect.connecting'),
     contact.favourite && t('contact.isFavourite'),
     contact.verified && t('contact.verified'),
   ].filter(Boolean).join(', ');
+  const describedBy = [marks ? marksId : '', snoozed ? snoozeId : ''].filter(Boolean).join(' ');
 
   return (
     // The row holds two buttons side by side (open the chat, and its menu), never one inside the other.
@@ -128,7 +135,7 @@ export const ContactRow = ({ contact }: Props) => {
         role={picking ? 'checkbox' : undefined}
         aria-checked={picking ? ticked : undefined}
         aria-label={label()}
-        aria-describedby={marks ? marksId : undefined}
+        aria-describedby={describedBy || undefined}
         aria-current={(selected && !picking) || undefined}
         onClick={click}
       >
@@ -142,6 +149,7 @@ export const ContactRow = ({ contact }: Props) => {
         {contact.blocked && (
           <span className={styles.blocked} title={t('contact.blocked')}><Icon name="block" size={16} /></span>
         )}
+        {snoozed && <SnoozeMark until={contact.snoozedUntil ?? 0} id={snoozeId} />}
         {contact.favourite && (
           <span className={styles.star} title={t('contact.isFavourite')}><Icon name="star" size={14} /></span>
         )}
@@ -150,11 +158,7 @@ export const ContactRow = ({ contact }: Props) => {
         )}
         {/* A word of its own, not the end of the one before. */}
         {' '}
-        {unread && (
-          <span className={styles.unread} aria-hidden="true">
-            {count || null}
-          </span>
-        )}
+        {unread && <UnreadBadge count={count} quiet={snoozed} />}
         {picking && (
           <span className={styles.tick} aria-hidden="true">
             {ticked && <Icon name="check" size={14} />}

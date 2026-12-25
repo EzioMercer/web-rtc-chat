@@ -45,6 +45,7 @@ import {
   secretAdopted,
   secretConfirmed,
   secretProposed,
+  snoozedSet,
   verifiedSet,
 } from './contacts/contactsSlice.ts';
 import { isSavedChat } from './contacts/isSavedChat.ts';
@@ -90,6 +91,7 @@ persistence.startListening({
     secretAdopted,
     secretConfirmed,
     secretProposed,
+    snoozedSet,
     verifiedSet,
   ),
   effect: async (action, api) => {

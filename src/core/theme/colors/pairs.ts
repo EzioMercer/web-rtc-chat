@@ -19,6 +19,7 @@ export const WORD_PAIRS: Pairs = [
   ['text-on-accent', ['fill-accent', 'fill-accent-hover']],
   ['text-on-fill', [
     'fill-mark',
+    'fill-quiet',
     'fill-danger',
     'fill-danger-hover',
     'fill-success',
@@ -40,6 +41,7 @@ export const MARK_PAIRS: Pairs = [
   ['stroke-accent', surfaces(['panel', 'chat', 'field', 'selected'])],
   ['stroke-focus', surfaces([...PLAIN, ...STATES])],
   ['fill-mark', surfaces(['panel'])],
+  ['fill-quiet', surfaces(['panel'])],
   ['fill-online', surfaces(['panel', 'selected'])],
   ['fill-waiting', surfaces(['panel'])],
   ['mine-text-ok', ['mine-surface']],

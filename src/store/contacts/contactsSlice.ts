@@ -95,6 +95,20 @@ const contactsSlice = createSlice({
         contact.archived = payload.archived;
       }
     },
+    // Snoozed until `until`, or not any more (null).
+    snoozedSet: (state, { payload }: PayloadAction<{ id: string; until: number | null }>) => {
+      const contact = find(state, payload.id);
+
+      if (!contact) {
+        return;
+      }
+
+      if (payload.until === null) {
+        delete contact.snoozedUntil;
+      } else {
+        contact.snoozedUntil = payload.until;
+      }
+    },
     verifiedSet: (state, { payload }: PayloadAction<{ id: string; verified: boolean }>) => {
       const contact = find(state, payload.id);
 
@@ -178,6 +192,7 @@ export const {
   chatClearDone,
   letDeleteHeard,
   archivedSet,
+  snoozedSet,
   verifiedSet,
   pictureReceived,
   infoReceived,

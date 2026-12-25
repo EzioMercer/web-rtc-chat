@@ -89,19 +89,24 @@ describe('the chat list', () => {
 });
 
 describe('the actions on chats', () => {
+  const NOW = 1000;
+  const EVERYTHING = { favourite: true, archived: true, blocked: true, snoozedUntil: NOW + 1 };
+
   it('offers all of one chat\'s, Rename only for one', () => {
-    expect(contactActions([contact('a')], false)).toEqual([
+    expect(contactActions([contact('a')], false, NOW)).toEqual([
       ContactAction.Unread,
       ContactAction.Rename,
       ContactAction.Favourite,
+      ContactAction.Snooze,
       ContactAction.Archive,
       ContactAction.RemoveChat,
       ContactAction.Block,
       ContactAction.Delete,
     ]);
-    expect(contactActions([contact('a'), contact('b')], true)).toEqual([
+    expect(contactActions([contact('a'), contact('b')], true, NOW)).toEqual([
       ContactAction.Read,
       ContactAction.Favourite,
+      ContactAction.Snooze,
       ContactAction.Archive,
       ContactAction.RemoveChat,
       ContactAction.Block,
@@ -110,26 +115,35 @@ describe('the actions on chats', () => {
   });
 
   it('turns something on while any lacks it, off only when all have it', () => {
-    const some = [contact('a', { favourite: true, archived: true, blocked: true }), contact('b')];
+    const some = [contact('a', EVERYTHING), contact('b')];
     const all = [
-      contact('a', { favourite: true, archived: true, blocked: true }),
-      contact('b', { favourite: true, archived: true, blocked: true }),
+      contact('a', EVERYTHING),
+      contact('b', EVERYTHING),
     ];
 
-    expect(contactActions(some, false)).toEqual(expect.arrayContaining([
+    expect(contactActions(some, false, NOW)).toEqual(expect.arrayContaining([
       ContactAction.Favourite,
+      ContactAction.Snooze,
       ContactAction.Archive,
       ContactAction.Block,
     ]));
-    expect(contactActions(all, false)).toEqual(expect.arrayContaining([
+    expect(contactActions(all, false, NOW)).toEqual(expect.arrayContaining([
       ContactAction.Unfavourite,
+      ContactAction.Unsnooze,
       ContactAction.Unarchive,
       ContactAction.Unblock,
     ]));
   });
 
+  it('offers Snooze again once a snooze has ended', () => {
+    const snoozed = [contact('a', { snoozedUntil: NOW })];
+
+    expect(contactActions(snoozed, false, NOW - 1)).toContain(ContactAction.Unsnooze);
+    expect(contactActions(snoozed, false, NOW)).toContain(ContactAction.Snooze);
+  });
+
   it('offers nothing for no chats', () => {
-    expect(contactActions([], true)).toEqual([]);
+    expect(contactActions([], true, NOW)).toEqual([]);
   });
 });
 

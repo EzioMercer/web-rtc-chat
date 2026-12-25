@@ -5,6 +5,8 @@ export enum ContactAction {
   Rename,
   Favourite,
   Unfavourite,
+  Snooze,
+  Unsnooze,
   Archive,
   Unarchive,
   RemoveChat,

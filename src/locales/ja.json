@@ -479,6 +479,13 @@
   "contact.rename": "名前を変更",
   "contact.unfavourite": "お気に入りから外す",
   "contact.favourite": "お気に入りに追加",
+  "contact.snooze": "通知をオフにする",
+  "contact.unsnooze": "通知をオンにする",
+  "contact.snooze.title": "{name} さんとのチャットの通知をオフにしますか？",
+  "contact.snooze.text": "メッセージはこれまでどおり届きますが、通知はされません。通話の着信音は鳴り、相手には知らされません。",
+  "contact.snooze.noEnd": "オンにするまで",
+  "contact.snoozed": "通知オフ",
+  "contact.snoozedUntil": "通知オフ（{when} まで）",
   "contact.archive": "アーカイブ",
   "contact.unarchive": "アーカイブを解除",
   "contact.removeChat": "チャットを削除",
@@ -517,6 +524,9 @@
   "contacts.removeChats.text": "メッセージとファイルはこの端末からのみ削除され、チャットは一覧から消えます。連絡先は残ります。「連絡先」から開くか、相手からメッセージが届くと、チャットは一覧に戻ります。",
   "contacts.removeChats.textEveryone": "あなたと相手のすべてのメッセージとファイルが、この端末と相手の端末から削除されますが、相手側でコピーが保存されている可能性があります。",
   "contacts.removeChats.textEveryoneSome": "あなたと相手のすべてのメッセージとファイルが、この端末と相手の端末から削除されますが、相手側でコピーが保存されている可能性があります。ブロック中の連絡先とのチャットは、この端末からのみ削除されます。",
+  "contacts.snoozeMany.title": {
+    "other": "{count} 件のチャットの通知をオフにしますか？"
+  },
   "contacts.blockMany.title": {
     "other": "{count} 件の連絡先をブロックしますか？"
   },
@@ -869,6 +879,9 @@
   "left.hours": "{count} 時間",
   "left.wholeHours": {
     "other": "{count} 時間"
+  },
+  "left.wholeWeeks": {
+    "other": "{count} 週間"
   },
   "position.blocked": "位置情報へのアクセスがブロックされています。ブラウザの設定でこのサイトに許可してから、もう一度お試しください。",
   "position.timeout": "位置情報の取得に時間がかかりすぎました。窓の近くや屋外で、もう一度お試しください。",

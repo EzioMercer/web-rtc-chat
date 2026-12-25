@@ -9,6 +9,10 @@ export type Contact = {
   // Archived by us: left out of the contact list and shown under Archived instead. Only the list changes: messages,
   // calls and unread counts work as before, and they are not told.
   archived: boolean;
+  // Snoozed by us: until this moment (ms since 1970; NO_END: until we end it) their messages come without
+  // notifications; calls still ring, and they are not told (see isSnoozed). Not snoozed when missing; one that is over
+  // stays until the next one.
+  snoozedUntil?: number;
   // We compared the safety code with this contact.
   verified: boolean;
   // The safety code both sides worked out while adding each other (see inviteSafety).

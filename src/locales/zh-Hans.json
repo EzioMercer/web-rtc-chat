@@ -479,6 +479,13 @@
   "contact.rename": "重命名",
   "contact.unfavourite": "取消收藏",
   "contact.favourite": "加入收藏",
+  "contact.snooze": "免打扰",
+  "contact.unsnooze": "取消免打扰",
+  "contact.snooze.title": "将与 {name} 的聊天设为免打扰？",
+  "contact.snooze.text": "消息照常接收，只是不再通知。来电仍会响铃，对方不会收到通知。",
+  "contact.snooze.noEnd": "直到我取消",
+  "contact.snoozed": "免打扰",
+  "contact.snoozedUntil": "免打扰至 {when}",
   "contact.archive": "归档",
   "contact.unarchive": "取消归档",
   "contact.removeChat": "删除聊天",
@@ -517,6 +524,9 @@
   "contacts.removeChats.text": "消息和文件只会在此设备上删除，这些聊天也会从列表中移除。联系人会保留：从“联系人”中打开对方，或对方给你发消息时，聊天会重新出现。",
   "contacts.removeChats.textEveryone": "其中所有消息和文件，包括你的和对方的，都会从此设备和对方设备上删除，但对方那里可能已保留了副本。",
   "contacts.removeChats.textEveryoneSome": "其中所有消息和文件，包括你的和对方的，都会从此设备和对方设备上删除，但对方那里可能已保留了副本。与已屏蔽联系人的聊天只会在此设备上删除。",
+  "contacts.snoozeMany.title": {
+    "other": "将 {count} 个聊天设为免打扰？"
+  },
   "contacts.blockMany.title": {
     "other": "屏蔽 {count} 位联系人？"
   },
@@ -869,6 +879,9 @@
   "left.hours": "{count} 小时",
   "left.wholeHours": {
     "other": "{count} 小时"
+  },
+  "left.wholeWeeks": {
+    "other": "{count} 周"
   },
   "position.blocked": "位置访问被阻止。请在浏览器设置中为此网站允许，然后重试。",
   "position.timeout": "获取位置用时过长。请重试，最好在窗边或室外。",

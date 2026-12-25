@@ -22,8 +22,8 @@ type Props = {
 };
 
 // The actions on a chat (see contactActions), or on the selected chats: Select (one chat's), mark as read or unread,
-// rename (one only), favourite, archive, delete the chat, block and delete the contact. Those that delete or block
-// ask first, the menu giving way to the question.
+// rename (one only), favourite, snooze, archive, delete the chat, block and delete the contact. Those that delete or
+// block ask first, and Snooze asks for how long, the menu giving way to the question.
 export const ContactMenu = ({ contacts, anchor, name, onClose, onDone = onClose, onSelect, omit = [] }: Props) => {
   const t = useT();
   const { actions, label, danger, run, dialog } = useContactActions(contacts, onDone, onClose);

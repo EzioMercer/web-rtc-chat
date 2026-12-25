@@ -50,6 +50,11 @@ export const ICON_PATHS = {
   // A smiling face: no emoji chosen yet.
   smile: 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20zM8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01',
   archive: 'M21 8v13H3V8M1 3h22v5H1zM10 12h4',
+  // A bell crossed out: a snoozed chat.
+  bellOff: [
+    'M13.7 21a2 2 0 0 1-3.4 0M18.6 13A17.9 17.9 0 0 1 18 8M6.3 6.3A5.9 5.9 0 0 0 6 8c0 7-3 9-3 9h14',
+    'M18 8a6 6 0 0 0-9.3-5M1 1l22 22',
+  ].join(''),
   // Two people: the contact list.
   users: [
     'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',

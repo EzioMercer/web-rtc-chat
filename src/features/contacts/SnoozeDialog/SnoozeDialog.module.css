@@ -1,0 +1,9 @@
+.text {
+  margin: 0;
+}
+
+.lengths {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-s);
+}

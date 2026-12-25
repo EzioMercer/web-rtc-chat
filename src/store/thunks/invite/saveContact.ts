@@ -44,6 +44,7 @@ export const saveContact = ({ id, name, identity, secret, safety, replaceId }: N
     // Added again with a new invite: still blocked until unblocked.
     blocked: old?.blocked ?? false,
     archived: old?.archived ?? false,
+    ...(old?.snoozedUntil === undefined ? {} : { snoozedUntil: old.snoozedUntil }),
     verified: false,
     identity,
     myKey: key.publicKey,

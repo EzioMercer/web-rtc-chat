@@ -479,6 +479,13 @@
   "contact.rename": "이름 바꾸기",
   "contact.unfavourite": "즐겨찾기에서 삭제",
   "contact.favourite": "즐겨찾기에 추가",
+  "contact.snooze": "알림 끄기",
+  "contact.unsnooze": "알림 켜기",
+  "contact.snooze.title": "{name} 님과의 채팅 알림을 끌까요?",
+  "contact.snooze.text": "메시지는 그대로 오지만 알림은 표시되지 않습니다. 통화는 그대로 울리며, 상대에게 알리지 않습니다.",
+  "contact.snooze.noEnd": "다시 켤 때까지",
+  "contact.snoozed": "알림 꺼짐",
+  "contact.snoozedUntil": "알림 꺼짐 ({when}까지)",
   "contact.archive": "보관",
   "contact.unarchive": "보관 해제",
   "contact.removeChat": "채팅 삭제",
@@ -517,6 +524,9 @@
   "contacts.removeChats.text": "메시지와 파일은 이 기기에서만 삭제되고, 채팅은 목록에서 사라집니다. 연락처는 남습니다. 연락처에서 열거나 상대가 메시지를 보내면 채팅이 다시 나타납니다.",
   "contacts.removeChats.textEveryone": "나와 상대의 모든 메시지와 파일이 이 기기와 상대 기기에서 삭제되지만, 그곳에 사본이 보관되었을 수 있습니다.",
   "contacts.removeChats.textEveryoneSome": "나와 상대의 모든 메시지와 파일이 이 기기와 상대 기기에서 삭제되지만, 그곳에 사본이 보관되었을 수 있습니다. 차단한 연락처와의 채팅은 이 기기에서만 삭제됩니다.",
+  "contacts.snoozeMany.title": {
+    "other": "채팅 {count}개의 알림을 끌까요?"
+  },
   "contacts.blockMany.title": {
     "other": "연락처 {count}개를 차단할까요?"
   },
@@ -869,6 +879,9 @@
   "left.hours": "{count}시간",
   "left.wholeHours": {
     "other": "{count}시간"
+  },
+  "left.wholeWeeks": {
+    "other": "{count}주"
   },
   "position.blocked": "위치 접근이 차단되어 있습니다. 브라우저 설정에서 이 사이트에 허용한 뒤 다시 시도하세요.",
   "position.timeout": "위치를 찾는 데 너무 오래 걸렸습니다. 창가나 야외에서 다시 시도해 보세요.",

@@ -74,7 +74,7 @@ const isRead = ({ unread }) => !unread.from && !unread.dot;
 
 // The unread badge in a row: its text and size.
 const badgeOf = locator => locator.evaluate((element) => {
-  const span = [...element.querySelectorAll('span')].find(s => s.className.includes('unread'));
+  const span = [...element.querySelectorAll('span')].find(s => s.className.includes('badge'));
   const box = span?.getBoundingClientRect();
 
   return span && { text: span.textContent, width: Math.round(box.width), height: Math.round(box.height) };

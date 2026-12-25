@@ -490,6 +490,13 @@
   "contact.rename": "Umbenennen",
   "contact.unfavourite": "Aus Favoriten entfernen",
   "contact.favourite": "Zu Favoriten hinzufügen",
+  "contact.snooze": "Stummschalten",
+  "contact.unsnooze": "Stummschaltung aufheben",
+  "contact.snooze.title": "Chat mit {name} stummschalten?",
+  "contact.snooze.text": "Nachrichten kommen weiterhin an, nur ohne Benachrichtigung. Anrufe klingeln weiterhin, und niemand erfährt davon.",
+  "contact.snooze.noEnd": "Bis ich es aufhebe",
+  "contact.snoozed": "Stummgeschaltet",
+  "contact.snoozedUntil": "Stummgeschaltet bis {when}",
   "contact.archive": "Archivieren",
   "contact.unarchive": "Aus dem Archiv holen",
   "contact.removeChat": "Chat löschen",
@@ -531,6 +538,10 @@
   "contacts.removeChats.text": "Die Nachrichten und Dateien werden nur auf diesem Gerät gelöscht, und die Chats verschwinden aus der Liste. Die Kontakte bleiben: Ein Chat kommt zurück, wenn du den Kontakt unter „Kontakte“ öffnest oder wenn er dir schreibt.",
   "contacts.removeChats.textEveryone": "Alle Nachrichten und Dateien darin, deine und die der Kontakte, werden auf diesem und auf den anderen Geräten gelöscht, aber dort könnte eine Kopie aufbewahrt worden sein.",
   "contacts.removeChats.textEveryoneSome": "Alle Nachrichten und Dateien darin, deine und die der Kontakte, werden auf diesem und auf den anderen Geräten gelöscht, aber dort könnte eine Kopie aufbewahrt worden sein. Chats mit blockierten Kontakten werden nur auf diesem Gerät gelöscht.",
+  "contacts.snoozeMany.title": {
+    "one": "{count} Chat stummschalten?",
+    "other": "{count} Chats stummschalten?"
+  },
   "contacts.blockMany.title": {
     "one": "{count} Kontakt blockieren?",
     "other": "{count} Kontakte blockieren?"
@@ -887,6 +898,10 @@
   "left.wholeHours": {
     "one": "{count} Stunde",
     "other": "{count} Stunden"
+  },
+  "left.wholeWeeks": {
+    "one": "{count} Woche",
+    "other": "{count} Wochen"
   },
   "position.blocked": "Der Standortzugriff ist blockiert. Erlaube ihn für diese Website in den Browsereinstellungen und versuche es erneut.",
   "position.timeout": "Die Standortsuche hat zu lange gedauert. Versuche es erneut, am besten am Fenster oder draußen.",

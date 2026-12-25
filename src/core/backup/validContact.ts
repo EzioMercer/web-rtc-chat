@@ -28,6 +28,7 @@ export const validContact = (contact: unknown): contact is Contact => {
     && (c.phone === undefined || isPhone(c.phone))
     && (c.about === undefined || isAbout(c.about))
     && (c.birthday === undefined || isBirthday(c.birthday))
+    && (c.snoozedUntil === undefined || (Number.isSafeInteger(c.snoozedUntil) && Number(c.snoozedUntil) >= 0))
     && (c.clearChat === undefined || isId(c.clearChat)) && (c.clearedBy === undefined || isId(c.clearedBy))
     && (c.letsDelete === undefined || c.letsDelete === true)
     && (c.lastConnected === null || (Number.isSafeInteger(c.lastConnected) && Number(c.lastConnected) >= 0));

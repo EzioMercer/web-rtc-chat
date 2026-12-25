@@ -614,7 +614,10 @@ const chatScreens = async (type) => {
   await page.keyboard.press('Escape');
   await page.locator('nav').getByRole('button', { name: 'Options for Bob' }).click();
   await scan(page, 'Chat menu');
-  await closeAll(page);
+  await page.getByRole('menuitem', { name: 'Snooze', exact: true }).click();
+  await scan(page, 'Snooze');
+  await page.getByRole('button', { name: 'Until I end it' }).click();
+  await scan(page, 'A snoozed chat');
   await page.locator('nav').getByRole('button', { name: 'Notes' }).click();
   await scan(page, 'Notes');
   await browser.close();

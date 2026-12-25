@@ -26,10 +26,11 @@
   --text-ok: var(--green-40);
 
   /* Filled buttons (accent: in the app's colour, exactly as chosen), small marks in a shade of it that stands out
-     anywhere (ticks, counts, bars), and what is on them. */
+     anywhere (ticks, counts, bars), the count of a snoozed chat (quiet), and what is on them. */
   --fill-accent: var(--blue-40);
   --fill-accent-hover: var(--blue-20);
   --fill-mark: var(--blue-40);
+  --fill-quiet: var(--gray-45);
   --fill-danger: var(--red-40);
   --fill-danger-hover: var(--red-20);
   --fill-success: var(--green-40);

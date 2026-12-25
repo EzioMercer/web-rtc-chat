@@ -16,6 +16,7 @@ import { Rich } from '../../../ui/Rich/Rich.tsx';
 import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
 import { NotesRow } from '../NotesRow/NotesRow.tsx';
 import { ArchivedRow } from '../ArchivedRow/ArchivedRow.tsx';
+import { UnreadBadge } from '../UnreadBadge/UnreadBadge.tsx';
 import { chatList } from '../../../store/contacts/chatList.ts';
 
 export const ContactList = () => {
@@ -75,7 +76,7 @@ export const ContactList = () => {
           <Icon name="link" />
           <span>{t('contacts.manual')}</span>
           {' '}
-          {manualUnread > 0 && <span className={styles.unread}>{manualUnread}</span>}
+          {manualUnread > 0 && <UnreadBadge count={manualUnread} />}
         </button>
       )}
       {archived.length > 0 && <ArchivedRow />}

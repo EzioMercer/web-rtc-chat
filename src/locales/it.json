@@ -501,6 +501,13 @@
   "contact.rename": "Rinomina",
   "contact.unfavourite": "Rimuovi dai preferiti",
   "contact.favourite": "Aggiungi ai preferiti",
+  "contact.snooze": "Silenzia",
+  "contact.unsnooze": "Riattiva le notifiche",
+  "contact.snooze.title": "Silenziare la chat con {name}?",
+  "contact.snooze.text": "I messaggi arrivano ancora, solo senza notifiche. Le chiamate squillano ancora, e nessuno viene avvisato.",
+  "contact.snooze.noEnd": "Finché non le riattivo",
+  "contact.snoozed": "Silenziata",
+  "contact.snoozedUntil": "Silenziata fino a: {when}",
   "contact.archive": "Archivia",
   "contact.unarchive": "Rimuovi dall'archivio",
   "contact.removeChat": "Elimina chat",
@@ -545,6 +552,11 @@
   "contacts.removeChats.text": "Messaggi e file vengono eliminati solo su questo dispositivo, e le chat escono dall'elenco. I contatti restano: una chat torna quando lo apri da Contatti o quando ti scrive.",
   "contacts.removeChats.textEveryone": "Tutti i loro messaggi e file, tuoi e dei contatti, vengono eliminati su questo dispositivo e sugli altri, ma lì potrebbe esserne stata conservata una copia.",
   "contacts.removeChats.textEveryoneSome": "Tutti i loro messaggi e file, tuoi e dei contatti, vengono eliminati su questo dispositivo e sugli altri, ma lì potrebbe esserne stata conservata una copia. Le chat con contatti bloccati vengono eliminate solo su questo dispositivo.",
+  "contacts.snoozeMany.title": {
+    "one": "Silenziare {count} chat?",
+    "many": "Silenziare {count} chat?",
+    "other": "Silenziare {count} chat?"
+  },
   "contacts.blockMany.title": {
     "one": "Bloccare {count} contatto?",
     "many": "Bloccare {count} contatti?",
@@ -905,6 +917,11 @@
     "one": "{count} ora",
     "many": "{count} ore",
     "other": "{count} ore"
+  },
+  "left.wholeWeeks": {
+    "one": "{count} settimana",
+    "many": "{count} settimane",
+    "other": "{count} settimane"
   },
   "position.blocked": "L'accesso alla posizione è bloccato. Consentilo per questo sito nelle impostazioni del browser, poi riprova.",
   "position.timeout": "Trovare la tua posizione ha richiesto troppo tempo. Riprova, magari vicino a una finestra o all'aperto.",

@@ -501,6 +501,13 @@
   "contact.rename": "Renommer",
   "contact.unfavourite": "Retirer des favoris",
   "contact.favourite": "Ajouter aux favoris",
+  "contact.snooze": "Mettre en sourdine",
+  "contact.unsnooze": "Ne plus mettre en sourdine",
+  "contact.snooze.title": "Mettre en sourdine la discussion avec {name} ?",
+  "contact.snooze.text": "Les messages arrivent toujours, mais sans notification. Les appels sonnent toujours, et personne n'en est informé.",
+  "contact.snooze.noEnd": "Jusqu'à ce que j'y mette fin",
+  "contact.snoozed": "En sourdine",
+  "contact.snoozedUntil": "En sourdine, fin : {when}",
   "contact.archive": "Archiver",
   "contact.unarchive": "Désarchiver",
   "contact.removeChat": "Supprimer la discussion",
@@ -545,6 +552,11 @@
   "contacts.removeChats.text": "Les messages et fichiers sont supprimés sur cet appareil uniquement, et les discussions quittent la liste. Les contacts restent : une discussion revient quand vous l'ouvrez depuis Contacts ou quand le contact vous écrit.",
   "contacts.removeChats.textEveryone": "Tous leurs messages et fichiers, les vôtres comme ceux des contacts, sont supprimés sur cet appareil et sur les autres, mais une copie a pu y être conservée.",
   "contacts.removeChats.textEveryoneSome": "Tous leurs messages et fichiers, les vôtres comme ceux des contacts, sont supprimés sur cet appareil et sur les autres, mais une copie a pu y être conservée. Les discussions avec des contacts bloqués sont supprimées sur cet appareil seulement.",
+  "contacts.snoozeMany.title": {
+    "one": "Mettre {count} discussion en sourdine ?",
+    "many": "Mettre {count} discussions en sourdine ?",
+    "other": "Mettre {count} discussions en sourdine ?"
+  },
   "contacts.blockMany.title": {
     "one": "Bloquer {count} contact ?",
     "many": "Bloquer {count} contacts ?",
@@ -905,6 +917,11 @@
     "one": "{count} heure",
     "many": "{count} heures",
     "other": "{count} heures"
+  },
+  "left.wholeWeeks": {
+    "one": "{count} semaine",
+    "many": "{count} semaines",
+    "other": "{count} semaines"
   },
   "position.blocked": "L'accès à la position est bloqué. Autorisez-le pour ce site dans les paramètres du navigateur, puis réessayez.",
   "position.timeout": "La recherche de votre position a pris trop de temps. Réessayez, de préférence près d'une fenêtre ou dehors.",

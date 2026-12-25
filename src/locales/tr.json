@@ -490,6 +490,13 @@
   "contact.rename": "Yeniden adlandır",
   "contact.unfavourite": "Favorilerden çıkar",
   "contact.favourite": "Favorilere ekle",
+  "contact.snooze": "Sessize al",
+  "contact.unsnooze": "Sessizden çıkar",
+  "contact.snooze.title": "{name} ile sohbet sessize alınsın mı?",
+  "contact.snooze.text": "Mesajlar gelmeye devam eder, yalnızca bildirim gösterilmez. Aramalar çalmaya devam eder ve kimseye bildirilmez.",
+  "contact.snooze.noEnd": "Sessizden çıkarana kadar",
+  "contact.snoozed": "Sessizde",
+  "contact.snoozedUntil": "Sessizde, bitiş: {when}",
   "contact.archive": "Arşivle",
   "contact.unarchive": "Arşivden çıkar",
   "contact.removeChat": "Sohbeti sil",
@@ -531,6 +538,10 @@
   "contacts.removeChats.text": "Mesajlar ve dosyalar yalnızca bu cihazda silinir ve sohbetler listeden çıkar. Kişiler kalır: kişiyi Kişiler'den açtığınızda ya da size yazdığında sohbet geri gelir.",
   "contacts.removeChats.textEveryone": "Tüm mesajları ve dosyaları, sizinkiler ve onlarınkiler, hem bu cihazda hem de diğerlerinde silinir, ancak orada bir kopyası saklanmış olabilir.",
   "contacts.removeChats.textEveryoneSome": "Tüm mesajları ve dosyaları, sizinkiler ve onlarınkiler, hem bu cihazda hem de diğerlerinde silinir, ancak orada bir kopyası saklanmış olabilir. Engellenen kişilerle olan sohbetler yalnızca bu cihazda silinir.",
+  "contacts.snoozeMany.title": {
+    "one": "{count} sohbet sessize alınsın mı?",
+    "other": "{count} sohbet sessize alınsın mı?"
+  },
   "contacts.blockMany.title": {
     "one": "{count} kişi engellensin mi?",
     "other": "{count} kişi engellensin mi?"
@@ -887,6 +898,10 @@
   "left.wholeHours": {
     "one": "{count} saat",
     "other": "{count} saat"
+  },
+  "left.wholeWeeks": {
+    "one": "{count} hafta",
+    "other": "{count} hafta"
   },
   "position.blocked": "Konum erişimi engellenmiş. Bu site için tarayıcı ayarlarından izin verip tekrar deneyin.",
   "position.timeout": "Konumunuzu bulmak çok uzun sürdü. Tekrar deneyin, tercihen bir pencere yanında ya da dışarıda.",

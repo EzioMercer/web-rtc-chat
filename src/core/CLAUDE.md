@@ -5,7 +5,7 @@ store/ never imports features/, ui/ or hooks/ either). Types shared by the store
 
 Folders without a CLAUDE.md of their own:
 
-- `contacts/` Contact's type, shownName
+- `contacts/` Contact's type, shownName, isSnoozed
 - `settings/` the settings' types and DEFAULT_SETTINGS
 - `signaling/` what goes through relays (types.ts), sealing and invite links
 - `nostr/` relay pool, mailboxes (mailboxDays: today's, both days' around midnight), listen/publish: one subscription on

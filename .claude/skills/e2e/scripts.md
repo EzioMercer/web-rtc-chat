@@ -105,6 +105,10 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   menu (the open chat stays), the Archived row's count and dot, the archived contacts' view, back by button, browser
   and on a phone (a chat's first), Mark all as read, a call still ringing, kept after a reload, a favourite kept,
   unarchiving the last one; Chromium with Chromium and with WebKit; screenshots.
+- `scripts/e2e-snooze.mjs`: snoozing one chat (how long, until when in its row, the bell and the grey count, End snooze)
+  and several (only those not snoozed yet), one ending by itself, the Archived row's count, by keyboard, kept after a
+  reload and by a new invite, in Chromium, Firefox and WebKit; its window on an iPhone and an Android phone, also in
+  Arabic; screenshots.
 - `scripts/e2e-last-connected.mjs`: the words for every distance (calendar months, a clock change),
   the backup check, then "online", the route icon, the time renewed, set on close and kept after a reload, Chromium
   with Chromium and with WebKit; screenshots.

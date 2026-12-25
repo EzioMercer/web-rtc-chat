@@ -46,7 +46,7 @@ paths:
   ticks or unticks it and opens nothing, and unticking the last ends it. Only the list shown counts (the archived
   view or the other): the Archived row and the archived view's back button wait meanwhile. `ChatPickBar` takes the
   sidebar header's place with everything a chat's menu does (`contactActions`, `useContactActions`, shared with
-  `ContactMenu`): an action that turns something on (favourite, archive, block) while any lacks it, for those; its
+  `ContactMenu`): an action that turns something on (favourite, snooze, archive, block) while any lacks it, for those; its
   opposite once all have it; Rename for one only. Each question names the chat when there is one and counts them
   otherwise (plural forms). Anything done, X, Escape and back end it (`useBackFromPick`).
 - **Blocking** (`blockContact` / `unblockContact`, `Contact.blocked`, `isBlocked`): ends a call and closes the
@@ -62,6 +62,11 @@ paths:
   them in the sidebar (`ui.archiveOpen`, not saved; `useBackFromArchive` gives it a history entry under a chat's, so
   the back gesture closes the chat first). Messages, calls and unread work as before; nothing is sent. Kept by a new
   invite from them (`saveContact`) and in backups.
+- **Snoozing** (`Contact.snoozedUntil`, `snoozedSet`, `SnoozeDialog`, from the contact's menu, for one or several):
+  ask `isSnoozed(contact, now())`, never the field alone: a snooze ends by itself, with nothing changed in the store,
+  and one until we end it is `NO_END`. Components ask with `useSnoozeTime`, which draws them again when the next one
+  ends. Calls ring, unread is counted (in grey: `UnreadBadge`'s `quiet`; the Archived row's once every unread chat in it
+  is snoozed), nothing is sent. Kept by a new invite from them (`saveContact`) and in backups.
 - **Chat list and Contacts:** the sidebar (`ContactList`) lists chats, not contacts: a contact's row shows only while
   their chat has messages (`hasMessages`: a deleted message's marker doesn't count) or is open. `chatList` orders
   them by their newest message (`newestAt`, newest first; the open one without messages on top), favourites as their

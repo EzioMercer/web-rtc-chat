@@ -1,11 +1,12 @@
 import { chatOf } from '../../../core/chat/chatOf.ts';
 import { useState, type ReactNode } from 'react';
+import { isSnoozed } from '../../../core/contacts/isSnoozed.ts';
 import type { Contact } from '../../../core/contacts/types.ts';
 import type { PlainKey } from '../../../core/i18n/types.ts';
 import { markedUnread } from '../../../store/chat/chatSlice.ts';
 import { markChatsRead } from '../../../store/thunks/seen/markChatsRead.ts';
 import { isUnread } from '../../../store/chat/isUnread.ts';
-import { archivedSet, favouriteSet } from '../../../store/contacts/contactsSlice.ts';
+import { archivedSet, favouriteSet, snoozedSet } from '../../../store/contacts/contactsSlice.ts';
 import { unblockContact } from '../../../store/thunks/contact/unblockContact.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
@@ -14,6 +15,8 @@ import { BlockDialog } from '../BlockDialog/BlockDialog.tsx';
 import { DeleteContactDialog } from '../DeleteContactDialog/DeleteContactDialog.tsx';
 import { RemoveChatDialog } from '../RemoveChatDialog/RemoveChatDialog.tsx';
 import { RenameDialog } from '../RenameDialog/RenameDialog.tsx';
+import { SnoozeDialog } from '../SnoozeDialog/SnoozeDialog.tsx';
+import { useSnoozeTime } from '../useSnoozeTime.ts';
 import { ContactAction } from './ContactAction.ts';
 import { contactActions } from './contactActions.ts';
 
@@ -24,6 +27,8 @@ const LABELS: Record<ContactAction, PlainKey> = {
   [ContactAction.Rename]: 'contact.rename',
   [ContactAction.Favourite]: 'contact.favourite',
   [ContactAction.Unfavourite]: 'contact.unfavourite',
+  [ContactAction.Snooze]: 'contact.snooze',
+  [ContactAction.Unsnooze]: 'contact.unsnooze',
   [ContactAction.Archive]: 'contact.archive',
   [ContactAction.Unarchive]: 'contact.unarchive',
   [ContactAction.RemoveChat]: 'contact.removeChat',
@@ -36,13 +41,14 @@ const LABELS: Record<ContactAction, PlainKey> = {
 const DANGER = new Set([ContactAction.RemoveChat, ContactAction.Block, ContactAction.Delete]);
 
 // The actions on one chat or several (see contactActions), for its menu and the selected chats' bar: `run` does one,
-// asking first where it deletes, blocks or renames (`dialog`, to be shown by the caller while it isn't null). `onDone`
-// once something was done; `onCancel` when its question was closed without doing anything.
+// asking first where it deletes, blocks, renames or snoozes (`dialog`, to be shown by the caller while it isn't null).
+// `onDone` once something was done; `onCancel` when its question was closed without doing anything.
 export const useContactActions = (contacts: Contact[], onDone: () => void, onCancel: () => void) => {
   const dispatch = useAppDispatch();
   const t = useT();
   const [asking, setAsking] = useState<ContactAction | null>(null);
   const unread = useAppSelector(({ chat }) => contacts.some(({ id }) => isUnread(chatOf(chat, id))));
+  const time = useSnoozeTime(contacts);
   const ids = contacts.map(contact => contact.id);
 
   const run = (action: ContactAction) => {
@@ -54,6 +60,8 @@ export const useContactActions = (contacts: Contact[], onDone: () => void, onCan
       ids.forEach(id => dispatch(favouriteSet({ id, favourite: action === ContactAction.Favourite })));
     } else if (action === ContactAction.Archive || action === ContactAction.Unarchive) {
       ids.forEach(id => dispatch(archivedSet({ id, archived: action === ContactAction.Archive })));
+    } else if (action === ContactAction.Unsnooze) {
+      ids.forEach(id => dispatch(snoozedSet({ id, until: null })));
     } else if (action === ContactAction.Unblock) {
       ids.forEach(id => void dispatch(unblockContact(id)));
     } else {
@@ -80,6 +88,16 @@ export const useContactActions = (contacts: Contact[], onDone: () => void, onCan
       return <RenameDialog contact={contacts[0]} onClose={cancel} onSaved={done} />;
     }
 
+    if (asking === ContactAction.Snooze) {
+      return (
+        <SnoozeDialog
+          contacts={contacts.filter(contact => !isSnoozed(contact, time))}
+          onDone={done}
+          onCancel={cancel}
+        />
+      );
+    }
+
     if (asking === ContactAction.RemoveChat) {
       return <RemoveChatDialog contacts={contacts} onDone={done} onCancel={cancel} />;
     }
@@ -98,7 +116,7 @@ export const useContactActions = (contacts: Contact[], onDone: () => void, onCan
   };
 
   return {
-    actions: contactActions(contacts, unread),
+    actions: contactActions(contacts, unread, time),
     // The words that name what is deleted count it: "Delete chats", "Delete contacts" for several.
     label: (action: ContactAction) => {
       if (contacts.length > 1 && action === ContactAction.RemoveChat) {

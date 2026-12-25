@@ -501,6 +501,13 @@
   "contact.rename": "Renomear",
   "contact.unfavourite": "Remover dos favoritos",
   "contact.favourite": "Adicionar aos favoritos",
+  "contact.snooze": "Silenciar",
+  "contact.unsnooze": "Deixar de silenciar",
+  "contact.snooze.title": "Silenciar a conversa com {name}?",
+  "contact.snooze.text": "As mensagens continuam chegando, só que sem notificações. As chamadas continuam tocando, e ninguém é avisado.",
+  "contact.snooze.noEnd": "Até eu desativar",
+  "contact.snoozed": "Silenciada",
+  "contact.snoozedUntil": "Silenciada até: {when}",
   "contact.archive": "Arquivar",
   "contact.unarchive": "Desarquivar",
   "contact.removeChat": "Apagar conversa",
@@ -545,6 +552,11 @@
   "contacts.removeChats.text": "As mensagens e os arquivos são apagados só neste dispositivo, e as conversas saem da lista. Os contatos continuam: uma conversa volta quando você abre o contato em Contatos ou quando ele te escreve.",
   "contacts.removeChats.textEveryone": "Todas as mensagens e arquivos delas, seus e dos contatos, são apagados neste dispositivo e nos outros, mas uma cópia pode ter sido guardada lá.",
   "contacts.removeChats.textEveryoneSome": "Todas as mensagens e arquivos delas, seus e dos contatos, são apagados neste dispositivo e nos outros, mas uma cópia pode ter sido guardada lá. As conversas com contatos bloqueados são apagadas só neste dispositivo.",
+  "contacts.snoozeMany.title": {
+    "one": "Silenciar {count} conversa?",
+    "many": "Silenciar {count} conversas?",
+    "other": "Silenciar {count} conversas?"
+  },
   "contacts.blockMany.title": {
     "one": "Bloquear {count} contato?",
     "many": "Bloquear {count} contatos?",
@@ -905,6 +917,11 @@
     "one": "{count} hora",
     "many": "{count} horas",
     "other": "{count} horas"
+  },
+  "left.wholeWeeks": {
+    "one": "{count} semana",
+    "many": "{count} semanas",
+    "other": "{count} semanas"
   },
   "position.blocked": "O acesso à localização está bloqueado. Permita para este site nas configurações do navegador e tente de novo.",
   "position.timeout": "Encontrar sua localização demorou demais. Tente de novo, de preferência perto de uma janela ou ao ar livre.",

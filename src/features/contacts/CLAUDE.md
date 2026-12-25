@@ -5,5 +5,6 @@ NotesRow (Notes, always the first row), ArchivedRow, ContactRow (a tap opens; he
 or its menu's Select: ticked), ContactMenu (Select, then contactActions), ChatPickBar (in the sidebar header's place
 while chats are selected, `ui.chatPicking`: Mark as read, Archive, Delete chat as buttons, the rest in its menu),
 ContactActions (contactActions: what one chat or several offer; useContactActions: doing them, asking first through
-RemoveChatDialog, BlockDialog, DeleteContactDialog, RenameDialog, each for one or several), SafetyPanel, ContactsDialog
+RemoveChatDialog, BlockDialog, DeleteContactDialog, RenameDialog, SnoozeDialog, each for one or several), UnreadBadge
+(a row's count or dot), SnoozeMark (a snoozed row's bell, saying until when), SafetyPanel, ContactsDialog
 (everyone A to Z with a search: matchesContact), dialogs

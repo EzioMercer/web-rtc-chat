@@ -11,7 +11,11 @@ Only open items. Everything done is described in the README.
   On it, hiding our profile info from this contact, or showing it to them, one piece at a time, over the choice for
   everyone (Profile info's Hidden from contacts).
 - [ ] Search in all chats.
-- [ ] Notifications inside the app while it is open (no push yet), and snoozing a chat's (one or several selected).
+- [ ] Notifications while the app is open (no push yet). Snoozing a chat is ready (`isSnoozed`), but nothing notifies
+  yet. Looking at the app: our own small banner, one at a time, only while the chat list isn't on screen, and a sound
+  (never in a call). In another tab or program: the system's notification instead, if allowed (shown by
+  `public/sw.js`), else only the sound. The unread count in the tab's title. Both say only "New message", unless Show
+  names and Show message text are ticked (Settings → Notifications). Calls ring also from a snoozed chat.
 - [ ] Sending photos and videos in a lower resolution (the original is not kept).
 - [ ] Big files never whole in memory: a video or sound near the screen, a file downloaded or opened in a tab, and one
   saved earlier that is sent are read whole today (`loadFileBlob`). They are saved in 1 MB pieces already, so only the

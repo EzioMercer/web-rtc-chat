@@ -17,7 +17,7 @@ const COVERS = {
   'src/styles/': 'theme color-file a11y',
 
   'src/core/backup/': 'backup archive block last-connected notes pin profile read reply',
-  'src/core/contacts/': 'contacts profile last-connected pick-chats',
+  'src/core/contacts/': 'contacts profile last-connected pick-chats snooze',
   'src/core/emoji/': 'reaction profile',
   'src/core/failure/': 'failed',
   'src/core/floating/': 'floating',
@@ -44,7 +44,7 @@ const COVERS = {
   'src/features/backup/': 'backup dialog a11y',
   'src/features/calls/': 'elsewhere floating watching camera media move archive block theme a11y',
   'src/features/contacts/': 'a11y archive block contacts delete-everyone drafts last-connected notes pick-chats '
-    + 'profile real-relays remove-chat unread',
+    + 'profile real-relays remove-chat snooze unread',
   'src/features/language/': 'language a11y',
   'src/features/later/': 'failed dialog a11y',
   'src/features/location/': 'location map place-search a11y notes',
@@ -71,7 +71,8 @@ const COVERS = {
   'src/store/app/': 'failed language storage time delete backup',
   'src/store/backup/': 'backup',
   'src/store/call/': 'elsewhere floating watching camera media move archive block',
-  'src/store/contacts/': 'archive block contacts last-connected notes pick-chats profile real-relays remove-chat',
+  'src/store/contacts/': 'archive block contacts last-connected notes pick-chats profile real-relays remove-chat '
+    + 'snooze',
   'src/store/invites/': 'real-relays archive block',
   'src/store/manual/': 'media batches',
   'src/store/profile/': 'profile backup',
