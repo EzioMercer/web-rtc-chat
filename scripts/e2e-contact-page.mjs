@@ -272,7 +272,7 @@ const phone = async (type) => {
 
       words.selectNodeContents(value);
 
-      return Math.round(list.getBoundingClientRect().right - words.getBoundingClientRect().right);
+      return Math.round(value.getBoundingClientRect().right - words.getBoundingClientRect().right);
     });
   });
 
@@ -293,7 +293,7 @@ const phone = async (type) => {
     }, size);
 
     for (const [i, name] of ['media', 'files', 'voice', 'links'].entries()) {
-      await tabs.nth(i + 1).click();
+      await tabs.nth(i).click();
       await waitFor(name, 5, async () => await lines(page.getByRole('dialog', { name: title })).count() > 1);
 
       const out = await tooWide(page, title);
@@ -306,10 +306,24 @@ const phone = async (type) => {
     }
   }
 
+  // A tab is lower than a finger needs, but feels one beside it too.
+  const felt = await tabs.nth(1).evaluate((tab) => {
+    const { left, width, top, height } = tab.getBoundingClientRect();
+    let hit = 0;
+
+    for (let y = top - 20; y < top + height + 20; y += 1) {
+      hit += tab === document.elementFromPoint(left + width / 2, y) ? 1 : 0;
+    }
+
+    return hit;
+  });
+
+  check(felt >= 43, `a tab feels a finger over ${felt} px`);
+
   // The arrows turn with the language: the next tab is at the left.
-  await tabs.nth(1).click();
+  await tabs.nth(0).click();
   await page.keyboard.press('ArrowLeft');
-  check(await tabs.nth(2).getAttribute('aria-selected') === 'true', 'Arabic: the left arrow goes on');
+  check(await tabs.nth(1).getAttribute('aria-selected') === 'true', 'Arabic: the left arrow goes on');
   await browser.close();
 };
 
@@ -366,10 +380,10 @@ const lists = async (type) => {
   await select(page, 'anna');
   await page.getByRole('main').getByRole('button', { name: 'Anna from work', exact: true }).click();
   await dialog.waitFor();
-  check(await tabOf(dialog, 'Info').getAttribute('aria-selected') === 'true', 'it opens on Info');
+  check(await tabOf(dialog, 'Media').getAttribute('aria-selected') === 'true', 'it opens on Media');
 
-  // By keyboard alone, while there is nothing yet.
-  await tabOf(dialog, 'Info').focus();
+  // By keyboard alone, while there is nothing yet: once around, back to the first.
+  await tabOf(dialog, 'Links').click();
 
   for (const [tab, empty] of [
     ['Media', 'No photos or videos yet.'],
@@ -391,6 +405,7 @@ const lists = async (type) => {
   );
   await page.keyboard.press('Tab');
   check(await panel.evaluate(element => element === document.activeElement), 'Tab goes on to the empty list');
+  check((await facts(dialog)).Description === ANNA.about, 'what they told us is there with any tab');
 
   // What comes while it is open shows at once.
   await talk(page);

@@ -15,25 +15,27 @@ const ELSEWHERE = new Set([ContactAction.Info, ContactAction.Read, ContactAction
 
 const nothing = () => undefined;
 
-// What can be done with the contact (as in their menu, see contactActions), a line each: the page stays open after it.
+// What can be done with the contact (as in their menu, see contactActions): the page stays open after it.
 export const ContactButtons = ({ contact }: Props) => {
   const t = useT();
   const { actions, label, danger, run, dialog } = useContactActions([contact], nothing, nothing);
 
   return (
-    <div className={styles.actions} role="group" aria-label={t('contact.options', { name: contactName(contact, t) })}>
-      {actions.filter(action => !ELSEWHERE.has(action)).map((action, i) => (
-        // By its place: one that turns into its opposite (Archive, Unarchive) stays the same button, with the focus.
-        <button
-          key={i}
-          className={cx(styles.action, danger(action) && styles.danger)}
-          type="button"
-          onClick={() => run(action)}
-        >
-          {label(action)}
-        </button>
-      ))}
+    <>
+      <div className={styles.actions} role="group" aria-label={t('contact.options', { name: contactName(contact, t) })}>
+        {actions.filter(action => !ELSEWHERE.has(action)).map((action, i) => (
+          // By its place: one that turns into its opposite (Archive, Unarchive) stays the same button, with the focus.
+          <button
+            key={i}
+            className={cx(styles.action, danger(action) && styles.danger)}
+            type="button"
+            onClick={() => run(action)}
+          >
+            {label(action)}
+          </button>
+        ))}
+      </div>
       {dialog}
-    </div>
+    </>
   );
 };

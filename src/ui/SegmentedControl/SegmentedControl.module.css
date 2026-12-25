@@ -19,12 +19,7 @@
 
 .wide .segment {
   flex: 1;
-  padding: var(--space-2xs) var(--space-s);
-}
-
-/* Five of them beside each other on a phone. */
-.wide.tabs .segment {
-  padding-inline: var(--space-2xs);
+  padding-inline: var(--space-xs);
 }
 
 .wide.byText .segment {
@@ -32,8 +27,9 @@
 }
 
 .segment {
-  min-height: var(--size-tap);
-  padding: var(--space-2xs) var(--space-l);
+  position: relative;
+  min-height: calc(var(--size-tap) - 2 * var(--space-2xs));
+  padding: var(--space-3xs) var(--space-m);
   border: none;
   border-radius: var(--radius-s);
   background: transparent;
@@ -42,6 +38,14 @@
   font-weight: 600;
   cursor: pointer;
   transition: background var(--motion-fast), color var(--motion-fast);
+}
+
+/* Lower than a finger needs, so it feels one a bit above and below it too. */
+.segment::after {
+  position: absolute;
+  inset-inline: 0;
+  inset-block: calc(-1 * var(--space-2xs));
+  content: '';
 }
 
 .segment:not(.selected):hover {

@@ -28,13 +28,13 @@ export const ContactFacts = ({ contact }: Props) => {
   return (
     <dl className={styles.facts}>
       {theirName && (
-        <div>
+        <div className={styles.long}>
           <dt>{t('contactPage.theirName')}</dt>
           <dd><bdi>{theirName}</bdi></dd>
         </div>
       )}
       {about && (
-        <div>
+        <div className={styles.long}>
           <dt>{t('info.description')}</dt>
           <dd className={styles.about}><bdi>{about}</bdi></dd>
         </div>

@@ -42,6 +42,15 @@
   gap: var(--space-2xs);
 }
 
+/* What they told us and what can be done with them, short things two beside each other: the tabs under it should show
+   before any scrolling. */
+.card {
+  overflow: clip;
+  border: 1px solid var(--stroke-soft);
+  border-radius: var(--radius-l);
+  background: var(--surface-soft);
+}
+
 /* Stays at the top while a list scrolls under it, over the whole width of the window. */
 .tabs {
   position: sticky;
@@ -55,17 +64,26 @@
 
 /* High enough that the window, and the tabs in it, hardly move from one tab to the next. */
 .panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-l);
   min-height: min(420px, 50dvh);
 }
 
 .facts {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-l);
+  display: grid;
+  /* Two columns at most, as the buttons under them; one where a phone number has no room in half the width. */
+  grid-template-columns: repeat(auto-fit, minmax(min(max(9.5rem, 34%), 100%), 1fr));
+  row-gap: var(--space-m);
   margin: 0;
+  padding-block: var(--space-l);
+}
+
+.facts > div {
+  padding-inline-start: var(--space-xl);
+}
+
+/* A line of its own. */
+.facts > .long {
+  grid-column: 1 / -1;
+  padding-inline-end: var(--space-xl);
 }
 
 .facts dt {
@@ -100,25 +118,31 @@
 .actions {
   --focus-offset: -2px;
 
-  display: flex;
-  flex-direction: column;
-  border-top: 1px solid var(--stroke-soft);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(max(8.5rem, 34%), 100%), 1fr));
+}
+
+/* With nothing above it, the card's edge is the line over the first ones. */
+.actions:first-child {
+  margin-top: -1px;
 }
 
 .action {
   min-height: calc(var(--size-tap) + 1px);
-  padding: var(--space-s) 0;
+  padding: var(--space-s) var(--space-xl);
   border: none;
-  border-bottom: 1px solid var(--stroke-soft);
+  border-top: 1px solid var(--stroke-soft);
   background: transparent;
   color: var(--text-main);
   font: inherit;
   text-align: start;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
-.action:last-child {
-  border-bottom: none;
+/* The last one alone in its row: over the whole width, as the line above it. */
+.action:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 .action:hover {
