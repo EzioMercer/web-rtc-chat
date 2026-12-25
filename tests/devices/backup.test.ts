@@ -426,6 +426,33 @@ describe('a backup', () => {
     }
   });
 
+  it('says it is damaged, whatever follows the damaged file', async () => {
+    const pair = await createPair();
+    const { anna } = pair;
+
+    await talk(pair);
+
+    const file = await makeBackup(anna, everything(anna));
+    const whole = new Uint8Array(await file.arrayBuffer());
+    const chunks = backupRecords(whole)
+      .filter(({ type }) => type === RecordType.Chunk || type === RecordType.ZippedChunk);
+    const said: unknown[] = [];
+
+    // Only Notes and their photo: the voice message, before or after it, isn't wanted.
+    for (const { end } of chunks) {
+      const next = await pair.world.device(`new ${end}`, end);
+
+      expect(await restore(next, asFile(next, changed(whole, end - 1)), { fresh: true, include: [NOTES_KEY] }))
+        .toBeNull();
+      said.push([next.state.backup.result?.error?.key ?? null, missingFiles(next)]);
+      next.close();
+    }
+
+    expect(said).toHaveLength(2);
+    expect(said).toContainEqual([null, 0]);
+    expect(said).toContainEqual(['errors.backupDamaged', 1]);
+  });
+
   it('holds the chats as they were when it began, while the app is used', async () => {
     const pair = await createPair();
     const { anna, boris } = pair;
