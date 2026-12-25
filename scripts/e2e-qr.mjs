@@ -79,6 +79,12 @@ const fakeCamera = (page, camera) => page.addInitScript(({ width, height, share,
           context.setTransform(1, 0, 0, 1, 0, 0);
           context.fillStyle = '#b8b0a4';
           context.fillRect(0, 0, width, height);
+
+          // Nothing held in front of it.
+          if (window.__noCode) {
+            return;
+          }
+
           context.translate(width / 2, height / 2);
           context.rotate(0.08 + Math.sin(performance.now() / 400) * 0.03);
           context.fillStyle = '#f4f4f0';
@@ -221,8 +227,13 @@ const run = async (name, type) => {
   );
   check('and can be scanned again', await page.getByRole('button', { name: 'Scan their QR code' }).isVisible());
 
+  // With no code in sight: the scanner would read the same one again and close by itself.
+  await page.evaluate(() => {
+    window.__noCode = true;
+  });
   await page.getByRole('button', { name: 'Scan their QR code' }).click();
-  await page.waitForFunction(() => document.querySelector('video')?.readyState >= 2);
+  await page.waitForFunction(() => document.querySelector('video')?.srcObject);
+  check('the camera is on until the window is closed', await page.evaluate(() => window.__track.readyState === 'live'));
   await page.keyboard.press('Escape');
   check('closing the window stops the camera', await cameraOff(page));
   check('nothing was received', (await invites(page)).received === null);
