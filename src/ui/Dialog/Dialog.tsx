@@ -1,9 +1,10 @@
-import { useLayoutEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
+import { useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { cx } from '../../utils/cx.ts';
 import { hasKeyboard } from '../../utils/hasKeyboard.ts';
 import { Icon } from '../Icon/Icon.tsx';
 import styles from './Dialog.module.css';
+import { openWindows } from './openWindows.ts';
 import { useT } from '../../hooks/useT.ts';
 import { useAppSelector } from '../../store/useAppSelector.ts';
 
@@ -55,6 +56,12 @@ export const Dialog = ({
   // would do nothing, and showModal() would focus the first button instead.
   const [open, setOpen] = useState(false);
 
+  const closeNow = useEffectEvent(() => {
+    if (!busy) {
+      onClose();
+    }
+  });
+
   useLayoutEffect(() => {
     const dialog = ref.current;
 
@@ -73,9 +80,11 @@ export const Dialog = ({
     // field with autoFocus takes it from here once the content is drawn.
     dialog.focus();
     setOpen(true);
+    openWindows.add({ dialog, close: () => closeNow() });
 
     return () => {
       gone.current = true;
+      openWindows.remove(dialog);
       // While the window is still in the page, so the browser puts focus back on what opened it.
       dialog.close();
       closing = ref;

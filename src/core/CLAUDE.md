@@ -55,4 +55,7 @@ Folders without a CLAUDE.md of their own:
   (unzips a received file as it comes)
 - `location/` watching the place (watchPlace), distanceMeters, the links (googleMapsUrl, appleMapsUrl, geoUrl: built
   when shown, never saved), config.ts (live durations, how often a live location is sent), liveWatches
-- `sound/` ringtone (Web Audio, paused when nothing rings: see the comment there)
+- `notifications/` the system's own: noticeAccess, askNotices (from a tap only), systemNotices (show, close, by
+  NoticeTag), watchOpenedNotices (a tap on one, said by public/sw.js)
+- `sound/` ringtone, playChime (a new message), both on soundEngine (Web Audio, paused when nothing sounds: see the
+  comment there)

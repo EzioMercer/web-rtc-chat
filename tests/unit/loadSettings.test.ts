@@ -77,3 +77,23 @@ describe('loadSettings: pausing their video while nobody looks', () => {
     expect((await loadSettings()).pauseUnseenVideo).toBe(false);
   });
 });
+
+describe('loadSettings: notifications', () => {
+  it('say nothing private and ask for no permission until chosen', async () => {
+    const start = { sound: true, banner: true, system: false, names: false, text: false };
+
+    expect(DEFAULT_SETTINGS.notifications).toEqual(start);
+
+    for (const value of [undefined, {}, { names: 1, text: 'true', system: {}, sound: 0 }]) {
+      saved = { notifications: value };
+      expect((await loadSettings()).notifications).toEqual(start);
+    }
+  });
+
+  it('read back as chosen', async () => {
+    const chosen = { sound: false, banner: false, system: true, names: true, text: true };
+
+    saved = { notifications: chosen };
+    expect((await loadSettings()).notifications).toEqual(chosen);
+  });
+});

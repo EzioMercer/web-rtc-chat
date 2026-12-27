@@ -5,6 +5,7 @@ PrivacyDialog (ProfilePrivacy: each part of our profile seen by My contacts or N
 SeenSection: Tell contacts when I read their messages; LetDeleteSection: Let contacts delete my messages for everyone;
 FilesSection), ProtectionDialog (Change protection, Lock now),
 ChatsDialog (StorageSection, Back up, Restore, Delete everything), CallsDialog (Echo guard, PauseVideoSection),
+NotificationsDialog (sound, banner, the system's notifications: the browser is asked when ticked; names, text),
 ConnectionsDialog (relays, Connect manually), AppearanceDialog (theme, higher contrast, animations: each System or
 chosen, by Choices; the app's colour: ColorChoice, and colour files: ColorFile), MapsDialog (drawn or real map, the
 saved map's size and Clear), FormatsDialog (time, date, digits: choices named by what they write, Custom's PatternField:

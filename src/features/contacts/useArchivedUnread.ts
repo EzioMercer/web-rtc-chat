@@ -3,7 +3,7 @@ import { isSnoozed } from '../../core/contacts/isSnoozed.ts';
 import { isUnread } from '../../store/chat/isUnread.ts';
 import { unreadCount } from '../../store/chat/unreadCount.ts';
 import { useAppSelector } from '../../store/useAppSelector.ts';
-import { useSnoozeTime } from './useSnoozeTime.ts';
+import { useSnoozeTime } from '../../hooks/useSnoozeTime.ts';
 
 // What is unread in the archived chats together: how many of their messages, whether one was marked as unread by hand,
 // and whether every one of the unread chats is snoozed (`quiet`).

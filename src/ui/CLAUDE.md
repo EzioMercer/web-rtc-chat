@@ -4,8 +4,9 @@ Reusable building blocks. Look here before writing a new button, dialog or field
 word under the circle, as in the call panel), Icon (+ paths.ts: every icon), Dialog (the browser's own <dialog>,
 showModal: a tap beside, Escape, Android's back or X closes it; busy while working: nothing closes it;
 closeButton={false} when its own buttons have Cancel; onBack for a window that replaces another: ← returns, X closes
-both; a popup over another window gets only X), ConfirmDialog (a yes/no question, with an `option` under it such as a
-checkbox: never the browser's confirm/alert/prompt), TextField (its `error` said with it; `autoComplete`: AutoComplete,
+both; a popup over another window gets only X; openWindows, useTopWindow: which are open, for what must be seen over
+them), ConfirmDialog (a yes/no question, with an `option` under it such as a checkbox: never the browser's
+confirm/alert/prompt), TextField (its `error` said with it; `autoComplete`: AutoComplete,
 so password managers know a field), Select (the browser's own list, drawn like our fields), CodeField, CopyButton,
 SegmentedControl (radio or tabs; as tabs, `panel` is what they show: role="tabpanel", tabId), Checkbox, Menu and
 MenuItem (every small menu, in a popover: the focus goes in, arrows, Home, End and letters move it, Escape gives it

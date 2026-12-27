@@ -1,6 +1,6 @@
 # utils
 
 Generic helpers (cx, rem, capitalize, startOfDay, periodStart and periodAfter (a day, month or year: Period),
-formatLastConnected, hasKeyboard, trackWindowHeight, nextByArrow, giveFocusBack, plainText (letters without case or
-accents, for searches), scrollParent (an IntersectionObserver's root, or its margins count for nothing in a list),
-deviceZone, saveFile (a download made here)).
+formatLastConnected, hasKeyboard, isInFront, APP_TITLE, trackWindowHeight, nextByArrow, giveFocusBack, plainText
+(letters without case or accents, for searches), scrollParent (an IntersectionObserver's root, or its margins count
+for nothing in a list), deviceZone, saveFile (a download made here)).

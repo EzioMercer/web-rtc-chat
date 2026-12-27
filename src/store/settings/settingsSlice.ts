@@ -1,6 +1,12 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { DEFAULT_SETTINGS } from '../../core/settings/config.ts';
-import type { EchoGuardSetting, Formats, MapChoice, SettingsState } from '../../core/settings/types.ts';
+import type {
+  EchoGuardSetting,
+  Formats,
+  MapChoice,
+  NotificationSettings,
+  SettingsState,
+} from '../../core/settings/types.ts';
 
 const settingsSlice = createSlice({
   name: 'settings',
@@ -29,6 +35,9 @@ const settingsSlice = createSlice({
     letDeleteChosen: (state, { payload }: PayloadAction<boolean>) => {
       state.letDelete = payload;
     },
+    notificationsChosen: (state, { payload }: PayloadAction<Partial<NotificationSettings>>) => {
+      state.notifications = { ...state.notifications, ...payload };
+    },
   },
 });
 
@@ -41,6 +50,7 @@ export const {
   pauseUnseenVideoChosen,
   tellSeenChosen,
   letDeleteChosen,
+  notificationsChosen,
 } = settingsSlice.actions;
 
 export const settingsReducer = settingsSlice.reducer;

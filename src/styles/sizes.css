@@ -49,9 +49,11 @@
   --motion-fast: 0.15s;
   --motion-slow: 0.25s;
 
-  /* What lies over what, inside a pane (a window, being the browser's own, is over all of it). */
+  /* What lies over what, inside a pane (a window, being the browser's own, is over all of it; the banner of a new
+     message, over everything, is drawn in it then). */
   --layer-raised: 1;
   --layer-bar: 2;
   --layer-menu: 3;
   --layer-full: 20;
+  --layer-news: 30;
 }

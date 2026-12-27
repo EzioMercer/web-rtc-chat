@@ -100,6 +100,9 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   unread there; messages and calls still come, and they aren't told; unarchive any time
 - 🔕 **Snooze a chat** for an hour, 8 hours, a week or until you end it, one chat or several selected: its messages come
   without notifications, its row says until when and its unread count turns grey. Calls still ring, and nobody is told
+- 🔔 **Notifications** while the app is open: a sound, the number of unread messages in the tab's title, a banner on a
+  phone when the chat list isn't on screen, and your device's own notifications for messages and calls when you are in
+  another tab or app (you turn them on). They say only "New message", unless you choose to show names or message text
 - 🔵 **Unread chats**: a count on each chat and an "Unread messages" line where you stopped; mark a chat as read,
   or as unread with a dot, or every chat as read at once
 - 🟢 **Online and last connected**: "online" while you're connected, then "last connected at 20:13", "yesterday",
@@ -305,6 +308,12 @@ the build follows.
      from them doesn't undo it.
    - **Snoozing** (a contact's menu) is only on your device too: nothing is sent to them. When it ends is saved with the
      contact and in backups, and a new invite from them doesn't undo it.
+   - **Notifications** (Settings → Notifications) are made on your device while the app is open: no server sends them,
+     so none come once it is closed, and phones soon pause an app that isn't on screen. Your device's own
+     notifications are off until you turn them on, as the device may keep them for a while outside the app's
+     encryption. They go when the message is read or deleted, and when the app is locked or opened again. By default
+     nothing shows whose message or call it is, nor its text: **Show names** and **Show message text** are off. There
+     is no sound for a message during a call. These choices are per device, and never in a backup.
 
 Some networks block direct connections. Then the browsers send their (still end-to-end encrypted) traffic through
 a **TURN relay** on Cloudflare instead. It can't read anything and stores nothing. The connection log button in the chat

@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS } from '../settings/config.ts';
+import { DEFAULT_NOTIFICATIONS, DEFAULT_SETTINGS } from '../settings/config.ts';
 import { checkPattern } from '../format/checkPattern.ts';
 import { DEFAULT_FORMATS } from '../format/config.ts';
 import {
@@ -7,6 +7,7 @@ import {
   EchoGuardSetting,
   type Formats,
   MapChoice,
+  type NotificationSettings,
   type SettingsState,
   TimeFormat,
   WeekStart,
@@ -38,6 +39,20 @@ const toFormats = (saved: Partial<Formats> = {}): Formats => ({
   weekStart: oneOf(WeekStart, saved.weekStart, DEFAULT_FORMATS.weekStart),
 });
 
+const toNotifications = (saved: Partial<NotificationSettings> = {}): NotificationSettings => {
+  const { sound, banner, system, names, text } = DEFAULT_NOTIFICATIONS;
+
+  const chosen = (value: unknown, fallback: boolean) => (typeof value === 'boolean' ? value : fallback);
+
+  return {
+    sound: chosen(saved.sound, sound),
+    banner: chosen(saved.banner, banner),
+    system: chosen(saved.system, system),
+    names: chosen(saved.names, names),
+    text: chosen(saved.text, text),
+  };
+};
+
 // This device's saved settings, once the identity is unlocked. Anything missing, unreadable or unknown falls back to
 // the default.
 export const loadSettings = async (): Promise<SettingsState> => {
@@ -56,6 +71,7 @@ export const loadSettings = async (): Promise<SettingsState> => {
       pauseUnseenVideo: saved.pauseUnseenVideo !== false,
       tellSeen: saved.tellSeen !== false,
       letDelete: saved.letDelete === true,
+      notifications: toNotifications(saved.notifications),
     };
   } catch {
     return DEFAULT_SETTINGS;

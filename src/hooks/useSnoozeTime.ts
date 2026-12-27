@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
-import { NO_END } from '../../core/contacts/config.ts';
-import type { Contact } from '../../core/contacts/types.ts';
-import { now } from '../../core/time/now.ts';
-import { SNOOZE_LOOK_MS } from './config.ts';
+import { NO_END } from '../core/contacts/config.ts';
+import type { Contact } from '../core/contacts/types.ts';
+import { now } from '../core/time/now.ts';
+
+// The clock is looked at again at least this often (ms) until a snooze ends, as a device that slept wakes up with its
+// timers late.
+const SNOOZE_LOOK_MS = 60_000;
 
 // The time to ask isSnoozed with while drawing these contacts: it moves on when the next of their snoozes ends, so what
 // is drawn follows. Nothing is waited for while none of them has an end ahead.

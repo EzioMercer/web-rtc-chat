@@ -1,4 +1,4 @@
-// The app's service worker. Two jobs:
+// The app's service worker. Three jobs:
 // - Keeps the app's own files (code, styles, icons: never chats or anything else), so the app opens at once and
 //   offline. Every version of the app comes with a worker of its own (the build writes its file list into FILES), which
 //   keeps one whole set: that version's page and all its files. A page is only ever opened from a whole set, so the
@@ -12,6 +12,7 @@
 //   has to fit in memory. The page sends a MessagePort per download (see src/core/backup/openStreamDownload.ts),
 //   then opens backup-download/<id> in a hidden frame; this answers with a stream fed from that port, one piece per
 //   pull.
+// - Hears a tap on a notification the page has shown (see src/core/notifications/), and brings the app to the front.
 
 // The app's files, relative to this worker, each language's files by its code, and the build they belong to: its name
 // and when it was made. Written by the build (see vite.config.ts); null in the dev server, where nothing is kept.
@@ -297,6 +298,42 @@ self.addEventListener('message', (event) => {
   downloads.set(id, { name, port });
   setTimeout(() => downloads.delete(id), UNUSED_MS);
   port.postMessage({ ready: true });
+});
+
+// How long the app's tabs get to say which of them runs the app (ms).
+const ANSWER_MS = 1000;
+
+// Tells a tab of the app that the notification was tapped. Resolves with that tab if it answers: one that waits for its
+// turn doesn't (see src/core/notifications/watchOpenedNotices.ts).
+const tell = (client, tag) => new Promise((resolve) => {
+  const { port1, port2 } = new MessageChannel();
+
+  port1.onmessage = () => resolve(client);
+  client.postMessage({ noticeOpened: tag }, [port2]);
+});
+
+// The app comes to the front, showing what the notification was about; it is opened if it was closed meanwhile.
+const openFrom = async (tag) => {
+  const tabs = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
+    .filter(client => client.frameType === 'top-level');
+
+  if (!tabs.length) {
+    await self.clients.openWindow(PAGE);
+
+    return;
+  }
+
+  const tab = await Promise.race([
+    ...tabs.map(client => tell(client, tag)),
+    new Promise(resolve => setTimeout(() => resolve(tabs[0]), ANSWER_MS)),
+  ]);
+
+  await tab.focus();
+};
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(openFrom(event.notification.tag).catch(() => undefined));
 });
 
 // The app's own files, and nothing else: other requests (the version check, relays, TURN) go to the network as

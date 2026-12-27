@@ -1,3 +1,5 @@
+import { APP_TITLE } from '../../utils/APP_TITLE.ts';
+
 // A stylesheet of another origin (a browser extension's) can't be read, and isn't ours.
 const textOf = (sheet: CSSStyleSheet) => {
   try {
@@ -18,6 +20,6 @@ export const dressWindow = ({ document: page }: Window) => {
     style.textContent = textOf(sheet);
     page.head.append(style);
   });
-  page.title = document.title;
+  page.title = APP_TITLE;
   [...document.documentElement.attributes].forEach(({ name, value }) => page.documentElement.setAttribute(name, value));
 };

@@ -474,8 +474,8 @@ const run = async (type, name) => {
     .filter(transform => transform.startsWith('matrix(-1')).length);
 
   check(
-    flips === 11,
-    `${name}: Arabic: every row's arrow points left (${flips} of 11 turned round)`,
+    flips === 12,
+    `${name}: Arabic: every row's arrow points left (${flips} of 12 turned round)`,
   );
   await shoot(arPage, `${name}-settings-desktop-ar`);
   await arContext.close();

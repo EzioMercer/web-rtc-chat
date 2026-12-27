@@ -7,6 +7,7 @@ import { PrivacyDialog } from '../PrivacyDialog/PrivacyDialog.tsx';
 import { ProtectionDialog } from '../ProtectionDialog/ProtectionDialog.tsx';
 import { ChatsDialog } from '../ChatsDialog/ChatsDialog.tsx';
 import { CallsDialog } from '../CallsDialog/CallsDialog.tsx';
+import { NotificationsDialog } from '../NotificationsDialog/NotificationsDialog.tsx';
 import { ConnectionsDialog } from '../ConnectionsDialog/ConnectionsDialog.tsx';
 import { MODE_KEYS } from './MODE_KEYS.ts';
 import styles from './SettingsDialog.module.css';
@@ -40,6 +41,7 @@ enum Page {
   Protection,
   Chats,
   Calls,
+  Notifications,
   Connections,
   Legal,
 }
@@ -79,6 +81,8 @@ export const SettingsDialog = ({ onClose }: Props) => {
       return <ChatsDialog onBack={back} onClose={onClose} />;
     case Page.Calls:
       return <CallsDialog onBack={back} onClose={onClose} />;
+    case Page.Notifications:
+      return <NotificationsDialog onBack={back} onClose={onClose} />;
     case Page.Connections:
       return <ConnectionsDialog onBack={back} onClose={onClose} />;
     case Page.Legal:
@@ -102,6 +106,7 @@ export const SettingsDialog = ({ onClose }: Props) => {
       <div className={styles.group}>
         <SettingsLink title={t('storage.title')} onOpen={() => setPage(Page.Chats)} />
         <SettingsLink title={t('settings.calls.title')} onOpen={() => setPage(Page.Calls)} />
+        <SettingsLink title={t('notifications.title')} onOpen={() => setPage(Page.Notifications)} />
         <SettingsLink title={t('settings.connections.title')} onOpen={() => setPage(Page.Connections)} />
       </div>
       <div className={styles.group}>

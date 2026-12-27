@@ -16,7 +16,7 @@ import { DeleteContactDialog } from '../DeleteContactDialog/DeleteContactDialog.
 import { RemoveChatDialog } from '../RemoveChatDialog/RemoveChatDialog.tsx';
 import { RenameDialog } from '../RenameDialog/RenameDialog.tsx';
 import { SnoozeDialog } from '../SnoozeDialog/SnoozeDialog.tsx';
-import { useSnoozeTime } from '../useSnoozeTime.ts';
+import { useSnoozeTime } from '../../../hooks/useSnoozeTime.ts';
 import { ContactAction } from './ContactAction.ts';
 import { contactActions } from './contactActions.ts';
 

@@ -30,6 +30,21 @@ export type SettingsState = {
   // receiveDelete). Delete chat for everyone doesn't ask it: a whole chat gone changes nobody's words, a message taken
   // out of it can. The same for every contact. Off by default, also on a new device: it isn't in backups.
   letDelete: boolean;
+  notifications: NotificationSettings;
+};
+
+// How this device tells what is new while the app is open (see features/notifications). Looking at the app: its own
+// banner, while the chat list isn't on screen. In another tab or program: the system's notifications, never both.
+export type NotificationSettings = {
+  // A short sound with a new message (calls ring anyway).
+  sound: boolean;
+  banner: boolean;
+  // Also needs the browser's permission, asked for when this is turned on (see noticeAccess).
+  system: boolean;
+  // Whose they are, and a message's words: neither unless chosen, as others may see the screen and the system may
+  // keep old notifications outside our encryption.
+  names: boolean;
+  text: boolean;
 };
 
 // The map in the location windows: drawn by the app (made-up streets, nothing downloaded), or the real map

@@ -490,6 +490,7 @@ const SETTINGS = [
   'Protection',
   'Chats and backup',
   'Calls',
+  'Notifications',
   'Connections',
   'Language',
   'Formats',
@@ -628,6 +629,15 @@ const chatScreens = async (type) => {
   await scan(page, 'A snoozed chat');
   await page.locator('nav').getByRole('button', { name: 'Notes' }).click();
   await scan(page, 'Notes');
+
+  // A phone's width: the list isn't on screen.
+  await page.setViewportSize({ width: 390, height: 820 });
+  await run(page, `
+    store.dispatch(chat.peerTextReceived({ key: 'anna', id: 'news', text: 'One more thing' }));
+    store.dispatch(chat.unreadArrived({ key: 'anna', id: 'news' }));
+  `);
+  await page.locator('section[aria-label="Notifications"]').waitFor();
+  await scan(page, 'A new message\'s banner');
   await browser.close();
 };
 

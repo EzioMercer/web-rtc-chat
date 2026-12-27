@@ -1,6 +1,7 @@
 import { readMeta } from '../../../core/identity/readMeta.ts';
 import { failureOf } from '../../../core/failure/failureOf.ts';
 import { contentArrivals } from '../../../core/history/contentArrivals.ts';
+import { systemNotices } from '../../../core/notifications/systemNotices.ts';
 import { forgetFresh } from '../../../core/update/forgetFresh.ts';
 import { appStarted } from '../../../core/worker/appStarted.ts';
 import { claimTab } from '../../../core/tab/claimTab.ts';
@@ -21,6 +22,8 @@ const start = (): AppThunk<Promise<void>> => async (dispatch, getState) => {
   dispatch(startTheme());
   await dispatch(startLanguage());
   await claimTab(() => dispatch(otherTabFound()));
+  // Left from the last time the app was open (closed, or locked): they are about a page that is gone.
+  systemNotices.close().catch(() => undefined);
   dispatch(startTime());
   contentArrivals.listen(files => dispatch(filesArrived(files)));
 

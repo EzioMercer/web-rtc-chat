@@ -11,7 +11,7 @@ import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { SessionStatus } from '../../../store/sessions/types.ts';
 import { SnoozeMark } from '../SnoozeMark/SnoozeMark.tsx';
 import { UnreadBadge } from '../UnreadBadge/UnreadBadge.tsx';
-import { useSnoozeTime } from '../useSnoozeTime.ts';
+import { useSnoozeTime } from '../../../hooks/useSnoozeTime.ts';
 import { useUnread } from '../useUnread.ts';
 import styles from './ContactRow.module.css';
 import { useT } from '../../../hooks/useT.ts';

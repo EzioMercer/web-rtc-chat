@@ -31,6 +31,7 @@ export const LEGAL: LegalSection[] = [
       'legal.privacy.files',
       'legal.privacy.read',
       'legal.privacy.video',
+      'legal.privacy.notifications',
       'legal.privacy.p4',
       'legal.privacy.p5',
     ],

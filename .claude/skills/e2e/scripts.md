@@ -109,6 +109,12 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   and several (only those not snoozed yet), one ending by itself, the Archived row's count, by keyboard, kept after a
   reload and by a new invite, in Chromium, Firefox and WebKit; its window on an iPhone and an Android phone, also in
   Arabic; screenshots.
+- `scripts/e2e-notifications.mjs`: what is new told while the app is open. The sound (its notes counted) and the count
+  in the tab's title in Chromium, Firefox and WebKit (not from a snoozed chat, no sound in a call); the banner on an
+  iPhone and an Android phone, also in Arabic (its words by the settings, more in the same one, a tap, X, Escape, swipes,
+  over a window, read or deleted, how long it stays); the system's notifications in full Chromium (`system`: messages
+  and calls, a tap, sent through the real service worker, none left after a reload); the settings window and the
+  browser's answer (`settings`); screenshots.
 - `scripts/e2e-last-connected.mjs`: the words for every distance (calendar months, a clock change),
   the backup check, then "online", the route icon, the time renewed, set on close and kept after a reload, Chromium
   with Chromium and with WebKit; screenshots.
