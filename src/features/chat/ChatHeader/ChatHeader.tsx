@@ -6,6 +6,7 @@ import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
 import styles from './ChatHeader.module.css';
 import { CallStatus } from '../../../store/call/types.ts';
+import { useNarrow } from '../../../hooks/useNarrow.ts';
 import { useT } from '../../../hooks/useT.ts';
 
 type Props = {
@@ -28,6 +29,8 @@ export const ChatHeader = ({ convKey, title, mood, subtitle, connected, avatar, 
   const t = useT();
   const idle = useAppSelector(state => state.call.status === CallStatus.Idle);
   const disabled = !connected || !idle;
+  // Alone on the screen, without the list and its title, the chat is what the page is about.
+  const Title = useNarrow() ? 'h1' : 'h2';
 
   return (
     <div className={styles.header}>
@@ -37,7 +40,7 @@ export const ChatHeader = ({ convKey, title, mood, subtitle, connected, avatar, 
       {avatar && <span className={styles.avatar}>{avatar}</span>}
       <div className={styles.titles}>
         <span className={styles.titleRow}>
-          <h2 className={styles.title}>{title}</h2>
+          <Title className={styles.title}>{title}</Title>
           {mood && <span className={styles.mood}>{mood}</span>}
         </span>
         <span className={styles.subtitle} role="status">{subtitle}</span>
