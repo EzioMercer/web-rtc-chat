@@ -32,13 +32,14 @@ const PROGRESS_STEP = 0.01;
 const MOVED_TO_RELAY = 'Moved to the relay';
 const DELETED = 'Deleted.';
 
-// Sends our waiting file `id` from the start: right after it is chosen, again when the connection opens after it broke,
-// or after Send again. It is offered on the control channel first, before anything waits, so the other side puts it
-// among our texts and files in the order we sent them (see FileOfferSignal); its bytes then go over a data channel of
-// its own, once it is its turn (see uploadTurn): only then is it read. Its content comes from this session's memory, or
-// from storage after a reload. Text-like files are zipped first; through the TURN relay only small ones go (counted
-// zipped). It goes with its fingerprint, so content they and we already exchanged isn't sent again. One whose content
-// is still to come from a backup goes once it is here (see filesArrived). When it can't go
+// Sends our waiting file `id` from the start: right after it is chosen, again when the connection opens after it
+// broke, or after Send again. It is offered on the control channel first, before anything waits, so the other side
+// puts it among our texts and files in the order we sent them (see FileOfferSignal); its bytes then go over a data
+// channel of its own, once it is its turn (see uploadTurn): only then is it read. Its content comes from this
+// session's memory, or from storage after a reload. Text-like files are zipped first; through the TURN relay only
+// small ones go (counted zipped). It goes with its fingerprint, so content they and we already exchanged isn't sent
+// again. One whose content is still to come from a backup goes once it is here (see filesArrived). While its smaller
+// copy is still being made, only its place is offered, and it is offered again as what it became. When it can't go
 // after all, the offer is withdrawn (see FileStopSignal). If the connection breaks, it waits for the next one (see
 // sendPending).
 export const uploadFile = (key: string, id: string): AppThunk<Promise<void>> => async (dispatch) => {
@@ -53,8 +54,22 @@ export const uploadFile = (key: string, id: string): AppThunk<Promise<void>> => 
 
   const message = find();
 
-  if (!message || message.status !== FileStatus.Waiting || session?.channel?.readyState !== 'open'
+  // Waiting, or offered already while its smaller copy was being made.
+  const goes = message?.status === FileStatus.Waiting
+    || (message?.status === FileStatus.Transferring && message.queued);
+
+  if (!message || !goes || session?.channel?.readyState !== 'open'
     || fileTransfers.has(transfer) || fileIndex.isAwaited(key, id)) {
+    return;
+  }
+
+  // Only its place for now, once on each connection: it goes as soon as its smaller copy is made (see finishSmaller).
+  if (message.making !== undefined) {
+    if (message.status === FileStatus.Waiting) {
+      sendKept(key, fileOffer(message));
+      dispatch(fileOffered({ key, id }));
+    }
+
     return;
   }
 

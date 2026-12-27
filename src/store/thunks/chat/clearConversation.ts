@@ -1,5 +1,6 @@
 import { chatOf } from '../../../core/chat/chatOf.ts';
 import { memoryFiles } from '../../../core/history/memoryFiles.ts';
+import { unfinished } from '../../../core/media/smaller/unfinished.ts';
 import { awaitedFiles } from '../../../core/webrtc/awaitedFiles.ts';
 import { fileTransfers } from '../../../core/webrtc/fileTransfers.ts';
 import { conversationCleared, conversationEmptied } from '../../chat/chatSlice.ts';
@@ -26,4 +27,5 @@ export const clearConversation = (key: string, keepTells = false): AppThunk => (
     fileTransfers.delete(file);
     stop();
   });
+  [...unfinished.entries()].filter(([file]) => ofChat(file)).forEach(([, stop]) => stop());
 };

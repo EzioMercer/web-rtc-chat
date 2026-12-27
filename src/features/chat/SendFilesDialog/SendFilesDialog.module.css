@@ -53,6 +53,18 @@
   font-size: var(--font-s);
 }
 
+.quality {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-s);
+}
+
+.hint {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: var(--font-s);
+}
+
 .caption {
   display: flex;
 }

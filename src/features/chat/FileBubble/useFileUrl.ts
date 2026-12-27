@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { hasFileContent } from '../../../core/history/hasFileContent.ts';
 import { loadFileBlob } from '../../../core/history/loadFileBlob.ts';
-import { FileError, type FileMessage, FileStatus, MessageAuthor } from '../../../core/chat/types.ts';
+import { hasContent } from '../../../core/chat/hasContent.ts';
+import { FileError, type FileMessage } from '../../../core/chat/types.ts';
 import { AppError } from '../../../core/i18n/AppError.ts';
 import { isAwaited } from '../../../store/backup/isAwaited.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
@@ -35,7 +36,8 @@ export const useFileUrl = (chat: string, file: FileMessage, shown: boolean) => {
   const awaited = useAppSelector(state => isAwaited(state.backup, chat, file.id));
   // Ours is saved as soon as it is chosen (see persistence), so one still to be sent shows too. One still to come from
   // a backup is opened once it is here.
-  const saved = !awaited && !file.url && (file.status === FileStatus.Done || file.from === MessageAuthor.Me);
+  const has = hasContent(file);
+  const saved = !awaited && !file.url && has;
   const { id, size, mime } = file;
 
   useEffect(() => {
@@ -123,6 +125,6 @@ export const useFileUrl = (chat: string, file: FileMessage, shown: boolean) => {
     ref,
     url: file.url ?? opened.url,
     error,
-    openable: error === null && (file.url !== null || saved),
+    openable: error === null && has && (file.url !== null || saved),
   };
 };

@@ -43,7 +43,8 @@ paths:
   never on voice or video messages) goes with the first one that goes, as a reply does (`sendFiles`), in the order
   chosen. A picture's or video's own size (`FileMessage.frame`, `measureFrame` when chosen) goes with the offer, so its
   place in the chat is as big before it comes and nothing moves when it does (`mediaBox`); how it turns out to be when
-  shown wins (`frameSeen`), also for one sent or saved without it. Text-like files are zipped first
+  shown wins (`frameSeen`), also for one sent or saved without it. A photo sent smaller is offered before its copy is
+  made, and again after (`making`, see `src/core/media/CLAUDE.md`). Text-like files are zipped first
   (`core/compression/packFile.ts`; a big one in a worker), once their message shows: one that is still too big for the
   relay then says so in its bubble. Over TURN only files up to `TURN_FILE_LIMIT` (10 MB, counted zipped) go, checked on
   both sides. A received file is unzipped and saved as it comes (`createInflater`, `createContentWriter`), never whole

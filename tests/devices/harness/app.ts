@@ -38,7 +38,7 @@ export { resetApp } from '../../../src/store/thunks/app/resetApp.ts';
 export { updateProtection } from '../../../src/store/thunks/app/updateProtection.ts';
 export { letDeleteHeard } from '../../../src/store/contacts/contactsSlice.ts';
 export { replyStarted } from '../../../src/store/ui/uiSlice.ts';
-export { skipKnownFilesChosen, tellSeenChosen } from '../../../src/store/settings/settingsSlice.ts';
+export { sendSmallerChosen, skipKnownFilesChosen, tellSeenChosen } from '../../../src/store/settings/settingsSlice.ts';
 export { loadFileBlob } from '../../../src/core/history/loadFileBlob.ts';
 export { loadOlder } from '../../../src/store/thunks/pages/loadOlder.ts';
 export { pauseUnseenVideoChosen } from '../../../src/store/settings/settingsSlice.ts';

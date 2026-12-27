@@ -29,3 +29,20 @@ export const WAVE_BARS = 40;
 // A picture or video chosen is sent without its size if the browser needs longer than this to read it (see
 // measureFrame).
 export const MEASURE_WAIT_MS = 2000;
+
+// Photos sent smaller (see core/media/smaller): the shorter side is at most this many pixels, so an ordinary photo is
+// 1600 × 1200, and a long screenshot stays readable.
+export const SMALLER_PHOTO_SIDE = 1200;
+
+// The JPEG quality of a photo sent smaller.
+export const SMALLER_PHOTO_QUALITY = 0.8;
+
+// A photo of fewer bytes than this is small already: it is sent as it is.
+export const SMALLER_LEAST_BYTES = 200 * 1024;
+
+// A smaller copy must save at least this part of the file, or the file is sent as it is: one made smaller before (here
+// or in another app) would only get worse.
+export const SMALLER_LEAST_SAVING = 0.2;
+
+// The biggest canvas drawn on, in pixels: phones limit it.
+export const MAX_CANVAS_PX = 4096 * 4096;

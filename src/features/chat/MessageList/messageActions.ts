@@ -3,6 +3,7 @@ import { FileStatus, type Message, MessageAuthor, MessageKind, PinReach, type Pi
 import { MessageAction } from '../MessageMenu/MessageAction.ts';
 import { textOf } from '../../../core/chat/textOf.ts';
 import { canForward } from '../../../core/chat/canForward.ts';
+import { hasContent } from '../../../core/chat/hasContent.ts';
 import { canEdit } from '../../../core/chat/canEdit.ts';
 import { pinReach } from '../../../core/chat/pinReach.ts';
 import { ChatReach } from '../../../store/contacts/ChatReach.ts';
@@ -22,7 +23,7 @@ const pinActions = (message: Message, pins: Pins | undefined, chat: ChatReach): 
 
 // The menu of one message. Ours that never left can only be held back ("Don't send"); once a connection took it (it
 // may have arrived), or for anything else, it is deleted, and can go from their device too (see
-// deletesForEveryone). A file of ours that failed can be sent again.
+// deletesForEveryone). A file of ours that failed can be sent again, if there is something to send (see hasContent).
 // Anything the other side has, or gets first, can be answered (see canReply), and our texts and captions edited (see
 // canEdit; not a file that failed: it goes again as new); what is on this device can be forwarded
 // (see canForward), from a blocked contact's chat too. A file whose content is on this device (theirs once it came,
@@ -32,7 +33,7 @@ const pinActions = (message: Message, pins: Pins | undefined, chat: ChatReach): 
 const allActions = (message: Message, pins: Pins | undefined, chat: ChatReach): MessageAction[] => {
   const mine = message.from === MessageAuthor.Me;
   const file = message.kind === MessageKind.File ? message : null;
-  const opens = file && !file.note && (mine || file.status === FileStatus.Done)
+  const opens = file && !file.note && hasContent(file)
     ? [MessageAction.Open, MessageAction.Download]
     : [];
   const forwards = canForward(message) ? [MessageAction.Forward] : [];
@@ -58,7 +59,7 @@ const allActions = (message: Message, pins: Pins | undefined, chat: ChatReach): 
   }
 
   if (mine && file?.status === FileStatus.Failed) {
-    return [...opens, ...copies, MessageAction.SendAgain, MessageAction.Delete];
+    return [...opens, ...copies, ...(hasContent(file) ? [MessageAction.SendAgain] : []), MessageAction.Delete];
   }
 
   if (mine && once && message.pending && !message.sent && !message.tried) {

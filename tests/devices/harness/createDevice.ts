@@ -28,6 +28,7 @@ export const createDevice = async (name: string, seed: number, { clock, network,
     downloads: [],
     position: { lat: 40, lng: 50 },
     full: false,
+    drawMs: 100,
   };
   let page: Page | null = null;
 
@@ -108,6 +109,10 @@ export const createDevice = async (name: string, seed: number, { clock, network,
     // Its storage is full, or has room again.
     fill: (full: boolean) => {
       machine.full = full;
+    },
+    // Reading a photo takes it this long from now on.
+    drawIn: (ms: number) => {
+      machine.drawMs = ms;
     },
     show: (visible: boolean) => here().show(visible),
     get isOpen() {

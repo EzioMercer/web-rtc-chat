@@ -107,7 +107,8 @@ export const messageReducers = {
       }
     });
   },
-  // The connection closed: what it took but they didn't confirm may not have arrived, so it waits again.
+  // The connection closed: what it took but they didn't confirm may not have arrived, so it waits again. A file only
+  // offered waits too: nobody else says so while its smaller copy is being made (one being sent, see uploadFile).
   // (Only ours not confirmed can have been taken: they are all on the waiting list.)
   connectionLost: (state: ChatState, { payload }: PayloadAction<string>) => {
     const chat = state[payload];
@@ -117,6 +118,12 @@ export const messageReducers = {
 
       if ((message?.kind === MessageKind.Text || message?.kind === MessageKind.Location) && message.sent) {
         delete message.sent;
+      }
+
+      if (message?.kind === MessageKind.File && message.queued) {
+        message.status = FileStatus.Waiting;
+        message.tried = true;
+        delete message.queued;
       }
     });
   },

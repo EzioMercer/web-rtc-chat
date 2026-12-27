@@ -3,7 +3,7 @@ import { readSavedChat } from '../history/readSavedChat.ts';
 import { toStored } from '../history/toStored.ts';
 import type { StoredMessage } from '../history/types.ts';
 import { LIST_PER_RECORD, MESSAGES_PER_PAGE } from './config.ts';
-import { hasContent } from './hasContent.ts';
+import { hasContent } from '../chat/hasContent.ts';
 import { type JsonRecord, jsonRecord } from './jsonRecord.ts';
 import type { numberContents } from './numberContents.ts';
 import { RecordType } from './RecordType.ts';

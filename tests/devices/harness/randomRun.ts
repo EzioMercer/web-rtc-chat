@@ -1,4 +1,5 @@
 import { type Message, MessageAuthor, MessageKind } from '../../../src/core/chat/types.ts';
+import { SMALLER_LEAST_BYTES } from '../../../src/core/media/config.ts';
 import type { ControlMessage } from '../../../src/core/webrtc/types.ts';
 import { createPair, MINUTE, type Pair, type Side } from './createPair.ts';
 import { createRandom } from './createRandom.ts';
@@ -170,6 +171,22 @@ const ACTIONS: Record<string, Action> = {
       await side.finish(app => app.sendFiles(side.chat, [side.file(`${size}-${byte}.bin`, content)], { caption }));
 
       return `sends a file of ${size} bytes`;
+    },
+  },
+  // Sent smaller: it joins the chat at once, and goes once its copy is made.
+  photo: {
+    weight: 5,
+    run: async (scene) => {
+      const { side, random, pick } = scene;
+      const ms = pick([20, 1_000, 40_000]);
+      const caption = random() < 0.5 ? said(scene) : undefined;
+
+      side.drawIn(ms);
+      await side.finish(app => app.sendFiles(side.chat, [
+        side.file('photo.png', new Uint8Array(SMALLER_LEAST_BYTES * 2).fill(pick([1, 2, 3])), 'image/png'),
+      ], { caption }));
+
+      return `sends a photo made smaller in ${ms} ms`;
     },
   },
   place: {
@@ -371,8 +388,8 @@ export const randomRun = async (seed: number, steps: number, restEvery = 40): Pr
     const problems = [pair.anna, pair.boris]
       .flatMap(side => side.problems.map(text => `${side.name}: ${text}`));
 
-    // Offline, the app says that no relay took its note.
-    return [...odd, ...problems.filter(text => !text.includes('errors.noRelay'))];
+    // Offline, the app says that no relay took its note; and there are no workers here to make a photo smaller.
+    return [...odd, ...problems.filter(text => !text.includes('errors.noRelay') && !text.includes('on the page'))];
   };
 
   for (let step = 1; step <= steps; step += 1) {

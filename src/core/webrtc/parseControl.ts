@@ -253,6 +253,7 @@ const fileOffer = (fields: Fields): KeptSignal | null => {
     name: fields.name as string,
     size: fields.size as number,
     mime: fields.mime as string,
+    ...(fields.making === true ? { making: true } : {}),
     ...optional('note', note),
     // Only how it looks: a wrong size is dropped alone.
     ...optional('frame', note ? undefined : parseFrame(fields.frame)),

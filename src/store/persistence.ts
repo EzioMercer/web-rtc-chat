@@ -15,6 +15,7 @@ import {
   conversationEmptied,
   fileAdded,
   fileCompleted,
+  fileMade,
   fileRestarted,
   locationAdded,
   messageDeleted,
@@ -59,6 +60,7 @@ import {
   mapChosen,
   notificationsChosen,
   pauseUnseenVideoChosen,
+  sendSmallerChosen,
   settingsLoaded,
   skipKnownFilesChosen,
   tellSeenChosen,
@@ -117,6 +119,7 @@ persistence.startListening({
     mapChosen,
     notificationsChosen,
     pauseUnseenVideoChosen,
+    sendSmallerChosen,
     skipKnownFilesChosen,
     tellSeenChosen,
   ),
@@ -152,6 +155,7 @@ const changedChats = (before: ChatState, now: ChatState): string[] => [
 const isOurs = isAnyOf(
   chatsRead,
   fileAdded,
+  fileMade,
   fileRestarted,
   locationAdded,
   messageDeleted,
@@ -203,11 +207,19 @@ const saveFile = (chat: string, id: string, from: MessageAuthor, state: State) =
   return saveFileBytes(chat, id, blob).catch((err: unknown) => console.error('File not saved', err));
 };
 
-// Ours as soon as it is chosen, so it can be sent again after a reload.
+// Ours as soon as it is chosen, so it can be sent again after a reload; one sent smaller, once its smaller copy is made
+// (the chosen file isn't kept).
 persistence.startListening({
   actionCreator: fileAdded,
   effect: async ({ payload }, api) => {
     await saveFile(payload.key, payload.file.id, MessageAuthor.Me, api.getState() as State);
+  },
+});
+
+persistence.startListening({
+  actionCreator: fileMade,
+  effect: async ({ payload }, api) => {
+    await saveFile(payload.key, payload.id, MessageAuthor.Me, api.getState() as State);
   },
 });
 

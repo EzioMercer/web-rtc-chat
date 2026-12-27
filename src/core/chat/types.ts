@@ -36,7 +36,7 @@ export enum FileStatus {
 export enum FileError {
   // Something unexpected.
   Unknown = 0,
-  // Theirs: the app was closed while it came.
+  // Theirs: the app was closed while it came. Ours: while its smaller copy was being made (see FileMessage.making).
   Interrupted = 1,
   // Restored from a backup made without media.
   LeftOut = 2,
@@ -197,6 +197,10 @@ export type FileMessage = ReplyLinks & ForwardMark & Edits & Reacted & SeenMark 
   tried?: boolean;
   // Ours, on its way (they show it), but others go before it (see uploadTurn): nothing of it is sent yet.
   queued?: true;
+  // A smaller copy of it is still being made (see core/media/smaller), this percent of it done; for theirs 0. Until it
+  // is, the name, type and size are the chosen file's, nothing of it is on this device but what shows it (`url`), and
+  // only its place is offered to them.
+  making?: number;
   // Ours, failed: it won't come after all, but they show it from its offer. They are told until they confirm it (see
   // FileStopSignal), also before it is offered again (Send again).
   withdraw?: true;

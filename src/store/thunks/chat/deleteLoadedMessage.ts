@@ -1,6 +1,7 @@
 import { deleteFileBytes } from '../../../core/history/deleteFileBytes.ts';
 import { memoryFileKey } from '../../../core/history/memoryFileKey.ts';
 import { memoryFiles } from '../../../core/history/memoryFiles.ts';
+import { unfinished } from '../../../core/media/smaller/unfinished.ts';
 import { fileTransfers } from '../../../core/webrtc/fileTransfers.ts';
 import { messageDeleted } from '../../chat/chatSlice.ts';
 import { letsDelete } from '../../contacts/letsDelete.ts';
@@ -38,6 +39,7 @@ export const deleteLoadedMessage = (key: string, id: string, everyone = false): 
 
     fileTransfers.get(file)?.();
     fileTransfers.delete(file);
+    unfinished.get(file)?.();
     memoryFiles.delete(file);
 
     if (message.url) {

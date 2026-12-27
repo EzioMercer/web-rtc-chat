@@ -20,6 +20,7 @@ import { NOTES_KEY } from '../../../core/chat/config.ts';
 import { fitsPart } from '../../../core/chat/fitsPart.ts';
 import { messageById } from '../../../core/chat/messageById.ts';
 import { textOf } from '../../../core/chat/textOf.ts';
+import { dropSmaller } from '../../../core/media/smaller/dropSmaller.ts';
 import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
 import { AttachMenu } from '../AttachMenu/AttachMenu.tsx';
 import { RecordButton } from '../../recording/RecordButton/RecordButton.tsx';
@@ -186,9 +187,16 @@ export const Composer = ({ convKey, connected, ref }: Props) => {
   };
 
   const unpick = (index: number) => {
+    picked?.filter((_, i) => i === index).forEach(dropSmaller);
+
     const rest = picked?.filter((_, i) => i !== index) ?? [];
 
     setPicked(rest.length ? rest : null);
+  };
+
+  const unpickAll = () => {
+    picked?.forEach(dropSmaller);
+    setPicked(null);
   };
 
   const keyDown = (e: KeyboardEvent) => {
@@ -308,7 +316,7 @@ export const Composer = ({ convKey, connected, ref }: Props) => {
             onRemove={unpick}
             onAdd={attach}
             onSend={sendPicked}
-            onClose={() => setPicked(null)}
+            onClose={unpickAll}
           />
         )}
       </form>

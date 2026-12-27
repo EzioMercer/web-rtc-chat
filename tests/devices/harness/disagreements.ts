@@ -1,4 +1,4 @@
-import { FileStatus, type Message, MessageAuthor, MessageKind } from '../../../src/core/chat/types.ts';
+import { FileError, FileStatus, type Message, MessageAuthor, MessageKind } from '../../../src/core/chat/types.ts';
 import { waitingOf } from '../../../src/core/chat/waitingOf.ts';
 import { toTheirId } from '../../../src/core/chat/toTheirId.ts';
 import type { Pair, Side } from './createPair.ts';
@@ -106,6 +106,16 @@ export const disagreements = (pair: Pair, gone: Record<string, Set<string>>): st
 
       if (gone[side.name].has(name)) {
         odd.push(`${side.name} deleted ${name}, but it is there`);
+      }
+
+      // The app was closed while its smaller copy was being made: it stays with who chose it, and only there.
+      if (message.kind === MessageKind.File && message.error === FileError.Interrupted
+        && message.from === MessageAuthor.Me) {
+        if (copy) {
+          odd.push(`${name} never came, but ${other.name} shows it`);
+        }
+
+        return;
       }
 
       if (message.kind === MessageKind.File && message.status !== FileStatus.Done) {

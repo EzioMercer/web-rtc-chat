@@ -3,7 +3,7 @@
 messages' types (Message, Unread, ForwardMark, …), Chat (everything kept of one chat, in one record: newChat an empty
 one, chatOf to read one, `store/chat/chatIn` to change one) and ChatState (every chat by its key), config.ts
 (MAX_TEXT_CHARS, NOTES_KEY), newestAt (a chat's
-newest message, for the chat list's order), canForward, marksForwarded, forwardedField, copyText (selected messages as
+newest message, for the chat list's order), hasContent (whether a file's content is on this device), canForward, marksForwarded, forwardedField, copyText (selected messages as
 plain text), isMessageText (what may be a text or a caption), textOf (a text's words or a file's caption), stillToSend
 (what a message still has to bring them) and the signals it goes as (locationSignal, fileOffer, pinSignal, seenSignals),
 needsCare,

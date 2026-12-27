@@ -1,4 +1,5 @@
-import { FileError, FileStatus, type Message, MessageAuthor, MessageKind } from './types.ts';
+import { hasContent } from './hasContent.ts';
+import { FileError, type Message, MessageAuthor, MessageKind } from './types.ts';
 
 // Ours whose content isn't on this device: forwarded, it could only fail.
 const MISSING = new Set([FileError.LeftOut, FileError.MissingInBackup, FileError.MissingOnDevice, FileError.NotOpened]);
@@ -12,9 +13,7 @@ export const canForward = (message: Message): boolean => {
     case MessageKind.Location:
       return true;
     case MessageKind.File:
-      return message.from === MessageAuthor.Me
-        ? message.error === undefined || !MISSING.has(message.error)
-        : message.status === FileStatus.Done;
+      return hasContent(message) && (message.error === undefined || !MISSING.has(message.error));
     default:
       return false;
   }

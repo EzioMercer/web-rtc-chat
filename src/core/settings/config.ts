@@ -19,4 +19,5 @@ export const DEFAULT_SETTINGS: SettingsState = {
   tellSeen: true,
   letDelete: false,
   notifications: DEFAULT_NOTIFICATIONS,
+  sendSmaller: true,
 };

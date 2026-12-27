@@ -6,16 +6,17 @@ import { stamp } from '../../../core/time/stamp.ts';
 import { forwardedField } from '../../../core/chat/forwardedField.ts';
 import type { FileOfferSignal } from '../../../core/webrtc/types.ts';
 import { answerOf } from '../../../core/chat/answerOf.ts';
-import { fileAdded, fileRestarted, unreadArrived } from '../../chat/chatSlice.ts';
+import { fileAdded, fileOfferedAgain, unreadArrived } from '../../chat/chatSlice.ts';
 import type { AppThunk } from '../../store.ts';
 import { loadMessages } from '../pages/loadMessages.ts';
 import { findMessage } from './findMessage.ts';
 
-// Their file, offered before its bytes (see FileOfferSignal): it joins the chat now, at the end, with what it is, and
-// its bytes fill it when its own channel comes (see receiveFile). One they offer again (it broke before) is shown as
-// coming again where it is; one we have needs nothing here: its channel is just confirmed. One we deleted is awaited
-// too, so its marker stays until its channel came and was confirmed (see markersAfterOpen): otherwise the copy would
-// come again later as new. It, and the message it answers, may be saved but not loaded: they are read first.
+// Their file, offered before its bytes (see FileOfferSignal): it joins the chat now, at the end, with what it is,
+// and its bytes fill it when its own channel comes (see receiveFile). One they offer again (it broke before, or they
+// were still making a smaller copy of it) is shown as coming where it is, as this offer says it; one we have needs
+// nothing here: its channel is just confirmed. One we deleted is awaited too, so its marker stays until its channel
+// came and was confirmed (see markersAfterOpen): otherwise the copy would come again later as new. It, and the
+// message it answers, may be saved but not loaded: they are read first.
 export const receiveFileOffer = (key: string, offer: FileOfferSignal): AppThunk<Promise<void>> => async (dispatch) => {
   const id = peerMessageId(offer.id);
 
@@ -36,7 +37,7 @@ export const receiveFileOffer = (key: string, offer: FileOfferSignal): AppThunk<
 
   if (known) {
     if (known.kind === MessageKind.File && known.from === MessageAuthor.Peer && known.status !== FileStatus.Done) {
-      dispatch(fileRestarted({ key, id }));
+      dispatch(fileOfferedAgain({ key, id, offer }));
       awaited();
     }
 
@@ -47,7 +48,7 @@ export const receiveFileOffer = (key: string, offer: FileOfferSignal): AppThunk<
     return;
   }
 
-  const { name, size, mime, note, frame, caption } = offer;
+  const { name, size, mime, making, note, frame, caption } = offer;
 
   dispatch(fileAdded({
     key,
@@ -61,6 +62,7 @@ export const receiveFileOffer = (key: string, offer: FileOfferSignal): AppThunk<
       transferred: 0,
       status: FileStatus.Transferring,
       ...stamp(),
+      ...(making ? { making: 0 } : {}),
       ...(note ? { note } : {}),
       ...(frame ? { frame } : {}),
       ...(caption === undefined ? {} : { caption }),

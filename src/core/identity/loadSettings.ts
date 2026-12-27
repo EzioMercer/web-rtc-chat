@@ -72,6 +72,7 @@ export const loadSettings = async (): Promise<SettingsState> => {
       tellSeen: saved.tellSeen !== false,
       letDelete: saved.letDelete === true,
       notifications: toNotifications(saved.notifications),
+      sendSmaller: saved.sendSmaller !== false,
     };
   } catch {
     return DEFAULT_SETTINGS;

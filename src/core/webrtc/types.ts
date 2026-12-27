@@ -159,6 +159,9 @@ export type FileOfferSignal = {
   name: string;
   size: number;
   mime: string;
+  // A smaller copy of it is still being made: only its place among our messages is offered. Once it is made, it is
+  // offered again, with the name, type and size it goes with.
+  making?: true;
   // Voice and video messages.
   note?: MediaNote;
   // A picture's or video's own size (see Frame), so its place is as big before it comes.

@@ -13,7 +13,8 @@
   `sendFile` (what goes over the wire), `fileOps` (files kept open, still deleted), the passphrase's key (never
   changing, the worker failing), scanning (`scanArea`, invite codes read at that size, `loadQrReader`), the address search (`parsePlaces`, `roughArea`,
   `searchPlaces`' requests, gap and memory, `Format.distance`), the lists (`findLinks`, `shelfOf`, `chatShelves`) and
-  `shortFileName`, forwarding (`canForward`, `marksForwarded`, the mark kept and saved), copied messages (`copyText`,
+  `shortFileName`, photos sent smaller (`smallerPhotos`: which are, `isMoving`, the offer, what a closed app leaves),
+  forwarding (`canForward`, `marksForwarded`, the mark kept and saved), copied messages (`copyText`,
   `stampWithZone`, `pickToggled`), the chat list's order (`newestAt`, `chatList`), what selected chats offer
   (`contactActions`) and selecting them (`chatPickToggled`, one selection at a time), pins (`pinReach`, the menu, the
   reducers, `pinnedMessages`, `parseControl` and the confirmations, `keepPins`), reactions (`isEmoji`, `canReact`,
@@ -39,7 +40,8 @@
   right before or after one message arrives), `network.watch` (sees and may lose every message),
   `network.keepNotes` (the relays keep notes for who listens later). Tests of what goes
   between two people belong here: every kind of change at every awkward moment (`changes`: a new kind gets an entry
-  there), files that break anywhere (`files`), what waits, Delete chat, blocking, live locations and read marks
+  there), files that break anywhere (`files`), photos sent before
+  their smaller copy is made (`smaller`; `drawIn` says how long that takes), what waits, Delete chat, blocking, live locations and read marks
   (`chats`), letting contacts delete our messages (`letDelete`: heard, refused, turned off meanwhile), backups through the app's own functions (`backup`: used while one is made or its files come, damaged and cut
   anywhere, stopped, a full device), that two contacts find each other again wherever the swap of their mailbox secret
   broke (`reaching`).

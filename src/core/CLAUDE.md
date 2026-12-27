@@ -50,7 +50,6 @@ Folders without a CLAUDE.md of their own:
 - `map/` the real map's pieces from OpenFreeMap: mapStore (zipped and encrypted under random ids, an encrypted list of
   what each holds, when last seen; memory only when temporary), mapNetwork (4 at once, screen first, waits after
   failures, the current build), loadPiece, loadMapFile, mapWorld (the world's first levels, once), config.ts
-- `media/` recording engine (MediaRecorder, format choice, square crop, waveform)
 - `compression/` zip/unzip (deflate-raw) for files (a big one in zipWorker), relay notes and manual codes; createInflater
   (unzips a received file as it comes)
 - `location/` watching the place (watchPlace), distanceMeters, the links (googleMapsUrl, appleMapsUrl, geoUrl: built

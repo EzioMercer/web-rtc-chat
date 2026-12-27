@@ -38,6 +38,9 @@ const settingsSlice = createSlice({
     notificationsChosen: (state, { payload }: PayloadAction<Partial<NotificationSettings>>) => {
       state.notifications = { ...state.notifications, ...payload };
     },
+    sendSmallerChosen: (state, { payload }: PayloadAction<boolean>) => {
+      state.sendSmaller = payload;
+    },
   },
 });
 
@@ -51,6 +54,7 @@ export const {
   tellSeenChosen,
   letDeleteChosen,
   notificationsChosen,
+  sendSmallerChosen,
 } = settingsSlice.actions;
 
 export const settingsReducer = settingsSlice.reducer;

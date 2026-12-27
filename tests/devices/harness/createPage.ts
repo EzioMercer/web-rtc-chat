@@ -4,6 +4,7 @@ import type { Databases } from './createDatabases.ts';
 import type { Network, Page } from './createNetwork.ts';
 import { MemoryBlob, MemoryCompression, MemoryDecompression, MemoryFile, MemoryResponse } from './files.ts';
 import { loadScript } from './loadScript.ts';
+import { MemoryCanvas, PHOTO } from './pictures.ts';
 
 export type App = typeof import('./app.ts');
 
@@ -21,6 +22,8 @@ export type Machine = {
   position: { lat: number; lng: number };
   // Its storage is full: nothing more can be saved.
   full: boolean;
+  // How long it takes to read a photo (see createImageBitmap).
+  drawMs: number;
 };
 
 // The world's time as a test begins.
@@ -150,6 +153,15 @@ export const createPage = async (machine: Machine, clock: Clock, network: Networ
     return { ok: true, headers: new Headers(), text: async () => `ts=${((START + clock.now()) / 1000).toFixed(3)}` };
   };
 
+  // Every photo is of the same size (see PHOTO); reading one takes a while.
+  const createImageBitmap = async () => {
+    await new Promise<void>((resolve) => {
+      timers.setTimeout(resolve, machine.drawMs);
+    });
+
+    return { ...PHOTO, close: () => undefined };
+  };
+
   const globals = {
     window,
     self: window,
@@ -179,6 +191,8 @@ export const createPage = async (machine: Machine, clock: Clock, network: Networ
     Response: MemoryResponse,
     CompressionStream: MemoryCompression,
     DecompressionStream: MemoryDecompression,
+    createImageBitmap,
+    OffscreenCanvas: MemoryCanvas,
     fetch: ask,
     getComputedStyle: () => ({ getPropertyValue: () => '' }),
     RTCPeerConnection: network.peerFor(page),

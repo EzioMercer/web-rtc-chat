@@ -41,6 +41,9 @@ describe('what a message still has to bring them', () => {
     ]],
     ['only edits', { ...text, edited: 2, edits: EDITS }, [ControlType.Edit, ControlType.Edit]],
     ['a file', { ...file, status: FileStatus.Waiting }, [ControlType.FileOffer]],
+    ['a file whose smaller copy is being made', { ...file, status: FileStatus.Waiting, making: 0 }, [
+      ControlType.FileOffer,
+    ]],
     ['a file on its way', { ...file, status: FileStatus.Transferring }, [ControlType.FileOffer]],
     ['a caption edited', { ...file, caption: 'c', edited: 2, edits: EDITS }, [ControlType.Edit, ControlType.Edit]],
     ['a file taken back', { ...file, status: FileStatus.Failed, withdraw: true }, [ControlType.FileStop]],

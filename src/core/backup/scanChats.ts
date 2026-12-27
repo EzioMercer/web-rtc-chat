@@ -2,7 +2,7 @@ import { chatOf } from '../chat/chatOf.ts';
 import type { ChatState, FileMessage } from '../chat/types.ts';
 import { readChat } from '../history/readChat.ts';
 import { toStored } from '../history/toStored.ts';
-import { hasContent } from './hasContent.ts';
+import { hasContent } from '../chat/hasContent.ts';
 
 // Text kept from the start of the chats, to see how well they zip.
 const SAMPLE_CHARS = 256 * 1024;

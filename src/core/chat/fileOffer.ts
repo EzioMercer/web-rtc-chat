@@ -11,6 +11,7 @@ export const fileOffer = (file: Extract<StoredMessage, { kind: MessageKind.File 
   name: file.name,
   size: file.size,
   mime: file.mime,
+  ...(file.making === undefined ? {} : { making: true }),
   ...(file.note ? { note: file.note } : {}),
   ...(file.frame ? { frame: file.frame } : {}),
   ...(file.caption === undefined ? {} : { caption: file.caption }),

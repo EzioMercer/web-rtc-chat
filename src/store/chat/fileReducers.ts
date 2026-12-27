@@ -12,6 +12,7 @@ import {
 import { changeFile } from './changeFile.ts';
 import { chatIn } from './chatIn.ts';
 import { messageIndex } from '../../core/chat/messageIndex.ts';
+import type { FileOfferSignal } from '../../core/webrtc/types.ts';
 import { forgetPin } from './forgetPin.ts';
 import { moveUnreadPast } from './moveUnreadPast.ts';
 import { pushMessage } from './pushMessage.ts';
@@ -19,6 +20,9 @@ import { removeMessage } from './removeMessage.ts';
 import { unlink } from './unlink.ts';
 import { untrack } from './untrack.ts';
 import type { Keyed } from './Keyed.ts';
+
+// What a file is once its smaller copy is made.
+type MadeFile = Pick<FileMessage, 'name' | 'size' | 'mime' | 'url' | 'frame'>;
 
 // Files on their way, either way: added, sent or coming again, progress, done or failed.
 export const fileReducers = {
@@ -47,6 +51,34 @@ export const fileReducers = {
 
     removeMessage(chat, index);
     untrack(chat, file.id);
+  },
+  // Ours: its smaller copy is made, and is the file from now on (or the chosen one is, if there is none).
+  fileMade: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; made: MadeFile }>>) => {
+    changeFile(state, payload.key, payload.id, (file) => {
+      Object.assign(file, payload.made);
+      file.transferred = file.status === FileStatus.Done ? file.size : 0;
+      delete file.making;
+    });
+  },
+  // Theirs, offered again: it comes from the start (it broke before), or its smaller copy is made now. It is what this
+  // offer says.
+  fileOfferedAgain: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; offer: FileOfferSignal }>>) => {
+    changeFile(state, payload.key, payload.id, (file) => {
+      const { name, size, mime, frame, making } = payload.offer;
+
+      Object.assign(file, { name, size, mime, status: FileStatus.Transferring, transferred: 0 });
+      delete file.error;
+      delete file.packed;
+      delete file.making;
+
+      if (frame) {
+        file.frame = frame;
+      }
+
+      if (making) {
+        file.making = 0;
+      }
+    });
   },
   // Ours, offered to them: it is on its way, once it is its turn (see uploadTurn).
   fileOffered: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string }>>) => {
@@ -111,6 +143,7 @@ export const fileReducers = {
       file.status = FileStatus.Failed;
       file.error = payload.error;
       delete file.queued;
+      delete file.making;
 
       if (file.from === MessageAuthor.Me) {
         file.withdraw = true;

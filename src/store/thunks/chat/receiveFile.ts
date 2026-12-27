@@ -243,7 +243,7 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
       return null;
     }
 
-    if (known?.kind !== MessageKind.File || known.from !== MessageAuthor.Peer) {
+    if (known?.kind !== MessageKind.File || known.from !== MessageAuthor.Peer || known.making !== undefined) {
       return null;
     }
 
@@ -277,7 +277,10 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
     await peerQueue.drained(key);
     await dispatch(loadMessages(key, [id]));
 
-    if (!dispatch(findMessage(key, id))) {
+    const offered = dispatch(findMessage(key, id));
+
+    // Its offer, or the one that says what its smaller copy is, may still be on its way.
+    if (!offered || (offered.kind === MessageKind.File && offered.making !== undefined)) {
       await pause(FILE_OFFER_WAIT_MS);
       await peerQueue.drained(key);
     }

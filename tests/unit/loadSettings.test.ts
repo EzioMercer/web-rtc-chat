@@ -64,6 +64,20 @@ describe('loadSettings: letting contacts delete our messages', () => {
   });
 });
 
+describe('loadSettings: photos in a lower resolution', () => {
+  it('is on, unless Original was chosen last', async () => {
+    expect(DEFAULT_SETTINGS.sendSmaller).toBe(true);
+
+    for (const value of [undefined, true, 0, null, 'false']) {
+      saved = { sendSmaller: value };
+      expect((await loadSettings()).sendSmaller).toBe(true);
+    }
+
+    saved = { sendSmaller: false };
+    expect((await loadSettings()).sendSmaller).toBe(false);
+  });
+});
+
 describe('loadSettings: pausing their video while nobody looks', () => {
   it('is on, unless it was saved as off', async () => {
     expect(DEFAULT_SETTINGS.pauseUnseenVideo).toBe(true);

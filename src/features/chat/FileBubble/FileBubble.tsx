@@ -1,5 +1,5 @@
 import { type MouseEvent, type ReactNode, useState } from 'react';
-import { type FileMessage, FileStatus } from '../../../core/chat/types.ts';
+import { type FileMessage, FileStatus, MessageAuthor } from '../../../core/chat/types.ts';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { Picture } from '../../../ui/Picture/Picture.tsx';
 import { VideoNoteBubble } from '../../recording/VideoNoteBubble/VideoNoteBubble.tsx';
@@ -44,10 +44,12 @@ export const FileBubble = ({ chat, file: message, room }: Props) => {
   const file: FileMessage = openError !== null
     ? { ...message, url: null, status: FileStatus.Failed, error: openError }
     : { ...message, url: openedUrl };
-  const { name, size, mime, url, transferred, status, from, error, packed } = file;
-  // `transferred` counts what travels: the zipped bytes when it was sent zipped.
+  const { name, size, mime, url, transferred, status, from, error, packed, making } = file;
+  const mine = from === MessageAuthor.Me;
+  // `transferred` counts what travels: the zipped bytes when it was sent zipped. Ours whose smaller copy is being made
+  // shows how far that is.
   const total = packed ?? size;
-  const percent = total ? Math.round((transferred / total) * 100) : 100;
+  const percent = making ?? (total ? Math.round((transferred / total) * 100) : 100);
 
   // Marked as handled: the bubble then closes its menu, if open, instead of opening it.
   const open = (e: MouseEvent) => {
@@ -66,6 +68,27 @@ export const FileBubble = ({ chat, file: message, room }: Props) => {
       dispatch(frameSeen({ key: chat, id: message.id, frame: seen }));
     }
   };
+
+  // What is happening to it now, if anything.
+  const progress = () => {
+    if (making !== undefined) {
+      return t(mine ? 'file.makingSmaller' : 'file.gettingReady', { percent });
+    }
+
+    if (file.queued) {
+      return t('file.turn');
+    }
+
+    if (status === FileStatus.Transferring) {
+      return t(mine ? 'file.sending' : 'file.receiving', { percent });
+    }
+
+    return status === FileStatus.Waiting && restoring === null ? t(file.tried ? 'file.again' : 'file.waiting') : null;
+  };
+
+  const doing = progress();
+  // How big theirs will be isn't known while they make it smaller.
+  const sizeKnown = making === undefined || mine;
 
   // While it is coming or closed, a picture's or video's place is as big, if its size is known.
   const preview = () => {
@@ -145,10 +168,7 @@ export const FileBubble = ({ chat, file: message, room }: Props) => {
         )}
         <span className={styles.meta}>
           {restoring !== null && `${restoring} · `}
-          {file.queued && `${t('file.turn')} · `}
-          {status === FileStatus.Transferring && !file.queued
-            && `${t(from === 'me' ? 'file.sending' : 'file.receiving', { percent })} · `}
-          {status === FileStatus.Waiting && restoring === null && `${t(file.tried ? 'file.again' : 'file.waiting')} · `}
+          {doing !== null && (sizeKnown ? `${doing} · ` : doing)}
           {status === FileStatus.Failed && (
             <span className={styles.failed}>
               {fileErrorText(t, error)}
@@ -157,12 +177,12 @@ export const FileBubble = ({ chat, file: message, room }: Props) => {
               {' '}
             </span>
           )}
-          {format.bytes(size)}
+          {sizeKnown && format.bytes(size)}
           {packed !== undefined && status !== FileStatus.Waiting
             && ` · ${t('file.sentZipped', { size: { bytes: packed } })}`}
         </span>
       </div>
-      {status === FileStatus.Transferring && !file.queued && (
+      {(making === undefined ? status === FileStatus.Transferring && !file.queued : mine) && (
         <div
           className={styles.progress}
           role="progressbar"

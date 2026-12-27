@@ -1,8 +1,8 @@
 import { type Message, MessageKind } from '../chat/types.ts';
 import type { StoredMessage } from './types.ts';
 
-// What is saved of a message: whether the open connection took it, and a file's object URL and transfer progress,
-// only mean something in this tab.
+// What is saved of a message: whether the open connection took it, and a file's object URL, transfer progress and how
+// far its smaller copy is, only mean something in this tab.
 export const toStored = (message: Message): StoredMessage => {
   if (message.kind === MessageKind.Text || message.kind === MessageKind.Location) {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -16,7 +16,7 @@ export const toStored = (message: Message): StoredMessage => {
   }
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { url, transferred, packed, ...rest } = message;
+  const { url, transferred, packed, making, ...rest } = message;
 
-  return rest;
+  return making === undefined ? rest : { ...rest, making: 0 };
 };
