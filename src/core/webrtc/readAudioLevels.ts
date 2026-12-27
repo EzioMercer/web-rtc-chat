@@ -17,7 +17,7 @@ export type AudioLevels = {
 };
 
 // Reads the call's sound levels from the connection's statistics: no extra sound processing, which on phones could
-// move the call to the music path and break their echo filter (see ringtone.ts).
+// move the call to the music path and break their echo filter (see soundEngine.ts).
 export const readAudioLevels = async (session: Session): Promise<AudioLevels> => {
   const remoteId = session.remoteStream?.getAudioTracks()[0]?.id;
   const localId = media.localStream?.getAudioTracks()[0]?.id;

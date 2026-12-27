@@ -1,3 +1,6 @@
+import { playNote } from './playNote.ts';
+import { soundEngine } from './soundEngine.ts';
+
 // Call sounds, made with Web Audio (no sound files): a ringtone for incoming calls and a ringback tone while
 // calling someone, like a phone.
 
@@ -28,41 +31,15 @@ export enum Ring {
   Outgoing,
 }
 
-let context: AudioContext | null = null;
-let ringing: { output: GainNode; sources: Set<AudioScheduledSourceNode>; timer: number; until: number } | null = null;
-
-const getContext = () => {
-  context ??= new AudioContext();
-
-  return context;
+type Ringing = {
+  context: AudioContext;
+  output: GainNode;
+  sources: Set<AudioScheduledSourceNode>;
+  timer: number;
+  until: number;
 };
 
-// The sound engine is paused whenever nothing rings. A running one during a call can make phones play the call
-// through the music path instead of the call path, and then their echo cancelling stops working (the other side
-// hears itself).
-const pause = () => {
-  if (!ringing) {
-    void context?.suspend().catch(() => undefined);
-  }
-};
-
-// A bell-like note: a few sine partials that fade out quickly.
-const playNote = (ctx: AudioContext, output: AudioNode, freq: number, at: number): AudioScheduledSourceNode[] => (
-  [[1, 1], [2.76, 0.25], [5.4, 0.08]].map(([ratio, level]) => {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-
-    osc.frequency.value = freq * ratio;
-    gain.gain.setValueAtTime(0, at);
-    gain.gain.linearRampToValueAtTime(level, at + 0.005);
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.9 / ratio);
-    osc.connect(gain).connect(output);
-    osc.start(at);
-    osc.stop(at + 1);
-
-    return osc;
-  })
-);
+let ringing: Ringing | null = null;
 
 const playTone = (ctx: AudioContext, output: AudioNode, at: number): AudioScheduledSourceNode[] => {
   const gain = ctx.createGain();
@@ -87,20 +64,19 @@ const playTone = (ctx: AudioContext, output: AudioNode, at: number): AudioSchedu
 
 // Queues repetitions of the sound up to AHEAD_S from now.
 const queue = (ring: Ring) => {
-  if (!ringing || !context) {
+  if (!ringing) {
     return;
   }
 
+  const { context, output, sources } = ringing;
   const every = ring === Ring.Incoming ? TUNE_EVERY_S : RINGBACK_EVERY_S;
   const end = context.currentTime + AHEAD_S;
 
   while (ringing.until < end) {
     const at = ringing.until;
     const added = ring === Ring.Incoming
-      ? TUNE.flatMap(note => playNote(context!, ringing!.output, note.freq, at + note.at))
-      : playTone(context, ringing.output, at);
-
-    const { sources } = ringing;
+      ? TUNE.flatMap(note => playNote(context, output, note.freq, at + note.at))
+      : playTone(context, output, at);
 
     added.forEach((source) => {
       sources.add(source);
@@ -120,21 +96,20 @@ export const stopRinging = () => {
   ringing.sources.forEach(source => source.stop());
   ringing.output.disconnect();
   ringing = null;
-  pause();
+  soundEngine.stop();
   navigator.vibrate?.(0);
 };
 
 export const startRinging = (ring: Ring) => {
   stopRinging();
 
-  const ctx = getContext();
-  const output = ctx.createGain();
-
   // Browsers may keep audio off until the user has clicked the page; then it's silent (the call still shows).
-  void ctx.resume().catch(() => undefined);
+  const context = soundEngine.start();
+  const output = context.createGain();
+
   output.gain.value = ring === Ring.Incoming ? 0.25 : 0.15;
-  output.connect(ctx.destination);
-  ringing = { output, sources: new Set(), timer: 0, until: ctx.currentTime + 0.05 };
+  output.connect(context.destination);
+  ringing = { context, output, sources: new Set(), timer: 0, until: context.currentTime + 0.05 };
   ringing.timer = window.setInterval(() => queue(ring), TOP_UP_MS);
   queue(ring);
 
@@ -142,17 +117,4 @@ export const startRinging = (ring: Ring) => {
     // Phones also vibrate (where the browser allows it): 1 s on, 2 off, for about a minute.
     navigator.vibrate?.(Array.from({ length: 40 }, (_, i) => (i % 2 === 0 ? 1000 : 2000)));
   }
-};
-
-// Audio may only start after the user interacts with the page. Allow it on the first click or key press (then
-// pause it again), so a call that comes in later can ring.
-export const unlockSound = () => {
-  const unlock = () => {
-    void getContext().resume().then(pause, () => undefined);
-    window.removeEventListener('pointerdown', unlock);
-    window.removeEventListener('keydown', unlock);
-  };
-
-  window.addEventListener('pointerdown', unlock);
-  window.addEventListener('keydown', unlock);
 };

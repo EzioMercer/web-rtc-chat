@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { startRinging, stopRinging, unlockSound, Ring } from '../../core/sound/ringtone.ts';
+import { startRinging, stopRinging, Ring } from '../../core/sound/ringtone.ts';
+import { soundEngine } from '../../core/sound/soundEngine.ts';
 import { useAppSelector } from '../../store/useAppSelector.ts';
 import { CallStatus } from '../../store/call/types.ts';
 
@@ -7,7 +8,7 @@ import { CallStatus } from '../../store/call/types.ts';
 export const useCallSounds = () => {
   const status = useAppSelector(state => state.call.status);
 
-  useEffect(unlockSound, []);
+  useEffect(() => soundEngine.unlock(), []);
 
   useEffect(() => {
     if (status === CallStatus.Incoming || status === CallStatus.Outgoing) {
