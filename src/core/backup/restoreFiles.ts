@@ -105,9 +105,9 @@ export const restoreFiles = async (
 
       await finish();
 
-      // Nothing more is wanted of the file.
+      // Nothing more is wanted of the file. What was damaged in it is still told, below.
       if (!left.size && !map) {
-        return;
+        break;
       }
 
       if (part.type === RecordType.Content) {

@@ -454,10 +454,12 @@ const CHATS = [
     name: 'Bob',
     texts: Array.from({ length: 450 }, (_, i) => `message ${i} for Bob ✓ ünïcødé`),
     files: [
+      // The oldest, so the last in the backup's files: nothing of it has to come, and the photo before it is the one
+      // damaged below.
+      { name: 'empty.bin', mime: 'application/octet-stream', size: 0 },
       { name: 'photo.jpg', mime: 'image/jpeg', size: 2.5 * 1024 * 1024 + 17 },
       { name: 'notes.txt', mime: 'text/plain', size: 3 * 1024 * 1024 },
       { name: 'voice.webm', mime: 'audio/webm', size: 40000, note: { type: 0, duration: 3000, wave: [1, 5, 9] } },
-      { name: 'empty.bin', mime: 'application/octet-stream', size: 0 },
     ],
   },
   { name: 'Carol', texts: ['hi Carol', 'hi!'], files: [{ name: 'clip.mp4', mime: 'video/mp4', size: 700000 }] },
