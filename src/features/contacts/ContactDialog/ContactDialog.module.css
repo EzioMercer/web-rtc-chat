@@ -42,15 +42,6 @@
   gap: var(--space-2xs);
 }
 
-/* What they told us and what can be done with them, short things two beside each other: the tabs under it should show
-   before any scrolling. */
-.card {
-  overflow: clip;
-  border: 1px solid var(--stroke-soft);
-  border-radius: var(--radius-l);
-  background: var(--surface-soft);
-}
-
 /* Stays at the top while a list scrolls under it, over the whole width of the window. */
 .tabs {
   position: sticky;
@@ -67,23 +58,22 @@
   min-height: min(420px, 50dvh);
 }
 
+/* A card, short things two beside each other: the tabs under it should show before any scrolling. */
 .facts {
   display: grid;
-  /* Two columns at most, as the buttons under them; one where a phone number has no room in half the width. */
+  /* Two columns at most; one where a phone number has no room in half the width. */
   grid-template-columns: repeat(auto-fit, minmax(min(max(9.5rem, 34%), 100%), 1fr));
-  row-gap: var(--space-m);
+  gap: var(--space-m) var(--space-l);
   margin: 0;
-  padding-block: var(--space-l);
-}
-
-.facts > div {
-  padding-inline-start: var(--space-xl);
+  padding: var(--space-l) var(--space-xl);
+  border: 1px solid var(--stroke-soft);
+  border-radius: var(--radius-l);
+  background: var(--surface-soft);
 }
 
 /* A line of its own. */
-.facts > .long {
+.long {
   grid-column: 1 / -1;
-  padding-inline-end: var(--space-xl);
 }
 
 .facts dt {
@@ -113,43 +103,4 @@
   height: var(--size-tap);
   translate: 0 -50%;
   content: '';
-}
-
-.actions {
-  --focus-offset: -2px;
-
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(max(8.5rem, 34%), 100%), 1fr));
-}
-
-/* With nothing above it, the card's edge is the line over the first ones. */
-.actions:first-child {
-  margin-top: -1px;
-}
-
-.action {
-  min-height: calc(var(--size-tap) + 1px);
-  padding: var(--space-s) var(--space-xl);
-  border: none;
-  border-top: 1px solid var(--stroke-soft);
-  background: transparent;
-  color: var(--text-main);
-  font: inherit;
-  text-align: start;
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
-
-/* The last one alone in its row: over the whole width, as the line above it. */
-.action:last-child:nth-child(odd) {
-  grid-column: 1 / -1;
-}
-
-.action:hover {
-  color: var(--text-accent);
-}
-
-.danger,
-.danger:hover {
-  color: var(--text-danger);
 }

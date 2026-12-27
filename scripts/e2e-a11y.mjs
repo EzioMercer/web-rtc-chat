@@ -650,6 +650,10 @@ const chatScreens = async (type) => {
   await page.getByRole('main').getByRole('button', { name: 'Anna', exact: true }).click();
   await page.getByRole('dialog').waitFor();
   await scan(page, 'Contact info');
+  await page.getByRole('dialog').getByRole('button', { name: 'Options for Anna' }).click();
+  await page.getByRole('menu').waitFor();
+  await scan(page, 'Contact info: its menu');
+  await page.keyboard.press('Escape');
 
   await page.getByRole('tab', { name: 'Media', exact: true }).click();
   await page.getByRole('button', { name: /^Photo, Anna/ }).waitFor();

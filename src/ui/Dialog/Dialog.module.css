@@ -75,25 +75,6 @@
   font-size: var(--font-xl);
 }
 
-.headerButton {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: var(--size-tap);
-  height: var(--size-tap);
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--text-soft);
-  cursor: pointer;
-}
-
-.headerButton:hover {
-  color: var(--text-main);
-}
-
 /* What is scrolled ends at the card's round corners too. */
 .body {
   display: flex;

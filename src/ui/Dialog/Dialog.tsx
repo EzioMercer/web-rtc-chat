@@ -2,7 +2,8 @@ import { useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode, type
 import { createPortal } from 'react-dom';
 import { cx } from '../../utils/cx.ts';
 import { hasKeyboard } from '../../utils/hasKeyboard.ts';
-import { Icon } from '../Icon/Icon.tsx';
+import { IconButton } from '../IconButton/IconButton.tsx';
+import { IconButtonVariant } from '../IconButton/IconButtonVariant.ts';
 import styles from './Dialog.module.css';
 import { openWindows } from './openWindows.ts';
 import { useT } from '../../hooks/useT.ts';
@@ -11,6 +12,8 @@ import { useAppSelector } from '../../store/useAppSelector.ts';
 type Props = {
   title: string;
   children: ReactNode;
+  // Buttons before the X (IconButton, Quiet), such as one that opens a menu.
+  actions?: ReactNode;
   // The X button, a tap beside the window, Escape or Android's back (those two go to onBack when there is one).
   onClose: () => void;
   // For a window opened from another one: a back button before the title returns to it (so do Escape and Android's
@@ -37,6 +40,7 @@ let closing: object | null = null;
 export const Dialog = ({
   title,
   children,
+  actions,
   onClose,
   onBack,
   busy = false,
@@ -173,15 +177,12 @@ export const Dialog = ({
       <div className={styles.card}>
         <div className={cx(styles.header, onBack && !busy && styles.withBack)}>
           {onBack && !busy && (
-            <button className={styles.headerButton} type="button" aria-label={t('common.back')} onClick={onBack}>
-              <Icon name="back" />
-            </button>
+            <IconButton icon="back" label={t('common.back')} variant={IconButtonVariant.Quiet} onClick={onBack} />
           )}
           <h2 className={styles.title}>{title}</h2>
+          {actions}
           {closeButton && !busy && (
-            <button className={styles.headerButton} type="button" aria-label={t('common.close')} onClick={onClose}>
-              <Icon name="close" />
-            </button>
+            <IconButton icon="close" label={t('common.close')} variant={IconButtonVariant.Quiet} onClick={onClose} />
           )}
         </div>
         {open && <div className={styles.body}>{children}</div>}

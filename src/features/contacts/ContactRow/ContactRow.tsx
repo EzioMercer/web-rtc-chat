@@ -1,5 +1,4 @@
 import { useId, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
-import { isSnoozed } from '../../../core/contacts/isSnoozed.ts';
 import type { Contact } from '../../../core/contacts/types.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
@@ -10,8 +9,8 @@ import { Hidden } from '../../../ui/Hidden/Hidden.tsx';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { SessionStatus } from '../../../store/sessions/types.ts';
 import { SnoozeMark } from '../SnoozeMark/SnoozeMark.tsx';
+import { useSnoozeText } from '../SnoozeMark/useSnoozeText.ts';
 import { UnreadBadge } from '../UnreadBadge/UnreadBadge.tsx';
-import { useSnoozeTime } from '../../../hooks/useSnoozeTime.ts';
 import { useUnread } from '../useUnread.ts';
 import styles from './ContactRow.module.css';
 import { useT } from '../../../hooks/useT.ts';
@@ -44,7 +43,7 @@ export const ContactRow = ({ contact }: Props) => {
   const ticked = useAppSelector(state => state.ui.chatPicking?.includes(contact.id) === true);
   const { count, dot } = useUnread(contact.id);
   const unread = count > 0 || dot;
-  const snoozed = isSnoozed(contact, useSnoozeTime([contact]));
+  const snooze = useSnoozeText(contact);
   const [menu, setMenu] = useState(false);
   // A finger held on the row (its timer and where it started), and whether it was held long enough: then the click
   // that follows it lifting only ends it.
@@ -116,7 +115,7 @@ export const ContactRow = ({ contact }: Props) => {
     contact.favourite && t('contact.isFavourite'),
     contact.verified && t('contact.verified'),
   ].filter(Boolean).join(', ');
-  const describedBy = [marks ? marksId : '', snoozed ? snoozeId : ''].filter(Boolean).join(' ');
+  const describedBy = [marks ? marksId : '', snooze ? snoozeId : ''].filter(Boolean).join(' ');
 
   return (
     // The row holds two buttons side by side (open the chat, and its menu), never one inside the other.
@@ -149,7 +148,7 @@ export const ContactRow = ({ contact }: Props) => {
         {contact.blocked && (
           <span className={styles.blocked} title={t('contact.blocked')}><Icon name="block" size={16} /></span>
         )}
-        {snoozed && <SnoozeMark until={contact.snoozedUntil ?? 0} id={snoozeId} />}
+        {snooze && <SnoozeMark text={snooze} id={snoozeId} />}
         {contact.favourite && (
           <span className={styles.star} title={t('contact.isFavourite')}><Icon name="star" size={14} /></span>
         )}
@@ -158,7 +157,7 @@ export const ContactRow = ({ contact }: Props) => {
         )}
         {/* A word of its own, not the end of the one before. */}
         {' '}
-        {unread && <UnreadBadge count={count} quiet={snoozed} />}
+        {unread && <UnreadBadge count={count} quiet={snooze !== null} />}
         {picking && (
           <span className={styles.tick} aria-hidden="true">
             {ticked && <Icon name="check" size={14} />}

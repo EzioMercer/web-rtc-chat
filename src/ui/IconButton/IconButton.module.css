@@ -61,6 +61,17 @@
   color: var(--text-accent);
 }
 
+.quiet {
+  --back: transparent;
+  --back-hover: transparent;
+
+  color: var(--text-soft);
+}
+
+.quiet:enabled:hover {
+  color: var(--text-main);
+}
+
 .neutral {
   --back: var(--surface-soft);
   --back-hover: var(--surface-selected);

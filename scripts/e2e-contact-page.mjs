@@ -1,9 +1,9 @@
 // A contact's own page, in Chromium, Firefox and WebKit: opened from the chat's header (by keyboard too, the focus
 // back on it after) and from a contact's menu, whichever chat is open; the picture, name, mood, when we were last
 // connected, their own name where we call them something else, the description, the phone number spaced and to call,
-// the birthday; nothing of what they didn't give; what can be done with them, the page staying open and the button
-// keeping the focus, a renamed one shown at once, a deleted one closing it. On a phone: everything within the screen,
-// also a long name, text twice as big and Arabic (mirrored, the number not).
+// the birthday; nothing of what they didn't give; what can be done with them, in the menu beside the X, the page
+// staying open and the focus back on the three dots, a renamed one shown at once, a deleted one closing it. On a
+// phone: everything within the screen, also a long name, text twice as big and Arabic (mirrored, the number not).
 //   npm run e2e -- contact-page [--shots=folder]
 import { chromium, firefox, webkit } from 'playwright';
 import { addContact } from './lib/addContact.mjs';
@@ -153,8 +153,30 @@ const actions = async (type) => {
   await options.click();
   await page.getByRole('menuitem', { name: 'Contact info' }).click();
 
+  // The three dots beside the X, by keyboard.
+  const more = dialog.getByRole('button', { name: /^Options for/ });
+  const menu = page.getByRole('menu');
+
+  const onMore = () => waitFor('the focus', 3, () => more.evaluate(button => button === document.activeElement));
+
+  await more.focus();
+  await page.keyboard.press('Enter');
+  await menu.waitFor();
+
+  const offered = (await menu.getByRole('menuitem').allTextContents()).join();
+
+  check(
+    offered === 'Rename,Add to favourites,Snooze,Archive,Delete chat,Block,Delete contact',
+    `its menu: what can be done with them, not this page itself (${offered})`,
+  );
+  await shot(page, `${type.name()}-menu`);
+  await page.keyboard.press('Escape');
+  check(!await menu.count() && await dialog.isVisible() && await onMore(), 'Escape closes only the menu');
+
   const press = async (name) => {
-    await dialog.getByRole('button', { name, exact: true }).focus();
+    await more.focus();
+    await page.keyboard.press('Enter');
+    await menu.getByRole('menuitem', { name, exact: true }).focus();
     await page.keyboard.press('Enter');
   };
 
@@ -168,10 +190,26 @@ const actions = async (type) => {
       await waitFor(mark, 3, () => dialog.getByRole('listitem').getByText(mark, { exact: true }).isVisible()),
       `${on}: said on the page`,
     );
-    check(await focusedText(page) === off, `the same button undoes it (${await focusedText(page)})`);
+    check(await onMore(), 'the focus is back on the three dots');
+    await more.click();
+    check(await menu.getByRole('menuitem', { name: off, exact: true }).count() === 1, `the menu then has ${off}`);
+    await more.click();
+    check(!await menu.count(), 'the three dots close it too');
   }
 
   await press('Unarchive');
+  await press('Snooze');
+  await page.getByRole('dialog', { name: /^Snooze/ }).getByRole('button', { name: '1 hour', exact: true }).click();
+  check(
+    await waitFor('snoozed', 3, () => dialog.getByRole('listitem').getByText(/^Snoozed until \d/).isVisible()),
+    'Snooze: said on the page, until when',
+  );
+  check(await onMore(), 'the focus is back on the three dots');
+  await press('End snooze');
+  check(
+    await waitFor('the end', 3, async () => !await dialog.getByRole('listitem').getByText(/^Snoozed/).count()),
+    'End snooze: not said any more',
+  );
   await press('Rename');
 
   const rename = page.getByRole('dialog', { name: 'Rename contact' });
@@ -180,7 +218,7 @@ const actions = async (type) => {
   await page.keyboard.press('Enter');
   await rename.waitFor({ state: 'detached' });
   check(await dialog.getByRole('heading', { name: 'Anna V.' }).count() === 1, 'a new name shows at once');
-  check(await focusedText(page) === 'Rename', 'and the focus is back on Rename');
+  check(await onMore(), 'and the focus is back on the three dots');
 
   await press('Delete chat');
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
