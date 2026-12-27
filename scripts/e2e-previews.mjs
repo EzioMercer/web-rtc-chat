@@ -406,7 +406,8 @@ const texts = (page, key, count) => page.evaluate(async ([chat, n]) => {
   const { sendMessage } = await import('/web-rtc-chat/src/store/thunks/chat/sendMessage.ts');
 
   for (let i = 0; i < n; i += 1) {
-    store.dispatch(sendMessage(chat, `text ${i}`));
+    // The dot: "text 2" beside its time, 9:26, would read as "text 29".
+    store.dispatch(sendMessage(chat, `text ${i}.`));
   }
 }, [key, count]);
 
@@ -429,7 +430,7 @@ const pair = async (typeA, typeB) => {
   try {
     await connect(a.page, b.page);
     await texts(a.page, 'manual', 30);
-    await bubble(b.page, 'text 29').waitFor();
+    await bubble(b.page, 'text 29.').waitFor();
 
     // Sent and seen on both sides: its size, and the list's end the whole time.
     const sentOver = async (name, width, height, options, grows = false) => {
