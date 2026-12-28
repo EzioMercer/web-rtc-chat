@@ -18,14 +18,17 @@ const make = async (file: File): Promise<Smaller | null> => {
   });
 
   return made && {
-    file: new File([made.blob], nameOf(file), { type: made.blob.type, lastModified: file.lastModified }),
+    name: nameOf(file),
+    size: made.blob.size,
+    mime: made.blob.type,
     frame: made.frame,
+    content: made.blob,
   };
 };
 
-// The smaller copy of a chosen file (see canBeSmaller), made the first time it is asked for: the Send files window asks
-// as it shows the file, and sending uses the same one. Null when the file is sent as it is (see makeSmallerPhoto).
-export const smallerOf = (file: File): Making => {
+// The smaller copy of a chosen photo (see canBeSmaller), made the first time it is asked for: the Send files window
+// asks as it shows the file, and sending uses the same one. Null when it is sent as it is (see makeSmallerPhoto).
+export const smallerPhoto = (file: File): Making => {
   const known = makings.get(file);
 
   if (known) {
@@ -34,25 +37,22 @@ export const smallerOf = (file: File): Making => {
 
   let stopped = false;
 
-  const done = last.then(() => (stopped ? null : make(file))).catch((err: unknown) => {
+  const made = last.then(() => (stopped ? null : make(file))).catch((err: unknown) => {
     console.warn('Sent as it is: it could not be made smaller', err);
 
     return null;
   });
 
   const making: Making = {
-    done,
+    done: made.then(copy => (stopped ? null : copy)),
     stop: () => {
       stopped = true;
       makings.delete(file);
     },
   };
 
-  last = done;
+  last = made;
   makings.set(file, making);
-  void done.then((result) => {
-    making.result = stopped ? null : result;
-  });
 
   return making;
 };

@@ -31,7 +31,7 @@ paths:
   checked (`hasFileContent`). Peer message and file ids are prefixed `p.` (`peerMessageId`), so they can't collide with
   ours and repeats are dropped after a reload too.
 - **Files kept once** (`saveFileBytes`): a content's fingerprint is the SHA-256 of its 1 MB pieces' SHA-256s
-  (`fingerprints`, `createFingerprinter` as bytes come), saved only inside the encrypted rows (`BlobRow.hash`). Same
+  (`fingerprints`, `createPieceWriter` as pieces come), saved only inside the encrypted rows (`BlobRow.hash`). Same
   fingerprint and size: the message only points to it (`Attach`); otherwise the content is written first, then its
   row, and content no row names (`newContent`: not one still being written) is removed once the app shows after an
   unlock (`removeLostContent`, in the queue of file writes). The last message that names a content deletes it. Every file is

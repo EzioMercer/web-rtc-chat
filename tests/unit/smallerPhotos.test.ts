@@ -135,6 +135,14 @@ describe('a file while its smaller copy is being made', () => {
     expect(stillToSend(broken)).toEqual([{ t: ControlType.FileStop, id: 'f' }]);
   });
 
+  it('that can\'t be made has nothing either, also while it is still in this session', () => {
+    const failed = { ...making, making: undefined, status: FileStatus.Failed, error: FileError.NotSmaller };
+
+    expect(hasContent(failed)).toBe(false);
+    expect(messageActions(failed, ChatReach.Everyone)).toEqual([MessageAction.Select, MessageAction.Delete]);
+    expect(fromStored(failed)).toMatchObject({ status: FileStatus.Failed, error: FileError.NotSmaller });
+  });
+
   it('of theirs is only one that broke when the app is closed', () => {
     const theirs = fromStored({ ...making, id: 'p.f', from: MessageAuthor.Peer, status: FileStatus.Transferring });
 

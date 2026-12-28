@@ -3,8 +3,8 @@ import { NOTES_KEY } from '../../../core/chat/config.ts';
 import { isCompressible } from '../../../core/compression/isCompressible.ts';
 import { measureFrame } from '../../../core/media/measureFrame.ts';
 import { canBeSmaller } from '../../../core/media/smaller/canBeSmaller.ts';
+import { copyIfMade } from '../../../core/media/smaller/copyIfMade.ts';
 import { dropSmaller } from '../../../core/media/smaller/dropSmaller.ts';
-import { smallerOf } from '../../../core/media/smaller/smallerOf.ts';
 import { memoryFileKey } from '../../../core/history/memoryFileKey.ts';
 import { memoryFiles } from '../../../core/history/memoryFiles.ts';
 import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
@@ -33,9 +33,9 @@ type Extra = {
 // sendPending); the manual connection can't come back, so there they are not sent. Through the TURN relay only small
 // files go out; one that zipping may make small enough is added, and says so if it stays too big. A direct connection
 // takes any size. The first one that goes answers the message chosen for a reply, if any (see takeReply), and carries
-// the caption (each file is a message of its own). In Notes they are only added, done at once. Photos go in a lower
-// resolution unless the user chose otherwise (SettingsState.sendSmaller): one whose smaller copy isn't made yet joins
-// the chat at once too, and goes when it is (see finishSmaller).
+// the caption (each file is a message of its own). In Notes they are only added, done at once. Photos and videos go in
+// a lower resolution unless the user chose otherwise (SettingsState.sendSmaller): one whose smaller copy isn't made yet
+// (a video's never is) joins the chat at once too, and goes when it is (see finishSmaller).
 export const sendFiles = (key: string, files: File[], { note, caption }: Extra = {}): AppThunk<Promise<void>> => async (
   dispatch,
   getState,
@@ -67,24 +67,27 @@ export const sendFiles = (key: string, files: File[], { note, caption }: Extra =
 
   const smaller = !note && getState().settings.sendSmaller;
 
+  if (!smaller) {
+    files.forEach(dropSmaller);
+  }
+
+  // What each goes as: null for as it is, undefined while its smaller copy is still to be made.
+  const copies = await Promise.all(files.map(file => (smaller && canBeSmaller(file) ? copyIfMade(file) : null)));
+
   files.forEach((chosen, i) => {
-    if (!smaller) {
-      dropSmaller(chosen);
-    }
+    const copy = copies[i];
+    const isMade = copy !== undefined;
+    const { name, size, mime, frame, content = chosen } = copy
+      ?? { name: chosen.name, size: chosen.size, mime: chosen.type, frame: frames[i] };
 
-    const making = smaller && canBeSmaller(chosen) ? smallerOf(chosen) : undefined;
-    const isMade = !making || making.result !== undefined;
-    const file = making?.result?.file ?? chosen;
-    const frame = making?.result?.frame ?? frames[i];
-
-    if (open && isMade && overRelayLimit(session, file.size) && !isCompressible(file)) {
+    if (open && isMade && overRelayLimit(session, size) && !isCompressible({ name, type: mime })) {
       const notice = note
         ? (note.type === NoteType.Voice ? 'notice.voiceTooBig' : 'notice.videoTooBig')
         : 'notice.fileTooBig';
 
       dispatch(addNotice({
         key,
-        notice: { key: notice, values: { name: file.name, size: { bytes: file.size }, limit: RELAY_LIMIT_TEXT } },
+        notice: { key: notice, values: { name, size: { bytes: size }, limit: RELAY_LIMIT_TEXT } },
       }));
 
       return;
@@ -98,7 +101,7 @@ export const sendFiles = (key: string, files: File[], { note, caption }: Extra =
     text = undefined;
 
     if (isMade) {
-      memoryFiles.set(memoryFileKey(key, id), file);
+      memoryFiles.set(memoryFileKey(key, id), content);
     }
 
     dispatch(fileAdded({
@@ -106,12 +109,12 @@ export const sendFiles = (key: string, files: File[], { note, caption }: Extra =
       file: {
         id,
         from: MessageAuthor.Me,
-        name: file.name,
-        size: file.size,
-        mime: file.type,
-        url: URL.createObjectURL(file),
+        name,
+        size,
+        mime,
+        url: URL.createObjectURL(content),
         ...(key === NOTES_KEY
-          ? { transferred: file.size, status: FileStatus.Done }
+          ? { transferred: size, status: FileStatus.Done }
           : { transferred: 0, status: FileStatus.Waiting }),
         ...stamp(),
         ...(isMade ? {} : { making: 0 }),
@@ -126,8 +129,8 @@ export const sendFiles = (key: string, files: File[], { note, caption }: Extra =
       void dispatch(uploadFile(key, id));
     }
 
-    if (making && !isMade) {
-      void dispatch(finishSmaller(key, id, chosen, making));
+    if (!isMade) {
+      void dispatch(finishSmaller(key, id, chosen));
     }
   });
 

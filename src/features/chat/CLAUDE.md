@@ -4,7 +4,7 @@ ChatPane, Conversation, ChatHeader, ForwardDialog (Notes and contacts ticked, a 
 ComposerHandle: files dropped on the Conversation; the text being written kept per chat while another one is open,
 `ui.drafts`, never saved, forgotten with the chat: `chatForgotten`), MessageBox (the box a text or caption is written
 in: grows, Enter sends with a keyboard), SendFilesDialog (files chosen, pasted or dropped before they go: each can be
-left out; the composer's text is their caption; with photos, Smaller or Original, useSmaller: what each becomes, see
+left out; the composer's text is their caption; with photos or videos, Smaller or Original, useSmaller: what each becomes, see
 core/media), FileBubble (a tap on the file: openFile, a new tab only for the types
 viewableType allows, else downloadFile; beside it, on the bubble: the menu with Open, Download, Reply, Forward, Delete;
 useFileUrl: a saved file with something to show, previewOf, is read near the screen, OPEN_AHEAD, and let go of far from

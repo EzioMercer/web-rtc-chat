@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { attachReceived } from '../../src/core/history/attachReceived.ts';
+import { attachWritten } from '../../src/core/history/attachWritten.ts';
 import { ContentSink } from '../../src/core/history/ContentSink.ts';
 import { createContentWriter } from '../../src/core/history/createContentWriter.ts';
 import { fileIndex } from '../../src/core/history/fileIndex.ts';
@@ -43,7 +43,7 @@ vi.mock('../../src/core/storage/fileStore.ts', () => ({
 
       return Promise.resolve(1);
     },
-    writePiece: ({ blob }: { blob: string }) => {
+    writePiece: (blob: string) => {
       saved.content.add(blob);
 
       return Promise.resolve();
@@ -87,7 +87,7 @@ describe('removeLostContent', () => {
 
     await removeLostContent();
     expect(saved.content.size).toBe(1);
-    expect(await attachReceived('c', 'p.m', row as BlobRow)).toBe(true);
+    expect(await attachWritten('c', 'p.m', row as BlobRow)).toBe(true);
     await removeLostContent();
     expect(saved.content.size).toBe(1);
     // Named now, so once its row is gone it is a leftover like any other.

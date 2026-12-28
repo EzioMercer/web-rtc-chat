@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
+import { blobPieces } from '../../src/core/history/blobPieces.ts';
+import { FILE_CHUNK } from '../../src/core/history/config.ts';
 import {
   FILE_BUFFER_HIGH,
   FILE_CHUNK_SIZE,
   FILE_DONE,
   FILE_GO,
-  FILE_READ_SIZE,
 } from '../../src/core/webrtc/config.ts';
 import { sendFile } from '../../src/core/webrtc/sendFile.ts';
 
@@ -33,18 +34,17 @@ const fakeChannel = () => {
   return { channel, sent };
 };
 
-const FILE_BYTES = FILE_READ_SIZE * 2 + FILE_CHUNK_SIZE + 5;
+const FILE_BYTES = FILE_CHUNK * 2 + FILE_CHUNK_SIZE + 5;
 
 const setup = (shouldStop: () => string | null = () => null) => {
   const { channel, sent } = fakeChannel();
   const bytes = new Uint8Array(FILE_BYTES).map((_, i) => i % 251);
-  const file = new File([bytes], 'a.bin');
   const onProgress = vi.fn();
   const done = sendFile(
     { createDataChannel: () => channel } as unknown as RTCPeerConnection,
     'f1',
-    file,
-    { onProgress, shouldStop, hash: 'h' },
+    blobPieces(new Blob([bytes])),
+    { zipped: false, onProgress, shouldStop, hash: 'h' },
   );
 
   channel.onopen?.();

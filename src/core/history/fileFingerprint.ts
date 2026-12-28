@@ -1,9 +1,13 @@
 import { fileIndex } from './fileIndex.ts';
 import { fingerprints } from './fingerprints.ts';
+import { loadFileBlob } from './loadFileBlob.ts';
 
-// The fingerprint of message `id`'s file in `chat`: its saved content's, or worked out from `file`.
-export const fileFingerprint = (chat: string, id: string, file: Blob): Promise<string> => {
-  const row = fileIndex.of(chat, id);
+// The fingerprint of a message's file: its saved content's, or worked out from what is in memory.
+export const fileFingerprint = async (
+  chat: string,
+  file: { id: string; size: number; mime: string },
+): Promise<string> => {
+  const row = fileIndex.of(chat, file.id);
 
-  return row && row.size === file.size ? Promise.resolve(row.hash) : fingerprints.of(file);
+  return row?.size === file.size ? row.hash : fingerprints.of(await loadFileBlob(chat, file));
 };

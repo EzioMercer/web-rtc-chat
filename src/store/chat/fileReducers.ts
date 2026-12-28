@@ -1,5 +1,6 @@
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { messageById } from '../../core/chat/messageById.ts';
+import { wasOffered } from '../../core/chat/wasOffered.ts';
 import {
   type ChatState,
   type FileError,
@@ -51,6 +52,14 @@ export const fileReducers = {
 
     removeMessage(chat, index);
     untrack(chat, file.id);
+  },
+  // Ours: how far its smaller copy is.
+  fileMaking: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; percent: number }>>) => {
+    const file = messageById(state[payload.key]?.messages, payload.id);
+
+    if (file?.kind === MessageKind.File && file.making !== undefined) {
+      file.making = payload.percent;
+    }
   },
   // Ours: its smaller copy is made, and is the file from now on (or the chosen one is, if there is none).
   fileMade: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; made: MadeFile }>>) => {
@@ -137,17 +146,17 @@ export const fileReducers = {
       file.frame = payload.frame;
     });
   },
-  // Ours: it won't come, so they are told to take it away (see FileMessage.withdraw).
+  // Ours: it won't come, so they are told to take it away, if they were offered it (see FileMessage.withdraw).
   fileFailed: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; error?: FileError }>>) => {
     changeFile(state, payload.key, payload.id, (file) => {
+      if (file.from === MessageAuthor.Me && wasOffered(file)) {
+        file.withdraw = true;
+      }
+
       file.status = FileStatus.Failed;
       file.error = payload.error;
       delete file.queued;
       delete file.making;
-
-      if (file.from === MessageAuthor.Me) {
-        file.withdraw = true;
-      }
     });
   },
 };

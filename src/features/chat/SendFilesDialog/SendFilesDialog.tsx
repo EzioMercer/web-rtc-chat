@@ -1,5 +1,6 @@
 import type { ClipboardEvent } from 'react';
 import { canBeSmaller } from '../../../core/media/smaller/canBeSmaller.ts';
+import { isVideo } from '../../../core/media/smaller/isVideo.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { sendSmallerChosen } from '../../../store/settings/settingsSlice.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
@@ -11,7 +12,7 @@ import { MessageBox } from '../MessageBox/MessageBox.tsx';
 import { PickedFile } from './PickedFile.tsx';
 import styles from './SendFilesDialog.module.css';
 
-// How photos go.
+// How photos and videos go.
 enum Quality {
   Smaller,
   Original,
@@ -33,8 +34,8 @@ type Props = {
 // The files chosen (or pasted, or dropped) before they go, like other messengers: each can be left out, and a
 // caption written goes with the first one (each file is a message of its own). Sending, or closing, is left to the
 // composer, which keeps the caption as its own text: what was typed before choosing them is the caption, and closing
-// the window gives it back. With photos among them it asks whether they go smaller or as they are (this device
-// remembers it), and makes the smaller ones meanwhile, so it says how big they are before they go.
+// the window gives it back. With photos or videos among them it asks whether they go smaller or as they are (this
+// device remembers it), and says how big they will be: a photo is made smaller meanwhile, a video once it is sent.
 export const SendFilesDialog = ({ files, caption, canSend, onCaption, onRemove, onAdd, onSend, onClose }: Props) => {
   const t = useT();
   const dispatch = useAppDispatch();
@@ -69,7 +70,10 @@ export const SendFilesDialog = ({ files, caption, canSend, onCaption, onRemove, 
             onChange={quality => dispatch(sendSmallerChosen(quality === Quality.Smaller))}
             wide
           />
-          <p className={styles.hint}>{t(smaller ? 'sendFiles.smallerText' : 'sendFiles.originalText')}</p>
+          <p className={styles.hint}>
+            {t(smaller ? 'sendFiles.smallerText' : 'sendFiles.originalText')}
+            {smaller && files.some(file => canBeSmaller(file) && isVideo(file)) && ` ${t('sendFiles.keepOpen')}`}
+          </p>
         </div>
       )}
       <div className={styles.caption}>

@@ -13,7 +13,7 @@ describe('the files\' storage, closed (everything was just deleted)', () => {
     fileStore.close();
 
     await expect(fileStore.read({ blob: 'b', size: 1, count: 1 }, 0)).rejects.toThrow('closed');
-    await expect(fileStore.writePiece({ blob: 'b', size: 1, count: 1 }, 0, new Uint8Array()))
+    await expect(fileStore.writePiece('b', 0, true, new Uint8Array()))
       .rejects.toThrow('closed');
     await expect(fileStore.owners()).rejects.toThrow('closed');
     expect(open).not.toHaveBeenCalled();

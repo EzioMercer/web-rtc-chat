@@ -32,7 +32,8 @@ Folders without a CLAUDE.md of their own:
   page opens from the newest whole set, asking nothing. A new version's worker downloads its set and waits; once its
   page runs, appStarted has it take over and drop the older sets (not while another tab is open). `?fresh` in the
   address (reloadApp, index.html's Reload) opens the app from the site instead: the way out of a kept one that can't
-  start. askWorker and answerPage: one heavy question answered in a worker of its own, so the page never freezes;
+  start. askWorker and answerPage: one heavy question answered in a worker of its own, so the page never freezes (it can
+  tell things on the way, and waits until each is dealt with);
   whoever asks does it on the page when the worker can't run
 - `update/` a new version (findUpdate: fetchVersion, then its files kept, then said by UpdateNotice), reloadApp
 - `crypto/` small WebCrypto helpers

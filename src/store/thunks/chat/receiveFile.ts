@@ -1,12 +1,10 @@
 import { chatOf } from '../../../core/chat/chatOf.ts';
 import { createInflater } from '../../../core/compression/createInflater.ts';
-import { attachReceived } from '../../../core/history/attachReceived.ts';
+import { attachWritten } from '../../../core/history/attachWritten.ts';
 import { attachSaved } from '../../../core/history/attachSaved.ts';
 import { ContentSink } from '../../../core/history/ContentSink.ts';
 import { createContentWriter } from '../../../core/history/createContentWriter.ts';
 import { fileIndex } from '../../../core/history/fileIndex.ts';
-import { historyState } from '../../../core/history/historyState.ts';
-import { isSaving } from '../../../core/history/isSaving.ts';
 import { memoryFileKey } from '../../../core/history/memoryFileKey.ts';
 import { memoryFiles } from '../../../core/history/memoryFiles.ts';
 import { fileCompleted, fileFailed, fileProgress, fileRestarted } from '../../chat/chatSlice.ts';
@@ -14,6 +12,7 @@ import { peerMessageId } from '../../../core/chat/peerMessageId.ts';
 import type { AppDispatch } from '../../store.ts';
 import { findMessage } from './findMessage.ts';
 import { saveChatNow } from './saveChatNow.ts';
+import { sinkFor } from './sinkFor.ts';
 import { messageById } from '../../../core/chat/messageById.ts';
 import { loadMessages } from '../pages/loadMessages.ts';
 import { FILE_DONE, FILE_GO, FILE_HAVE, FILE_OFFER_WAIT_MS } from '../../../core/webrtc/config.ts';
@@ -82,13 +81,9 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
     channel.close();
   };
 
-  // A contact's file is saved as it comes; one of a temporary identity or the manual connection stays in memory.
-  const storing = () => isSaving() && historyState.loaded
-    && dispatch((_, getState) => getState().contacts.list.some(contact => contact.id === key));
-
   // Where its bytes go, ready before they come.
   const begin = (file: Incoming) => {
-    const sink = discard ? ContentSink.Discard : storing() ? ContentSink.Store : ContentSink.Memory;
+    const sink = discard ? ContentSink.Discard : dispatch(sinkFor(key));
     const output = createContentWriter(file.size, sink, file.mime);
 
     writer = output;
@@ -157,7 +152,7 @@ export const receiveFile = (key: string, channel: RTCDataChannel, dispatch: AppD
 
       if (row) {
         // Nothing is saved any more (the identity went temporary or was deleted): it stops here.
-        if (!await attachReceived(key, id, row)) {
+        if (!await attachWritten(key, id, row)) {
           return;
         }
 

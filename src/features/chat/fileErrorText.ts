@@ -14,6 +14,7 @@ const KEYS: Record<FileError, PlainKey> = {
   [FileError.MissingOnDevice]: 'file.missing',
   [FileError.NotOpened]: 'file.error.notOpened',
   [FileError.NotSaved]: 'file.error.notSaved',
+  [FileError.NotSmaller]: 'file.error.notSmaller',
 };
 
 // Why a file failed, in words (a reason this version doesn't know: just "Failed").

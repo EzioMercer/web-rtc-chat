@@ -1,3 +1,4 @@
+import { wasOffered } from '../chat/wasOffered.ts';
 import { FileError, FileStatus, type Message, MessageAuthor, MessageKind } from '../chat/types.ts';
 import type { StoredMessage } from './types.ts';
 import { now } from '../time/now.ts';
@@ -20,7 +21,6 @@ export const fromStored = (message: StoredMessage): Message => {
   if (message.making !== undefined && message.from === MessageAuthor.Me) {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { making, queued, ...rest } = message;
-    const offered = message.tried || message.status === FileStatus.Transferring;
 
     return {
       ...rest,
@@ -28,7 +28,7 @@ export const fromStored = (message: StoredMessage): Message => {
       transferred: 0,
       status: FileStatus.Failed,
       error: FileError.Interrupted,
-      ...(offered ? { withdraw: true } : {}),
+      ...(wasOffered(message) ? { withdraw: true } : {}),
     };
   }
 

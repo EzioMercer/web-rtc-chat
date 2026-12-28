@@ -5,6 +5,7 @@ import type { Network, Page } from './createNetwork.ts';
 import { MemoryBlob, MemoryCompression, MemoryDecompression, MemoryFile, MemoryResponse } from './files.ts';
 import { loadScript } from './loadScript.ts';
 import { MemoryCanvas, PHOTO } from './pictures.ts';
+import type { Film } from './videos.ts';
 
 export type App = typeof import('./app.ts');
 
@@ -24,6 +25,7 @@ export type Machine = {
   full: boolean;
   // How long it takes to read a photo (see createImageBitmap).
   drawMs: number;
+  film: Film;
 };
 
 // The world's time as a test begins.
@@ -193,6 +195,8 @@ export const createPage = async (machine: Machine, clock: Clock, network: Networ
     DecompressionStream: MemoryDecompression,
     createImageBitmap,
     OffscreenCanvas: MemoryCanvas,
+    VideoEncoder: class {},
+    testFilm: machine.film,
     fetch: ask,
     getComputedStyle: () => ({ getPropertyValue: () => '' }),
     RTCPeerConnection: network.peerFor(page),

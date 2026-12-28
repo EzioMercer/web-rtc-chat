@@ -1,5 +1,5 @@
 import { fileStore } from '../storage/fileStore.ts';
-import { FILE_CHUNK } from './config.ts';
+import { blobPieces } from './blobPieces.ts';
 import { fileIndex } from './fileIndex.ts';
 import { memoryFileKey } from './memoryFileKey.ts';
 import { memoryFiles } from './memoryFiles.ts';
@@ -11,7 +11,7 @@ export const readFileChunk = async (chat: string, id: string, n: number): Promis
   const inMemory = memoryFiles.get(memoryFileKey(chat, id));
 
   if (inMemory) {
-    return new Uint8Array(await inMemory.slice(n * FILE_CHUNK, (n + 1) * FILE_CHUNK).arrayBuffer());
+    return blobPieces(inMemory).read(n);
   }
 
   const row = fileIndex.of(chat, id);

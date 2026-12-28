@@ -66,5 +66,5 @@ const EXTENSIONS = new Set([
   'tar',
 ]);
 
-export const isCompressible = (file: File): boolean => TYPES.some(type => type.test(file.type))
+export const isCompressible = (file: Pick<File, 'name' | 'type'>): boolean => TYPES.some(type => type.test(file.type))
   || EXTENSIONS.has(file.name.split('.').pop()?.toLowerCase() ?? '');

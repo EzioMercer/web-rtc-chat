@@ -11,11 +11,8 @@ Only open items. Everything done is described in the README.
   On it, hiding our profile info from this contact, or showing it to them, one piece at a time, over the choice for
   everyone (Profile info's Hidden from contacts).
 - [ ] Search in all chats.
-- [ ] Sending videos in a lower resolution too, as photos are (`core/media/smaller`): MP4, shorter side 720, the browser's
-  own encoder and Mediabunny for the file, its place taken out. Without an encoder (Firefox on Android) they go as they
-  are, and the window says so.
-- [ ] Big files never whole in memory: a video or sound near the screen, a file downloaded or opened in a tab, and one
-  saved earlier that is sent are read whole today (`loadFileBlob`). They are saved in 1 MB pieces already, so only the
+- [ ] Big files never whole in memory: a video or sound near the screen, and a file downloaded or opened in a tab, are
+  read whole today (`loadFileBlob`); one that is sent isn't (`openContent`). They are saved in 1 MB pieces already, so only the
   pieces asked for need decrypting. Watching and listening: the player asks the worker (`public/sw.js`) for a range
   (Safari insists on ranges), which gets those pieces from the page. Downloading: piece by piece, as a backup is
   (`openStreamDownload`). Pictures stay whole (the browser needs all of one to draw it), and without a worker (the

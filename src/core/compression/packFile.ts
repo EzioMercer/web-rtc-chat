@@ -6,7 +6,7 @@ import { isCompressible } from './isCompressible.ts';
 const startWorker = () => new Worker(new URL('./zipWorker.ts', import.meta.url), { type: 'module' });
 
 // In a worker for a big file; on the page for a small one, or where the worker can't run.
-const zip = (file: File): Promise<Blob> => (file.size <= ZIP_ON_PAGE_BYTES
+const zip = (file: Blob): Promise<Blob> => (file.size <= ZIP_ON_PAGE_BYTES
   ? deflateBlob(file)
   : askWorker<Blob>(startWorker, file).catch((err: unknown) => {
       console.warn('The file is zipped on the page', err);
@@ -14,13 +14,16 @@ const zip = (file: File): Promise<Blob> => (file.size <= ZIP_ON_PAGE_BYTES
       return deflateBlob(file);
     }));
 
-// The zipped file, when zipping is worth it (text-like files); null to send the file as it is.
-export const packFile = async (file: File): Promise<Blob | null> => {
-  if (file.size < MIN_FILE_BYTES || !isCompressible(file)) {
+// A file zipped, when that is worth it (text-like files); null to send it as it is. Only then is it read (`load`).
+export const packFile = async (
+  { name, mime, size }: { name: string; mime: string; size: number },
+  load: () => Promise<Blob>,
+): Promise<Blob | null> => {
+  if (size < MIN_FILE_BYTES || !isCompressible({ name, type: mime })) {
     return null;
   }
 
-  const zipped = await zip(file);
+  const zipped = await zip(await load());
 
-  return zipped.size <= file.size * (1 - MIN_FILE_SAVING) ? zipped : null;
+  return zipped.size <= size * (1 - MIN_FILE_SAVING) ? zipped : null;
 };

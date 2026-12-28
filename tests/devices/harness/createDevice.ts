@@ -8,6 +8,8 @@ import type { Network } from './createNetwork.ts';
 import { type App, createPage, type Machine } from './createPage.ts';
 import { createRandom } from './createRandom.ts';
 import { MemoryFile } from './files.ts';
+import type { Film } from './videos.ts';
+import { Outlook } from '../../../src/core/media/smaller/Outlook.ts';
 import { chatOf } from '../../../src/core/chat/chatOf.ts';
 
 type Page = Awaited<ReturnType<typeof createPage>>;
@@ -29,6 +31,7 @@ export const createDevice = async (name: string, seed: number, { clock, network,
     position: { lat: 40, lng: 50 },
     full: false,
     drawMs: 100,
+    film: { ms: 1_000, outlook: Outlook.Later, breaks: 0 },
   };
   let page: Page | null = null;
 
@@ -113,6 +116,10 @@ export const createDevice = async (name: string, seed: number, { clock, network,
     // Reading a photo takes it this long from now on.
     drawIn: (ms: number) => {
       machine.drawMs = ms;
+    },
+    // How it makes videos smaller from now on.
+    filmIn: (film: Partial<Film>) => {
+      Object.assign(machine.film, film);
     },
     show: (visible: boolean) => here().show(visible),
     get isOpen() {

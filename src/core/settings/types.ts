@@ -30,8 +30,8 @@ export type SettingsState = {
   // receiveDelete). Delete chat for everyone doesn't ask it: a whole chat gone changes nobody's words, a message taken
   // out of it can. The same for every contact. Off by default, also on a new device: it isn't in backups.
   letDelete: boolean;
-  // Photos chosen are sent in a lower resolution (see core/media/smaller), as last chosen in the Send files window. On
-  // by default.
+  // Photos and videos chosen are sent in a lower resolution (see core/media/smaller), as last chosen in the Send files
+  // window. On by default.
   sendSmaller: boolean;
   notifications: NotificationSettings;
 };

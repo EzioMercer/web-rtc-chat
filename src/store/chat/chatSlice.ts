@@ -91,6 +91,7 @@ export const {
   fileAdded,
   peerFileWithdrawn,
   fileMade,
+  fileMaking,
   fileOffered,
   fileOfferedAgain,
   fileRestarted,

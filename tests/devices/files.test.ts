@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FileStatus, type FileMessage, MessageKind } from '../../src/core/chat/types.ts';
+import { FILE_CHUNK } from '../../src/core/history/config.ts';
 import { MAX_UPLOADS, SMALL_UPLOAD, TURN_FILE_LIMIT } from '../../src/core/webrtc/config.ts';
 import { ControlType } from '../../src/core/webrtc/types.ts';
 import { Fault } from './harness/createNetwork.ts';
@@ -132,6 +133,42 @@ describe('a file', () => {
     await arrived(pair, id);
     expect(count.bytes).toBeLessThan(words.length / 10);
     expect(new TextDecoder().decode(await saved(pair.boris, pair.anna, id))).toBe(words);
+  });
+
+  it('saved earlier is read a piece at a time as it goes, never whole', async () => {
+    const pair = await createPair();
+    const { anna, boris } = pair;
+
+    boris.close();
+
+    const bytes = noise(FILE_CHUNK * 3 + 7);
+    const [id] = await send(anna, [anna.file('big.bin', bytes)]);
+
+    await pair.clock.pass(MINUTE);
+    await anna.reload();
+
+    const { fileStore } = anna.app;
+    const { read } = fileStore;
+    let open = 0;
+    let most = 0;
+    let reads = 0;
+
+    fileStore.read = async (...args) => {
+      open += 1;
+      reads += 1;
+      most = Math.max(most, open);
+
+      return read(...args).finally(() => {
+        open -= 1;
+      });
+    };
+    await boris.open();
+    await pair.connect();
+    await arrived(pair, id);
+    expect(reads).toBe(4);
+    expect(most).toBe(1);
+    expect(anna.app.memoryFiles.size).toBe(0);
+    expect(await saved(boris, anna, id)).toEqual(bytes);
   });
 
   it('several and a text after them keep their order, the caption on the first', async () => {

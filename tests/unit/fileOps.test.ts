@@ -195,3 +195,45 @@ describe('files kept open', () => {
     expect(storage.open.size).toBe(0);
   });
 });
+
+describe('files saved piece by piece', () => {
+  const piece = (byte: number, length = FILE_CHUNK) => new Uint8Array(length).fill(byte);
+
+  it('in any order, before anyone knows how many there are', async () => {
+    await ops.writePiece('a', 1, false, piece(1));
+    await ops.writePiece('a', 2, true, piece(2, 3));
+    await ops.writePiece('a', 0, false, piece(0));
+
+    const pieces = await Promise.all([0, 1, 2].map(n => ops.read(shapeOf('a', 3), n)));
+
+    expect(pieces.map(({ length }) => length)).toEqual([FILE_CHUNK, FILE_CHUNK, 3]);
+    expect(pieces.every((bytes, n) => bytes.every(byte => byte === n))).toBe(true);
+    expect(await ops.have(shapeOf('a', 3), StoreKind.Sqlite)).toBe(3);
+  });
+
+  it('a piece in another\'s place, or a file cut short or with more after its end, doesn\'t open', async () => {
+    await ops.writePiece('a', 0, false, piece(0));
+    await ops.writePiece('a', 1, false, piece(1));
+    await ops.writePiece('a', 2, true, piece(2));
+
+    // As if it had one piece fewer, or one more.
+    const cut = { blob: 'a', size: FILE_CHUNK * 2, count: 2 };
+    const longer = { blob: 'a', size: FILE_CHUNK * 4, count: 4 };
+
+    expect((await ops.read(cut, 0)).length).toBe(FILE_CHUNK);
+    await expect(ops.read(cut, 1)).rejects.toThrow();
+    await expect(ops.read(longer, 2)).rejects.toThrow();
+
+    const bytes = storage.files.get('a') as Uint8Array;
+    const stride = bytes.length / 3;
+    const first = bytes.slice(0, stride);
+
+    bytes.copyWithin(0, stride, stride * 2);
+    bytes.set(first, stride);
+
+    const shape = { blob: 'a', size: FILE_CHUNK * 3, count: 3 };
+
+    await expect(ops.read(shape, 0)).rejects.toThrow();
+    await expect(ops.read(shape, 1)).rejects.toThrow();
+  });
+});

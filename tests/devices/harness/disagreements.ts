@@ -108,9 +108,10 @@ export const disagreements = (pair: Pair, gone: Record<string, Set<string>>): st
         odd.push(`${side.name} deleted ${name}, but it is there`);
       }
 
-      // The app was closed while its smaller copy was being made: it stays with who chose it, and only there.
-      if (message.kind === MessageKind.File && message.error === FileError.Interrupted
-        && message.from === MessageAuthor.Me) {
+      // The app was closed while its smaller copy was being made, or it couldn't be: it stays with who chose it, and
+      // only there.
+      if (message.kind === MessageKind.File && message.from === MessageAuthor.Me
+        && (message.error === FileError.Interrupted || message.error === FileError.NotSmaller)) {
         if (copy) {
           odd.push(`${name} never came, but ${other.name} shows it`);
         }

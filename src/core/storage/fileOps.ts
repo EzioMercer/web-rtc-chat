@@ -54,8 +54,8 @@ const isMissing = (err: unknown) => (err as DOMException | null)?.name === 'NotF
 const under = (blob: string) => IDBKeyRange.bound([blob], [blob, []]);
 
 // What saves, reads and fingerprints files' content, in the file worker (or on the page where there are no
-// workers). Each piece is encrypted with the data key, bound to its content id, number and count (filePieceContext),
-// so pieces move between the two places as they are. Work on one content runs one step at a time.
+// workers). Each piece is encrypted with the data key, bound to its content id and number (filePieceContext), so
+// pieces move between the two places as they are. Work on one content runs one step at a time.
 export const createFileOps = () => {
   let key: CryptoKey | null = null;
   let place = StoreKind.IndexedDb;
@@ -166,10 +166,10 @@ export const createFileOps = () => {
     }
   };
 
-  const seal = async (shape: FileShape, n: number, plain: BufferSource) => sealBytes(
+  const seal = async (blob: string, n: number, last: boolean, plain: BufferSource) => sealBytes(
     dataKey(),
     plain,
-    filePieceContext(shape.blob, n, shape.count),
+    filePieceContext(blob, n, last),
   );
 
   // The sealed piece as saved in `where`, or null.
@@ -229,22 +229,25 @@ export const createFileOps = () => {
     },
     // Saves a file's content under `blob`, piece by piece; resolves with how many pieces.
     write: (blob: string, file: Blob) => locked(blob, async () => {
-      const shape = { blob, size: file.size, count: Math.ceil(file.size / FILE_CHUNK) };
+      const count = Math.ceil(file.size / FILE_CHUNK);
 
-      for (let first = 0; first < shape.count; first += PIECES_PER_WRITE) {
+      for (let first = 0; first < count; first += PIECES_PER_WRITE) {
         const pieces: Uint8Array<ArrayBuffer>[] = [];
 
-        for (let n = first; n < Math.min(shape.count, first + PIECES_PER_WRITE); n += 1) {
-          pieces.push(await seal(shape, n, await file.slice(n * FILE_CHUNK, (n + 1) * FILE_CHUNK).arrayBuffer()));
+        for (let n = first; n < Math.min(count, first + PIECES_PER_WRITE); n += 1) {
+          const plain = await file.slice(n * FILE_CHUNK, (n + 1) * FILE_CHUNK).arrayBuffer();
+
+          pieces.push(await seal(blob, n, n === count - 1, plain));
         }
 
         await putSealed(blob, first, pieces, place);
       }
 
-      return shape.count;
+      return count;
     }),
-    writePiece: (shape: FileShape, n: number, plain: Uint8Array<ArrayBuffer>) => locked(shape.blob, async () => {
-      await putSealed(shape.blob, n, [await seal(shape, n, plain)], place);
+    // One whole piece; `last`: none comes after it. In any order.
+    writePiece: (blob: string, n: number, last: boolean, plain: Uint8Array<ArrayBuffer>) => locked(blob, async () => {
+      await putSealed(blob, n, [await seal(blob, n, last, plain)], place);
 
       return null;
     }),
@@ -258,9 +261,10 @@ export const createFileOps = () => {
         throw new MissingPiece(`Saved files: piece ${n} missing`);
       }
 
-      return unsealBytes(dataKey(), sealed, filePieceContext(shape.blob, n, shape.count));
+      return unsealBytes(dataKey(), sealed, filePieceContext(shape.blob, n, n === shape.count - 1));
     },
-    // How many whole pieces of a content are saved in `where`, from the first (they are written in order).
+    // How many whole pieces of a content are saved in `where`. Asked only of one written whole: a piece is missing
+    // only where a move was cut short, and that goes from the first on.
     have: (shape: FileShape, where: StoreKind) => locked(shape.blob, async () => {
       if (where === StoreKind.IndexedDb) {
         const db = await database();

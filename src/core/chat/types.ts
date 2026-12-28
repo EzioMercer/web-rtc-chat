@@ -56,6 +56,8 @@ export enum FileError {
   NotOpened = 9,
   // Theirs: it arrived, but this device couldn't save it (most likely out of room).
   NotSaved = 11,
+  // Ours: its smaller copy was to be made, and couldn't be (a video, see smallerVideo).
+  NotSmaller = 12,
 }
 
 // The words of the answered message a reply answers, when it answers only some of them: a copy of them and where they

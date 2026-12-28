@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
-import { smallerOf } from '../../../core/media/smaller/smallerOf.ts';
-import type { Smaller } from '../../../core/media/smaller/types.ts';
+import { previewSmaller } from '../../../core/media/smaller/previewSmaller.ts';
+import type { Preview } from '../../../core/media/smaller/types.ts';
 
-// The smaller copy of a chosen file, made while the window shows it if `wanted`: undefined until it is, null if the
-// file is sent as it is (see smallerOf).
-export const useSmaller = (file: File, wanted: boolean): Smaller | null | undefined => {
-  const [made, setMade] = useState<{ file: File; smaller: Smaller | null }>();
+// What will become of a chosen file if it goes smaller (`wanted`): undefined until that is known (see previewSmaller).
+export const useSmaller = (file: File, wanted: boolean): Preview | undefined => {
+  const [known, setKnown] = useState<{ file: File; preview: Preview }>();
 
   useEffect(() => {
     if (!wanted) {
@@ -14,9 +13,9 @@ export const useSmaller = (file: File, wanted: boolean): Smaller | null | undefi
 
     let shown = true;
 
-    void smallerOf(file).done.then((smaller) => {
+    void previewSmaller(file).then((preview) => {
       if (shown) {
-        setMade({ file, smaller });
+        setKnown({ file, preview });
       }
     });
 
@@ -25,5 +24,5 @@ export const useSmaller = (file: File, wanted: boolean): Smaller | null | undefi
     };
   }, [file, wanted]);
 
-  return made?.file === file ? made.smaller : undefined;
+  return known?.file === file ? known.preview : undefined;
 };

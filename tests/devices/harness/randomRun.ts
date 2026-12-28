@@ -1,5 +1,5 @@
 import { type Message, MessageAuthor, MessageKind } from '../../../src/core/chat/types.ts';
-import { SMALLER_LEAST_BYTES } from '../../../src/core/media/config.ts';
+import { SMALLER_LEAST_BYTES, SMALLER_VIDEO_LEAST_BYTES } from '../../../src/core/media/config.ts';
 import type { ControlMessage } from '../../../src/core/webrtc/types.ts';
 import { createPair, MINUTE, type Pair, type Side } from './createPair.ts';
 import { createRandom } from './createRandom.ts';
@@ -15,6 +15,8 @@ type Action = { weight: number; run: (scene: Scene) => Promise<string | null> | 
 
 const WORDS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
 const EMOJIS = ['👍', '❤️', '🎉', ''];
+// What the app says of what the runs do to it.
+const EXPECTED = ['errors.noRelay', 'on the page', 'could not be made smaller'];
 // From the last thing done to closing the app.
 const CLOSE_MS = 20;
 
@@ -187,6 +189,21 @@ const ACTIONS: Record<string, Action> = {
       ], { caption }));
 
       return `sends a photo made smaller in ${ms} ms`;
+    },
+  },
+  video: {
+    weight: 2,
+    run: async (scene) => {
+      const { side, pick } = scene;
+      const ms = pick([20, 5_000, 90_000]);
+      const breaks = pick([0, 0, 0, 1, 2]);
+
+      side.filmIn({ ms, breaks });
+      await side.finish(app => app.sendFiles(side.chat, [
+        side.file('film.mov', new Uint8Array(SMALLER_VIDEO_LEAST_BYTES).fill(pick([1, 2])), 'video/quicktime'),
+      ]));
+
+      return `sends a video made smaller in ${ms} ms${breaks ? `, broken ${breaks} times` : ''}`;
     },
   },
   place: {
@@ -388,8 +405,9 @@ export const randomRun = async (seed: number, steps: number, restEvery = 40): Pr
     const problems = [pair.anna, pair.boris]
       .flatMap(side => side.problems.map(text => `${side.name}: ${text}`));
 
-    // Offline, the app says that no relay took its note; and there are no workers here to make a photo smaller.
-    return [...odd, ...problems.filter(text => !text.includes('errors.noRelay') && !text.includes('on the page'))];
+    // Offline, the app says that no relay took its note; there are no workers here to make a photo smaller; and videos
+    // that break are said too.
+    return [...odd, ...problems.filter(text => !EXPECTED.some(part => text.includes(part)))];
   };
 
   for (let step = 1; step <= steps; step += 1) {

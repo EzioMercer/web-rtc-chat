@@ -116,6 +116,8 @@ export const FileBubble = ({ chat, file: message, room }: Props) => {
               aria-label={name}
               controls
               playsInline
+              // Firefox (162 too) stays at the start of many videos that read only their beginning before Play.
+              preload="auto"
               onClick={keepTap}
               onLoadedMetadata={e => sized(e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
             />

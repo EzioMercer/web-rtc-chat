@@ -68,7 +68,7 @@ const runInPlace = async (ops: ReturnType<typeof createFileOps>, request: FileRe
       case FileOp.Write:
         return await ops.write(request.blob, request.file);
       case FileOp.WritePiece:
-        return await ops.writePiece(request.shape, request.n, request.plain);
+        return await ops.writePiece(request.blob, request.n, request.last, request.plain);
       case FileOp.Read:
         return await ops.read(request.shape, request.n);
       case FileOp.Have:
@@ -131,8 +131,9 @@ export const fileStore = {
   fingerprint: (file: Blob) => send<string>({ op: FileOp.Fingerprint, file }),
   // Saves a file under `blob`; resolves with how many pieces it has.
   write: (blob: string, file: Blob) => send<number>({ op: FileOp.Write, blob, file }),
-  writePiece: (shape: FileShape, n: number, plain: Uint8Array<ArrayBuffer>) => send(
-    { op: FileOp.WritePiece, shape, n, plain },
+  // One whole FILE_CHUNK piece, in any order; `last`: none comes after it.
+  writePiece: (blob: string, n: number, last: boolean, plain: Uint8Array<ArrayBuffer>) => send(
+    { op: FileOp.WritePiece, blob, n, last, plain },
   ).then(() => undefined),
   read: (shape: FileShape, n: number) => send<Uint8Array<ArrayBuffer>>({ op: FileOp.Read, shape, n }),
   // How many whole pieces of a content are saved in `place`, from the first.

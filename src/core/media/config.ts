@@ -44,5 +44,25 @@ export const SMALLER_LEAST_BYTES = 200 * 1024;
 // or in another app) would only get worse.
 export const SMALLER_LEAST_SAVING = 0.2;
 
+// Videos sent smaller: the shorter side is at most this many pixels (1280 × 720 for an ordinary one), at this many bits
+// a second for a picture that big (a smaller one gets fewer, by its pixels, but at least SMALLER_VIDEO_LEAST_RATE):
+// about 15 MB a minute.
+export const SMALLER_VIDEO_SIDE = 720;
+export const SMALLER_VIDEO_RATE = 2_000_000;
+export const SMALLER_VIDEO_RATE_PX = 1280 * 720;
+export const SMALLER_VIDEO_LEAST_RATE = 600_000;
+
+// One filmed at twice as many pictures a second or more keeps every second, third… of them, to be near this many.
+export const SMALLER_VIDEO_FPS = 30;
+
+// So many pictures are looked at to know how many there are a second.
+export const SMALLER_VIDEO_SAMPLE = 100;
+
+// The sound of a video sent smaller, where it can't go as it is.
+export const SMALLER_SOUND_RATE = 128_000;
+
+// A video of fewer bytes than this is small already: it is sent as it is.
+export const SMALLER_VIDEO_LEAST_BYTES = 1024 * 1024;
+
 // The biggest canvas drawn on, in pixels: phones limit it.
 export const MAX_CANVAS_PX = 4096 * 4096;

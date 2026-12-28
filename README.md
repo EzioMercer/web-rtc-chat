@@ -26,10 +26,12 @@ Live: https://eziomercer.github.io/web-rtc-chat/
 - 💬 **Captions**: files chosen, pasted or dropped show in a window first, where any can be left out and a caption
   written (what you had typed already is in it). The caption goes with the first file, shown under it, and can be
   copied; a reply to that file quotes it
-- 🗜️ **Photos in a lower resolution**: that window also asks **Smaller** or **Original**, and remembers it. Smaller is a
-  JPEG of 1600 × 1200 pixels for an ordinary photo, made on your device, with far fewer bytes; you see how many before
-  you send. Moving and see-through pictures, and small ones, always go as they are. The original isn't kept in
-  the chat
+- 🗜️ **Photos and videos in a lower resolution**: that window also asks **Smaller** or **Original**, and remembers it.
+  Smaller is made on your device, with far fewer bytes, and you see how many before you send: a JPEG of 1600 × 1200
+  pixels for an ordinary photo, an MP4 of 1280 × 720 for a video. A video is made smaller after you send it: it keeps
+  its place in the chat and says how far it is, and the app has to stay open meanwhile. Moving and see-through
+  pictures, small files, and videos your browser can't make smaller (none can in Firefox on Android) go as they
+  are, and the window says so. The original isn't kept in the chat
 - 📍 **Share your location**, once or live, or any place you pick on the map or find by its address. See it on a
   **real map** (from OpenFreeMap, saved on your device and economical with data) or on a drawn one that downloads
   nothing; open it in your maps app with one tap
@@ -451,10 +453,11 @@ says the map is drawn, with a link to the real one.
   sends it, so they can't tell you had it. **Skip files I already have** (Settings → Privacy, off by default) saves that
   time and data, but then the sender learns you already had the file, so a contact could send a known file to check.
   A file you and that contact already exchanged is never sent twice: that tells them nothing new.
-- **Photos don't say where they were taken, unless you send the original.** Phones often write the place, the time and the
-  phone's model into a photo, unseen, and whoever gets the file can read them. A photo sent **Smaller** is drawn anew,
-  without any of that. **Original**, a small, moving or see-through picture, and a video go exactly as they are, with
-  whatever is written in them.
+- **Photos and videos don't say where they were taken, unless they go as they are.** Phones often write the place, the
+  time and the phone's model into them, unseen, and whoever gets the file can read them. One sent **Smaller** is made
+  anew, without any of that; a video that can't be made smaller after all isn't sent. **Original**, and those the
+  window says stay as they are (small ones, moving or see-through pictures, videos your browser can't make smaller), go
+  exactly as they are, with whatever is written in them.
 - **Locations stay between the two of you.** A shared place goes over the direct connection like a message. The
   map in the chat is drawn by the app (made-up streets, no map pictures are loaded), so no map service learns the
   place. Only the app you open it in (or share it to) gets it. Only the latest spot of a live location is kept, not the

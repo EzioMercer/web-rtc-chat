@@ -1,8 +1,10 @@
 import { packFile } from '../../../core/compression/packFile.ts';
+import { blobPieces } from '../../../core/history/blobPieces.ts';
 import { fileFingerprint } from '../../../core/history/fileFingerprint.ts';
 import { fileIndex } from '../../../core/history/fileIndex.ts';
 import { loadFileBlob } from '../../../core/history/loadFileBlob.ts';
 import { memoryFileKey } from '../../../core/history/memoryFileKey.ts';
+import { openContent } from '../../../core/history/openContent.ts';
 import { fileTransfers } from '../../../core/webrtc/fileTransfers.ts';
 import { overRelayLimit } from '../../../core/webrtc/overRelayLimit.ts';
 import { sendFile } from '../../../core/webrtc/sendFile.ts';
@@ -35,8 +37,8 @@ const DELETED = 'Deleted.';
 // Sends our waiting file `id` from the start: right after it is chosen, again when the connection opens after it
 // broke, or after Send again. It is offered on the control channel first, before anything waits, so the other side
 // puts it among our texts and files in the order we sent them (see FileOfferSignal); its bytes then go over a data
-// channel of its own, once it is its turn (see uploadTurn): only then is it read. Its content comes from this
-// session's memory, or from storage after a reload. Text-like files are zipped first; through the TURN relay only
+// channel of its own, once it is its turn (see uploadTurn): only then is it read, a piece at a time, from this
+// session's memory or from storage. Text-like files are zipped first; through the TURN relay only
 // small ones go (counted zipped). It goes with its fingerprint, so content they and we already exchanged isn't sent
 // again. One whose content is still to come from a backup goes once it is here (see filesArrived). While its smaller
 // copy is still being made, only its place is offered, and it is offered again as what it became. When it can't go
@@ -74,6 +76,14 @@ export const uploadFile = (key: string, id: string): AppThunk<Promise<void>> => 
   }
 
   let deleted = false;
+  // Its content is missing or can't be read: trying again wouldn't help.
+  let unread: FileError | null = null;
+
+  const reading = <T>(work: Promise<T>): Promise<T> => work.catch((err: unknown) => {
+    unread = err instanceof AppError ? FileError.MissingOnDevice : FileError.Unknown;
+
+    throw err;
+  });
 
   const stop = () => {
     deleted = true;
@@ -105,28 +115,13 @@ export const uploadFile = (key: string, id: string): AppThunk<Promise<void>> => 
       await dispatch(checkRoute(session));
     }
 
-    const file = await loadFileBlob(key, message)
-      .then(blob => (blob instanceof File ? blob : new File([blob], message.name, { type: message.mime })))
-      .catch((err: unknown) => {
-        dispatch(fileFailed({
-          key,
-          id,
-          error: err instanceof AppError ? FileError.MissingOnDevice : FileError.Unknown,
-        }));
-        withdraw();
-
-        return null;
-      });
-
-    if (!file) {
-      return;
-    }
-
-    const zipped = await packFile(file);
+    const content = await reading(openContent(key, message));
+    const zipped = await reading(packFile(message, () => loadFileBlob(key, message)));
     // So they can say they have it, or check what they got (see receiveFile).
-    const hash = await fileFingerprint(key, id, file);
+    const hash = await reading(fileFingerprint(key, message));
     // What actually travels.
-    const wireSize = zipped?.size ?? file.size;
+    const data = zipped ? blobPieces(zipped) : content;
+    const wireSize = data.size;
     let reported = 0;
 
     if (deleted) {
@@ -159,16 +154,23 @@ export const uploadFile = (key: string, id: string): AppThunk<Promise<void>> => 
       return overRelayLimit(session, wireSize) ? MOVED_TO_RELAY : null;
     };
 
-    await sendFile(session.peer, id, file, { zipped, onProgress, shouldStop, hash });
+    await sendFile(session.peer, id, { size: wireSize, read: n => reading(data.read(n)) }, {
+      zipped: zipped !== null,
+      onProgress,
+      shouldStop,
+      hash,
+    });
     dispatch(fileCompleted({ key, id, url: find()?.url ?? null }));
   } catch (err) {
     if (deleted) {
       return;
     }
 
+    const failed = err instanceof Error && err.message === MOVED_TO_RELAY ? FileError.MovedToRelay : unread;
+
     // Anything else broke the transfer (the connection, or the channel): it goes again with the next connection.
-    if (err instanceof Error && err.message === MOVED_TO_RELAY) {
-      dispatch(fileFailed({ key, id, error: FileError.MovedToRelay }));
+    if (failed !== null) {
+      dispatch(fileFailed({ key, id, error: failed }));
       withdraw();
     } else {
       dispatch(fileWaiting({ key, id }));

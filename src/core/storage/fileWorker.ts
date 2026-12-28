@@ -15,7 +15,7 @@ const handle = (request: FileRequest): Promise<FileAnswer> | FileAnswer => {
     case FileOp.Write:
       return ops.write(request.blob, request.file);
     case FileOp.WritePiece:
-      return ops.writePiece(request.shape, request.n, request.plain);
+      return ops.writePiece(request.blob, request.n, request.last, request.plain);
     case FileOp.Read:
       return ops.read(request.shape, request.n);
     case FileOp.Have:

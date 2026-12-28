@@ -1,4 +1,7 @@
+import type { PlainKey } from '../../../core/i18n/types.ts';
 import { canBeSmaller } from '../../../core/media/smaller/canBeSmaller.ts';
+import { isVideo } from '../../../core/media/smaller/isVideo.ts';
+import { Outlook } from '../../../core/media/smaller/Outlook.ts';
 import { useFormat } from '../../../hooks/useFormat.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
@@ -10,32 +13,36 @@ import { useSmaller } from './useSmaller.ts';
 
 type Props = {
   file: File;
-  // Photos go in a lower resolution.
+  // Photos and videos go in a lower resolution.
   smaller: boolean;
   onRemove: () => void;
 };
 
-// One chosen file: a picture shows itself, anything else its icon; then its name, how big it goes (a photo made smaller
-// says what it was), and a way to leave it out.
+// How big it goes, by what becomes of it.
+const SIZES: Record<Outlook, PlainKey> = {
+  [Outlook.Made]: 'sendFiles.madeSmaller',
+  [Outlook.Later]: 'sendFiles.laterSmaller',
+  [Outlook.AsItIs]: 'sendFiles.asItIs',
+  [Outlook.NotHere]: 'sendFiles.notHere',
+};
+
+// One chosen file: a picture shows itself, anything else its icon; then its name, how big it goes (one that goes
+// smaller also says how big it is now), and a way to leave it out.
 export const PickedFile = ({ file, smaller, onRemove }: Props) => {
   const t = useT();
   const format = useFormat();
   const picture = file.type.startsWith('image/');
   const changes = smaller && canBeSmaller(file);
-  const made = useSmaller(file, changes);
+  const preview = useSmaller(file, changes);
+  const before = { bytes: file.size };
 
   const size = () => {
-    if (!changes) {
-      return format.bytes(file.size);
+    if (preview && changes) {
+      return t(SIZES[preview.outlook], { size: { bytes: preview.bytes }, before });
     }
 
-    if (made === undefined) {
-      return t('sendFiles.makingSmaller', { size: { bytes: file.size } });
-    }
-
-    return made
-      ? t('sendFiles.madeSmaller', { size: { bytes: made.file.size }, before: { bytes: file.size } })
-      : t('sendFiles.asItIs', { size: { bytes: file.size } });
+    // A video is only looked at now.
+    return changes && !isVideo(file) ? t('sendFiles.makingSmaller', { size: before }) : format.bytes(file.size);
   };
 
   return (

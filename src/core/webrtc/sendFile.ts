@@ -1,3 +1,5 @@
+import { FILE_CHUNK } from '../history/config.ts';
+import type { Pieces } from '../history/types.ts';
 import {
   FILE_BUFFER_HIGH,
   FILE_BUFFER_LOW,
@@ -6,15 +8,14 @@ import {
   FILE_GO,
   FILE_HAVE,
   FILE_LABEL,
-  FILE_READ_SIZE,
 } from './config.ts';
 import type { FileStart } from './types.ts';
 import { trackFileChannel } from './trackFileChannel.ts';
 import { waitForDrain } from './waitForDrain.ts';
 
 type Options = {
-  // The file zipped (see packFile): sent instead of the file.
-  zipped?: Blob | null;
+  // What goes is the file zipped (see packFile).
+  zipped: boolean;
   onProgress: (sent: number) => void;
   // Checked before every chunk: a reason to stop sending (in words for the user), or null to go on.
   shouldStop: () => string | null;
@@ -22,21 +23,21 @@ type Options = {
   hash: string;
 };
 
-// Streams the bytes of `file` (or its zipped form), already offered on the control channel (see FileOfferSignal),
-// over its own data channel, once the peer answers its first message. Resolves once they confirm they received
-// everything, or that they have it already (nothing is sent then).
+// Streams the bytes of a file (`data`), already offered on the control channel (see FileOfferSignal), over its own data
+// channel, once the peer answers its first message. It is read a piece at a time and cut into chunks (a read for each
+// chunk costs more than sending it), so the memory never holds more of it than a piece and the send buffer. Resolves
+// once they confirm they received everything, or that they have it already (nothing is sent then).
 export const sendFile = (
   peer: RTCPeerConnection,
   id: string,
-  file: File,
+  data: Pieces,
   { zipped, onProgress, shouldStop, hash }: Options,
 ): Promise<void> => new Promise((resolve, reject) => {
   const channel = peer.createDataChannel(FILE_LABEL, { ordered: true });
 
   trackFileChannel(peer, channel);
 
-  const data = zipped ?? file;
-  const start: FileStart = { id, ...(zipped ? { packed: zipped.size } : {}), hash };
+  const start: FileStart = { id, ...(zipped ? { packed: data.size } : {}), hash };
   let confirmed = false;
   let stopped: string | null = null;
 
@@ -78,8 +79,8 @@ export const sendFile = (
         return;
       }
 
-      for (let read = 0; read < data.size; read += FILE_READ_SIZE) {
-        const piece = new Uint8Array(await data.slice(read, read + FILE_READ_SIZE).arrayBuffer());
+      for (let n = 0; n * FILE_CHUNK < data.size; n += 1) {
+        const piece = await data.read(n);
 
         for (let at = 0; at < piece.length; at += FILE_CHUNK_SIZE) {
           if (channel.bufferedAmount > FILE_BUFFER_HIGH) {
@@ -97,7 +98,7 @@ export const sendFile = (
           const chunk = piece.subarray(at, at + FILE_CHUNK_SIZE);
 
           channel.send(chunk);
-          onProgress(read + at + chunk.length);
+          onProgress(n * FILE_CHUNK + at + chunk.length);
         }
       }
     } catch (err) {

@@ -207,11 +207,15 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   on a voice message, the files in the chosen order on both sides, sent again from the saved message, after a
   reload, backups; then the window and bubbles on an
   iPhone, an Android phone and two computers (the time clear of the caption, nothing wider than the screen); screenshots.
-- `scripts/e2e-smaller.mjs`: photos sent smaller. `own` (Chromium, Firefox, WebKit, in Notes): Smaller and Original in the
-  Send files window, only with a photo that isn't small, the choice kept, by keyboard; the copy turned upright and
-  without the camera's words, made in a worker; moving, see-through and small ones as they are. `pair` (Chromium with
-  Chromium and WebKit): one sent before its copy is made keeps its place on both sides, and is taken back. `drawn`: the
-  window and such a bubble on phones, a computer, in Arabic and with text twice as big; screenshots.
+- `scripts/e2e-smaller.mjs`: photos and videos sent smaller. `own` (Chromium, Firefox, WebKit, in Notes): Smaller and
+  Original in the Send files window, only with a photo that isn't small, the choice kept, by keyboard; the copy turned
+  upright and without the camera's words, made in a worker; moving, see-through and small ones as they are. `pair`
+  (Chromium with Chromium and WebKit): one sent before its copy is made keeps its place on both sides, and is taken back.
+  `video` (all three, in Notes): one as a phone films it (`scripts/lib/makeVideo.mjs`): how big it will be, then upright,
+  small, playing (its bubble too), without the place, after a reload; without an encoder, unreadable, Original. `film`
+  (Chromium with Chromium and WebKit): how far it is, played on the other side, taken back halfway, tried again when it
+  breaks, failing when it breaks twice. `drawn`: the window and such a bubble on phones, a computer, in Arabic and with
+  text twice as big; screenshots.
 - `scripts/e2e-performance.mjs`: how many components run (counted by `scripts/lib/countDraws.mjs`, as React's DevTools
   do) when a chat with 300 messages opens, a text or a reaction comes, another chat gets a text and one is written, each
   with its limit. In Chromium only: the counts are the app's, not the browser's.

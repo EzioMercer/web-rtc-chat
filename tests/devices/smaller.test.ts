@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { FileError, type FileMessage, FileStatus, MessageKind } from '../../src/core/chat/types.ts';
-import { SMALLER_LEAST_BYTES } from '../../src/core/media/config.ts';
+import { SMALLER_LEAST_BYTES, SMALLER_VIDEO_LEAST_BYTES } from '../../src/core/media/config.ts';
+import { Outlook } from '../../src/core/media/smaller/Outlook.ts';
+import { ProtectionMode } from '../../src/core/identity/types.ts';
 import { TURN_FILE_LIMIT } from '../../src/core/webrtc/config.ts';
-import { createPair, found, type Pair, type Side } from './harness/createPair.ts';
+import { createPair, found, MINUTE, type Pair, type Side } from './harness/createPair.ts';
 import { stillWaits } from './harness/stillWaits.ts';
+import { SMALL_VIDEO } from './harness/videos.ts';
 
 // How long the photos of these tests take to be made smaller, unless they say otherwise.
 const SLOW = 30_000;
@@ -229,5 +232,177 @@ describe('a photo sent smaller', () => {
     await anna.finish(app => app.loadOlder('notes', id));
     expect(note()).toMatchObject({ ...SMALL, status: FileStatus.Done });
     expect(note()).not.toHaveProperty('making');
+  });
+});
+
+const FILM = 60_000;
+const FILM_BYTES = SMALLER_VIDEO_LEAST_BYTES * 3;
+const MADE = { name: 'party.mp4', ...SMALL_VIDEO };
+
+const video = (side: Side, name = 'party.mov') => (
+  side.file(name, new Uint8Array(FILM_BYTES).fill(9), 'video/quicktime')
+);
+
+const startFilming = async (film = {}) => {
+  const pair = await createPair();
+
+  pair.anna.filmIn({ ms: FILM, ...film });
+
+  return pair;
+};
+
+// Its content as each side has it saved, after its app was closed.
+const savedAlike = async (pair: Pair, id: string) => {
+  const contents: string[] = [];
+
+  for (const side of [pair.anna, pair.boris]) {
+    await pair.clock.pass(1_000);
+    await side.reload();
+
+    const content = await side.wait(side.app.loadFileBlob(side.chat, fileOf(side, pair.anna, id) as FileMessage));
+
+    contents.push(Buffer.from(await content.arrayBuffer()).toString('base64'));
+  }
+
+  return contents[0] === contents[1];
+};
+
+const contentsSaved = (side: Side) => side.wait(side.app.fileStore.owners());
+
+describe('a video sent smaller', () => {
+  it('holds its place while it is made, says how far that is, and is never whole in memory', async () => {
+    const pair = await startFilming();
+    const { anna, boris, clock } = pair;
+    const [id] = await send(anna, [video(anna)], { caption: 'Look' });
+
+    anna.do(app => app.sendMessage(anna.chat, 'And this'));
+    await clock.pass(FILM / 2 + 1_000);
+    expect(fileOf(anna, anna, id)).toMatchObject({ name: 'party.mov', size: FILM_BYTES, making: 49 });
+    expect(boris.messages(boris.chat)).toMatchObject([
+      { kind: MessageKind.File, making: 0, caption: 'Look', status: FileStatus.Transferring },
+      { text: 'And this' },
+    ]);
+    await arrived(pair, id);
+
+    for (const side of [anna, boris]) {
+      expect(fileOf(side, anna, id)).toMatchObject({ ...MADE, caption: 'Look', url: null });
+      expect(fileOf(side, anna, id)).not.toHaveProperty('making');
+      expect(side.app.memoryFiles.size).toBe(0);
+      expect(await contentsSaved(side)).toHaveLength(1);
+    }
+
+    expect(await savedAlike(pair, id)).toBe(true);
+    expect(fileOf(anna, anna, id)).toMatchObject({ ...MADE, status: FileStatus.Done });
+  });
+
+  it('goes as it is where it can\'t be made smaller, or needn\'t', async () => {
+    for (const outlook of [Outlook.NotHere, Outlook.AsItIs]) {
+      const pair = await startFilming({ outlook });
+      const [id] = await send(pair.anna, [video(pair.anna)]);
+
+      await arrived(pair, id);
+      expect(fileOf(pair.boris, pair.anna, id)).toMatchObject({ name: 'party.mov', size: FILM_BYTES });
+    }
+  });
+
+  it('is tried again when that breaks, and still goes and is saved', async () => {
+    const pair = await startFilming({ breaks: 1 });
+    const [id] = await send(pair.anna, [video(pair.anna)]);
+
+    await arrived(pair, id);
+    expect(fileOf(pair.boris, pair.anna, id)).toMatchObject(MADE);
+    await pair.clock.pass(1_000);
+    expect(await contentsSaved(pair.anna)).toHaveLength(1);
+    expect(await savedAlike(pair, id)).toBe(true);
+  });
+
+  it('that can\'t be made after all fails and says so, never going as it was, and goes from their side', async () => {
+    const pair = await startFilming({ breaks: 2 });
+    const { anna, boris, clock } = pair;
+    const [id] = await send(anna, [video(anna)]);
+    const [note] = await send(anna, [photo(anna)], {}, 'notes');
+
+    await clock.pass(1_000);
+    expect(fileOf(boris, anna, id)).toBeDefined();
+    await pair.eventually('it failed', () => fileOf(anna, anna, id)?.status === FileStatus.Failed);
+    await pair.eventually('gone there', () => fileOf(boris, anna, id) === undefined && !stillWaits(anna));
+    await clock.pass(1_000);
+    await anna.reload();
+    expect(fileOf(anna, anna, id)).toMatchObject({ status: FileStatus.Failed, error: FileError.NotSmaller });
+    // Only the photo in Notes is saved: nothing is left of the two tries.
+    expect(note).toBeDefined();
+    expect(await contentsSaved(anna)).toHaveLength(1);
+  });
+
+  it('goes though the device has no room to save it', async () => {
+    const pair = await startFilming();
+    const [id] = await send(pair.anna, [video(pair.anna)]);
+
+    await pair.clock.pass(1_000);
+    pair.anna.fill(true);
+    await arrived(pair, id);
+    expect(fileOf(pair.boris, pair.anna, id)).toMatchObject(MADE);
+  });
+
+  it('stops for good when the app is closed while it is made: nothing of it stays', async () => {
+    const pair = await startFilming();
+    const { anna, boris, clock } = pair;
+    const [id] = await send(anna, [video(anna)]);
+
+    await clock.pass(FILM / 2);
+    await anna.reload();
+    expect(fileOf(anna, anna, id)).toMatchObject({ status: FileStatus.Failed, error: FileError.Interrupted });
+    await pair.connect();
+    await pair.eventually('gone there', () => fileOf(boris, anna, id) === undefined && !stillWaits(anna));
+    expect(await contentsSaved(anna)).toEqual([]);
+  });
+
+  it('deleted while it is made stops at once: the next one needn\'t wait for it', async () => {
+    const pair = await startFilming();
+    const { anna, boris, clock } = pair;
+    const [first, second] = await send(anna, [video(anna, 'a.mov'), video(anna, 'b.mov')]);
+
+    await clock.pass(FILM / 2);
+    expect(fileOf(anna, anna, second)).toMatchObject({ making: 0 });
+    await anna.finish(app => app.deleteMessage(anna.chat, first));
+    await clock.pass(FILM + 5_000);
+    expect(fileOf(anna, anna, second)).toMatchObject({ name: 'b.mp4', status: FileStatus.Done });
+    expect(boris.messages(boris.chat).map(({ id }) => id)).toEqual([`p.${second}`]);
+    expect(await contentsSaved(anna)).toHaveLength(1);
+  });
+
+  it('deleted at any moment, also right as it is done, leaves nothing', async () => {
+    // The last ones around the moment its last piece is saved and it is tied to its message.
+    for (const ms of [1, 60, 500, 1_000, 1_040, 1_045, 1_050, 1_051, 1_055, 1_060, 1_100]) {
+      const pair = await startFilming({ ms: 1_000 });
+      const { anna, boris, clock } = pair;
+      const [id] = await send(anna, [video(anna)]);
+
+      await clock.pass(ms);
+      await anna.finish(app => app.deleteMessage(anna.chat, id, true));
+      await clock.pass(MINUTE);
+      expect([ms, await contentsSaved(anna), await contentsSaved(boris)]).toEqual([ms, [], []]);
+      expect(anna.app.memoryFiles.size).toBe(0);
+      expect(fileOf(boris, anna, id)?.kind).not.toBe(MessageKind.File);
+    }
+  });
+
+  it('is still made while the identity goes temporary, and saved once it isn\'t', async () => {
+    const pair = await startFilming();
+    const { anna, clock } = pair;
+    const [id] = await send(anna, [video(anna)], {}, 'notes');
+
+    const note = () => anna.messages('notes').find(message => message.id === id);
+
+    await clock.pass(FILM / 2);
+    expect(await anna.finish(app => app.updateProtection({ mode: ProtectionMode.Temporary }))).toBe(true);
+    await pair.eventually('made', () => (note() as FileMessage).making === undefined);
+    expect(note()).toMatchObject({ ...MADE, status: FileStatus.Done });
+    expect(await anna.finish(app => app.updateProtection({ mode: ProtectionMode.Device }))).toBe(true);
+    await clock.pass(1_000);
+    await anna.reload();
+    await anna.finish(app => app.loadOlder('notes', id));
+    expect(note()).toMatchObject({ ...MADE, status: FileStatus.Done });
+    expect((await anna.wait(anna.app.loadFileBlob('notes', note() as FileMessage))).size).toBe(MADE.size);
   });
 });

@@ -12,6 +12,7 @@ const STANDINS = {
   'nostr-tools/pure': 'pure.ts',
   'nostr-tools/nip44': 'nip44.ts',
   'hash-wasm': 'hashWasm.ts',
+  './startVideoWorker.ts': 'startVideoWorker.ts',
 };
 
 const build = async (input: string, names: string[]) => {

@@ -21,7 +21,7 @@ export type FileRequest =
   | { op: FileOp.Open; key: CryptoKey; place: StoreKind; moving: boolean }
   | { op: FileOp.Fingerprint; file: Blob }
   | { op: FileOp.Write; blob: string; file: Blob }
-  | { op: FileOp.WritePiece; shape: FileShape; n: number; plain: Uint8Array<ArrayBuffer> }
+  | { op: FileOp.WritePiece; blob: string; n: number; last: boolean; plain: Uint8Array<ArrayBuffer> }
   | { op: FileOp.Read; shape: FileShape; n: number }
   | { op: FileOp.Have; shape: FileShape; place: StoreKind }
   | { op: FileOp.Copy; shape: FileShape; first: number; count: number }
