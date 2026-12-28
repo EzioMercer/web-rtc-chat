@@ -1,6 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { contactDeleted } from '../contacts/contactsSlice.ts';
-import type { Picking, Replying, UiState } from './types.ts';
+import type { ChatGoal, Picking, Replying, UiState } from './types.ts';
 
 // Editing ends: the box gets back what was written before it started.
 const endEdit = (state: UiState, key: string) => {
@@ -21,6 +21,9 @@ const endEdit = (state: UiState, key: string) => {
 
 const initialState: UiState = {
   selected: null,
+  search: '',
+  finding: null,
+  goal: null,
   archiveOpen: false,
   replying: {},
   drafts: {},
@@ -29,7 +32,6 @@ const initialState: UiState = {
   picking: null,
   chatPicking: null,
   contactPage: null,
-  goingTo: null,
 };
 
 const uiSlice = createSlice({
@@ -38,6 +40,21 @@ const uiSlice = createSlice({
   reducers: {
     conversationSelected: (state, { payload }: PayloadAction<string | null>) => {
       state.selected = payload;
+      state.finding = null;
+      state.goal = null;
+    },
+    searchChanged: (state, { payload }: PayloadAction<string>) => {
+      state.search = payload;
+    },
+    findStarted: (state, { payload }: PayloadAction<string>) => {
+      state.finding = payload;
+    },
+    findEnded: (state) => {
+      state.finding = null;
+      state.goal = null;
+    },
+    goalSet: (state, { payload }: PayloadAction<ChatGoal | null>) => {
+      state.goal = payload;
     },
     archiveShown: (state, { payload }: PayloadAction<boolean>) => {
       state.archiveOpen = payload;
@@ -117,9 +134,6 @@ const uiSlice = createSlice({
     contactPageClosed: (state) => {
       state.contactPage = null;
     },
-    goingToSet: (state, { payload }: PayloadAction<UiState['goingTo']>) => {
-      state.goingTo = payload;
-    },
   },
   extraReducers: (builder) => {
     // From their page, or on it.
@@ -133,6 +147,10 @@ const uiSlice = createSlice({
 
 export const {
   conversationSelected,
+  searchChanged,
+  findStarted,
+  findEnded,
+  goalSet,
   archiveShown,
   replyStarted,
   replyEnded,
@@ -148,7 +166,6 @@ export const {
   chatPickEnded,
   contactPageOpened,
   contactPageClosed,
-  goingToSet,
 } = uiSlice.actions;
 
 export const uiReducer = uiSlice.reducer;

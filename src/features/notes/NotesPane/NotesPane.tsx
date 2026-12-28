@@ -7,7 +7,6 @@ import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { Avatar } from '../../../ui/Avatar/Avatar.tsx';
 import { ConfirmDialog } from '../../../ui/ConfirmDialog/ConfirmDialog.tsx';
-import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
 import { ChatHeader } from '../../chat/ChatHeader/ChatHeader.tsx';
 import { Conversation } from '../../chat/Conversation/Conversation.tsx';
 import { chatOf } from '../../../core/chat/chatOf.ts';
@@ -28,7 +27,7 @@ export const NotesPane = () => {
       connected={false}
       noCalls
       avatar={<Avatar icon="bookmark" size={36} />}
-      actions={filled && <IconButton icon="trash" label={t('notes.clear')} onClick={() => setAsking(true)} />}
+      actions={filled ? [{ icon: 'trash', label: t('notes.clear'), onPick: () => setAsking(true) }] : []}
     />
   );
 

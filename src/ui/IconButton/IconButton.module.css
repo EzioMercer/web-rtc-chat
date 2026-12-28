@@ -80,6 +80,24 @@
   border: 1px solid var(--stroke-forced);
 }
 
+.floating {
+  --back: var(--surface-panel);
+  --back-hover: var(--surface-soft);
+
+  border: 1px solid var(--stroke-soft);
+  color: var(--text-soft);
+  box-shadow: var(--shadow-m);
+}
+
+/* What is under it never shows through: only its icon is paler. */
+.floating:disabled {
+  opacity: 1;
+}
+
+.floating:disabled > svg {
+  opacity: 0.4;
+}
+
 /* Turned off: the other way round, so it stands out. */
 .off {
   --back: var(--text-main);

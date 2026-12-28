@@ -2,5 +2,5 @@
 
 Messenger (main layout), Sidebar, EmptyPane, UpdateNotice, ClockNotice (the device clock far from the world's:
 clockOffText), OtherTabScreen, FailedScreen (the app couldn't start, or couldn't be drawn at all: what happened and
-what to do), Starting (the empty page of a start, which says so when it takes SLOW_MS), the back gesture's hooks
-(useBackToList, useBackFromArchive, useBackFromPick: selected messages or chats, its pop kept from the others)
+what to do), Starting (the empty page of a start, which says so when it takes SLOW_MS), useBackLayers (what
+going back closes, the last one opened first: the chat, the archive, the searches, selected messages or chats)

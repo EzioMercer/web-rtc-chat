@@ -12,6 +12,13 @@
   min-height: 0;
 }
 
+/* Takes no room: what is in it lies over the end of the messages. */
+.arrowSlot {
+  position: relative;
+  flex-shrink: 0;
+  height: 0;
+}
+
 .dropZone {
   position: absolute;
   inset: 0;

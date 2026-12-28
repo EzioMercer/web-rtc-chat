@@ -1,19 +1,20 @@
 import type { ReactNode } from 'react';
-import { type Message, MessageKind, type ReplyPart } from '../../../core/chat/types.ts';
+import { type Message, MessageKind } from '../../../core/chat/types.ts';
 import { useRtl } from '../../../hooks/useRtl.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { LocationBubble } from '../../location/LocationBubble/LocationBubble.tsx';
 import { FileBubble } from '../FileBubble/FileBubble.tsx';
 import { MessageText } from '../MessageText/MessageText.tsx';
 import styles from './MessageRow.module.css';
+import type { Lit } from './types.ts';
 
 type Props = {
   convKey: string;
   message: Message;
   // Keeps the end of the words clear of the time in the corner.
   room: ReactNode;
-  // Words of it a reply's quote went to.
-  lit?: ReplyPart;
+  // Words of it that were gone to.
+  lit?: Lit;
 };
 
 // What a message says or holds. A kind this version doesn't know was saved by a newer one: it stays saved as it is,

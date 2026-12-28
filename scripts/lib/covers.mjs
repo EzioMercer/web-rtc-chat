@@ -32,6 +32,7 @@ const COVERS = {
   'src/core/nostr/': 'real-relays connect',
   'src/core/places/': 'place-search',
   'src/core/profile/': 'profile contacts contact-page',
+  'src/core/search/': 'search',
   'src/core/settings/': 'formats theme read known-files backup delete-everyone',
   'src/core/signaling/': 'real-relays connect batches archive block',
   'src/core/sound/': 'camera a11y notifications',
@@ -57,6 +58,7 @@ const COVERS = {
   'src/features/notes/': 'notes a11y',
   'src/features/notifications/': 'a11y notifications snooze unread',
   'src/features/recording/': 'contact-page media notes forward',
+  'src/features/search/': 'search a11y',
   'src/features/settings/': 'a11y backup color-file delete-everyone formats known-files language map '
     + 'profile read theme',
   'src/features/setup/': 'backup language storage theme a11y',
@@ -98,6 +100,7 @@ const COVERS = {
   'src/store/thunks/pin/': 'pin batches',
   'src/store/thunks/profile/': 'profile',
   'src/store/thunks/reaction/': 'reaction batches',
+  'src/store/thunks/search/': 'search',
   'src/store/thunks/seen/': 'read unread',
   'src/store/thunks/theme/': 'theme color-file',
   'src/store/thunks/time/': 'time',

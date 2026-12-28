@@ -81,12 +81,19 @@
   animation: flash 1.5s ease-out;
 }
 
-.flash > .mine {
+.flash > .mine,
+.marked > .mine {
   --ring-width: 6px;
 }
 
+/* One a search in the chat found, until the next one is gone to. */
+.marked > .bubble {
+  box-shadow: 0 0 0 3px var(--stroke-accent), 0 0 0 var(--ring-width, 3px) var(--ring);
+}
+
 @media (forced-colors: active) {
-  .flash > .bubble {
+  .flash > .bubble,
+  .marked > .bubble {
     outline: 3px solid Highlight;
   }
 }

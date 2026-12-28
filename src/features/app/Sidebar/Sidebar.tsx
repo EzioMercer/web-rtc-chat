@@ -9,6 +9,8 @@ import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
 import { Logo } from '../../../ui/Logo/Logo.tsx';
 import { useAnyUnread } from '../../contacts/useAnyUnread.ts';
+import { SearchField } from '../../search/SearchField/SearchField.tsx';
+import { SearchResults } from '../../search/SearchResults/SearchResults.tsx';
 import { BackupJob } from '../../backup/BackupJob/BackupJob.tsx';
 import { BackupNotice } from '../../backup/BackupNotice/BackupNotice.tsx';
 import { UpdateNotice } from '../UpdateNotice/UpdateNotice.tsx';
@@ -38,6 +40,9 @@ export const Sidebar = ({ className, main }: Props) => {
   const anyUnread = useAnyUnread();
   const picking = useAppSelector(state => state.ui.chatPicking !== null);
 
+  const search = useAppSelector(state => state.ui.search);
+  const searching = search.trim() !== '';
+
   const close = () => setDialog(null);
 
   return (
@@ -66,14 +71,17 @@ export const Sidebar = ({ className, main }: Props) => {
           </div>
         </div>
       )}
-      <div className={styles.add}>
-        <Button wide onClick={() => setDialog(SidebarDialog.Add)}>
-          <Icon name="userPlus" size={18} />
-          {t('sidebar.addContact')}
-        </Button>
-      </div>
+      <SearchField />
+      {!searching && (
+        <div className={styles.add}>
+          <Button wide onClick={() => setDialog(SidebarDialog.Add)}>
+            <Icon name="userPlus" size={18} />
+            {t('sidebar.addContact')}
+          </Button>
+        </div>
+      )}
       <BackupJob />
-      <ContactList />
+      {searching ? <SearchResults typed={search} /> : <ContactList />}
       <BackupNotice />
       <ClockNotice />
       <UpdateNotice />

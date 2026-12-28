@@ -14,9 +14,9 @@ a file there. A feature usually spans `core/` (rules), `store/` (state, thunks) 
 ```
 src/
   ui/         Reusable building blocks (Button, Dialog, Menu, TextField, Icon, ...). Look here before writing a new one.
-  features/   Screens, one folder per feature: app, setup, settings, backup, contacts, chat, recording, calls, notes,
-              notifications, manual, location, language. later/: the windows that aren't in the app's first download.
-  core/       Engine code, no React, no Redux; never imports store/, features/, ui/ or hooks/ (lint). chat, contacts,
+  features/   Screens, one folder per feature: app, setup, settings, backup, contacts, chat, search, recording, calls,
+              notes, notifications, manual, location, language. later/: the windows that aren't in the app's first download.
+  core/       Engine code, no React, no Redux; never imports store/, features/, ui/ or hooks/ (lint). chat, contacts, search,
               settings, webrtc, signaling, nostr, identity, history, backup, tab, worker, crypto, i18n, format, theme,
               storage (the ONLY one that touches browser storage), time (the ONLY one that reads the clock), places,
               map, media, compression, emoji, profile, location, sound, floating. Fetching only in turn/, update/,

@@ -6,8 +6,9 @@ export const SQLITE_FILE = '/data.db';
 export const SQLITE_POOL = 'data';
 export const SQLITE_POOL_FILES = 4;
 
-// The database's layout (see sqliteWorker). There is no older layout to move from.
-export const SQLITE_SCHEMA = 2;
+// The database's layout (see sqliteWorker), and how the words of messages are cut (see core/search): raised when either
+// changes. A file with another one isn't opened.
+export const SQLITE_SCHEMA = 3;
 
 // The encryption's settings, written out rather than left to the library's defaults, so a version with other
 // defaults still opens the file: ChaCha20-Poly1305, its key put through PBKDF2-SHA256 this many times. Once is enough:

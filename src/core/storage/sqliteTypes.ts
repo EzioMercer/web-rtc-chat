@@ -1,5 +1,6 @@
 import type { Shelf } from '../chat/Shelf.ts';
 import type { BlobRow, Change, ChatInfoRow, MessageRow, SavedAttachment, ValueName } from './engineTypes.ts';
+import type { Found } from '../search/types.ts';
 import type { StorePlace } from './StorePlace.ts';
 
 // What the page asks the SQLite worker (see sqliteWorker). Sent as numbers between the page and the worker only.
@@ -24,6 +25,8 @@ export enum SqliteOp {
   Thumb = 17,
   ShelfAfter = 18,
   ShelfCount = 19,
+  Search = 20,
+  SearchChat = 21,
 }
 
 export type SqliteRequest =
@@ -40,6 +43,8 @@ export type SqliteRequest =
   | { op: SqliteOp.MessagesById; chat: string; ids: string[] }
   | { op: SqliteOp.MessageFrom; chat: string; at: number }
   | { op: SqliteOp.MessageCount; chat: string }
+  | { op: SqliteOp.Search; typed: string; limit: number }
+  | { op: SqliteOp.SearchChat; chat: string; typed: string; limit: number }
   | { op: SqliteOp.Attachments }
   | { op: SqliteOp.Blobs }
   | { op: SqliteOp.Thumb; blob: string }
@@ -49,8 +54,8 @@ export type SqliteRequest =
   | { op: SqliteOp.Close }
   | { op: SqliteOp.ChatInfo };
 
-export type SqliteAnswer = null | number | string | string[] | MessageRow | MessageRow[] | ChatInfoRow[]
-  | SavedAttachment[] | BlobRow[] | Uint8Array<ArrayBuffer>;
+export type SqliteAnswer = null | boolean | number | string | string[] | MessageRow | MessageRow[] | ChatInfoRow[]
+  | SavedAttachment[] | BlobRow[] | Found[] | Uint8Array<ArrayBuffer>;
 
 export type SqliteMessage = { id: number; request: SqliteRequest };
 

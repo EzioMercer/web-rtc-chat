@@ -1,0 +1,47 @@
+/* A field drawn like the others (TextField), with its icon inside. */
+.field {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  min-height: var(--size-tap);
+  box-sizing: border-box;
+  margin: var(--space-l) var(--space-s) 0;
+  padding-inline: var(--space-l) 0;
+  border: 1px solid var(--stroke-control);
+  border-radius: var(--radius-m);
+  background: var(--surface-field);
+  color: var(--text-soft);
+  transition: border-color var(--motion-fast);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  padding-block: var(--space-s);
+  padding-inline: 0 var(--space-s);
+  border: none;
+  background: transparent;
+  color: var(--text-main);
+  font: inherit;
+  appearance: none;
+}
+
+/* Our own X clears it, the same in every browser. */
+.input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* The keyboard's outline goes around the whole field, not only its text. */
+.field:has(> .input:focus) {
+  border-color: var(--stroke-focus);
+}
+
+.field:has(> .input:focus-visible) {
+  outline: 2px solid var(--stroke-focus);
+  outline-offset: 0;
+}
+
+.input:focus-visible {
+  outline-color: transparent;
+}

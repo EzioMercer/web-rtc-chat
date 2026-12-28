@@ -1,0 +1,71 @@
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-m);
+  width: 100%;
+  padding: var(--space-s) var(--space-l);
+  border: none;
+  border-radius: var(--radius-m);
+  background: transparent;
+  color: var(--text-main);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background var(--motion-fast);
+}
+
+.row:hover {
+  background: var(--surface-hover);
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3xs);
+}
+
+.top {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-s);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.when {
+  flex-shrink: 0;
+  font-size: var(--font-xs);
+  color: var(--text-soft);
+}
+
+/* What was found, on two lines at most, a word longer than a line cut where it ends. */
+.text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: var(--font-m);
+  color: var(--text-soft);
+}
+
+.mine {
+  margin-inline-end: 0.35em;
+}
+
+/* Darker and bolder too, not only another colour behind. */
+.lit {
+  border-radius: var(--radius-xs);
+  background: var(--fill-lit);
+  color: var(--text-main);
+  font-weight: 600;
+}

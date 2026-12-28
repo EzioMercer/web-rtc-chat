@@ -22,7 +22,7 @@ import { messageById } from '../../../core/chat/messageById.ts';
 import { textOf } from '../../../core/chat/textOf.ts';
 import { dropSmaller } from '../../../core/media/smaller/dropSmaller.ts';
 import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
-import { AttachMenu } from '../AttachMenu/AttachMenu.tsx';
+import { MenuButton } from '../../../ui/Menu/MenuButton.tsx';
 import { RecordButton } from '../../recording/RecordButton/RecordButton.tsx';
 import { RecordingBar } from '../../recording/RecordingBar/RecordingBar.tsx';
 import { VideoNotePreview } from '../../recording/VideoNotePreview/VideoNotePreview.tsx';
@@ -239,7 +239,9 @@ export const Composer = ({ convKey, connected, ref }: Props) => {
           {/* Out of reach under the recording bar. */}
           <div className={styles.covered} inert={locked}>
             {!edited && (
-              <AttachMenu
+              <MenuButton
+                icon="paperclip"
+                label={t('attach.label')}
                 disabled={!canType}
                 items={[
                   { icon: 'file', label: t('attach.files'), onPick: () => fileInputRef.current?.click() },

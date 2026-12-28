@@ -4,6 +4,8 @@ export enum IconButtonVariant {
   // Grey, for a window's title bar.
   Quiet = 'quiet',
   Neutral = 'neutral',
+  // Over what scrolls under it (a chat's messages).
+  Floating = 'floating',
   Off = 'off',
   Danger = 'danger',
   Success = 'success',

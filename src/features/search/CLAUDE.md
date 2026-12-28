@@ -1,0 +1,11 @@
+# features/search
+
+SearchField (above the chat list; Escape, X or going back empties it), SearchResults (in the list's place while
+something is typed: Notes, contacts by name or number, then messages newest first, `SEARCH_PAGE` more as the end comes
+near), FoundRow (one message: its chat, time and the words around the match; `showInChat` reads that place first, so the
+chat's newest aren't seen on the way), FindBar (searching the open chat, in ChatHeader's place, `ui.finding`: the newest
+found at once, arrows and Enter to the others, the arrows over the end of the messages by the right thumb, in
+Conversation's slot there, where MessageList leaves room for them and hides its own button to the newest; hidden while
+messages are selected), SearchInput (what both type in: waits while a character is being put together, as in Chinese),
+useAnswer (asks a moment after the last letter, and again when the chats change). What was gone to is `ui.goal`:
+MessageList goes there, `litOf` lights the words up.

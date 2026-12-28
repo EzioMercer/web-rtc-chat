@@ -1,5 +1,6 @@
 import { MissingFile } from '../failure/MissingFile.ts';
 import { AppError } from '../i18n/AppError.ts';
+import type { Found } from '../search/types.ts';
 import { SQLITE_START_MS } from './config.ts';
 import type { BlobRow, ChatInfoRow, Engine, MessageRow, SavedAttachment } from './engineTypes.ts';
 import {
@@ -117,6 +118,8 @@ export const sqliteEngine = {
       thumb: blob => ask<Uint8Array<ArrayBuffer> | null>({ op: SqliteOp.Thumb, blob }),
       mapPieceIds: () => ask<string[]>({ op: SqliteOp.MapPieceIds }),
       mapPiece: id => ask<Uint8Array<ArrayBuffer> | null>({ op: SqliteOp.MapPiece, id }),
+      search: (typed, limit) => ask<Found[]>({ op: SqliteOp.Search, typed, limit }),
+      searchChat: (chat, typed, limit) => ask<string[]>({ op: SqliteOp.SearchChat, chat, typed, limit }),
       write: async (changes) => {
         if (changes.length) {
           await ask({ op: SqliteOp.Write, changes });

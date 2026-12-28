@@ -1,7 +1,5 @@
 import { useEffect } from 'react';
-import { useBackToList } from '../useBackToList.ts';
-import { useBackFromPick } from '../useBackFromPick.ts';
-import { useBackFromArchive } from '../useBackFromArchive.ts';
+import { useBackLayers } from '../useBackLayers.ts';
 import { historySaver } from '../../../core/history/historySaver.ts';
 import { renewRelays } from '../../../core/nostr/renewRelays.ts';
 import { useCallSounds } from '../../calls/useCallSounds.ts';
@@ -49,9 +47,7 @@ export const Messenger = () => {
   const hasContacts = useAppSelector(state => state.contacts.list.length > 0);
   const contactPage = useAppSelector(state => state.ui.contactPage);
 
-  useBackToList();
-  useBackFromArchive();
-  useBackFromPick();
+  useBackLayers();
   useCallSounds();
   usePausedVideo();
 

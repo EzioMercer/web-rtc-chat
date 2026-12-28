@@ -5,7 +5,6 @@ import { loadAround } from '../../../store/thunks/pages/loadAround.ts';
 import { loadMessages } from '../../../store/thunks/pages/loadMessages.ts';
 import { loadNewer } from '../../../store/thunks/pages/loadNewer.ts';
 import { loadOlder } from '../../../store/thunks/pages/loadOlder.ts';
-import { goingToSet } from '../../../store/ui/uiSlice.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import type { AppThunk } from '../../../store/store.ts';
@@ -34,6 +33,8 @@ type Shape = {
 // Whether its end was in view.
 const atEnd = ({ height, top, view }: Shape) => height - top - view < 2;
 
+const rowOf = (list: HTMLElement, id: string) => list.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`);
+
 // The part of chat `key` the list shows, and the reading of more of it as it is scrolled (see Chat.gaps): one
 // loaded stretch at a time, the newest unless another was gone to. A page is read once the list is PRELOAD_SCREENS
 // from either end of the stretch, and one put before it leaves what is on screen where it was (by hand: Safari has no
@@ -44,8 +45,10 @@ export const useChatPages = (key: string, listRef: RefObject<HTMLDivElement | nu
   const dispatch = useAppDispatch();
   const loaded = useAppSelector(state => chatOf(state.chat, key).messages);
   const gaps = useAppSelector(state => chatOf(state.chat, key).gaps);
+  // A message to show, asked for from outside (it is loaded: see showInChat and showFound).
+  const wanted = useAppSelector(state => (state.ui.goal?.key === key ? state.ui.goal : null));
   // A message of the stretch shown; null: the newest.
-  const [anchor, setAnchor] = useState<string | null>(null);
+  const [anchor, setAnchor] = useState<string | null>(wanted?.id ?? null);
   // Counts the pages read, so the list checks again once one is in (it may still be short of the screen).
   const [reads, setReads] = useState(0);
   const busy = useRef(false);
@@ -53,10 +56,22 @@ export const useChatPages = (key: string, listRef: RefObject<HTMLDivElement | nu
   // Set to put the list's end in view once it is drawn.
   const toEnd = useRef(true);
   // A message gone to, to put in view once it is drawn (a new object each time, so going to it again works).
-  const [target, setTarget] = useState<Goal | null>(null);
+  const [target, setTarget] = useState<Goal | null>(wanted);
   // The message gone to, standing out for a moment (or the words of it).
   const [flash, setFlash] = useState<Goal | null>(null);
   const flashTimer = useRef(0);
+  const [known, setKnown] = useState(wanted);
+
+  if (wanted !== known) {
+    setKnown(wanted);
+
+    if (wanted) {
+      setAnchor(wanted.id);
+      setTarget(wanted);
+    } else if (flash?.stays) {
+      setFlash(null);
+    }
+  }
 
   const at = anchor === null ? -1 : loaded.findIndex(message => message.id === anchor);
   const [start, end] = stretchOf(loaded, gaps, at < 0 ? loaded.length - 1 : at);
@@ -132,20 +147,18 @@ export const useChatPages = (key: string, listRef: RefObject<HTMLDivElement | nu
     const kept = before.first !== undefined && first !== before.first
       && messages.some(message => message.id === before.first);
 
-    const goal = target && list.querySelector<HTMLElement>(`[data-id="${CSS.escape(target.id)}"]`);
+    const goal = target && rowOf(list, target.id);
 
     if (goal) {
       goal.scrollIntoView({ block: 'center' });
-
-      if (target.focus) {
-        focusMessage(goal);
-      }
-
       toEnd.current = false;
       setTarget(null);
       setFlash(target);
       window.clearTimeout(flashTimer.current);
-      flashTimer.current = window.setTimeout(() => setFlash(null), FLASH_MS);
+
+      if (!target.stays) {
+        flashTimer.current = window.setTimeout(() => setFlash(null), FLASH_MS);
+      }
     } else if (toEnd.current || (newest && before.newest && (last !== before.last || atEnd(before)))) {
       list.scrollTop = list.scrollHeight;
       toEnd.current = false;
@@ -184,6 +197,15 @@ export const useChatPages = (key: string, listRef: RefObject<HTMLDivElement | nu
 
   useEffect(() => () => window.clearTimeout(flashTimer.current), []);
 
+  // Once all is drawn: the text field takes the focus when a chat opens.
+  useEffect(() => {
+    const goal = flash?.focus && listRef.current && rowOf(listRef.current, flash.id);
+
+    if (goal) {
+      focusMessage(goal);
+    }
+  }, [flash, listRef]);
+
   const byId = new Map(loaded.map(message => [message.id, message]));
   // The messages answered by the replies shown, read (each on its own) when they aren't loaded, for their quotes:
   // each asked for once (one deleted is never found).
@@ -206,27 +228,16 @@ export const useChatPages = (key: string, listRef: RefObject<HTMLDivElement | nu
   // Goes to message `id`: read with the messages around it if it isn't loaded, then shown in the middle of the list,
   // standing out for a moment, or only `part` of its words if they are there (see MessageText). Nothing happens if it
   // isn't in the chat.
-  const goTo = (id: string, part?: ReplyPart, focus?: true) => {
+  const goTo = (id: string, part?: ReplyPart) => {
     dispatch(loadAround(key, id))
       .then((found) => {
         if (found) {
           setAnchor(id);
-          setTarget({ id, part, focus });
+          setTarget({ id, part });
         }
       })
       .catch((err: unknown) => console.warn('The chat could not be read', err));
   };
-
-  // Asked for outside the chat (see UiState.goingTo), before or after it opened.
-  const asked = useAppSelector(state => (state.ui.goingTo?.key === key ? state.ui.goingTo.id : null));
-  const onAsked = useEffectEvent((id: string) => goTo(id, undefined, true));
-
-  useEffect(() => {
-    if (asked !== null) {
-      dispatch(goingToSet(null));
-      onAsked(asked);
-    }
-  }, [dispatch, asked]);
 
   return {
     messages,

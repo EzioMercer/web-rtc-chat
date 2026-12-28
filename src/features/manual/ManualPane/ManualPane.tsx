@@ -6,12 +6,10 @@ import { getStatusLabel } from '../getStatusLabel.ts';
 import { MANUAL_KEY } from '../../../core/webrtc/config.ts';
 import { ChatHeader } from '../../chat/ChatHeader/ChatHeader.tsx';
 import { Conversation } from '../../chat/Conversation/Conversation.tsx';
-import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
 import { ManualSetup } from '../ManualSetup/ManualSetup.tsx';
 import { SafetyPanel } from '../../contacts/SafetyPanel/SafetyPanel.tsx';
 import styles from './ManualPane.module.css';
 import { ManualStatus } from '../../../store/manual/types.ts';
-import { IconButtonVariant } from '../../../ui/IconButton/IconButtonVariant.ts';
 import { useT } from '../../../hooks/useT.ts';
 
 // The manual connection: code exchange first, then a normal conversation (not saved as a contact).
@@ -30,6 +28,7 @@ export const ManualPane = () => {
           title={t('manual.title')}
           subtitle={t(getStatusLabel(manual))}
           connected={false}
+          searchable={false}
         />
         <ManualSetup />
       </section>
@@ -42,17 +41,10 @@ export const ManualPane = () => {
       title={t('manual.connected')}
       subtitle={t(getStatusLabel(manual))}
       connected={status === ManualStatus.Connected}
-      actions={(
-        <>
-          <IconButton
-            icon="shield"
-            label={t('manual.safety')}
-            variant={showSafety ? IconButtonVariant.Neutral : IconButtonVariant.Plain}
-            onClick={() => setShowSafety(!showSafety)}
-          />
-          <IconButton icon="close" label={t('manual.close')} onClick={() => dispatch(startOver())} />
-        </>
-      )}
+      actions={[
+        { icon: 'shield', label: t('manual.safety'), on: showSafety, onPick: () => setShowSafety(!showSafety) },
+        { icon: 'close', label: t('manual.close'), onPick: () => dispatch(startOver()) },
+      ]}
     />
   );
 

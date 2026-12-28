@@ -19,23 +19,24 @@ paths:
   follows is the same write; what we write or change ourselves, that it left, what we have seen (`isOurs`), and what
   comes from the other side (`saveChatNow`, before it is confirmed) is saved at once (`historySaver.saveNow`);
   `writeMessages` writes only the messages whose objects changed (the store never mutates in place) and save differently
-  (`sameStored`: `sent`, a file's progress and its `url` aren't saved), each a row (`messageRow`: `id`, `pos`, `at`, `shelves`,
-  `data`) of its
-  chat; it only ever looks at loaded messages (`historySaver.adopt`: a page read is saved as it is). A new or moved
-  message gets a `pos` after the chat's last (messages only join at the end, see Order and time), so no other row is
-  rewritten. It is SQLite everywhere; where its file is kept (`StorePlace`, see `core/storage`) is chosen when the
-  identity is made and saved in kv (`store`). Its key is random, sealed under the data key (`dbkey`). Saved data that
-  can't be opened stops the unlock with the reason. Until every chat was read this session (`historyState.loaded`),
-  nothing about the chats is written: if loading fails, the app opens with empty chats and `notice.notLoaded` in each.
-  Files are saved on `fileCompleted` from `memoryFiles`. A saved file has `url: null`; `useFileUrl` decrypts one with something to show (`previewOf`: a picture,
-  video, sound or voice message) near the screen and frees it far from it, unless it is being played; any other is only
-  checked (`hasFileContent`). Peer message and file ids are prefixed `p.` (`peerMessageId`), so they can't collide with
+  (`sameStored`: `sent`, a file's progress and its `url` aren't saved), each a row (`messageRow`: `id`, `pos`, `at`,
+  `shelves`, `data`) of its chat; it only ever looks at loaded messages (`historySaver.adopt`: a page read is saved as
+  it is). A new or moved message gets a `pos` after the chat's last (messages only join at the end, see Order and time),
+  so no other row is rewritten. It is SQLite everywhere; where its file is kept (`StorePlace`, see `core/storage`) is
+  chosen when the identity is made and saved in kv (`store`). Its key is random, sealed under the data key (`dbkey`).
+  Saved data that can't be opened stops the unlock with the reason. Until every chat was read this session
+  (`historyState.loaded`), nothing about the chats is written: if loading fails, the app opens with empty chats and
+  `notice.notLoaded` in each. Files are saved on `fileCompleted` from `memoryFiles`. A saved file has `url: null`;
+  `useFileUrl` decrypts one with something to show (`previewOf`: a picture, video, sound or voice message) near the
+  screen and frees it far from it, unless it is being played; any other is only checked (`hasFileContent`). Peer message
+  and file ids are prefixed `p.` (`peerMessageId`), so they can't collide with
   ours and repeats are dropped after a reload too.
 - **A chat's lists** (`Shelf`: media, files, voice, links): a row says which it is on (`shelves`, a bit each, from
-  `shelvesOf`), and SQLite has a partial index of each list only, so a page of one is as quick in any chat, either way (`loadShelfOlder`, `loadShelfNewer`) or
-  up to a month (`loadShelfUntil`). Each message read is on its own among the loaded ones; the part's ends
-  (`ShelfEdge`) say which of them to show, as one loaded by chance may have others missing beside it. Media shows small pictures (`loadThumb`): made when first wanted, saved by content (`PutThumb`), gone
-  with it (`DeleteBlob`), never in a backup.
+  `shelvesOf`), and SQLite has a partial index of each list only, so a page of one is as quick in any chat, either way
+  (`loadShelfOlder`, `loadShelfNewer`) or up to a month (`loadShelfUntil`). Each message read is on its own among the
+  loaded ones; the part's ends (`ShelfEdge`) say which of them to show, as one loaded by chance may have others missing
+  beside it. Media shows small pictures (`loadThumb`): made when first wanted, saved by content (`PutThumb`), gone with
+  it (`DeleteBlob`), never in a backup.
 - **Files kept once** (`saveFileBytes`): a content's fingerprint is the SHA-256 of its 1 MB pieces' SHA-256s
   (`fingerprints`, `createPieceWriter` as pieces come), saved only inside the encrypted rows (`BlobRow.hash`). Same
   fingerprint and size: the message only points to it (`Attach`); otherwise the content is written first, then its

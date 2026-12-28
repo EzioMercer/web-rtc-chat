@@ -4,7 +4,6 @@ Only open items. Everything done is described in the README.
 
 - [ ] Settings per contact, over the choice for everyone: e.g. who may delete my messages for everyone (today one
   choice for all contacts, `settings.letDelete`).
-- [ ] Search in all chats.
 - [ ] Big files never whole in memory: a video or sound near the screen, and a file downloaded or opened in a tab, are
   read whole today (`loadFileBlob`); one that is sent isn't (`openContent`). They are saved in 1 MB pieces already, so only the
   pieces asked for need decrypting. Watching and listening: the player asks the worker (`public/sw.js`) for a range

@@ -577,7 +577,8 @@ const run = async (typeB, nameB) => {
   check(!after.some(m => m.text === 'first text' || m.text === 'second text' || m.text === 'from B'
     || m.name === 'notes.txt' || m.name === 'big-in.bin'), 'deleted messages stay deleted');
   check(after.some(m => m.id === first.id && m.kind === DELETED), 'their markers are kept for now');
-  check(!await hasPieces(b.page, 'leftover'), 'content that belongs to no message is removed');
+  // In the background, once the app shows.
+  await waitFor('content that belongs to no message removed', 5, async () => !await hasPieces(b.page, 'leftover'));
 
   // The waiting list came back from storage (nothing else is looked at): the markers and the text far back.
   const waiting = () => b.page.evaluate(async () => {

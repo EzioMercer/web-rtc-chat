@@ -1,7 +1,7 @@
 # ui
 
 Reusable building blocks. Look here before writing a new button, dialog or field. Button, IconButton (caption: a short
-word under the circle, as in the call panel), Icon (+ paths.ts: every icon), Dialog (the browser's own <dialog>,
+word under the circle, as in the call panel; Floating: over what scrolls under it), Icon (+ paths.ts: every icon), Dialog (the browser's own <dialog>,
 showModal: a tap beside, Escape, Android's back or X closes it; busy while working: nothing closes it;
 closeButton={false} when its own buttons have Cancel; onBack for a window that replaces another: ← returns, X closes
 both; a popup over another window gets only X; `actions`: buttons before the X; openWindows, useTopWindow: which are
@@ -10,7 +10,7 @@ never the browser's confirm/alert/prompt), TextField (its `error` said with it; 
 so password managers know a field), Select (the browser's own list, drawn like our fields), CodeField, CopyButton,
 SegmentedControl (radio or tabs; as tabs, `panel` is what they show: role="tabpanel", tabId), Checkbox, Menu and
 MenuItem (every small menu, in a popover: the focus goes in, arrows, Home, End and letters move it, Escape gives it
-back; placeMenu), Hidden (words only for screen readers) with announce (said now, wherever the focus is), Status (a line
+back; placeMenu), MenuButton (a round button that opens one), Marked (a text with some of its letters lit up), Hidden (words only for screen readers) with announce (said now, wherever the focus is), Status (a line
 that comes and goes, "Nothing found", said when it does), ErrorText (what went wrong, said at once), EmojiPicker (every
 emoji in Unicode's groups and order, only those this device draws (drawableEmojis), tabs that jump to a group and follow
 the scroll, a search by their words in the app's language and English, an emoji put in the search picked at once; loaded

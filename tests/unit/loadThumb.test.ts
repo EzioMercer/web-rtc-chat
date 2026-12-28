@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fileIndex } from '../../src/core/history/fileIndex.ts';
+import { fileWrites } from '../../src/core/history/fileWrites.ts';
 import { loadFileBlob } from '../../src/core/history/loadFileBlob.ts';
 import { loadThumb } from '../../src/core/history/loadThumb.ts';
 import { THUMB_MAX_BYTES } from '../../src/core/media/config.ts';
@@ -24,6 +25,9 @@ const save = (id: string) => fileIndex.attach(CHAT, id, {
   count: 1,
   hash: `hash of ${id}`,
 });
+
+// What was to be saved is.
+const saved = () => fileWrites(() => Promise.resolve());
 
 const bytesOf = async (blob: Blob | null) => (blob ? [...new Uint8Array(await blob.arrayBuffer())] : null);
 
@@ -50,12 +54,14 @@ describe('a small picture', () => {
     save('once');
 
     expect(await bytesOf(await loadThumb(CHAT, photo('once'), never))).toEqual([...SMALL]);
+    await saved();
     expect(await bytesOf(await loadThumb(CHAT, photo('once'), never))).toEqual([...SMALL]);
     expect(loadFileBlob).toHaveBeenCalledTimes(1);
   });
 
   it('is made again when its file isn\'t saved (a temporary identity)', async () => {
     expect(await bytesOf(await loadThumb(CHAT, photo('unsaved'), never))).toEqual([...SMALL]);
+    await saved();
     expect(thumbs.size).toBe(0);
   });
 
@@ -123,6 +129,24 @@ describe('a small picture', () => {
       return Promise.resolve(new Blob([SMALL]));
     });
     await loadThumb(CHAT, photo('deleted'), never);
+    await saved();
     expect(thumbs.size).toBe(0);
+  });
+
+  it('made while its file is still being saved is saved after it', async () => {
+    let written: () => void = () => undefined;
+
+    void fileWrites(async () => {
+      await new Promise<void>((resolve) => {
+        written = resolve;
+      });
+      save('coming');
+    });
+
+    expect(await bytesOf(await loadThumb(CHAT, photo('coming'), never))).toEqual([...SMALL]);
+    expect(thumbs.size).toBe(0);
+    written();
+    await saved();
+    expect([...thumbs.keys()]).toEqual(['content of coming']);
   });
 });

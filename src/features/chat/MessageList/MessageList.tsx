@@ -11,9 +11,11 @@ import { findDay } from '../../../store/thunks/pages/findDay.ts';
 import { pickToggled, replyStarted } from '../../../store/ui/uiSlice.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
-import { Icon } from '../../../ui/Icon/Icon.tsx';
+import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
+import { IconButtonVariant } from '../../../ui/IconButton/IconButtonVariant.ts';
 import { LaterWindow } from '../../../ui/LaterWindow/LaterWindow.tsx';
 import { Spinner } from '../../../ui/Spinner/Spinner.tsx';
+import { cx } from '../../../utils/cx.ts';
 import { Period } from '../../../utils/Period.ts';
 import { periodAfter } from '../../../utils/periodAfter.ts';
 import { laterWindows } from '../../later/laterWindows.ts';
@@ -60,6 +62,8 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
   // The messages selected, to forward, delete or copy together (see PickBar); null while none are.
   const picked = useAppSelector(state => (state.ui.picking?.key === convKey ? state.ui.picking.ids : null));
   const picking = picked !== null;
+  // The arrows of the search in it are over its end (see FindBar).
+  const finding = useAppSelector(state => state.ui.finding === convKey);
   const { messages, byId, older, newer, flash, goTo, toNewest, onScroll } = useChatPages(convKey, listRef);
   const {
     menu,
@@ -112,7 +116,7 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
   return (
     <div
       ref={listRef}
-      className={styles.list}
+      className={cx(styles.list, finding && styles.finding)}
       role="region"
       aria-label={t('chat.messages')}
       onScroll={onScroll}
@@ -151,11 +155,14 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
         </section>
       ))}
       {newer && <div className={styles.more}><Spinner label={t('chat.loading')} /></div>}
-      {newer && (
+      {newer && !finding && (
         <div className={styles.toNewest}>
-          <button type="button" title={t('chat.toNewest')} aria-label={t('chat.toNewest')} onClick={toNewest}>
-            <Icon name="chevronDown" />
-          </button>
+          <IconButton
+            icon="chevronDown"
+            label={t('chat.toNewest')}
+            variant={IconButtonVariant.Floating}
+            onClick={toNewest}
+          />
         </div>
       )}
       {menu && shown(menuOf) && !picking && (

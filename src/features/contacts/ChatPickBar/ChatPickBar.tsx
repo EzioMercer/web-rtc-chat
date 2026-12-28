@@ -23,7 +23,7 @@ const QUICK = Object.keys(BUTTONS).map(Number) as ContactAction[];
 
 // In place of the sidebar's header while chats are selected (see ContactRow): how many, and everything a chat's menu
 // offers, done to them all (see contactActions). Only the chats shown count: the others' or the archived ones'. X,
-// Escape and the back gesture (see useBackFromPick) end the selection, and so does anything done.
+// Escape and the back gesture (see useBackLayers) end the selection, and so does anything done.
 export const ChatPickBar = () => {
   const t = useT();
   const dispatch = useAppDispatch();

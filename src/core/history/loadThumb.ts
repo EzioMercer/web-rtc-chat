@@ -3,6 +3,7 @@ import { makeThumb } from '../media/thumb/makeThumb.ts';
 import { data } from '../storage/data.ts';
 import { ChangeType } from '../storage/engineTypes.ts';
 import { fileIndex } from './fileIndex.ts';
+import { fileWrites } from './fileWrites.ts';
 import { loadFileBlob } from './loadFileBlob.ts';
 import { memoryFileKey } from './memoryFileKey.ts';
 
@@ -27,6 +28,18 @@ const make = async (chat: string, file: Pictured): Promise<Blob | null> => {
   }
 };
 
+// Behind its file, which may still be being saved, or be deleted by then (see fileWrites). One that isn't saved at all
+// (a temporary identity) has no row, and its small picture isn't saved either.
+const save = (chat: string, id: string, thumb: Blob) => fileWrites(async () => {
+  const content = fileIndex.of(chat, id)?.id;
+
+  if (content !== undefined) {
+    const bytes = new Uint8Array(await thumb.arrayBuffer());
+
+    await data.write([{ type: ChangeType.PutThumb, blob: content, bytes }]);
+  }
+});
+
 // The small picture of a photo or video in chat `chat`: made when it is first wanted, then saved, encrypted, as long as
 // its file is, so the file needn't be read again. Null when there is none: the file is too big for it
 // (THUMB_MAX_BYTES), this browser can't show it, or `signal` came before its turn. Rejects when the file isn't on this
@@ -49,14 +62,8 @@ export const loadThumb = async (chat: string, file: Pictured, signal: AbortSigna
 
   const thumb = await made;
 
-  if (thumb && content !== undefined) {
-    const bytes = new Uint8Array(await thumb.arrayBuffer());
-
-    // Its last message may have been deleted meanwhile.
-    if (fileIndex.has(content)) {
-      await data.write([{ type: ChangeType.PutThumb, blob: content, bytes }])
-        .catch((err: unknown) => console.warn('A small picture could not be saved', err));
-    }
+  if (thumb) {
+    save(chat, file.id, thumb).catch((err: unknown) => console.warn('A small picture could not be saved', err));
   }
 
   return thumb;

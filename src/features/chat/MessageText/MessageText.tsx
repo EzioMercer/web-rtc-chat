@@ -1,14 +1,15 @@
 import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react';
-import type { ReplyPart } from '../../../core/chat/types.ts';
+import { Marked } from '../../../ui/Marked/Marked.tsx';
 import { cx } from '../../../utils/cx.ts';
 import { LONG_TEXT_LINES, MIN_LINE_CHARS } from '../config.ts';
+import type { Lit } from '../MessageRow/types.ts';
 import { ShowMore } from '../ShowMore/ShowMore.tsx';
 import styles from './MessageText.module.css';
 
 type Props = {
   text: string;
-  // Words of it a reply's quote went to, standing out for a moment: they are there (see fitsPart).
-  lit?: ReplyPart;
+  // Words of it a reply's quote or a search went to, standing out (see litOf).
+  lit?: Lit;
 };
 
 // Whether a text could take more than LONG_TEXT_LINES lines in the narrowest bubble: only those are measured.
@@ -73,16 +74,8 @@ export const MessageText = ({ text, lit }: Props) => {
         dir="auto"
         data-text=""
       >
-        {lit?.at !== undefined
-          ? (
-              <>
-                {text.slice(0, lit.at)}
-                <mark ref={litRef} className={styles.lit}>
-                  {text.slice(lit.at, lit.at + lit.text.length)}
-                </mark>
-                {text.slice(lit.at + lit.text.length)}
-              </>
-            )
+        {lit
+          ? <Marked ref={litRef} text={text} spans={lit.spans} className={lit.stays ? styles.found : styles.lit} />
           : text}
       </span>
       {cut && <ShowMore onShow={() => setOpen(true)} />}

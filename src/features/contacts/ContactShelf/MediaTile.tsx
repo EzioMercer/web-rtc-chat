@@ -82,7 +82,9 @@ export const MediaTile = ({ chat, name, file: message, today }: Props) => {
               {t('menu.open')}
             </MenuItem>
           )}
-          <MenuItem onPick={() => dispatch(showInChat(chat, message.id))}>{t('contactPage.showInChat')}</MenuItem>
+          <MenuItem onPick={() => void dispatch(showInChat({ key: chat, id: message.id, focus: true }))}>
+            {t('contactPage.showInChat')}
+          </MenuItem>
         </Menu>
       )}
     </li>

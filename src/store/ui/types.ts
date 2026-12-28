@@ -9,6 +9,13 @@ export type Replying = {
 export type UiState = {
   // Open conversation: a contact id, the manual connection, or none (shows the list on phones).
   selected: string | null;
+  // What is typed in the search above the chat list; empty: no search. Not saved.
+  search: string;
+  // The conversation being searched (see FindBar), always the open one; null: none. Not saved.
+  finding: string | null;
+  // The message the open conversation is to show, asked for from outside its list (a search, a contact's page); null:
+  // none. A new object each time, so the same one can be gone to again. Not saved.
+  goal: ChatGoal | null;
   // The sidebar shows the archived contacts instead of the others. Not saved.
   archiveOpen: boolean;
   // Conversation key -> what our next message answers (see takeReply). Not saved.
@@ -30,9 +37,17 @@ export type UiState = {
   chatPicking: string[] | null;
   // The contact whose page is open (see ContactDialog), whichever chat is; null while none is. Not saved.
   contactPage: string | null;
-  // The message to go to in a conversation, asked for outside it (Show in chat on a contact's page): its list goes
-  // there once it is on the screen, and takes this away. Not saved.
-  goingTo: { key: string; id: string } | null;
+};
+
+// A message of conversation `key` to go to. `words`: what a search was for, to light up in it. `stays`: lit until
+// another one is gone to or the search ends, not only for a moment. `focus`: the focus goes there too (from a window
+// that closed).
+export type ChatGoal = {
+  key: string;
+  id: string;
+  words?: string;
+  stays?: boolean;
+  focus?: true;
 };
 
 // One of our messages being edited: its words are in the box (see UiState.drafts) meanwhile, and `before` is what was

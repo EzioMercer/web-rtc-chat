@@ -10,6 +10,12 @@
   overflow-anchor: none;
 }
 
+/* While the chat is searched, room under the last message for the two arrows over the list (see FindBar): they never
+   cover the one found. */
+.finding {
+  padding-bottom: calc(var(--size-tap) * 2 + var(--space-l) * 2);
+}
+
 /* A day's messages with its label: the label sticks only inside its own day, so the next day's pushes it away and
    two never pile up. */
 .dayGroup {
@@ -73,17 +79,6 @@
   position: absolute;
   bottom: 4px;
   inset-inline-end: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--size-tap);
-  height: var(--size-tap);
-  border: 1px solid var(--stroke-soft);
-  border-radius: 50%;
-  background: var(--surface-panel);
-  color: var(--text-soft);
-  box-shadow: var(--shadow-m);
-  cursor: pointer;
 }
 
 /* Above the first message that was unread when the chat was opened. Scrolled to with room for the day label. */

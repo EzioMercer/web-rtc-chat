@@ -35,7 +35,7 @@ type Props = {
 // them all, in their order in the chat. Copy writes them as plain text (see copyText); Forward shows only while each
 // can be forwarded; Delete asks first, offering "Delete for everyone" only when each is ours, or theirs while they let
 // us (and they can be told), and then deletes from their device those that may have reached it, the others only held
-// back. X, Escape and the back gesture (see useBackFromPick) end the selection.
+// back. X, Escape and the back gesture (see useBackLayers) end the selection.
 export const PickBar = ({ convKey }: Props) => {
   const t = useT();
   const format = useFormat();

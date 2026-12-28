@@ -1,0 +1,39 @@
+/* As the chat list, whose place it takes. */
+.results {
+  --focus-offset: -2px;
+
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-s);
+}
+
+.title {
+  margin: var(--space-xs) var(--space-l) var(--space-2xs);
+  font-size: var(--font-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wait {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-xl);
+}
+
+.none {
+  margin: var(--space-xl) var(--space-l);
+  font-size: var(--font-m);
+  color: var(--text-soft);
+}

@@ -18,6 +18,12 @@ export type Database = {
   prepare: (sql: string) => Statement;
   // Runs `callback` in one transaction: all or nothing (rolled back if it throws).
   transaction: <T>(callback: (db: Database) => T) => T;
+  // A function SQL can call. `deterministic`: the same values give the same answer; `innocuous`: triggers may call it.
+  createFunction: (
+    name: string,
+    run: (context: Pointer, ...values: SqlValue[]) => SqlValue,
+    options: { deterministic?: boolean; innocuous?: boolean },
+  ) => Database;
   close: () => void;
 };
 

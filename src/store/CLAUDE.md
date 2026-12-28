@@ -14,4 +14,5 @@ receiveChange, batchConfirmed, peerQueue, markersAfterOpen). thunks/time/: start
 thunks/pages/: reading more of a chat (readSaved, loadOlder, loadNewer, loadAround, loadMessages; one of its
 lists: loadShelfOlder, loadShelfNewer, loadShelfUntil, a month gone to) and the questions about a whole chat, or one of
 its lists (chatPeriods, chatSpan), findDay, partlyLoaded. thunks/chat/showInChat: to a
-message from outside its chat (`ui.goingTo`).
+message from outside its chat, a search's or a contact page's (`ui.goal`). thunks/search/: searchMessages (all chats),
+searchChat (one), showFound.

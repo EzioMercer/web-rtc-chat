@@ -1,3 +1,4 @@
+import type { Span } from '../../../core/search/types.ts';
 import type { DeletedMessage, Message, ReplyPart } from '../../../core/chat/types.ts';
 
 // Where something was pressed on the page.
@@ -6,9 +7,13 @@ export type Point = { x: number; y: number };
 // A message the list draws: a deleted one's marker draws nothing.
 export type ShownMessage = Exclude<Message, DeletedMessage>;
 
-// A message gone to, and the words of it to light up (a reply's part, see ReplyPart). `focus`: the focus goes there too
-// (from another window, whose own is gone).
-export type Goal = { id: string; part?: ReplyPart; focus?: true };
+// A message gone to, and the words of it to light up: a reply's part (see ReplyPart), or those a search was for.
+// `stays`: lit until another one is gone to, not only for a moment. `focus`: the focus goes there too (from another
+// window, whose own is gone).
+export type Goal = { id: string; part?: ReplyPart; words?: string; stays?: boolean; focus?: true };
+
+// The places in a message's words that are lit up.
+export type Lit = { spans: Span[]; stays: boolean };
 
 // What a message's line does in the list (see useRowPress, useMessageMenu). The same functions from one drawing of the
 // list to the next, so a line is drawn again only when something of its own changes.

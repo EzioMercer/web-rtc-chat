@@ -1,7 +1,5 @@
 import { useId } from 'react';
 import { canReact } from '../../../core/chat/canReact.ts';
-import { fitsPart } from '../../../core/chat/fitsPart.ts';
-import { textOf } from '../../../core/chat/textOf.ts';
 import { type Message, MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { canReply } from '../../../store/chat/canReply.ts';
@@ -12,6 +10,7 @@ import { cx } from '../../../utils/cx.ts';
 import { quotePreview } from '../ReplyQuote/quotePreview.ts';
 import { authorOf } from './authorOf.ts';
 import { isFileCard } from './isFileCard.ts';
+import { litOf } from './litOf.ts';
 import { MessageBubble } from './MessageBubble.tsx';
 import styles from './MessageRow.module.css';
 import { MessageSide } from './MessageSide.tsx';
@@ -56,7 +55,7 @@ export const MessageRow = ({
   const answerable = reach !== ChatReach.Closed && !picking && canReply(message);
   const reactable = reach === ChatReach.Everyone && !picking && canReact(message);
   const { ref, swipe, row, bubble } = useRowPress({ message, answerable, reactable, picking, acts });
-  const lit = gone?.part && fitsPart(textOf(message), gone.part) ? gone.part : undefined;
+  const lit = litOf(message, gone);
   const words = message.kind === MessageKind.Text;
   const author = authorOf(t, convKey, message, peerName);
 
@@ -89,7 +88,7 @@ export const MessageRow = ({
           styles[message.from],
           words ? styles.tappable : styles.holdable,
           isFileCard(message) && styles.tappable,
-          gone && !lit && styles.flash,
+          gone && !lit && (gone.stays ? styles.marked : styles.flash),
           swipe && styles.swiping,
         )}
         {...bubble}

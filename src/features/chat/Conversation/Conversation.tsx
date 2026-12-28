@@ -8,6 +8,7 @@ import { Composer, type ComposerHandle } from '../Composer/Composer.tsx';
 import { MessageList } from '../MessageList/MessageList.tsx';
 import { SelectionReply } from '../SelectionReply/SelectionReply.tsx';
 import { PickBar } from '../PickBar/PickBar.tsx';
+import { FindBar } from '../../search/FindBar/FindBar.tsx';
 import styles from './Conversation.module.css';
 import { CallStatus } from '../../../store/call/types.ts';
 import { useT } from '../../../hooks/useT.ts';
@@ -26,18 +27,21 @@ const hasFiles = (e: DragEvent) => e.dataTransfer.types.includes('Files');
 
 // One conversation: header, call, messages and the composer. Files can be dropped anywhere on it: the composer shows
 // them before they go (see SendFilesDialog). Words selected in a message can be answered (see SelectionReply). While
-// messages are selected (see MessageList), what can be done with them takes the header's place (see PickBar). The
-// pinned messages' bar goes right under the header, above the banners: the list draws it there (see PinBar). The call,
-// the messages and the composer each fail on their own: messages that can't be drawn end neither a call nor the words
-// being written.
+// messages are selected (see MessageList), what can be done with them takes the header's place (see PickBar), and so
+// does the search in it (see FindBar), which waits behind a selection and goes on after it, its arrows over the end of
+// the messages. The pinned messages' bar goes right under the header, above the banners: the list draws it there (see
+// PinBar). The call, the messages and the composer each fail on their own: messages that can't be drawn end neither a
+// call nor the words being written.
 export const Conversation = ({ convKey, connected, header, children, closed }: Props) => {
   const t = useT();
   const composer = useRef<ComposerHandle>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inCall = useAppSelector(state => state.call.key === convKey && state.call.status !== CallStatus.Idle);
   const picking = useAppSelector(state => state.ui.picking?.key === convKey);
+  const finding = useAppSelector(state => state.ui.finding === convKey);
   const [dragging, setDragging] = useState(false);
   const [pinSlot, setPinSlot] = useState<HTMLDivElement | null>(null);
+  const [arrowSlot, setArrowSlot] = useState<HTMLDivElement | null>(null);
 
   const dragOver = (e: DragEvent) => {
     // A contact's files wait while offline (see sendFiles); the manual connection can't come back.
@@ -61,13 +65,16 @@ export const Conversation = ({ convKey, connected, header, children, closed }: P
 
   return (
     <section className={styles.conversation} onDragOver={dragOver} onDragLeave={dragLeave} onDrop={drop}>
-      {picking ? <PickBar convKey={convKey} /> : header}
+      {picking && <PickBar convKey={convKey} />}
+      {finding && <FindBar convKey={convKey} hidden={picking} arrowSlot={arrowSlot} />}
+      {!picking && !finding && header}
       <div ref={setPinSlot} />
       {children}
       {inCall && <PartBoundary keep={<CallKept />}><CallPanel /></PartBoundary>}
       <PartBoundary className={styles.failed}>
         <MessageList convKey={convKey} listRef={listRef} pinSlot={pinSlot} />
       </PartBoundary>
+      <div ref={setArrowSlot} className={styles.arrowSlot} />
       {!closed && !picking && <SelectionReply convKey={convKey} listRef={listRef} />}
       {closed ?? (
         <PartBoundary><Composer ref={composer} convKey={convKey} connected={connected} /></PartBoundary>

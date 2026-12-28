@@ -9,14 +9,12 @@ import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { ChatHeader } from '../ChatHeader/ChatHeader.tsx';
 import { Conversation } from '../Conversation/Conversation.tsx';
 import { Avatar } from '../../../ui/Avatar/Avatar.tsx';
-import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
 import { SafetyPanel } from '../../contacts/SafetyPanel/SafetyPanel.tsx';
 import styles from './ChatPane.module.css';
 import { getStatusText } from '../../../store/sessions/getStatusText.ts';
 import { SessionRoute } from '../../../core/webrtc/SessionRoute.ts';
 import { SessionStatus } from '../../../store/sessions/types.ts';
 import { useToday } from '../../../hooks/useToday.ts';
-import { IconButtonVariant } from '../../../ui/IconButton/IconButtonVariant.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { contactName } from '../../../store/contacts/contactName.ts';
 import { shownName } from '../../../core/contacts/shownName.ts';
@@ -57,23 +55,21 @@ export const ChatPane = ({ id }: Props) => {
       connected={connected}
       avatar={<Avatar picture={contact.picture} name={shownName(contact)} size={36} />}
       onOpen={() => dispatch(contactPageOpened(id))}
-      actions={(
-        <>
-          {/* Its icon shows how the open connection travels: straight between the devices, or through the relay. */}
-          <IconButton
-            icon={relay ? 'cloud' : 'link'}
-            label={t(connected ? (relay ? 'chat.logRelay' : 'chat.logDirect') : 'chat.log')}
-            variant={showLog ? IconButtonVariant.Neutral : IconButtonVariant.Plain}
-            onClick={() => setShowLog(!showLog)}
-          />
-          <IconButton
-            icon={contact.verified ? 'shieldCheck' : 'shield'}
-            label={t('chat.safetyCode')}
-            variant={showSafety ? IconButtonVariant.Neutral : IconButtonVariant.Plain}
-            onClick={() => setShowSafety(!showSafety)}
-          />
-        </>
-      )}
+      actions={[
+        // Its icon shows how the open connection travels: straight between the devices, or through the relay.
+        {
+          icon: relay ? 'cloud' : 'link',
+          label: t(connected ? (relay ? 'chat.logRelay' : 'chat.logDirect') : 'chat.log'),
+          on: showLog,
+          onPick: () => setShowLog(!showLog),
+        },
+        {
+          icon: contact.verified ? 'shieldCheck' : 'shield',
+          label: t('chat.safetyCode'),
+          on: showSafety,
+          onPick: () => setShowSafety(!showSafety),
+        },
+      ]}
     />
   );
 

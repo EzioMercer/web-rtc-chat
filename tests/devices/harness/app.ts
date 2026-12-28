@@ -21,6 +21,8 @@ export { openRestored } from '../../../src/store/thunks/backup/openRestored.ts';
 export { pinMessage } from '../../../src/store/thunks/pin/pinMessage.ts';
 export { reactToMessage } from '../../../src/store/thunks/reaction/reactToMessage.ts';
 export { removeChat } from '../../../src/store/thunks/chat/removeChat.ts';
+export { searchChat } from '../../../src/store/thunks/search/searchChat.ts';
+export { searchMessages } from '../../../src/store/thunks/search/searchMessages.ts';
 export { seeMessages } from '../../../src/store/thunks/seen/seeMessages.ts';
 export { selectConversation } from '../../../src/store/thunks/chat/selectConversation.ts';
 export { sendAgain } from '../../../src/store/thunks/chat/sendAgain.ts';

@@ -35,7 +35,7 @@ export const ShelfLine = ({ chat, name, today, message, ref, children }: Props) 
         icon="chat"
         label={t('contactPage.showInChat')}
         describedBy={when}
-        onClick={() => dispatch(showInChat(chat, id))}
+        onClick={() => void dispatch(showInChat({ key: chat, id, focus: true }))}
       />
     </li>
   );

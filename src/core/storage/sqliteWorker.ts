@@ -11,6 +11,14 @@ import sqlite3InitModule, {
 } from '../../vendor/sqlite3mc/sqlite3.mjs';
 import { SHELVES } from '../chat/config.ts';
 import type { Shelf } from '../chat/Shelf.ts';
+import { MAX_SEARCH } from '../search/config.ts';
+import { foundAs } from '../search/foundAs.ts';
+import { litIn } from '../search/litIn.ts';
+import { savedWords } from '../search/savedWords.ts';
+import { searchedText } from '../search/searchedText.ts';
+import { searchMatch } from '../search/searchMatch.ts';
+import type { StoredMessage } from '../history/types.ts';
+import type { Found } from '../search/types.ts';
 import {
   MAX_READ_ROWS,
   SQLITE_CIPHER_CHECK,
@@ -55,7 +63,14 @@ const SQL = {
     // that couldn't be saved is undone (see openIdbFile).
     [StorePlace.IndexedDb]: 'PRAGMA journal_mode = MEMORY; PRAGMA temp_store = MEMORY',
   },
+  // What is deleted is gone from the file too: SQLite would leave it there until something else takes its place.
+  wipe: 'PRAGMA secure_delete = ON',
   schemaVersion: 'PRAGMA user_version',
+  // `words` has the words of every message (see savedWords): SQLite's own sorted list of words with the rows that have
+  // each (FTS5), inside the same encrypted file. It keeps only the words, not the texts again. They come to it as they
+  // are to be found, so its own reading only cuts them at the spaces. The triggers keep it in step with the messages,
+  // in the same transaction, whatever writes them. Words are taken out by naming them again, and really are
+  // (secure-delete).
   create: `CREATE TABLE vals (name INTEGER PRIMARY KEY, value TEXT NOT NULL);
     CREATE TABLE messages (
       chat TEXT NOT NULL,
@@ -68,6 +83,7 @@ const SQL = {
     );
     CREATE INDEX messages_order ON messages (chat, pos);
     CREATE INDEX messages_time ON messages (chat, at, pos);
+    CREATE INDEX messages_at ON messages (at);
     ${SHELVES.map(shelf => `CREATE INDEX messages_shelf_${shelf} ON messages (chat, pos)
       WHERE shelves & ${1 << shelf};`).join('\n')}
     CREATE TABLE attachments (chat TEXT NOT NULL, message TEXT NOT NULL, blob TEXT NOT NULL, UNIQUE (chat, message));
@@ -76,7 +92,33 @@ const SQL = {
     CREATE TABLE thumbs (blob TEXT NOT NULL UNIQUE, bytes BLOB NOT NULL);
     CREATE TABLE map (id TEXT NOT NULL UNIQUE, bytes BLOB NOT NULL);
     CREATE TABLE chat_info (chat TEXT NOT NULL UNIQUE, data TEXT NOT NULL);
+    CREATE VIRTUAL TABLE words USING fts5(text, content = '',
+      tokenize = "unicode61 remove_diacritics 0 categories 'L* N* Co M* So'");
+    INSERT INTO words (words, rank) VALUES ('secure-delete', 1);
+    CREATE TRIGGER words_put AFTER INSERT ON messages BEGIN
+      INSERT INTO words (rowid, text) VALUES (new.rowid, saved_words(new.data));
+    END;
+    CREATE TRIGGER words_change AFTER UPDATE OF data ON messages
+    WHEN saved_words(old.data) <> saved_words(new.data)
+    BEGIN
+      INSERT INTO words (words, rowid, text) VALUES ('delete', old.rowid, saved_words(old.data));
+      INSERT INTO words (rowid, text) VALUES (new.rowid, saved_words(new.data));
+    END;
+    CREATE TRIGGER words_delete AFTER DELETE ON messages BEGIN
+      INSERT INTO words (words, rowid, text) VALUES ('delete', old.rowid, saved_words(old.data));
+    END;
     PRAGMA user_version = ${SQLITE_SCHEMA}`,
+  // Around the deleting of whole chats: taking their words out one message after another takes seconds in a long one,
+  // so they are only marked, and the list is written anew without them.
+  markWords: `INSERT INTO words (words, rank) VALUES ('secure-delete', 0)`,
+  rewriteWords: `INSERT INTO words (words) VALUES ('optimize')`,
+  wipeWords: `INSERT INTO words (words, rank) VALUES ('secure-delete', 1)`,
+  // From the newest message back until enough are found: a common word is found at once, and a rare one costs a look
+  // through the times alone (the + keeps SQLite from reading every message found just to sort them).
+  search: `SELECT chat, data FROM messages INDEXED BY messages_at
+    WHERE +rowid IN (SELECT rowid FROM words WHERE words MATCH ?) ORDER BY at DESC, rowid DESC LIMIT ?`,
+  searchChat: `SELECT id FROM messages INDEXED BY messages_order
+    WHERE chat = ? AND +rowid IN (SELECT rowid FROM words WHERE words MATCH ?) ORDER BY pos DESC LIMIT ?`,
   value: 'SELECT value FROM vals WHERE name = ?',
   setValue: 'INSERT INTO vals (name, value) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value',
   chats: 'SELECT chat FROM messages UNION SELECT chat FROM attachments UNION SELECT chat FROM chat_info',
@@ -199,6 +241,9 @@ const valueName = (value: unknown): number => (VALUE_NAMES.has(value as number) 
 
 const shelfOf = (value: unknown): Shelf => (SHELVES.includes(value as Shelf) ? value as Shelf : fail('list'));
 
+// What was typed to search for, as its words are asked for (null: no word in it).
+const match = (value: unknown): string | null => searchMatch(isText(value, MAX_SEARCH) ? value : fail('search'));
+
 const row = (value: MessageRow): SqlValue[] => {
   if (!Number.isFinite(value?.pos) || !Number.isSafeInteger(value.at) || typeof value.data !== 'string') {
     fail('row');
@@ -301,6 +346,11 @@ const open = async (key: string, place: StorePlace, fresh: boolean): Promise<Sql
     // The first read checks the key: a wrong one fails here (SQLITE_NOTADB).
     opened.exec(SQL.check);
     opened.exec(SQL.settings[place]);
+    opened.exec(SQL.wipe);
+    opened.createFunction('saved_words', (_context, data) => savedWords(String(data)), {
+      deterministic: true,
+      innocuous: true,
+    });
   } catch (err) {
     opened.close();
     throw err;
@@ -408,6 +458,14 @@ const write = async (steps: [string, SqlValue[]][]) => {
   return null;
 };
 
+const change = async (changes: Change[]) => {
+  const steps = changes.flatMap(statements);
+
+  return write(changes.some(({ type }) => type === ChangeType.DeleteChat)
+    ? [[SQL.markWords, []], ...steps, [SQL.rewriteWords, []], [SQL.wipeWords, []]]
+    : steps);
+};
+
 const messageRows = (sql: string, bind: SqlValue[]): MessageRow[] => rows(sql, bind)
   .map(([message, pos, at, shelves, data]): MessageRow => ({
     id: String(message),
@@ -418,6 +476,27 @@ const messageRows = (sql: string, bind: SqlValue[]): MessageRow[] => rows(sql, b
   }));
 
 const firstColumn = (sql: string, bind: SqlValue[] = []) => rows(sql, bind).map(([value]) => String(value));
+
+const search = (typed: string, most: number): Found[] => {
+  const asked = match(typed);
+
+  if (asked === null) {
+    return [];
+  }
+
+  return rows(SQL.search, [asked, limit(most)]).map(([chat, data]) => {
+    const message = JSON.parse(String(data)) as StoredMessage;
+    const text = searchedText(message);
+
+    return foundAs(String(chat), message, text, litIn(text, typed).spans);
+  });
+};
+
+const searchChat = (chat: string, typed: string, most: number): string[] => {
+  const asked = match(typed);
+
+  return asked === null ? [] : firstColumn(SQL.searchChat, [name(chat), asked, limit(most)]);
+};
 
 const blobOf = (sql: string, bind: SqlValue[]): Uint8Array<ArrayBuffer> | null => {
   const value = rows(sql, bind)[0]?.[0];
@@ -498,8 +577,12 @@ const handle = async (request: SqliteRequest): Promise<SqliteAnswer> => {
       return firstColumn(SQL.mapPieceIds);
     case SqliteOp.MapPiece:
       return blobOf(SQL.mapPiece, [name(request.id)]);
+    case SqliteOp.Search:
+      return search(request.typed, request.limit);
+    case SqliteOp.SearchChat:
+      return searchChat(request.chat, request.typed, request.limit);
     case SqliteOp.Write:
-      return write(list<Change>(request.changes).flatMap(statements));
+      return change(list<Change>(request.changes));
     case SqliteOp.Close:
       close();
 

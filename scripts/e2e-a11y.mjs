@@ -429,6 +429,19 @@ const spoken = async (type) => {
     await waitFor('nothing found', 3, () => page.getByRole('dialog').getByRole('status').getByText(/\w/).isVisible()),
     'a search that finds nothing says so',
   );
+  await page.keyboard.press('Escape');
+
+  // What the search in all chats finds, and the message the one in a chat shows.
+  await page.getByRole('searchbox', { name: 'Search all chats' }).fill('secret');
+  await says(page, 'polite: Messages found: 3', 'how many messages were found');
+  await page.getByRole('searchbox', { name: 'Search all chats' }).press('Escape');
+  await page.getByRole('button', { name: 'Search this chat' }).click();
+  await page.getByRole('searchbox', { name: 'Search this chat' }).fill('tomorrow');
+  await says(page, 'polite: Meet tomorrow at 5', 'the message found in a chat');
+  check(
+    await waitFor('its place', 3, () => page.getByRole('status').getByText('1 of 1', { exact: true }).isVisible()),
+    'which one of how many',
+  );
   await browser.close();
 };
 
@@ -672,6 +685,16 @@ const chatScreens = async (type) => {
   await closeAll(page);
   await page.locator('nav').getByRole('button', { name: 'Notes' }).click();
   await scan(page, 'Notes');
+  await page.getByRole('searchbox', { name: 'Search all chats' }).fill('b');
+  await page.locator('mark').first().waitFor();
+  await scan(page, 'What a search found');
+  await page.getByRole('listitem').getByRole('button', { name: /Hello from Bob/ }).click();
+  await page.getByRole('button', { name: 'Search this chat' }).click();
+  await page.getByRole('searchbox', { name: 'Search this chat' }).fill('hello');
+  await page.locator('[data-id] mark').first().waitFor();
+  await scan(page, 'Searching a chat');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'End the search' }).click();
 
   // A phone's width: the list isn't on screen.
   await page.setViewportSize({ width: 390, height: 820 });
@@ -681,6 +704,9 @@ const chatScreens = async (type) => {
   `);
   await page.locator('section[aria-label="Notifications"]').waitFor();
   await scan(page, 'A new message\'s banner');
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Search this chat' }).waitFor();
+  await scan(page, 'The menu of a chat\'s header');
   await browser.close();
 };
 

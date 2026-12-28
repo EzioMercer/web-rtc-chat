@@ -271,6 +271,13 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   backup restored on a new device, into a temporary identity and over other notes (the window says so) with a file, or
   with Notes left out; then the list and the chat on an iPhone, an Android phone, a computer and in Arabic; parts `chat`,
   `backup`, `drawn`; screenshots.
+- `scripts/e2e-search.mjs`: searching in Chromium, Firefox and WebKit, and with IndexedDB in place of file storage: all
+  chats (contacts, then messages newest first, words' beginnings in any order, only what was typed lit up, case and accents, nothing found, a
+  message deleted, edited or come meanwhile), one opening at its place with nothing after it seen, many results read
+  page by page and how long one letter takes in 20,000 messages; one chat (the newest at once, the arrows, in
+  the lower right corner and over no message found, and Enter, its place, selecting meanwhile); going back closing each in turn, a Chinese character put together, a temporary
+  identity; then on an iPhone, an Android phone, a computer and in Arabic; parts `all`, `many`, `one`, `back`, `typing`,
+  `temporary`, `drawn`; screenshots.
 - `scripts/e2e-pages.mjs`: a chat of 601 saved messages over four months, in Chromium, Firefox and
   WebKit (as a phone): only the last page after a reload,
   scrolling up reading the pages before a screen early with what is on screen kept in place, up to the first message;

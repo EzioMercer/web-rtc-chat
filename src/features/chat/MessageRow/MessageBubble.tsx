@@ -1,5 +1,5 @@
 import { editedOf } from '../../../core/chat/editedOf.ts';
-import { type Message, MessageAuthor, MessageKind, type ReplyPart } from '../../../core/chat/types.ts';
+import { type Message, MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
 import { useT } from '../../../hooks/useT.ts';
 import type { ChatReach } from '../../../store/contacts/ChatReach.ts';
 import { ErrorBoundary } from '../../../ui/ErrorBoundary/ErrorBoundary.tsx';
@@ -13,7 +13,7 @@ import { MessageContent } from './MessageContent.tsx';
 import { metaFor } from './metaFor.ts';
 import { MetaPlace, metaPlace } from './metaPlace.ts';
 import styles from './MessageRow.module.css';
-import type { RowActs, ShownMessage } from './types.ts';
+import type { Lit, RowActs, ShownMessage } from './types.ts';
 
 type Props = {
   id: string;
@@ -27,7 +27,7 @@ type Props = {
   reactable: boolean;
   // While messages are selected, the whole message is one box to tick: nothing in it can be used.
   inert: boolean;
-  lit?: ReplyPart;
+  lit?: Lit;
   acts: RowActs;
 };
 

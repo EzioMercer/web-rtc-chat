@@ -302,19 +302,19 @@ const testMaking = async (type, name) => {
 
   // The country list: searched by code.
   await page.getByRole('button', { name: /Country:/ }).click();
-  await page.getByLabel('Search').fill('+994');
+  await page.getByLabel('Search', { exact: true }).fill('+994');
   check(
     await page.getByRole('button', { name: /Azerbaijan/ }).isVisible()
     && await page.getByRole('button', { name: /Armenia/ }).count() === 0,
     `${name}: the country list finds +994`,
   );
-  await page.getByLabel('Search').fill('kingdom');
+  await page.getByLabel('Search', { exact: true }).fill('kingdom');
   check(
     await page.getByRole('button', { name: /^United Kingdom/ }).isVisible()
     && await page.getByRole('button', { name: /^Jersey/ }).count() === 0,
     `${name}: the country list finds a name`,
   );
-  await page.getByLabel('Search').fill('+994');
+  await page.getByLabel('Search', { exact: true }).fill('+994');
   await page.getByRole('button', { name: /Azerbaijan/ }).click();
   await field(page, 'Phone number').fill('501234567');
 

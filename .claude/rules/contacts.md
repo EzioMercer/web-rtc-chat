@@ -52,9 +52,9 @@ paths:
   `openFile`). Only the part around the screen is read and drawn (`ShelfPart`, `useShelf`): a page more as an end comes
   near, what is over `SHELF_KEPT` away let go of; a month's name opens the calendar, which goes to another without
   reading what is between. What is on screen stays there by hand (`useShelfScroll`), and a grid's columns too
-  (`skipped`). Show in chat (`showInChat`) closes the page and leaves the message in `ui.goingTo` for the
-  chat's list, which goes there with the focus. A link shows the site the browser would go to (`linkAddress`), not only
-  what was written.
+  (`skipped`). Show in chat (`showInChat`, the search's results go the same way) closes the page and leaves the message
+  in `ui.goal` for the chat's list, which goes there with the focus. A link shows the site the browser would go to
+  (`linkAddress`), not only what was written.
 - **Selecting chats** (`ui.chatPicking`, not saved; starting it ends `ui.picking` and the other way round): a chat
   menu's Select, a long press on a row (a finger, `HOLD_MS`) or a Ctrl- or Cmd-click starts it; then a tap on a row
   ticks or unticks it and opens nothing, and unticking the last ends it. Only the list shown counts (the archived
@@ -62,7 +62,7 @@ paths:
   sidebar header's place with everything a chat's menu does (`contactActions`, `useContactActions`, shared with
   `ContactMenu`): an action that turns something on (favourite, snooze, archive, block) while any lacks it, for those;
   its opposite once all have it; Contact info and Rename for one only. Each question names the chat when there is one and counts them
-  otherwise (plural forms). Anything done, X, Escape and back end it (`useBackFromPick`).
+  otherwise (plural forms). Anything done, X, Escape and back end it (`useBackLayers`).
 - **Blocking** (`blockContact` / `unblockContact`, `Contact.blocked`, `isBlocked`): ends a call and closes the
   connection (`disconnectContact`, shared with `deleteContact`), then `refreshMailboxes` skips their mailboxes and
   `connectContact` returns at once; `handleSignal` and `sessionOpened` drop what slips through (`isCutOff`). Nothing

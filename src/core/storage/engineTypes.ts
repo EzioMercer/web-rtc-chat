@@ -1,4 +1,5 @@
 import type { Shelf } from '../chat/Shelf.ts';
+import type { Found } from '../search/types.ts';
 
 // What the app saves after unlock, behind one interface (see `data`), in SQLite. Callers never write SQL or touch
 // storage: they read with the engine's fixed reads and write with Change lists, each list all or nothing.
@@ -129,6 +130,10 @@ export type Engine = {
   thumb: (blob: string) => Promise<Uint8Array<ArrayBuffer> | null>;
   mapPieceIds: () => Promise<string[]>;
   mapPiece: (id: string) => Promise<Uint8Array<ArrayBuffer> | null>;
+  // The newest `limit` messages of all chats that have every word of `typed` (see askedWords), newest first.
+  search: (typed: string, limit: number) => Promise<Found[]>;
+  // The ids of those of one chat, the last one in it first.
+  searchChat: (chat: string, typed: string, limit: number) => Promise<string[]>;
   write: (changes: Change[]) => Promise<void>;
   close: () => void;
 };

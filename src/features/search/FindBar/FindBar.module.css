@@ -1,0 +1,54 @@
+/* In the chat header's place, as high. */
+.bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  box-sizing: border-box;
+  min-height: var(--size-bar);
+  padding: var(--space-s);
+  border-bottom: 1px solid var(--stroke-soft);
+  background: var(--surface-panel);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: var(--size-tap);
+  padding: var(--space-s) var(--space-l);
+  border: 1px solid var(--stroke-control);
+  border-radius: var(--radius-m);
+  background: var(--surface-field);
+  color: var(--text-main);
+  font: inherit;
+  appearance: none;
+}
+
+.input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.place {
+  margin: 0;
+  padding-inline: var(--space-xs);
+  font-size: var(--font-s);
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+
+/* One above the other in the corner over the messages, by the right thumb (the left one where the page is mirrored, as
+   everything is there). */
+.arrows {
+  position: absolute;
+  z-index: var(--layer-raised);
+  bottom: var(--space-m);
+  inset-inline-end: var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-s);
+}
+
+.hidden {
+  display: none;
+}
