@@ -238,6 +238,25 @@ const pair = async (typeB, nameB) => {
     );
     check(!await a.page.getByRole('menu').count(), 'and doesn\'t open the menu');
 
+    // One we wrote: the colour is asked of the chat, as it means another one in our bubble.
+    await quote(b.page, (await byText(b.page, 'reply to reply')).id).click();
+    await waitFor('our own', 3, async () => /flash/.test(await bubble(b.page, hiB.id).getAttribute('class')));
+
+    const [ring, accent] = await bubble(b.page, hiB.id).evaluate((element) => {
+      const probe = document.createElement('i');
+
+      probe.style.color = 'var(--stroke-accent)';
+      element.parentElement.append(probe);
+
+      const { color } = getComputedStyle(probe);
+
+      probe.remove();
+
+      return [getComputedStyle(element.querySelector('[class*="bubble"]')).boxShadow, color];
+    });
+
+    check(ring.includes(accent), `our own message's ring has the accent colour outside (${ring}, ${accent})`);
+
     // What can and can't be answered.
     const rules = await run(a.page, `
       const { canReply } = await import('/web-rtc-chat/src/store/chat/canReply.ts');

@@ -12,6 +12,9 @@
 /* A message: its bubble, with its buttons and the swipe's arrow beside it. Gone to by keyboard, it stops clear of the
    day's label. */
 .msg {
+  /* The chat's own accent, for the ring around the bubble (see flash): in our bubble the name means its light one. */
+  --ring: var(--stroke-accent);
+
   position: relative;
   max-width: 80%;
   border-radius: var(--radius-l);
@@ -72,9 +75,14 @@
   transition: transform var(--motion-slow);
 }
 
-/* A message shown from a reply's quote. */
+/* A message gone to, from a reply's quote or a contact's page: a ring around it. Ours gets a second one outside: the
+   first is as light as the chat behind it, and the accent alone as dark as the bubble. */
 .flash > .bubble {
   animation: flash 1.5s ease-out;
+}
+
+.flash > .mine {
+  --ring-width: 6px;
 }
 
 @media (forced-colors: active) {
@@ -91,11 +99,11 @@
 @keyframes flash {
   0%,
   40% {
-    box-shadow: 0 0 0 3px var(--stroke-accent);
+    box-shadow: 0 0 0 3px var(--stroke-accent), 0 0 0 var(--ring-width, 3px) var(--ring);
   }
 
   100% {
-    box-shadow: 0 0 0 3px transparent;
+    box-shadow: 0 0 0 3px transparent, 0 0 0 var(--ring-width, 3px) transparent;
   }
 }
 
