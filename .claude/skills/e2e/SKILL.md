@@ -49,7 +49,8 @@ you changed).
   addresses, no TURN, a service worker that keeps no files, and components that break when told to (`breakable.mjs`). What tests exactly what ships makes its own
   (`scripts/lib/realBuild.mjs`).
 - Use `firefox` / `webkit` from `playwright` to check a feature in other browsers. WebKit's ordinary test contexts have
-  no file storage (like Safari's private windows), so the app saves in IndexedDB there; `openApp` gives it a profile
-  of its own (`scripts/newContext.mjs`), so it saves in SQLite, as on a normal device.
+  no file storage (like Safari's private windows), so the app keeps SQLite's file in IndexedDB there; `openApp` gives
+  it a profile of its own (`scripts/newContext.mjs`), so it has one, as on a normal device. `scripts/lib/noFileStorage.mjs`
+  takes it away in Chromium.
 - `media: true` gives Chromium a fake camera and microphone (2: that many cameras);
   `--use-file-for-fake-audio-capture=x.wav` in `launch.args` makes the microphone play a file.

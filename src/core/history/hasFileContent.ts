@@ -11,5 +11,6 @@ export const hasFileContent = async (chat: string, id: string): Promise<boolean>
 
   const row = fileIndex.of(chat, id);
 
-  return row !== undefined && fileStore.whole({ blob: row.id, size: row.size, count: row.count });
+  return row !== undefined
+    && await fileStore.have({ blob: row.id, size: row.size, count: row.count }) >= row.count;
 };

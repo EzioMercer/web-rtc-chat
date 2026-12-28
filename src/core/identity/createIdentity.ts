@@ -1,6 +1,7 @@
 import { importAesKey } from '../crypto/importAesKey.ts';
 import { randomBytes } from '../crypto/randomBytes.ts';
 import { seal } from '../crypto/seal.ts';
+import { checkWasm } from '../storage/checkWasm.ts';
 import { data } from '../storage/data.ts';
 import { kv } from '../storage/kv.ts';
 import { contactKeys } from './contactKeys.ts';
@@ -14,9 +15,14 @@ import { vault } from './vault.ts';
 // Keys come later, one for each contact. The saved data starts empty (anything left there belonged to no identity
 // that can be opened). With `save` false the identity isn't written yet (a restore writes it once it is done).
 export const createIdentity = async (choice: ProtectionChoice, save = true) => {
+  const temporary = choice.mode === ProtectionMode.Temporary;
+
+  if (!temporary) {
+    checkWasm('errors.noWasmSave');
+  }
+
   const { key: wrapKey, meta: keyMeta } = await keyForChoice(choice);
   const raw = randomBytes(32);
-  const temporary = choice.mode === ProtectionMode.Temporary;
   const meta: StoredMeta | null = temporary
     ? null
     : { version: 1, mode: choice.mode, dataKey: await seal(wrapKey, raw), ...keyMeta };

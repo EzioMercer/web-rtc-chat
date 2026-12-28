@@ -11,7 +11,6 @@ import { Logo } from '../../../ui/Logo/Logo.tsx';
 import { useAnyUnread } from '../../contacts/useAnyUnread.ts';
 import { BackupJob } from '../../backup/BackupJob/BackupJob.tsx';
 import { BackupNotice } from '../../backup/BackupNotice/BackupNotice.tsx';
-import { FilesMoving } from '../FilesMoving/FilesMoving.tsx';
 import { UpdateNotice } from '../UpdateNotice/UpdateNotice.tsx';
 import { ClockNotice } from '../ClockNotice/ClockNotice.tsx';
 import styles from './Sidebar.module.css';
@@ -73,7 +72,6 @@ export const Sidebar = ({ className, main }: Props) => {
           {t('sidebar.addContact')}
         </Button>
       </div>
-      <FilesMoving />
       <BackupJob />
       <ContactList />
       <BackupNotice />

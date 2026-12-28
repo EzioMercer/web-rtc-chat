@@ -194,7 +194,7 @@ describe.each([['saved', false], ['loaded', true]])('a month of a list, of a cha
 
     expect(await device.finish(app => app.loadShelfUntil(NOTES_KEY, Shelf.Links, 1))).toBeNull();
     // Later than everything: the newest page.
-    expect(await device.finish(app => app.loadShelfUntil(NOTES_KEY, Shelf.Links, Infinity)))
+    expect(await device.finish(app => app.loadShelfUntil(NOTES_KEY, Shelf.Links, Number.MAX_SAFE_INTEGER)))
       .toMatchObject({ newer: null, older: { id: links(device).at(-50)?.id } });
   });
 });

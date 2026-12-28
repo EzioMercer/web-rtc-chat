@@ -225,21 +225,16 @@ the build follows.
    it, with Nobody the only ones who do. To whoever doesn't see it a part is sent as none, so it can't be told from one
    never set, and a contact's device that had it removes it, the same way it follows a removal; it could still have kept
    a copy. Contacts never learn who else sees what. A restored backup shows nobody a part you hid from them.
-6. **Chats stay on your device.** Everything is saved encrypted and comes back after a reload: in an SQLite
-   database in the browser's private file storage, or, where that can't run (no WebAssembly, as in Apple's Lockdown
-   Mode, or in a private window), in the browser's IndexedDB. When SQLite becomes possible later, the app moves the
-   saved data there once: the chats behind a progress screen, then the files in the background with a small bar in
-   the chat list, 16 MB at a time, each part deleted from the old place once copied, so files never take twice the
-   room. Meanwhile every file still opens (each part read from wherever it is), and new files are saved straight in
-   the new place alongside. A move that is stopped goes on next time, and what is left of the old place is deleted
-   at the end. With a temporary identity everything lives only in the tab's memory, and so does the manual
+6. **Chats stay on your device.** Everything is saved encrypted and comes back after a reload, in an SQLite database in
+   the browser's private file storage. Private windows of Safari and Firefox give no such storage: there the same
+   encrypted database is kept in the browser's IndexedDB, until the window is closed. A browser without WebAssembly
+   (Apple's Lockdown Mode turns it off) can't run SQLite, so there the app says that nothing can be saved, and only a
+   temporary identity works. With a temporary identity everything lives only in the tab's memory, and so does the manual
    connection's chat. If the saved data can't be opened, the unlock screen says why and nothing is overwritten. The
    app runs in one tab at a time: a second tab waits until the first is closed.
    - **A chat is read in pages.** At the start only each chat's last 50 messages (from the first unread one on, and
      those still waiting to be sent or confirmed) are decrypted into memory; the rest stay on the device, encrypted,
-     until you scroll to them or go to a date. To find a date, SQLite looks it up by its time; in IndexedDB, where
-     even the time is encrypted, the app opens about 20 messages, halving the chat each time (messages are saved in
-     the order they joined the chat, which is time order).
+     until you scroll to them or go to a date.
    - **A file is kept once.** The same file, photo or recording sent or received in several chats is saved once on
      the device; deleting the last message that holds it deletes it. A file this contact and you already exchanged
      isn't sent again: it shows at once. One you have from someone else comes like any other, its bytes checked
@@ -418,8 +413,8 @@ says the map is drawn, with a link to the real one.
     time, with ChaCha20-Poly1305 by [SQLite3 Multiple Ciphers](https://utelle.github.io/SQLite3MultipleCiphers/) (MIT
     and public domain, built into the app), under a random key saved encrypted with the data key below. A changed
     byte makes that part unreadable instead of wrong. The app sends it only fixed queries: what a message or a contact
-    contains is always passed as a value, never written into a query. Where SQLite can't run, the same rows are saved
-    in IndexedDB, each encrypted, chats and messages found by keyed hashes rather than their ids.
+    contains is always passed as a value, never written into a query. Where the browser gives no file storage (private
+    windows of Safari and Firefox), the same encrypted file is kept in IndexedDB, 4 KB at a time.
   - Files are saved apart from the rows, in 1 MB encrypted pieces: one file per content in the private file storage,
     named by a random id, or in IndexedDB. A content's fingerprint (a hash, to find a file already kept) is saved only
     inside the encrypted database. So is a small copy of each photo and video (320 pixels) that a contact's Media tab
@@ -499,8 +494,7 @@ them, your own profile and your chats (with their pins and reactions). Restore t
   aren't in a backup, as they belong to the device, but for one: if you don't tell contacts when you read their
   messages, a restore keeps it so.
 - **Each file once.** A file held by several messages, in one chat or many, is in the backup once. A restore saves it
-  once too, in whichever storage the device uses (SQLite or IndexedDB), and keeps a file the device already has
-  only once.
+  once too, and keeps a file the device already has only once.
 - **Locked with its own password.** A random key encrypts the file, and the password (through Argon2id, like the
   passphrase) encrypts that key. It works on any device, whatever protection either device uses. Before a backup,
   the app asks for the passkey or passphrase again, so someone holding your unlocked phone can't take your chats.

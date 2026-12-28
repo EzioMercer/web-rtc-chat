@@ -1,11 +1,8 @@
 import type { UnknownAction } from '@reduxjs/toolkit';
 import type { Message } from '../../../src/core/chat/types.ts';
 import type { AppThunk, RootState } from '../../../src/store/store.ts';
-import type { Clock } from './createClock.ts';
 import { createCrypto } from './createCrypto.ts';
-import type { Databases } from './createDatabases.ts';
-import type { Network } from './createNetwork.ts';
-import { type App, createPage, type Machine } from './createPage.ts';
+import { type App, type Around, createPage, type Machine } from './createPage.ts';
 import { createRandom } from './createRandom.ts';
 import { MemoryFile } from './files.ts';
 import type { Film } from './videos.ts';
@@ -14,10 +11,9 @@ import { chatOf } from '../../../src/core/chat/chatOf.ts';
 
 type Page = Awaited<ReturnType<typeof createPage>>;
 
-export type Around = { clock: Clock; network: Network; databases: Databases };
-
 // One of a test's devices, with the app open on it.
-export const createDevice = async (name: string, seed: number, { clock, network, databases }: Around) => {
+export const createDevice = async (name: string, seed: number, around: Around) => {
+  const { clock, network, databases } = around;
   const random = createRandom(seed);
   let online = true;
   const machine: Machine = {
@@ -82,7 +78,7 @@ export const createDevice = async (name: string, seed: number, { clock, network,
       { type },
     ) as unknown as File,
     open: async () => {
-      page = await createPage(machine, clock, network, databases);
+      page = await createPage(machine, around);
       device.do(app => app.initApp());
       await clock.finish();
     },
@@ -112,6 +108,10 @@ export const createDevice = async (name: string, seed: number, { clock, network,
     // Its storage is full, or has room again.
     fill: (full: boolean) => {
       machine.full = full;
+    },
+    // One of its databases is gone (nothing else is).
+    lose: (database: string) => {
+      machine.storage.deleteDatabase(database);
     },
     // Reading a photo takes it this long from now on.
     drawIn: (ms: number) => {

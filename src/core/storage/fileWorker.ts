@@ -9,7 +9,7 @@ const ops = createFileOps();
 const handle = (request: FileRequest): Promise<FileAnswer> | FileAnswer => {
   switch (request.op) {
     case FileOp.Open:
-      return ops.open(request.key, request.place, request.moving);
+      return ops.open(request.key, request.place);
     case FileOp.Fingerprint:
       return ops.fingerprint(request.file);
     case FileOp.Write:
@@ -19,15 +19,11 @@ const handle = (request: FileRequest): Promise<FileAnswer> | FileAnswer => {
     case FileOp.Read:
       return ops.read(request.shape, request.n);
     case FileOp.Have:
-      return ops.have(request.shape, request.place);
-    case FileOp.Copy:
-      return ops.copy(request.shape, request.first, request.count);
+      return ops.have(request.shape);
     case FileOp.Owners:
-      return ops.owners(request.place);
+      return ops.owners();
     case FileOp.Remove:
-      return ops.remove(request.place, request.blobs);
-    case FileOp.Close:
-      return ops.close();
+      return ops.remove(request.blobs);
     default:
       throw new Error('Saved files: bad request');
   }

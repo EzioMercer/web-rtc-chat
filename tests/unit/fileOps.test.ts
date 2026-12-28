@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FILE_CHUNK } from '../../src/core/history/config.ts';
 import { FILE_OPEN_MS, HELD_RETRY_MS, MAX_OPEN_FILES } from '../../src/core/storage/config.ts';
 import { createFileOps } from '../../src/core/storage/fileOps.ts';
-import { StoreKind } from '../../src/core/storage/StoreKind.ts';
+import { StorePlace } from '../../src/core/storage/StorePlace.ts';
 
 // The browser's private file storage, with its rule that matters here: while a file is open, nothing else can open
 // or delete it.
@@ -112,8 +112,7 @@ beforeEach(async () => {
   ops = createFileOps();
   ops.open(
     await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']),
-    StoreKind.Sqlite,
-    false,
+    StorePlace.Files,
   );
 });
 
@@ -143,7 +142,7 @@ describe('files kept open', () => {
   it('one still open can be deleted', async () => {
     await ops.write('a', file(1));
     expect(storage.open.size).toBe(1);
-    await ops.remove(StoreKind.Sqlite, ['a', 'never there']);
+    await ops.remove(['a', 'never there']);
     expect(storage.files.size).toBe(0);
     await expect(ops.read(shapeOf('a', 1), 0)).rejects.toThrow('missing');
   });
@@ -173,7 +172,7 @@ describe('files kept open', () => {
     await vi.advanceTimersByTimeAsync(FILE_OPEN_MS);
     storage.open.add('a');
 
-    const removed = ops.remove(StoreKind.Sqlite, ['a']);
+    const removed = ops.remove(['a']);
 
     await vi.advanceTimersByTimeAsync(HELD_RETRY_MS);
     storage.open.delete('a');
@@ -185,13 +184,6 @@ describe('files kept open', () => {
   it('a write that fails (no room) lets go of the file', async () => {
     storage.stats.full = true;
     await expect(ops.write('a', file(1))).rejects.toThrow('Full');
-    expect(storage.open.size).toBe(0);
-  });
-
-  it('closing lets go of all of them', async () => {
-    await ops.write('a', file(1));
-    await ops.write('b', file(1));
-    ops.close();
     expect(storage.open.size).toBe(0);
   });
 });
@@ -208,7 +200,7 @@ describe('files saved piece by piece', () => {
 
     expect(pieces.map(({ length }) => length)).toEqual([FILE_CHUNK, FILE_CHUNK, 3]);
     expect(pieces.every((bytes, n) => bytes.every(byte => byte === n))).toBe(true);
-    expect(await ops.have(shapeOf('a', 3), StoreKind.Sqlite)).toBe(3);
+    expect(await ops.have(shapeOf('a', 3))).toBe(3);
   });
 
   it('a piece in another\'s place, or a file cut short or with more after its end, doesn\'t open', async () => {

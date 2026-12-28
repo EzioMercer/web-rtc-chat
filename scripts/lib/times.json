@@ -190,8 +190,7 @@
     "engines": 86
   },
   "pages": {
-    "chromium sqlite": 6,
-    "chromium indexeddb": 7,
+    "chromium": 6,
     "webkit phone": 10,
     "firefox": 14
   },
@@ -287,9 +286,12 @@
     "files chromium indexeddb": 5,
     "files webkit": 7,
     "not downloaded": 2,
-    "private window": 2,
-    "data chromium indexeddb": 52,
-    "moving": 19
+    "no webassembly": 2,
+    "data chromium indexeddb": 14,
+    "data firefox indexeddb": 30,
+    "data webkit indexeddb": 14,
+    "files firefox indexeddb": 9,
+    "files webkit indexeddb": 7
   },
   "theme": {
     "chromium": 6,

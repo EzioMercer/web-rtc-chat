@@ -12,8 +12,6 @@ import type { AppThunk } from '../../store.ts';
 import { afterUnlock } from './afterUnlock.ts';
 import { errorMessage } from './errorMessage.ts';
 import { loadSavedChats } from './loadSavedChats.ts';
-import { moveSavedData } from './moveSavedData.ts';
-import { moveSavedFiles } from './moveSavedFiles.ts';
 import { ProtectionMode } from '../../../core/identity/types.ts';
 
 // `quiet`: the passkey asked for on its own when the app opens. If that fails (the browser wants a tap first, or the
@@ -23,7 +21,6 @@ export const unlockApp = (passphrase?: string, quiet = false): AppThunk<Promise<
 
   try {
     dispatch(contactsLoaded(await unlockIdentity(passphrase)));
-    await dispatch(moveSavedData());
     dispatch(settingsLoaded(await loadSettings()));
     dispatch(profileLoaded(await loadProfile()));
     await loadLastWorld();
@@ -36,6 +33,5 @@ export const unlockApp = (passphrase?: string, quiet = false): AppThunk<Promise<
 
   dispatch(unlocked(vault.mode ?? ProtectionMode.Device));
   dispatch(afterUnlock());
-  void dispatch(moveSavedFiles());
   removeLostContent().catch((err: unknown) => console.warn('Leftover files go after the next unlock', err));
 };

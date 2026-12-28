@@ -2,6 +2,7 @@ import path from 'node:path';
 import type { Clock } from './createClock.ts';
 import type { Databases } from './createDatabases.ts';
 import type { Network, Page } from './createNetwork.ts';
+import type { Workers } from './createWorkers.ts';
 import { MemoryBlob, MemoryCompression, MemoryDecompression, MemoryFile, MemoryResponse } from './files.ts';
 import { loadScript } from './loadScript.ts';
 import { MemoryCanvas, PHOTO } from './pictures.ts';
@@ -28,6 +29,8 @@ export type Machine = {
   film: Film;
 };
 
+export type Around = { clock: Clock; network: Network; databases: Databases; workers: Workers };
+
 // The world's time as a test begins.
 export const START = Date.UTC(2026, 2, 2, 12, 0, 0, 1);
 
@@ -45,7 +48,10 @@ const storageArea = () => {
 
 // Opens the app on `machine`: a page with its own copy of all the app's code, and a browser around it as far as the
 // app needs one without its screens.
-export const createPage = async (machine: Machine, clock: Clock, network: Network, databases: Databases) => {
+export const createPage = async (
+  machine: Machine,
+  { clock, network, databases, workers }: Around,
+) => {
   const page: Page = { alive: true, device: machine.name, online: machine.isOnline };
   const began = clock.now();
   const database = databases.forPage(machine.storage, page, () => machine.full);
@@ -186,7 +192,7 @@ export const createPage = async (machine: Machine, clock: Clock, network: Networ
     ...timers,
     setImmediate: undefined,
     process: undefined,
-    console: { error: say, warn: say, log: say, info: say },
+    console: { error: say, warn: say, log: say, info: say, debug: say },
     URL: PageUrl,
     Blob: MemoryBlob,
     File: MemoryFile,
@@ -200,15 +206,15 @@ export const createPage = async (machine: Machine, clock: Clock, network: Networ
     fetch: ask,
     getComputedStyle: () => ({ getPropertyValue: () => '' }),
     RTCPeerConnection: network.peerFor(page),
-    // The app does without them: the database is IndexedDB then, and files are worked on by the page itself.
-    Worker: undefined,
     WebSocket: undefined,
     testPool: network.poolFor(page),
   };
-  const run = await loadScript<App>(path.join(import.meta.dirname, 'app.ts'), Object.keys(globals));
+  const helpers = workers.forPage({ globals, storage: machine.storage, isFull: () => machine.full });
+  const everything = { ...globals, Worker: helpers.Worker };
+  const run = await loadScript<App>(path.join(import.meta.dirname, 'app.ts'), Object.keys(everything));
 
   return {
-    app: run(...Object.values(globals)),
+    app: run(...Object.values(everything)),
     // A browser event of the page: 'online', 'pagehide', …
     tell: (type: string) => window.dispatchEvent(new Event(type)),
     show: (visible: boolean) => {
@@ -220,6 +226,7 @@ export const createPage = async (machine: Machine, clock: Clock, network: Networ
     // The page is gone at once, like a tab closed or an app killed.
     leave: () => {
       page.alive = false;
+      helpers.leave();
       database.leave();
       network.changed();
     },

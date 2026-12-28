@@ -24,9 +24,6 @@ Only open items. Everything done is described in the README.
   confirmed, even if asked. A broken upload goes on from the first unconfirmed piece at the next connection, and a
   contact whose app never confirms wastes at most a few pieces, not the whole file again and again. The
   half-received file is kept across connections and reloads; a zipped file starts over (it is small).
-- [ ] Without WebAssembly (Apple's Lockdown Mode) the passphrase and backups don't work: Argon2id is WebAssembly
-  (hash-wasm), so opening or making a backup says "WebAssembly is not supported". A JavaScript Argon2id (slower), or
-  saying so plainly and hiding what can't work.
 - [ ] Getting a file back when ours is lost: from our own backup (restoring it over the same chat doesn't bring back a
   file whose message is still there), or from a contact who still has it.
 - [ ] A backup restored on a new device reaches every contact: today not those we connected with after making it (the

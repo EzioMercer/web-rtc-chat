@@ -19,7 +19,6 @@ const initialState: AppState = {
   languages: [],
   languageLoading: null,
   languageFailed: null,
-  filesMoving: null,
   clockOff: null,
 };
 
@@ -60,9 +59,6 @@ const appSlice = createSlice({
     errorCleared: (state) => {
       state.error = null;
     },
-    filesMovingChanged: (state, { payload }: PayloadAction<AppState['filesMoving']>) => {
-      state.filesMoving = payload;
-    },
     pausedChanged: (state, { payload }: PayloadAction<boolean>) => {
       state.paused = payload;
     },
@@ -102,7 +98,6 @@ export const {
   busyStarted,
   failed,
   errorCleared,
-  filesMovingChanged,
   pausedChanged,
   onlineChanged,
   languageChanged,

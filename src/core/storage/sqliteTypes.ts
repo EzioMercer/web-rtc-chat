@@ -1,5 +1,6 @@
 import type { Shelf } from '../chat/Shelf.ts';
 import type { BlobRow, Change, ChatInfoRow, MessageRow, SavedAttachment, ValueName } from './engineTypes.ts';
+import type { StorePlace } from './StorePlace.ts';
 
 // What the page asks the SQLite worker (see sqliteWorker). Sent as numbers between the page and the worker only.
 export enum SqliteOp {
@@ -13,21 +14,21 @@ export enum SqliteOp {
   MapPiece = 7,
   Write = 8,
   Close = 9,
-  Wipe = 10,
-  ChatInfo = 11,
-  MessagesBefore = 12,
-  MessagesAfter = 13,
-  MessagesById = 14,
-  MessageFrom = 15,
-  MessageCount = 16,
-  ShelfBefore = 17,
-  Thumb = 18,
-  ShelfAfter = 19,
-  ShelfCount = 20,
+  ChatInfo = 10,
+  MessagesBefore = 11,
+  MessagesAfter = 12,
+  MessagesById = 13,
+  MessageFrom = 14,
+  MessageCount = 15,
+  ShelfBefore = 16,
+  Thumb = 17,
+  ShelfAfter = 18,
+  ShelfCount = 19,
 }
 
 export type SqliteRequest =
-  | { op: SqliteOp.Open; key: string }
+  // `fresh`: a new database; otherwise one must be there.
+  | { op: SqliteOp.Open; key: string; place: StorePlace; fresh: boolean }
   | { op: SqliteOp.Value; name: ValueName }
   | { op: SqliteOp.Chats }
   | { op: SqliteOp.LastMessages; chat: string; limit: number }
@@ -46,14 +47,22 @@ export type SqliteRequest =
   | { op: SqliteOp.MapPiece; id: string }
   | { op: SqliteOp.Write; changes: Change[] }
   | { op: SqliteOp.Close }
-  | { op: SqliteOp.Wipe }
   | { op: SqliteOp.ChatInfo };
 
 export type SqliteAnswer = null | number | string | string[] | MessageRow | MessageRow[] | ChatInfoRow[]
-  | SavedAttachment[] | BlobRow[]
-  | Uint8Array<ArrayBuffer> | { persistent: boolean };
+  | SavedAttachment[] | BlobRow[] | Uint8Array<ArrayBuffer>;
 
 export type SqliteMessage = { id: number; request: SqliteRequest };
 
+// Why SQLite's own code didn't start.
+export enum SqliteTrouble {
+  // It couldn't be downloaded.
+  NotDownloaded = 0,
+  // The browser refuses to run it (WebAssembly).
+  Refused = 1,
+}
+
 // `code`: SQLite's result code, when it gave one.
-export type SqliteReply = { id: number; answer: SqliteAnswer } | { id: number; error: string; code?: number };
+export type SqliteFailure = { error: string; code?: number; trouble?: SqliteTrouble };
+
+export type SqliteReply = { id: number } & ({ answer: SqliteAnswer } | SqliteFailure);

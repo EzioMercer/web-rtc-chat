@@ -5,6 +5,7 @@ import { unseal } from '../crypto/unseal.ts';
 import type { Contact } from '../contacts/types.ts';
 import type { ProfileState } from '../profile/types.ts';
 import type { SettingsState } from '../settings/types.ts';
+import { checkWasm } from '../storage/checkWasm.ts';
 import { data } from '../storage/data.ts';
 import { early } from '../storage/early.ts';
 import { kv } from '../storage/kv.ts';
@@ -29,6 +30,10 @@ export const changeProtection = async (
 ): Promise<boolean> => {
   if (!vault.vaultKey) {
     throw new Error('Identity is locked');
+  }
+
+  if (choice.mode !== ProtectionMode.Temporary) {
+    checkWasm('errors.noWasmSave');
   }
 
   const { key: wrapKey, meta: keyMeta } = await keyForChoice(choice);

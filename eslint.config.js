@@ -205,8 +205,9 @@ export default tseslint.config(
   },
   {
     // The encrypted SQLite (the saved data) is opened in one place: its worker, which runs only fixed statements.
+    // installIdbVfs, which the worker gives it to, only needs its types.
     files: ['src/**'],
-    ignores: ['src/core/storage/sqliteWorker.ts'],
+    ignores: ['src/core/storage/sqliteWorker.ts', 'src/core/storage/installIdbVfs.ts'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [{
         group: ['**/vendor/sqlite3mc/*'],

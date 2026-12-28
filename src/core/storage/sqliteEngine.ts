@@ -1,6 +1,16 @@
+import { MissingFile } from '../failure/MissingFile.ts';
+import { AppError } from '../i18n/AppError.ts';
 import { SQLITE_START_MS } from './config.ts';
 import type { BlobRow, ChatInfoRow, Engine, MessageRow, SavedAttachment } from './engineTypes.ts';
-import { type SqliteAnswer, SqliteOp, type SqliteReply, type SqliteRequest } from './sqliteTypes.ts';
+import {
+  type SqliteAnswer,
+  type SqliteFailure,
+  SqliteOp,
+  type SqliteReply,
+  type SqliteRequest,
+  SqliteTrouble,
+} from './sqliteTypes.ts';
+import type { StorePlace } from './StorePlace.ts';
 
 type Waiting = { resolve: (answer: SqliteAnswer) => void; reject: (err: Error) => void };
 
@@ -16,6 +26,16 @@ const stop = (err = new Error('Saved data: SQLite stopped')) => {
   worker = null;
 };
 
+const failed = ({ error, code, trouble }: SqliteFailure): Error => {
+  const err = Object.assign(new Error(error), { code });
+
+  if (trouble === undefined) {
+    return err;
+  }
+
+  return trouble === SqliteTrouble.Refused ? new AppError('errors.noWasm') : new MissingFile(err);
+};
+
 // The worker starts with the first request (temporary identities never load SQLite).
 const start = (): Worker => {
   if (worker) {
@@ -29,19 +49,15 @@ const start = (): Worker => {
 
     waiting.delete(data.id);
 
-    if (!entry) {
-      return;
-    }
-
     if ('error' in data) {
-      entry.reject(Object.assign(new Error(data.error), { code: data.code }));
+      entry?.reject(failed(data));
     } else {
-      entry.resolve(data.answer);
+      entry?.resolve(data.answer);
     }
   };
   started.onerror = (event) => {
     event.preventDefault();
-    stop(new Error(`Saved data: SQLite could not start (${event.message || 'worker error'})`));
+    stop(new MissingFile(new Error(`SQLite's worker could not start (${event.message || 'worker error'})`)));
   };
   worker = started;
 
@@ -59,15 +75,20 @@ const ask = <T extends SqliteAnswer>(request: SqliteRequest, transfer: Transfera
 // The SQLite engine (see sqliteWorker), one request at a time. A failed request rejects with SQLite's result code
 // in `code`, when it gave one.
 export const sqliteEngine = {
-  // Whether SQLite can run here at all: WebAssembly (off in Apple's Lockdown Mode), workers and file storage.
-  possible: () => typeof WebAssembly === 'object' && typeof Worker === 'function'
-    && typeof navigator.storage?.getDirectory === 'function',
-  // Opens (or creates) the database with `key` (64 hex digits). No answer in time: the worker is stopped.
-  open: async (key: string): Promise<Engine> => {
-    const timer = setTimeout(() => stop(new Error('Saved data: SQLite did not start in time')), SQLITE_START_MS);
+  // Opens the database in `place` with `key` (64 hex digits); `fresh` makes a new one. When SQLite itself can't start,
+  // or gives no answer in time, it rejects with MissingFile (not downloaded) or errors.noWasm (the browser refuses
+  // it), and the next try starts from the beginning.
+  open: async (key: string, place: StorePlace, fresh: boolean): Promise<Engine> => {
+    const timer = setTimeout(
+      () => stop(new MissingFile(new Error('SQLite did not start in time'))),
+      SQLITE_START_MS,
+    );
 
     try {
-      await ask({ op: SqliteOp.Open, key });
+      await ask({ op: SqliteOp.Open, key, place, fresh });
+    } catch (err) {
+      stop();
+      throw err;
     } finally {
       clearTimeout(timer);
     }

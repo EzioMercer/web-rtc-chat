@@ -31,7 +31,10 @@ const refuse = (transaction: IDBTransaction) => {
     store.put = (...what) => {
       const request = put(...what);
 
-      request.addEventListener('success', () => transaction.abort());
+      request.addEventListener('success', () => {
+        transaction.abort();
+        Object.assign(transaction, { error: new DOMException('No room', 'QuotaExceededError') });
+      });
 
       return request;
     };

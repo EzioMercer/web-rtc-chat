@@ -1,18 +1,19 @@
-// The saved data (see core/storage/data): SQLite in Chromium, Firefox and WebKit, IndexedDB where SQLite can't run
-// (WebAssembly off, as in Apple's Lockdown Mode: Chromium's --jitless; SQLite not downloaded; WebKit's private window).
-// Messages, ids, chats and a contact's name shaped like SQL and HTML attacks are saved, shown as plain text and come
-// back the same after a reload; deleting one leaves the rest. The places that keep a chat in order
-// (planMessageWrites). The SQLite worker refuses bad requests without writing anything; NULs and SQL inside ids and
-// chats are kept as values. Nothing readable is on disk or in IndexedDB, and kv keeps only what unlock needs. A key
-// that doesn't open the file, or SQLite not loading, stops the unlock with a note, and the data is back once it
-// loads. A temporary identity never starts either engine. A file made by an older SQLite version still opens. Data
-// saved in IndexedDB moves to SQLite once it loads: Cancel and a closed tab stop it, the next unlock goes on.
+// The saved data (see core/storage/data): SQLite in Chromium, Firefox and WebKit, its file in the browser's file
+// storage, or in IndexedDB where it gives none (private windows of Safari and Firefox). Messages, ids, chats and a
+// contact's name shaped like SQL and HTML attacks are saved, shown as plain text and come back the same after a reload;
+// deleting one leaves the rest. The places that keep a chat in order (planMessageWrites). The SQLite worker refuses bad
+// requests without writing anything; NULs and SQL inside ids and chats are kept as values. Nothing readable is on disk
+// or in IndexedDB, and kv keeps only what unlock needs. A key that doesn't open the file, or SQLite not downloaded,
+// stops the unlock with a note, and the data is back once it can be opened. A temporary identity never starts SQLite.
+// Without WebAssembly (as in Apple's Lockdown Mode) the app says that nothing can be saved, and Temporary works. A file
+// made by an older SQLite version still opens.
 //   npm run e2e -- storage
 // MAKE_FIXTURE=1 writes the old version's file anew (only when the SQLite in src/vendor is the version the file is
 // named after).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright';
 import { APP_URL, ORIGIN } from './lib/address.mjs';
+import { noFileStorage } from './lib/noFileStorage.mjs';
 import { pause } from './lib/pause.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { newContext } from './newContext.mjs';
@@ -21,9 +22,11 @@ import { report } from './report.mjs';
 const ENGINES = { chromium, firefox, webkit };
 // No WebAssembly (and no JIT), as in Apple's Lockdown Mode.
 const NO_WASM = { args: ['--js-flags=--jitless'] };
-const SQLITE = 1;
+// StorePlace: where SQLite's file is.
+const FILES = 1;
 const INDEXED_DB = 0;
 const NOT_OPENED = 'Saved data couldn\'t be opened on this device. Reload the app to try again.';
+const NOT_DOWNLOADED = 'A part of the app couldn\'t be downloaded';
 
 // A database saved by an older SQLite3 Multiple Ciphers, with the app's encryption settings.
 const FIXTURE = new URL('./fixtures/sqlite3mc-2.7.1.db', import.meta.url);
@@ -270,10 +273,10 @@ const pageChecks = page => page.evaluate(async () => {
 
   await data.write([
     { type: 6, blob: { id: 'thumbed', size: 1, count: 1, hash: 'ab'.repeat(32) } },
-    { type: 13, blob: 'thumbed', bytes: small('small') },
+    { type: 12, blob: 'thumbed', bytes: small('small') },
   ]);
   check(await thumb('thumbed') === 'small', 'a small picture read back');
-  await data.write([{ type: 13, blob: 'thumbed', bytes: small('smaller') }]);
+  await data.write([{ type: 12, blob: 'thumbed', bytes: small('smaller') }]);
   check(await thumb('thumbed') === 'smaller', 'made again: the new one');
   await data.write([{ type: 7, id: 'thumbed' }]);
   check(await data.thumb('thumbed') === null, 'deleted with its content');
@@ -510,8 +513,20 @@ const planChecks = page => page.evaluate(async () => {
   return results;
 });
 
-// SQL-shaped values taken as plain values by either engine, and (SQLite) requests the worker must refuse.
-const valueChecks = (page, { key, sqlite }) => page.evaluate(async ({ key, sqlite }) => {
+// Keys the worker must refuse, asked while the data is open. A failed open stops SQLite, so the page is reloaded after.
+const badKeys = (page, place) => page.evaluate(async (place) => {
+  const { sqliteEngine } = await import('/web-rtc-chat/src/core/storage/sqliteEngine.ts');
+  const taken = [];
+
+  for (const bad of ['\' OR 1=1 --', 'A'.repeat(64), 'a'.repeat(63), `${'a'.repeat(64)}'`, `${'a'.repeat(63)}\n`]) {
+    await sqliteEngine.open(bad, place, false).then(() => taken.push(bad), () => undefined);
+  }
+
+  return taken;
+}, place);
+
+// SQL-shaped values taken as plain values, and requests the worker must refuse.
+const valueChecks = (page, key) => page.evaluate(async (key) => {
   const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
   const results = [];
 
@@ -531,53 +546,43 @@ const valueChecks = (page, { key, sqlite }) => page.evaluate(async ({ key, sqlit
 
   const hash = 'ab'.repeat(32);
 
-  if (sqlite) {
-    const { sqliteEngine } = await import('/web-rtc-chat/src/core/storage/sqliteEngine.ts');
+  const badWrites = [
+    ['a chat too long', [put('x'.repeat(65), [row('a')])]],
+    ['an empty chat', [put('', [row('a')])]],
+    ['a chat that is no text', [put(5, [row('a')])]],
+    ['an empty id', [put('bad', [row('')])]],
+    ['an id too long', [put('bad', [row('x'.repeat(257))])]],
+    ['a place that is no number', [put('bad', [row('a', { pos: Number.NaN })])]],
+    ['an endless place', [put('bad', [row('a', { pos: Infinity })])]],
+    ['a time with a fraction', [put('bad', [row('a', { at: 1.5 })])]],
+    ['lists that are no number', [put('bad', [row('a', { shelves: '1); DROP TABLE messages; --' })])]],
+    ['a small picture that is no bytes', [put('bad', [row('a')]), { type: 12, blob: 'b', bytes: 'x' }]],
+    ['data that is no text', [put('bad', [row('a', { data: 5 })])]],
+    ['a good row then a bad one', [put('bad', [row('a'), row('b', { pos: 'x' })])]],
+    ['a good row and a bad delete', [put('bad', [row('a')]), { type: 2, chat: 'bad', ids: [7] }]],
+    ['rows that are no list', [put('bad', 'rows')]],
+    ['an unknown change', [put('bad', [row('a')]), { type: 99 }]],
+    ['an unknown value', [put('bad', [row('a')]), { type: 0, name: 77, value: '1' }]],
+    ['a value that is no text', [put('bad', [row('a')]), { type: 0, name: 4, value: {} }]],
+    ['a file size below 0', [put('bad', [row('a')]), { type: 6, blob: { id: 'b', size: -1, count: 0, hash } }]],
+    ['a fingerprint that is no hash', [
+      put('bad', [row('a')]),
+      { type: 6, blob: { id: 'b', size: 1, count: 1, hash: 'x'.repeat(64) } },
+    ]],
+    ['a map piece that is no bytes', [put('bad', [row('a')]), { type: 8, id: 'm', bytes: 'x' }]],
+  ];
 
-    for (const bad of ['\' OR 1=1 --', 'A'.repeat(64), 'a'.repeat(63), `${'a'.repeat(64)}'`, `${'a'.repeat(63)}\n`]) {
-      ok(await refused(sqliteEngine.open(bad)), `a bad key refused: ${JSON.stringify(bad.slice(0, 12))}`);
-    }
+  for (const [what, changes] of badWrites) {
+    ok(await refused(data.write(changes)), `refused: ${what}`);
+  }
 
-    ok(await count(key) === realRows, 'after the bad keys the data is still open and unchanged');
+  ok(await count('bad') === 0, 'a refused write wrote nothing');
+  ok(await refused(data.lastMessages('x'.repeat(65), 5000)), 'reading a bad chat refused');
 
-    const badWrites = [
-      ['a chat too long', [put('x'.repeat(65), [row('a')])]],
-      ['an empty chat', [put('', [row('a')])]],
-      ['a chat that is no text', [put(5, [row('a')])]],
-      ['an empty id', [put('bad', [row('')])]],
-      ['an id too long', [put('bad', [row('x'.repeat(257))])]],
-      ['a place that is no number', [put('bad', [row('a', { pos: Number.NaN })])]],
-      ['an endless place', [put('bad', [row('a', { pos: Infinity })])]],
-      ['a time with a fraction', [put('bad', [row('a', { at: 1.5 })])]],
-      ['lists that are no number', [put('bad', [row('a', { shelves: '1); DROP TABLE messages; --' })])]],
-      ['a small picture that is no bytes', [put('bad', [row('a')]), { type: 13, blob: 'b', bytes: 'x' }]],
-      ['data that is no text', [put('bad', [row('a', { data: 5 })])]],
-      ['a good row then a bad one', [put('bad', [row('a'), row('b', { pos: 'x' })])]],
-      ['a good row and a bad delete', [put('bad', [row('a')]), { type: 2, chat: 'bad', ids: [7] }]],
-      ['rows that are no list', [put('bad', 'rows')]],
-      ['an unknown change', [put('bad', [row('a')]), { type: 99 }]],
-      ['an unknown value', [put('bad', [row('a')]), { type: 0, name: 77, value: '1' }]],
-      ['a value that is no text', [put('bad', [row('a')]), { type: 0, name: 4, value: {} }]],
-      ['a file size below 0', [put('bad', [row('a')]), { type: 6, blob: { id: 'b', size: -1, count: 0, hash } }]],
-      ['a fingerprint that is no hash', [
-        put('bad', [row('a')]),
-        { type: 6, blob: { id: 'b', size: 1, count: 1, hash: 'x'.repeat(64) } },
-      ]],
-      ['a map piece that is no bytes', [put('bad', [row('a')]), { type: 8, id: 'm', bytes: 'x' }]],
-    ];
-
-    for (const [what, changes] of badWrites) {
-      ok(await refused(data.write(changes)), `refused: ${what}`);
-    }
-
-    ok(await count('bad') === 0, 'a refused write wrote nothing');
-    ok(await refused(data.lastMessages('x'.repeat(65), 5000)), 'reading a bad chat refused');
-
-    for (const bad of [4, -1, 0.5, '0', '0 OR 1=1', 'constructor', null]) {
-      ok(await refused(data.shelfBefore(key, bad, null, 50)), `reading a list there isn't refused: ${bad}`);
-      ok(await refused(data.shelfAfter(key, bad, null, 50)), `nor from its start: ${bad}`);
-      ok(await refused(data.shelfCount(key, bad, 0, null)), `nor counting it: ${bad}`);
-    }
+  for (const bad of [4, -1, 0.5, '0', '0 OR 1=1', 'constructor', null]) {
+    ok(await refused(data.shelfBefore(key, bad, null, 50)), `reading a list there isn't refused: ${bad}`);
+    ok(await refused(data.shelfAfter(key, bad, null, 50)), `nor from its start: ${bad}`);
+    ok(await refused(data.shelfCount(key, bad, 0, null)), `nor counting it: ${bad}`);
   }
 
   const sneaky = '\' OR \'1\'=\'1';
@@ -610,7 +615,7 @@ const valueChecks = (page, { key, sqlite }) => page.evaluate(async ({ key, sqlit
   await data.write([{ type: 3, chat: sneakier }, { type: 3, chat: 'plain' }]);
 
   return results;
-}, { key, sqlite });
+}, key);
 
 // Opens (or, with no file, makes) a database with the app's version of SQLite and its encryption settings, in a file
 // pool of its own.
@@ -703,16 +708,35 @@ const oldVersion = async (engine) => {
   await browser.close();
 };
 
-// One engine's whole run. `wasm` false: WebAssembly is off, so the data goes to IndexedDB.
-const run = async (engine, { wasm = true } = {}) => {
-  const label = wasm ? engine : `${engine}, no WebAssembly`;
+// A window of `engine`: one with file storage, or (`place` INDEXED_DB) like a private window without it. WebKit's
+// ordinary test context and Firefox's private windows really give none (see newContext); Chromium's always do.
+const openWindow = async (engine, place, options = {}) => {
+  const isPrivate = place === INDEXED_DB;
+  const browser = await ENGINES[engine].launch(isPrivate && engine === 'firefox'
+    ? { firefoxUserPrefs: { 'browser.privatebrowsing.autostart': true } }
+    : {});
+  const context = isPrivate ? await browser.newContext(options) : await newContext(browser, options);
+
+  if (isPrivate && engine === 'chromium') {
+    await noFileStorage(context);
+  }
+
+  return { browser, context };
+};
+
+const PLACE_NAMES = { [FILES]: '', [INDEXED_DB]: ', no file storage' };
+
+// One engine's whole run.
+const run = async (engine, place = FILES) => {
+  const label = `${engine}${PLACE_NAMES[place]}`;
 
   section(label);
 
-  const browser = await ENGINES[engine].launch(wasm ? {} : NO_WASM);
-  const context = await newContext(browser, { viewport: { width: 1000, height: 800 }, locale: 'en-GB' });
+  const { browser, context } = await openWindow(engine, place, {
+    viewport: { width: 1000, height: 800 },
+    locale: 'en-GB',
+  });
   const page = await context.newPage();
-  const expected = wasm ? SQLITE : INDEXED_DB;
 
   page.on('pageerror', err => note(`[${label}] page error: ${err.message}`));
 
@@ -720,7 +744,7 @@ const run = async (engine, { wasm = true } = {}) => {
 
   const kv = await kvOf(page);
 
-  check(kv.store === expected, `[${label}] saved in ${wasm ? 'SQLite' : 'IndexedDB'} (${kv.store})`);
+  check(kv.store === place, `[${label}] saved in ${place === FILES ? 'the file storage' : 'IndexedDB'} (${kv.store})`);
 
   const key = await seed(page);
   const saved = await chatOf(page, key);
@@ -760,11 +784,18 @@ const run = async (engine, { wasm = true } = {}) => {
 
   check(same(afterDelete, saved.filter(m => m.id !== OUR_IDS[1])), `[${label}] a deleted one stays deleted`);
 
+  const taken = await badKeys(page, place);
+
+  check(taken.length === 0, `[${label}] bad keys refused (${JSON.stringify(taken)})`);
+  await page.reload();
+  await unlocked(page);
+  check(same(await chatOf(page, key), afterDelete), `[${label}] and the data is as it was`);
+
   for (const { pass, what } of await planChecks(page)) {
     check(pass, `[${label}] ${what}`);
   }
 
-  for (const { pass, what } of await valueChecks(page, { key, sqlite: wasm })) {
+  for (const { pass, what } of await valueChecks(page, key)) {
     check(pass, `[${label}] ${what}`);
   }
 
@@ -780,16 +811,19 @@ const run = async (engine, { wasm = true } = {}) => {
   const files = (device?.files ?? []).filter(file => file.size > 0);
   const records = device?.records ?? [];
 
-  if (wasm) {
+  if (place === FILES) {
     check(files.reduce((sum, file) => sum + file.size, 0) > 100000, `[${label}] the database is on disk (${
       files.map(file => `${file.path} ${file.size}`).join(', ')})`);
     check(!records.some(record => record.db === 'web-rtc-chat-data'), `[${label}] nothing in IndexedDB's data`);
   } else {
     check(files.length === 0, `[${label}] nothing in the file storage`);
 
-    const inData = records.filter(record => record.db === 'web-rtc-chat-data').length;
+    const blocks = records.filter(record => record.db === 'web-rtc-chat-data');
 
-    check(inData > NASTY.length, `[${label}] the data is in IndexedDB (${inData} records)`);
+    check(
+      blocks.length > 25 && blocks.every(({ text }) => text.length === 4096),
+      `[${label}] the database is in IndexedDB, in blocks (${blocks.length})`,
+    );
   }
 
   for (const secret of SECRETS) {
@@ -797,49 +831,47 @@ const run = async (engine, { wasm = true } = {}) => {
       || record.key.includes(secret)), `[${label}] "${secret}" can't be read on the device`);
   }
 
-  if (wasm) {
-    // A key that doesn't open the file: the unlock stops and says so; the right one opens it again.
-    await page.goto(APP_URL);
-    await unlocked(page);
+  // A key that doesn't open the file: the unlock stops and says so; the right one opens it again.
+  await page.goto(APP_URL);
+  await unlocked(page);
 
-    const rightKey = await page.evaluate(async () => {
-      const { kv } = await import('/web-rtc-chat/src/core/storage/kv.ts');
-      const { seal } = await import('/web-rtc-chat/src/core/crypto/seal.ts');
-      const { vault } = await import('/web-rtc-chat/src/core/identity/vault.ts');
-      const right = await kv.get('dbkey');
+  const rightKey = await page.evaluate(async () => {
+    const { kv } = await import('/web-rtc-chat/src/core/storage/kv.ts');
+    const { seal } = await import('/web-rtc-chat/src/core/crypto/seal.ts');
+    const { vault } = await import('/web-rtc-chat/src/core/identity/vault.ts');
+    const right = await kv.get('dbkey');
 
-      await kv.set('dbkey', await seal(vault.vaultKey, crypto.getRandomValues(new Uint8Array(32))));
+    await kv.set('dbkey', await seal(vault.vaultKey, crypto.getRandomValues(new Uint8Array(32))));
 
-      return right;
-    });
+    return right;
+  });
 
+  await page.reload();
+  await page.getByText(NOT_OPENED).waitFor({ timeout: 60000 });
+  check(true, `[${label}] another key: the unlock stops and says so`);
+  await page.evaluate(async (right) => {
+    const { kv } = await import('/web-rtc-chat/src/core/storage/kv.ts');
+
+    await kv.set('dbkey', right);
+  }, rightKey);
+  await page.getByRole('button', { name: 'Unlock' }).click();
+  await unlocked(page);
+  check(same(await chatOf(page, key), afterDelete), `[${label}] the right key: all of it back`);
+
+  // SQLite not downloaded: the unlock says so, and the next try gets it. (Playwright's WebKit doesn't stop a worker's
+  // requests, so it can't be made to fail there.)
+  if (engine !== 'webkit') {
+    await context.route('**/*.wasm*', route => route.abort());
     await page.reload();
-    await page.getByText(NOT_OPENED).waitFor({ timeout: 60000 });
-    check(true, `[${label}] another key: the unlock stops and says so`);
-    await page.evaluate(async (right) => {
-      const { kv } = await import('/web-rtc-chat/src/core/storage/kv.ts');
-
-      await kv.set('dbkey', right);
-    }, rightKey);
+    await page.getByText(NOT_DOWNLOADED).waitFor({ timeout: 60000 });
+    check(true, `[${label}] SQLite not downloaded: the unlock stops and says so`);
+    await context.unroute('**/*.wasm*');
     await page.getByRole('button', { name: 'Unlock' }).click();
     await unlocked(page);
-    check(same(await chatOf(page, key), afterDelete), `[${label}] the right key: all of it back`);
-
-    // SQLite can't load (its file not downloaded): the same. (Playwright's WebKit doesn't stop a worker's requests,
-    // so it can't be made to fail there.)
-    if (engine !== 'webkit') {
-      await context.route('**/*.wasm*', route => route.abort());
-      await page.reload();
-      await page.getByText(NOT_OPENED).waitFor({ timeout: 60000 });
-      check(true, `[${label}] SQLite not loaded: the unlock stops and says so`);
-      await context.unroute('**/*.wasm*');
-      await page.reload();
-      await unlocked(page);
-      check(same(await chatOf(page, key), afterDelete), `[${label}] loaded again: all of it back`);
-    }
+    check(same(await chatOf(page, key), afterDelete), `[${label}] loaded again: all of it back`);
   }
 
-  // A temporary identity saves nothing: neither engine starts.
+  // A temporary identity saves nothing: SQLite never starts.
   const temporary = await browser.newContext();
   const tempPage = await temporary.newPage();
   let started = false;
@@ -859,7 +891,7 @@ const run = async (engine, { wasm = true } = {}) => {
   await browser.close();
 };
 
-// SQLite not downloaded when an identity is made: it is saved in IndexedDB at once, and stays there.
+// SQLite not downloaded when an identity is made: the setup says so, saves nothing, and the next try gets it.
 const notDownloaded = async () => {
   section('chromium, SQLite not downloaded');
 
@@ -870,10 +902,19 @@ const notDownloaded = async () => {
 
   const page = await context.newPage();
   const began = Date.now();
+  const create = page.getByRole('button', { name: 'Create my identity' });
 
-  await start(page);
-  check(Date.now() - began < 15000, `IndexedDB used at once (${Date.now() - began} ms)`);
-  check((await kvOf(page)).store === INDEXED_DB, 'saved in IndexedDB');
+  await page.goto(APP_URL);
+  await page.getByText('No protection', { exact: true }).click();
+  await create.click();
+  await page.getByText(NOT_DOWNLOADED).waitFor({ timeout: 30000 });
+  check(Date.now() - began < 15000, `it says so soon (${Date.now() - began} ms)`);
+  check(!(await kvOf(page)).keys.includes('meta'), 'no identity is saved');
+
+  await context.unroute('**/*.wasm*');
+  await create.click();
+  await unlocked(page);
+  check((await kvOf(page)).store === FILES, 'the next try makes it');
 
   const key = await seed(page);
 
@@ -883,83 +924,30 @@ const notDownloaded = async () => {
   await browser.close();
 };
 
-// A file of `size` random bytes in the chat, its small picture and a map piece, saved as the app saves them.
-const seedFile = (page, key, size) => page.evaluate(async ({ key, size }) => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const chat = await import('/web-rtc-chat/src/store/chat/chatSlice.ts');
-  const { memoryFiles } = await import('/web-rtc-chat/src/core/history/memoryFiles.ts');
-  const { memoryFileKey } = await import('/web-rtc-chat/src/core/history/memoryFileKey.ts');
-  const { historySaver } = await import('/web-rtc-chat/src/core/history/historySaver.ts');
-  const { saveFileBytes } = await import('/web-rtc-chat/src/core/history/saveFileBytes.ts');
-  const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
+// WebAssembly turned off: nothing can be saved, with a passphrase or without protection. The setup says so and saves
+// nothing, and a temporary identity works.
+const noWasm = async () => {
+  section('chromium, no WebAssembly');
 
-  const bytes = new Uint8Array(size);
+  const browser = await chromium.launch(NO_WASM);
+  const page = await (await browser.newContext()).newPage();
+  const create = page.getByRole('button', { name: 'Create my identity' });
 
-  for (let at = 0; at < size; at += 65536) {
-    crypto.getRandomValues(bytes.subarray(at, Math.min(size, at + 65536)));
-  }
+  await page.goto(APP_URL);
+  await page.getByText('No protection', { exact: true }).click();
+  await create.click();
+  await page.getByText('Nothing can be saved in this browser').waitFor({ timeout: 30000 });
+  check(!(await kvOf(page)).keys.includes('meta'), 'it says so, and no identity is saved');
 
-  const blob = new File([bytes], 'big.bin', { type: 'application/octet-stream' });
-  const id = 'file-1';
+  await page.getByText('Temporary', { exact: true }).click();
+  await create.click();
+  await unlocked(page);
 
-  memoryFiles.set(memoryFileKey(key, id), blob);
-  store.dispatch(chat.fileAdded({
-    key,
-    file: {
-      id,
-      from: 'me',
-      name: blob.name,
-      size,
-      mime: blob.type,
-      url: URL.createObjectURL(blob),
-      transferred: 0,
-      status: 0,
-      at: Date.now(),
-    },
-  }));
-  store.dispatch(chat.fileCompleted({ key, id, url: URL.createObjectURL(blob) }));
-  await saveFileBytes(key, id, blob);
-  await historySaver.flush();
-  await data.write([
-    { type: 8, id: 'piece-1', bytes: new TextEncoder().encode('a map piece') },
-    { type: 13, blob: (await data.attachments()).find(row => row.message === id).blob, bytes: bytes.slice(0, 9) },
-  ]);
-}, { key, size });
+  const key = await seed(page);
 
-// The chat's texts, the file's hash read back from storage, its small picture, its place on the files list and the map
-// piece.
-const contentOf = (page, key) => page.evaluate(async (key) => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const { loadFileBlob } = await import('/web-rtc-chat/src/core/history/loadFileBlob.ts');
-  const { memoryFiles } = await import('/web-rtc-chat/src/core/history/memoryFiles.ts');
-  const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
-
-  memoryFiles.clear();
-
-  const list = store.getState().chat[key]?.messages ?? [];
-  const file = list.find(m => m.kind === 1);
-  let hash;
-
-  try {
-    const blob = await loadFileBlob(key, file);
-
-    hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))]
-      .map(b => b.toString(16).padStart(2, '0')).join('');
-  } catch (err) {
-    hash = `error: ${err.message}`;
-  }
-
-  const piece = await data.mapPiece('piece-1');
-  const { blob } = (await data.attachments()).find(row => row.chat === key && row.message === 'file-1');
-
-  return {
-    texts: list.filter(m => m.kind !== 1).map(m => m.text),
-    hash,
-    thumb: [...await data.thumb(blob) ?? []].join(),
-    files: (await data.shelfBefore(key, 1, null, 50)).map(row => row.id).filter(id => id === 'file-1'),
-    map: piece && new TextDecoder().decode(piece),
-  };
-}, key);
+  check((await chatOf(page, key)).length === NASTY.length, 'a temporary identity works');
+  await browser.close();
+};
 
 // The IndexedDB databases the app has.
 const idbNames = page => page.evaluate(async () => (await indexedDB.databases()).map(db => db.name));
@@ -1052,23 +1040,18 @@ const deleteFile = (page, key, id) => page.evaluate(async ({ key, id }) => {
 }, { key, id });
 
 // The same content in three messages of two chats is saved once, with one row; each message reads it; it stays
-// while any of them does, and goes with the last. With SQLite it is one file named by a random id; its fingerprint
-// can't be read on the device.
-const filesOnce = async (engine, { wasm = true } = {}) => {
-  const label = wasm ? engine : `${engine}, no WebAssembly`;
+// while any of them does, and goes with the last. In the file storage it is one file named by a random id; its
+// fingerprint can't be read on the device.
+const filesOnce = async (engine, place = FILES) => {
+  const label = `${engine}${PLACE_NAMES[place]}`;
 
   section(`${label}: files kept once`);
 
-  const browser = await ENGINES[engine].launch(wasm ? {} : NO_WASM);
-  // WebKit's ordinary test context has no file storage (see newContext).
-  const context = wasm ? await newContext(browser) : await browser.newContext();
+  const { browser, context } = await openWindow(engine, place);
   const page = await context.newPage();
 
   await start(page);
-
-  const sqlite = (await kvOf(page)).store === SQLITE;
-
-  check(sqlite === wasm, `[${label}] saved in ${sqlite ? 'SQLite' : 'IndexedDB'}`);
+  check((await kvOf(page)).store === place, `[${label}] saved in the right place`);
 
   const a = await seed(page);
   const b = await seed(page);
@@ -1129,7 +1112,7 @@ const filesOnce = async (engine, { wasm = true } = {}) => {
   const fingerprints = last.blobs.map(row => row.hash);
   const device = await savedOnDevice(page);
 
-  if (sqlite) {
+  if (place === FILES) {
     const named = device.files.filter(file => file.path.startsWith('/files/'));
 
     check(
@@ -1137,6 +1120,8 @@ const filesOnce = async (engine, { wasm = true } = {}) => {
       `[${label}] one file on disk, named by its random id`,
       named.map(file => file.path).join(', '),
     );
+  } else {
+    check(device.files.length === 0, `[${label}] nothing in the file storage`);
   }
 
   const readable = hash => device.files.some(file => file.text.includes(hash))
@@ -1175,266 +1160,6 @@ const filesOnce = async (engine, { wasm = true } = {}) => {
   await browser.close();
 };
 
-// Slows the move down so it can be caught halfway: each SQLite write (the rows' move) and each batch of file pieces
-// copied is sent a moment late, and counted (a resumed move skips what was copied). `window.__slowRows = false` ends
-// the first; the big file's copies wait once `__copyGate` pieces of it were sent.
-const slowMove = context => context.addInitScript(() => {
-  const post = Worker.prototype.postMessage;
-
-  window.__rows = 0;
-  window.__pieces = 0;
-  window.__copyGate = 16;
-  window.__slowRows = true;
-  Worker.prototype.postMessage = function (message, ...rest) {
-    // SqliteOp.Write, to the SQLite worker.
-    if (window.__slowRows && message?.request?.op === 8 && message.request.changes) {
-      window.__rows += 1;
-      setTimeout(() => post.call(this, message, ...rest), 400);
-
-      return undefined;
-    }
-
-    // FileOp.Copy, to the file worker: only the big file's pieces are counted.
-    if (message?.request?.op === 6 && message.request.shape) {
-      const big = message.request.shape.size === 24 * 1024 * 1024;
-
-      const send = () => {
-        if (big && window.__pieces >= window.__copyGate) {
-          setTimeout(send, 100);
-
-          return;
-        }
-
-        window.__pieces += big ? message.request.count : 0;
-        post.call(this, message, ...rest);
-      };
-
-      setTimeout(send, 250);
-
-      return undefined;
-    }
-
-    return post.call(this, message, ...rest);
-  };
-});
-
-const BIG = 24 * 1024 * 1024;
-const MOVING = 'Moving saved data to faster storage';
-const MOVING_FILES = /^Moving files to faster storage/;
-
-// Whether this page's files are still moving, and whether the content of message `id` is all in its file yet.
-const moveState = (page, key, id) => page.evaluate(async ({ key, id }) => {
-  const { store } = await import('/web-rtc-chat/src/store/store.ts');
-  const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
-  const { fileStore } = await import('/web-rtc-chat/src/core/storage/fileStore.ts');
-
-  const attachment = (await data.attachments()).find(a => a.chat === key && a.message === id);
-  const row = attachment && (await data.blobs()).find(blob => blob.id === attachment.blob);
-  const inFile = row ? await fileStore.have({ blob: row.id, size: row.size, count: row.count }, 1) : -1;
-
-  return { moving: store.getState().app.filesMoving !== null, inFile: row ? inFile === row.count : false };
-}, { key, id });
-
-// Where the pieces of message `id`'s content are: how many in its file, how many still in IndexedDB.
-const piecesOf = (page, key, id) => page.evaluate(async ({ key, id }) => {
-  const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
-  const { fileStore } = await import('/web-rtc-chat/src/core/storage/fileStore.ts');
-
-  const attachment = (await data.attachments()).find(a => a.chat === key && a.message === id);
-  const row = (await data.blobs()).find(blob => blob.id === attachment.blob);
-  const inFile = await fileStore.have({ blob: row.id, size: row.size, count: row.count }, 1);
-  const db = await new Promise((resolve, reject) => {
-    const request = indexedDB.open('web-rtc-chat-files');
-
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-  const inIdb = await new Promise((resolve, reject) => {
-    const request = db.transaction('pieces').objectStore('pieces').count(IDBKeyRange.bound([row.id], [row.id, []]));
-
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-
-  db.close();
-
-  return { inFile, inIdb, count: row.count };
-}, { key, id });
-
-// Data saved in IndexedDB while SQLite couldn't load moves to SQLite once it can. First the rows and the map, behind
-// a progress screen: Cancel and a closed tab leave everything in IndexedDB, and the next unlock goes on. Then the
-// files, in the background with a small bar, 16 MB at a time, each batch deleted from IndexedDB once copied: every
-// file opens meanwhile (also one half moved), a new file is saved in its new place at once, a deleted one doesn't
-// come back, a closed tab goes on at the next unlock, and in the end both old databases are deleted.
-const moving = async () => {
-  section('chromium, moving from IndexedDB to SQLite');
-
-  const browser = await chromium.launch();
-  const context = await browser.newContext();
-
-  await context.route('**/*.wasm*', route => route.abort());
-  await slowMove(context);
-
-  const page = await context.newPage();
-
-  await start(page);
-
-  const key = await seed(page);
-
-  await seed(page);
-  await seed(page);
-  await seedFile(page, key, BIG);
-  await addFile(page, key, 'gone', 9, 6 * 1024 * 1024);
-
-  const before = await contentOf(page, key);
-
-  check(
-    (await kvOf(page)).store === INDEXED_DB && !before.hash.startsWith('error') && before.map === 'a map piece'
-    && before.thumb.length > 8 && before.files.length === 1,
-    'saved in IndexedDB, with files and a map piece',
-  );
-
-  // SQLite loads again: the rows move behind the screen.
-  await context.unroute('**/*.wasm*');
-  await page.reload();
-  await page.getByRole('alertdialog', { name: MOVING }).waitFor({ timeout: 60000 });
-  check(
-    await page.getByText('This happens once.', { exact: false }).isVisible(),
-    'the progress screen says what it is',
-  );
-  await page.waitForFunction(() => window.__rows >= 2, null, { timeout: 60000 });
-  await page.getByRole('button', { name: 'Cancel' }).click();
-  await unlocked(page);
-  check((await kvOf(page)).store === INDEXED_DB, 'Cancel: still in IndexedDB');
-  check(same(await contentOf(page, key), before), 'and everything is there');
-
-  // Next unlock: the tab closed halfway this time.
-  await page.reload();
-  await page.getByRole('alertdialog', { name: MOVING }).waitFor({ timeout: 60000 });
-  await page.waitForFunction(() => window.__rows >= 2, null, { timeout: 60000 });
-  check((await kvOf(page)).store === INDEXED_DB, 'a closed tab halfway: still in IndexedDB');
-  await page.close();
-
-  const page2 = await context.newPage();
-
-  await page2.goto(APP_URL);
-  await unlocked(page2);
-  await page2.getByRole('alertdialog', { name: MOVING }).waitFor({ state: 'detached', timeout: 120000 });
-  await page2.evaluate(() => {
-    window.__slowRows = false;
-  });
-  check((await kvOf(page2)).store === SQLITE, 'the next unlock finishes it: now SQLite');
-  check(!(await idbNames(page2)).includes('web-rtc-chat-data'), 'the old rows are deleted');
-
-  // The files follow in the background.
-  const bar = page2.getByText(MOVING_FILES);
-
-  await bar.waitFor({ timeout: 30000 });
-
-  const progress = page2.getByRole('progressbar', { name: 'Moving files' });
-
-  check(await progress.isVisible(), 'a small bar shows the files moving');
-  check((await moveState(page2, key, 'file-1')).moving, 'the files are moving');
-  check(same(await contentOf(page2, key), before), 'meanwhile every file opens, texts and map there too');
-
-  await addFile(page2, key, 'new', 5);
-
-  const added = await moveState(page2, key, 'new');
-
-  const addedText = JSON.stringify(added);
-
-  check(added.inFile && added.moving, `a new file is saved in its new place at once (${addedText})`);
-  await deleteFile(page2, key, 'gone');
-  await page2.waitForFunction(() => window.__pieces >= 16, null, { timeout: 60000 });
-
-  // The big file's first batch moves; the gate holds the rest.
-  const halfMoved = async () => (await piecesOf(page2, key, 'file-1')).inFile >= 16;
-
-  for (const end = Date.now() + 30000; !(await halfMoved()) && Date.now() < end;) {
-    await pause(200);
-  }
-
-  const half = await piecesOf(page2, key, 'file-1');
-
-  check(
-    half.inFile === 16 && half.inIdb === half.count - 16,
-    `a moved batch is deleted from IndexedDB: never saved twice (${JSON.stringify(half)})`,
-  );
-  check(same(await contentOf(page2, key), before), 'a file half moved opens whole');
-
-  const copied = await page2.evaluate(() => window.__pieces);
-
-  await page2.close();
-
-  // The next unlock goes on with the files.
-  const page3 = await context.newPage();
-
-  await page3.goto(APP_URL);
-  await unlocked(page3);
-  await page3.getByText(MOVING_FILES).waitFor({ timeout: 30000 });
-  await page3.getByText(MOVING_FILES).waitFor({ state: 'detached', timeout: 120000 });
-
-  const copied2 = await page3.evaluate(() => window.__pieces);
-  const pieces = BIG / 1024 / 1024;
-
-  check(
-    copied === 16 && copied + copied2 === pieces,
-    `the next unlock goes on from where it stopped: every piece copied once (${copied} + ${copied2})`,
-  );
-  check(!(await moveState(page3, key, 'file-1')).moving, 'then the bar goes');
-  check(
-    same(await contentOf(page3, key), before),
-    'everything moved: texts, the file, its small picture, the lists, the map piece',
-  );
-
-  const names = await idbNames(page3);
-
-  const oldGone = !names.includes('web-rtc-chat-files') && !names.includes('web-rtc-chat-data');
-
-  check(oldGone, 'both old databases are deleted');
-  await page3.reload();
-  await unlocked(page3);
-  await pause(1000);
-
-  const again = await page3.getByRole('alertdialog', { name: MOVING }).isVisible()
-    || await page3.getByText(MOVING_FILES).isVisible();
-
-  check(!again, 'and nothing moves again');
-  check(same(await contentOf(page3, key), before), 'kept after a reload');
-
-  const saved = await filesOf(page3, [[key, 'file-1'], [key, 'new']]);
-  const device = await savedOnDevice(page3);
-  const onDisk = device?.files.filter(file => file.path.startsWith('/files/')).map(file => file.path.slice(7)).sort();
-
-  check(
-    same(onDisk, saved.blobs.map(blob => blob.id).sort()) && saved.blobs.length === 2,
-    `the files are in SQLite's storage now, the deleted one not (${onDisk?.length} files, ${saved.blobs.length} rows)`,
-  );
-  check(!saved.hashes['file-1'].startsWith('error') && !saved.hashes.new.startsWith('error'), 'and they read back');
-  await browser.close();
-};
-
-// WebKit's private window (like a test context there): no file storage, so IndexedDB keeps the data for the
-// window's life, across reloads.
-const privateWindow = async () => {
-  section('webkit private window');
-
-  const browser = await webkit.launch();
-  const page = await (await browser.newContext()).newPage();
-
-  await start(page);
-  check((await kvOf(page)).store === INDEXED_DB, 'saved in IndexedDB');
-
-  const key = await seed(page);
-  const list = await chatOf(page, key);
-
-  check(list.length === NASTY.length && !list.some(m => m.notice), 'the messages are there, with no note');
-  await page.reload();
-  await unlocked(page);
-  check(same(await chatOf(page, key), list), 'and still there after a reload');
-  await browser.close();
-};
-
 await runParts({
   'old chromium': () => oldVersion('chromium'),
   'old firefox': () => oldVersion('firefox'),
@@ -1442,12 +1167,15 @@ await runParts({
   'data chromium': () => run('chromium'),
   'data firefox': () => run('firefox'),
   'data webkit': () => run('webkit'),
-  'data chromium indexeddb': () => run('chromium', { wasm: false }),
+  'data chromium indexeddb': () => run('chromium', INDEXED_DB),
+  'data firefox indexeddb': () => run('firefox', INDEXED_DB),
+  'data webkit indexeddb': () => run('webkit', INDEXED_DB),
   'files chromium': () => filesOnce('chromium'),
   'files firefox': () => filesOnce('firefox'),
   'files webkit': () => filesOnce('webkit'),
-  'files chromium indexeddb': () => filesOnce('chromium', { wasm: false }),
+  'files chromium indexeddb': () => filesOnce('chromium', INDEXED_DB),
+  'files firefox indexeddb': () => filesOnce('firefox', INDEXED_DB),
+  'files webkit indexeddb': () => filesOnce('webkit', INDEXED_DB),
   'not downloaded': notDownloaded,
-  'moving': moving,
-  'private window': privateWindow,
+  'no webassembly': noWasm,
 });

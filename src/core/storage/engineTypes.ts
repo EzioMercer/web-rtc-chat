@@ -1,8 +1,7 @@
 import type { Shelf } from '../chat/Shelf.ts';
 
-// What the app saves after unlock, behind one interface (see `data`). Two engines keep it: SQLite in the browser's
-// file storage, or IndexedDB where SQLite can't run. Callers never write SQL or touch storage: they read with the
-// engine's fixed reads and write with Change lists, each list all or nothing.
+// What the app saves after unlock, behind one interface (see `data`), in SQLite. Callers never write SQL or touch
+// storage: they read with the engine's fixed reads and write with Change lists, each list all or nothing.
 
 // One saved value, as JSON text. Saved: never change a number, add new ones at the end.
 export enum ValueName {
@@ -75,13 +74,10 @@ export enum ChangeType {
   PutMapPiece = 8,
   DeleteMapPieces = 9,
   ClearMap = 10,
-  // Every value, message, attachment, chat record, content row and small picture (not the map): a move starts from
-  // nothing.
-  ClearRows = 11,
   // A chat's own record (see ChatInfoRow), written with the messages it names (null: it goes).
-  SetChatInfo = 12,
+  SetChatInfo = 11,
   // A picture's or video's small picture (a JPEG), under its content's id.
-  PutThumb = 13,
+  PutThumb = 12,
 }
 
 export type Change =
@@ -96,13 +92,12 @@ export type Change =
   | { type: ChangeType.PutMapPiece; id: string; bytes: Uint8Array<ArrayBuffer> }
   | { type: ChangeType.DeleteMapPieces; ids: string[] }
   | { type: ChangeType.ClearMap }
-  | { type: ChangeType.ClearRows }
   | { type: ChangeType.SetChatInfo; chat: string; data: string | null }
   | { type: ChangeType.PutThumb; blob: string; bytes: Uint8Array<ArrayBuffer> };
 
-// One storage engine. Rows change only through `write`, a transaction. A file's content is saved apart (see
-// fileStore), before its row, and deleted after it, so a closed tab leaves at most content that no row names, which
-// is removed at the next unlock.
+// The storage engine (see sqliteEngine). Rows change only through `write`, a transaction. A file's content is saved
+// apart (see fileStore), before its row, and deleted after it, so a closed tab leaves at most content that no row
+// names, which is removed at the next unlock.
 export type Engine = {
   value: (name: ValueName) => Promise<string | null>;
   // The chats that have messages, attachments or their own record.

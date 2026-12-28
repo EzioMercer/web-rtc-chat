@@ -11,8 +11,8 @@ import { useT } from '../../../hooks/useT.ts';
 // Wait this long before guessing the time left: the first moments (the password's key) say nothing about speed.
 const GUESS_AFTER_MS = 2000;
 
-// Covers the whole app while the text of a backup is restored (or the saved data moves): nothing else can be done
-// meanwhile, and the app is offline. A modal <dialog> like ui/Dialog, opened after the Import window, so it
+// Covers the whole app while the text of a backup is restored: nothing else can be done meanwhile, and the app is
+// offline. A modal <dialog> like ui/Dialog, opened after the Import window, so it
 // lies on top of it; only its Cancel button stops the backup.
 export const BackupProgress = () => {
   const t = useT();
@@ -45,7 +45,7 @@ export const BackupProgress = () => {
     return null;
   }
 
-  const { title, note, done, total } = cover;
+  const { title, done, total } = cover;
   const fraction = total ? Math.min(1, done / total) : 0;
   const left = elapsed > GUESS_AFTER_MS && fraction > 0.01 ? (elapsed / fraction) * (1 - fraction) : null;
 
@@ -81,7 +81,7 @@ export const BackupProgress = () => {
           {`${Math.round(fraction * 100)}%`}
           {left !== null && ` · ${t('progress.left', { time: formatWait(left) })}`}
         </p>
-        <p className={styles.note}>{t(note)}</p>
+        <p className={styles.note}>{t('progress.note')}</p>
         <Button variant={ButtonVariant.Secondary} onClick={backupRun.cancel}>{t('common.cancel')}</Button>
       </div>
     </dialog>

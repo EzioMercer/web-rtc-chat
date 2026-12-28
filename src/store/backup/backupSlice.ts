@@ -15,20 +15,14 @@ const backupSlice = createSlice({
   name: 'backup',
   initialState,
   reducers: {
-    coverStarted: (state, { payload }: PayloadAction<{ title: PlainKey; total: number; note?: PlainKey }>) => {
+    coverStarted: (state, { payload }: PayloadAction<{ title: PlainKey; total: number }>) => {
       state.cover = {
         title: payload.title,
-        note: payload.note ?? 'progress.note',
         done: 0,
         total: payload.total,
         startedAt: performance.now(),
       };
       state.result = null;
-    },
-    coverSized: (state, { payload }: PayloadAction<number>) => {
-      if (state.cover) {
-        state.cover.total = payload;
-      }
     },
     coverProgress: (state, { payload }: PayloadAction<number>) => {
       if (state.cover) {
@@ -65,7 +59,6 @@ const backupSlice = createSlice({
 
 export const {
   coverStarted,
-  coverSized,
   coverProgress,
   coverEnded,
   jobStarted,

@@ -7,6 +7,7 @@ export const ADVICE: Record<FailureKind, PlainKey[]> = {
     'failed.do.restart',
     'failed.do.allow',
     'failed.do.private',
+    'failed.do.lockdown',
     'failed.do.space',
     'failed.do.browser',
   ],

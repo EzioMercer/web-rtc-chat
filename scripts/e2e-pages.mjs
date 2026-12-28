@@ -4,9 +4,8 @@
 // message not loaded shows, and a tap on it goes there (read with its neighbours), with the newer pages read while
 // scrolling down and the button back to the newest; a day label opens the calendar, where only the days with messages
 // can be chosen, between the chat's first and last months, and a day chosen shows its first message; its title opens
-// the year's months and then the years, each only with messages; the first day of the week chosen in Formats. SQLite
-// in Chromium, Firefox and WebKit, and IndexedDB in Chromium without WebAssembly (its times are sealed: the halving
-// search).
+// the year's months and then the years, each only with messages; the first day of the week chosen in Formats.
+// In Chromium, Firefox and WebKit.
 //   npm run e2e -- pages [--shots=folder]
 import { chromium, firefox, webkit } from 'playwright';
 import { waitFor } from './lib/waitFor.mjs';
@@ -19,8 +18,6 @@ import { report } from './report.mjs';
 
 const WIDE = { width: 1000, height: 700 };
 const PHONE = { width: 390, height: 760 };
-// No WebAssembly (and no JIT), as in Apple's Lockdown Mode: the app saves in IndexedDB.
-const NO_WASM = { args: ['--js-flags=--jitless'] };
 const KEY = 'friend';
 // Days from 1 August 2026: every other one has ten messages; the last one has only the reply.
 const DAYS = 121;
@@ -108,12 +105,6 @@ const loaded = page => page.evaluate(async (key) => {
   return { count: list.length, first: list[0]?.id, last: list.at(-1)?.id, gaps: chat[key]?.gaps ?? [] };
 }, KEY);
 
-const engineIn = page => page.evaluate(async () => {
-  const { kv } = await import('/web-rtc-chat/src/core/storage/kv.ts');
-
-  return kv.get('store');
-});
-
 const select = page => page.evaluate(async (key) => {
   const { store } = await import('/web-rtc-chat/src/store/store.ts');
   const { selectConversation } = await import('/web-rtc-chat/src/store/thunks/chat/selectConversation.ts');
@@ -153,13 +144,12 @@ const wholeInView = (page, id) => page.evaluate((messageId) => {
   return Boolean(box && frame && box.top >= frame.top && box.bottom <= frame.bottom);
 }, id);
 
-const run = async (type, { wasm = true, viewport = WIDE, shots = null } = {}) => {
-  const label = wasm ? type.name() : `${type.name()}, no WebAssembly`;
+const run = async (type, { viewport = WIDE, shots = null } = {}) => {
+  const label = type.name();
 
   section(label);
 
   const { browser, page } = await openApp(type, label, {
-    launch: wasm ? {} : NO_WASM,
     viewport,
     locale: 'en-GB',
     timezoneId: 'Europe/London',
@@ -172,7 +162,6 @@ const run = async (type, { wasm = true, viewport = WIDE, shots = null } = {}) =>
 
   try {
     await createIdentity(page);
-    check(`[${label}] saved in ${wasm ? 'SQLite' : 'IndexedDB'}`, (await engineIn(page)) === (wasm ? 1 : 0));
 
     const started = Date.now();
 
@@ -461,8 +450,7 @@ const run = async (type, { wasm = true, viewport = WIDE, shots = null } = {}) =>
 };
 
 await runParts({
-  'chromium sqlite': () => run(chromium, { shots: SHOTS && 'chromium' }),
-  'chromium indexeddb': () => run(chromium, { wasm: false }),
+  'chromium': () => run(chromium, { shots: SHOTS && 'chromium' }),
   'firefox': () => run(firefox),
   'webkit phone': () => run(webkit, { viewport: PHONE, shots: SHOTS && 'webkit-phone' }),
 });

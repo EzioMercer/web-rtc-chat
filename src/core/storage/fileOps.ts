@@ -2,18 +2,19 @@ import { sealBytes } from '../crypto/sealBytes.ts';
 import { unsealBytes } from '../crypto/unsealBytes.ts';
 import { FILE_CHUNK } from '../history/config.ts';
 import { filePieceContext } from '../history/filePieceContext.ts';
+import { committed } from './committed.ts';
 import {
   FILE_OPEN_MS,
   FILES_DIR,
   IDB_FILES_NAME,
-  IDB_FILES_VERSION,
   MAX_OPEN_FILES,
   PIECE_SEAL_EXTRA,
   PIECES_PER_WRITE,
 } from './config.ts';
 import type { FileShape } from './fileTypes.ts';
 import { MissingPiece } from './MissingPiece.ts';
-import { StoreKind } from './StoreKind.ts';
+import { openIdb } from './openIdb.ts';
+import { StorePlace } from './StorePlace.ts';
 import { whileHeld } from './whileHeld.ts';
 
 // The browser's synchronous file access, only in workers (not in TypeScript's page types).
@@ -42,27 +43,16 @@ const done = <T>(request: IDBRequest<T>): Promise<T> => new Promise((resolve, re
   request.onerror = () => reject(request.error);
 });
 
-const committed = (tx: IDBTransaction): Promise<void> => new Promise((resolve, reject) => {
-  tx.oncomplete = () => resolve();
-  tx.onerror = () => reject(tx.error);
-  tx.onabort = () => reject(tx.error ?? new Error('Saving was cancelled.'));
-});
-
 const isMissing = (err: unknown) => (err as DOMException | null)?.name === 'NotFoundError';
 
 // Every piece of a content: [blob] sorts before [blob, n], and [blob, []] after it.
 const under = (blob: string) => IDBKeyRange.bound([blob], [blob, []]);
 
-// What saves, reads and fingerprints files' content, in the file worker (or on the page where there are no
-// workers). Each piece is encrypted with the data key, bound to its content id and number (filePieceContext), so
-// pieces move between the two places as they are. Work on one content runs one step at a time.
+// What saves, reads and fingerprints files' content, in the file worker. Each piece is encrypted with the data key,
+// bound to its content id and number (filePieceContext). Work on one content runs one step at a time.
 export const createFileOps = () => {
   let key: CryptoKey | null = null;
-  let place = StoreKind.IndexedDb;
-  // Files still being copied from IndexedDB to their files (moving to SQLite): read from IndexedDB until copied.
-  let moving = false;
-  // Contents removed while moving: not copied any more, so their files don't come back.
-  const removed = new Set<string>();
+  let place = StorePlace.Files;
   let idb: Promise<IDBDatabase> | null = null;
   const locks = new Map<string, Promise<unknown>>();
   // Contents' files left open for a moment (see FILE_OPEN_MS), the one used last at the end. While a file is open
@@ -109,25 +99,14 @@ export const createFileOps = () => {
   })();
 
   const database = (): Promise<IDBDatabase> => {
-    idb ??= new Promise((resolve, reject) => {
-      const request = indexedDB.open(IDB_FILES_NAME, IDB_FILES_VERSION);
-
-      request.onupgradeneeded = () => request.result.createObjectStore(PIECES);
-      request.onsuccess = () => {
-        const db = request.result;
-
-        // Deleting the database (wipeIdb) waits for this connection: let it go.
-        db.onversionchange = () => {
-          db.close();
-          idb = null;
-        };
-        resolve(db);
-      };
-      request.onerror = () => {
+    if (!idb) {
+      const forget = () => {
         idb = null;
-        reject(request.error);
       };
-    });
+
+      idb = openIdb(IDB_FILES_NAME, PIECES, forget);
+      idb.catch(forget);
+    }
 
     return idb;
   };
@@ -172,9 +151,9 @@ export const createFileOps = () => {
     filePieceContext(blob, n, last),
   );
 
-  // The sealed piece as saved in `where`, or null.
-  const sealedPiece = async (shape: FileShape, n: number, where: StoreKind) => {
-    if (where === StoreKind.IndexedDb) {
+  // The sealed piece as saved, or null.
+  const sealedPiece = async (shape: FileShape, n: number) => {
+    if (place === StorePlace.IndexedDb) {
       const db = await database();
       const piece = await done(db.transaction(PIECES, 'readonly').objectStore(PIECES).get([shape.blob, n]));
 
@@ -188,8 +167,8 @@ export const createFileOps = () => {
     });
   };
 
-  const putSealed = async (blob: string, first: number, pieces: Uint8Array<ArrayBuffer>[], where: StoreKind) => {
-    if (where === StoreKind.IndexedDb) {
+  const putSealed = async (blob: string, first: number, pieces: Uint8Array<ArrayBuffer>[]) => {
+    if (place === StorePlace.IndexedDb) {
       const tx = (await database()).transaction(PIECES, 'readwrite');
 
       pieces.forEach((piece, i) => tx.objectStore(PIECES).put(piece, [blob, first + i]));
@@ -205,11 +184,9 @@ export const createFileOps = () => {
   };
 
   return {
-    open: (opened: CryptoKey, where: StoreKind, move: boolean) => {
+    open: (opened: CryptoKey, where: StorePlace) => {
       key = opened;
       place = where;
-      moving = move && where === StoreKind.Sqlite;
-      removed.clear();
 
       return null;
     },
@@ -240,22 +217,21 @@ export const createFileOps = () => {
           pieces.push(await seal(blob, n, n === count - 1, plain));
         }
 
-        await putSealed(blob, first, pieces, place);
+        await putSealed(blob, first, pieces);
       }
 
       return count;
     }),
     // One whole piece; `last`: none comes after it. In any order.
     writePiece: (blob: string, n: number, last: boolean, plain: Uint8Array<ArrayBuffer>) => locked(blob, async () => {
-      await putSealed(blob, n, [await seal(blob, n, last, plain)], place);
+      await putSealed(blob, n, [await seal(blob, n, last, plain)]);
 
       return null;
     }),
     // Pieces asked for together are decrypted side by side: only the reading runs one step at a time.
     read: async (shape: FileShape, n: number) => {
       const valid = n >= 0 && n < shape.count;
-      const sealed = await locked(shape.blob, async () => (valid ? await sealedPiece(shape, n, place) : null)
-        ?? (valid && moving ? await sealedPiece(shape, n, StoreKind.IndexedDb) : null));
+      const sealed = await locked(shape.blob, async () => (valid ? sealedPiece(shape, n) : null));
 
       if (!sealed) {
         throw new MissingPiece(`Saved files: piece ${n} missing`);
@@ -263,10 +239,9 @@ export const createFileOps = () => {
 
       return unsealBytes(dataKey(), sealed, filePieceContext(shape.blob, n, n === shape.count - 1));
     },
-    // How many whole pieces of a content are saved in `where`. Asked only of one written whole: a piece is missing
-    // only where a move was cut short, and that goes from the first on.
-    have: (shape: FileShape, where: StoreKind) => locked(shape.blob, async () => {
-      if (where === StoreKind.IndexedDb) {
+    // How many whole pieces of a content are saved. Asked only of one written whole.
+    have: (shape: FileShape) => locked(shape.blob, async () => {
+      if (place === StorePlace.IndexedDb) {
         const db = await database();
 
         return done(db.transaction(PIECES, 'readonly').objectStore(PIECES).count(under(shape.blob)));
@@ -277,37 +252,9 @@ export const createFileOps = () => {
 
       return whole === shape.count - 1 && size >= whole * STRIDE + sealedLength(shape, whole) ? shape.count : whole;
     }),
-    // Moves `count` pieces from `first` from IndexedDB to the content's file, as they are (moving to SQLite): written
-    // there, then deleted from IndexedDB, in one step of this content's, so a read finds each piece in one place or
-    // the other. A piece that was lost stays missing (the file shows as damaged, as it would have); nothing is copied
-    // of content removed meanwhile. Resolves with how many pieces were copied.
-    copy: (shape: FileShape, first: number, count: number) => locked(shape.blob, async () => {
-      if (removed.has(shape.blob)) {
-        return 0;
-      }
-
-      const end = Math.min(shape.count, first + count);
-      let copied = 0;
-
-      for (let n = first; n < end; n += 1) {
-        const piece = await sealedPiece(shape, n, StoreKind.IndexedDb);
-
-        if (piece) {
-          await putSealed(shape.blob, n, [piece], StoreKind.Sqlite);
-          copied += 1;
-        }
-      }
-
-      const tx = (await database()).transaction(PIECES, 'readwrite');
-
-      tx.objectStore(PIECES).delete(IDBKeyRange.bound([shape.blob, first], [shape.blob, end], false, true));
-      await committed(tx);
-
-      return copied;
-    }),
-    // The contents that have something saved in `where`.
-    owners: async (where: StoreKind): Promise<string[]> => {
-      if (where === StoreKind.Sqlite) {
+    // The contents that have something saved.
+    owners: async (): Promise<string[]> => {
+      if (place === StorePlace.Files) {
         const names: string[] = [];
         const dir = await folder(false).catch(() => null);
 
@@ -341,13 +288,9 @@ export const createFileOps = () => {
         request.onerror = () => reject(request.error);
       });
     },
-    remove: async (where: StoreKind, blobs: string[]) => {
-      if (moving) {
-        blobs.forEach(blob => removed.add(blob));
-      }
-
+    remove: async (blobs: string[]) => {
       await Promise.all(blobs.map(blob => locked(blob, async () => {
-        if (where === StoreKind.IndexedDb) {
+        if (place === StorePlace.IndexedDb) {
           const tx = (await database()).transaction(PIECES, 'readwrite');
 
           tx.objectStore(PIECES).delete(under(blob));
@@ -363,14 +306,6 @@ export const createFileOps = () => {
           }));
         }
       })));
-
-      return null;
-    },
-    close: () => {
-      [...openFiles.keys()].forEach(letGo);
-      key = null;
-      void idb?.then(db => db.close()).catch(() => undefined);
-      idb = null;
 
       return null;
     },

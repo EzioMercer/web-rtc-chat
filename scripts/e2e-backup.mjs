@@ -837,8 +837,8 @@ const stored = page => page.evaluate(async () => {
   const { mapStore } = await import('/web-rtc-chat/src/core/map/mapStore.ts');
 
   return {
-    // StoreKind: 0 IndexedDB, 1 SQLite.
-    kind: await kv.get('store'),
+    // StorePlace: 0 IndexedDB, 1 file storage.
+    place: await kv.get('store'),
     blobs: (await data.blobs()).length,
     attachments: (await data.attachments()).length,
     pieces: Object.keys(await mapStore.all()).sort(),
@@ -994,7 +994,7 @@ const big = async () => {
 };
 
 // A backup keeps a content once however many messages hold it, and the saved map only when asked; restored into a
-// device with SQLite, one where SQLite wasn't downloaded (IndexedDB) and a WebKit private window (IndexedDB).
+// device with file storage, and into a WebKit private window, which has none (all of it is in IndexedDB).
 const filesOnce = async () => {
   section('files kept once, and the saved map');
 
@@ -1067,9 +1067,9 @@ const filesOnce = async () => {
   const source = await stored(a.page);
   const before = await snapshot(a.page);
 
-  const sourceOk = source.kind === 1 && source.blobs === 2 && source.attachments === 4;
+  const sourceOk = source.place === 1 && source.blobs === 2 && source.attachments === 4;
 
-  check(sourceOk, `the source keeps 2 contents for 4 files in SQLite: ${JSON.stringify(source)}`);
+  check(sourceOk, `the source keeps 2 contents for 4 files: ${JSON.stringify(source)}`);
 
   const MB = 1024 * 1024;
   const plainBox = {};
@@ -1093,20 +1093,8 @@ const filesOnce = async () => {
   check(mapSize > 400 * 1024 && mapSize < 440 * 1024, `the map adds its 400 KB: ${mapSize}`);
 
   const targets = [
-    ['SQLite (Chromium)', 1, async () => device('chromium')],
-    // Not without WebAssembly (Lockdown Mode): the backup's password needs it (Argon2id).
-    ['IndexedDB (Chromium, SQLite not downloaded)', 0, async () => {
-      const browser = await browserFor('chromium');
-      const context = await browser.newContext({ acceptDownloads: true });
-      const page = await context.newPage();
-
-      await context.route('**/*.wasm*', route => route.abort());
-      await page.goto(APP_URL);
-      await page.getByRole('button', { name: 'Create my identity' }).waitFor();
-
-      return { page };
-    }],
-    ['IndexedDB (WebKit private window)', 0, async () => {
+    ['file storage (Chromium)', 1, async () => device('chromium')],
+    ['no file storage (WebKit private window)', 0, async () => {
       const browser = await browserFor('webkit');
       const context = await browser.newContext({ acceptDownloads: true });
       const page = await context.newPage();
@@ -1118,14 +1106,14 @@ const filesOnce = async () => {
     }],
   ];
 
-  for (const [name, kind, open] of targets) {
+  for (const [name, place, open] of targets) {
     const b = await open();
     const noMap = await importBackup(b.page, plain, { password: 'once once once once', protection: 'No protection' });
     const first = await stored(b.page);
 
     check(noMap === null && same((await snapshot(b.page)).chats, before.chats), `[${name}] chats and files restored`);
 
-    const firstOk = first.kind === kind && first.blobs === 2 && first.attachments === 4;
+    const firstOk = first.place === place && first.blobs === 2 && first.attachments === 4;
 
     check(firstOk, `[${name}] 2 contents for 4 files: ${JSON.stringify(first)}`);
     check(first.pieces.length === 0, `[${name}] a backup without the map restores none`);

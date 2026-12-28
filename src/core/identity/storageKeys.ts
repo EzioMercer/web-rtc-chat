@@ -2,7 +2,7 @@
 export const STORAGE_KEYS = {
   meta: 'meta',
   deviceKey: 'deviceKey',
-  // Which engine holds the saved data (StoreKind), and the SQLite database's key, encrypted with the data key.
+  // Where the saved data lies (StorePlace), and the SQLite database's key, encrypted with the data key.
   store: 'store',
   dbKey: 'dbkey',
   // The language chosen in the app (a code like "ru"), or nothing to follow the device. Not encrypted: the setup and

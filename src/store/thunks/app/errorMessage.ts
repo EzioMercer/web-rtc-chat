@@ -1,3 +1,4 @@
+import { MissingFile } from '../../../core/failure/MissingFile.ts';
 import { AppError } from '../../../core/i18n/AppError.ts';
 import type { PlainKey, TextRef } from '../../../core/i18n/types.ts';
 
@@ -6,6 +7,10 @@ import type { PlainKey, TextRef } from '../../../core/i18n/types.ts';
 export const errorMessage = (err: unknown, fallback?: PlainKey): TextRef => {
   if (err instanceof AppError) {
     return err.text;
+  }
+
+  if (err instanceof MissingFile) {
+    return { key: 'failed.missing' };
   }
 
   if (err instanceof DOMException && err.name === 'NotAllowedError') {

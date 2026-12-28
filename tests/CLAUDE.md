@@ -10,7 +10,7 @@
   `clockOffText`, and what a save writes (`planMessageWrites`,
   `sameStored`, `chatInfoData`, `needsCare`), pages (`mergeRows`, gap marks in the reducers), `firstWeekday`,
   `periodStart` / `periodAfter` (clock changes), `fileIndex`, `fingerprints` (each worked out once), `removeLostContent`,
-  `sendFile` (what goes over the wire), `fileOps` (files kept open, still deleted), the passphrase's key (never
+  `sendFile` (what goes over the wire), `fileOps` (files kept open, still deleted), `fileStore` (when its worker starts), `openIdbFile` (saved, undone), the passphrase's key (never
   changing, the worker failing), scanning (`scanArea`, invite codes read at that size, `loadQrReader`), the address search (`parsePlaces`, `roughArea`,
   `searchPlaces`' requests, gap and memory, `Format.distance`), the lists (`findLinks`, `shelvesOf`, `chatShelves`) and
   `shortFileName`, photos sent smaller (`smallerPhotos`: which are, `isMoving`, the offer, what a closed app leaves) and
@@ -39,13 +39,14 @@
   app.sendMessage(anna.chat, 'Hi'))` does what a screen would, `finish` waits for it, `pair.eventually(what, done)` lets
   time pass, `reload`, `close` (killed: what wasn't written is lost), `goOffline`, `pair.breakAt` (the connection dies
   right before or after one message arrives), `network.watch` (sees and may lose every message),
-  `network.keepNotes` (the relays keep notes for who listens later). Tests of what goes
+  `network.keepNotes` (the relays keep notes for who listens later). What they save goes through the app's own workers
+  and the real SQLite (`createWorkers`), kept in a stand-in for IndexedDB, as in private windows. Tests of what goes
   between two people belong here: every kind of change at every awkward moment (`changes`: a new kind gets an entry
   there), files that break anywhere (`files`), photos and videos
   sent before their smaller copy is made (`smaller`; `drawIn` and `filmIn` say how long that takes, and whether a video
   breaks on the way: `standins/startVideoWorker` takes the encoder's place), what waits, Delete chat, blocking, live locations and read marks
   (`chats`), letting contacts delete our messages (`letDelete`: heard, refused, turned off meanwhile), backups through the app's own functions (`backup`: used while one is made or its files come, damaged and cut
-  anywhere, stopped, a full device), that two contacts find each other again wherever the swap of their mailbox secret
+  anywhere, stopped, a full device), the saved data itself (`saving`: a full device, the app killed, lost), that two contacts find each other again wherever the swap of their mailbox secret
   broke (`reaching`).
 - `random`: two people do random things while connections break and apps close, and their chats must agree in the end
   (`harness/disagreements.ts` says what that means). A few short runs each time; after a change of how things are sent or

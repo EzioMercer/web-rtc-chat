@@ -9,7 +9,7 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   (also across them), errors, a backup damaged or cut off in its files (the messages here, the bubbles and Settings
   saying what isn't, only that brought by the same backup), name clashes, protection changes, one tab, a 1 GB backup
   made and restored while the app is used (memory, cancelling, a tab closed while the files come), and each file once in
-  a backup with the saved map ticked or not, restored into SQLite and IndexedDB (part `once`).
+  a backup with the saved map ticked or not, restored with file storage and without (part `once`).
 - `scripts/e2e-batches.mjs`: batches between Chromium and Chromium and WebKit: a text in one of its
   own, confirmed once and only when saved (not while the save goes on, nor when it fails: then sent again, there
   once), five different changes lost on the way going again in one batch with one answer, two messages deleted
@@ -162,17 +162,15 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   a field with autoFocus, Tab kept inside, back to what opened it; not to a text field on a phone), Escape, X, a tap
   beside, a window replacing another, a question over a window, a second Escape the browser forces, a restore's
   progress over a window, over full screen; screenshots.
-- `scripts/e2e-storage.mjs`: both engines (SQLite; IndexedDB in Chromium without WebAssembly,
-  with SQLite not downloaded, and WebKit's private window) in Chromium, Firefox and WebKit: messages, ids and a name
-  shaped like SQL and HTML attacks saved, shown as text and kept after a reload, the places that keep the order,
-  nothing readable on disk, a wrong key, SQLite not loading, a file saved by an older SQLite3 Multiple Ciphers;
-  files kept once (one OPFS file per content, the last message deleting it, orphans removed), Delete everything
-  leaving nothing; the move to SQLite with its progress, stopped and resumed, the files after it in the background (the bar, 16 MB
-  batches deleted from IndexedDB once copied, files opening meanwhile, also half moved, a new file saved at once, a
-  deleted one not copied, resumed), the old copy deleted; every page read (the last messages, before and after a
-  place, by id, the first at or after a time, the count, each list page by page both ways and counted) against what was written, also with
-  times out of order, small pictures, and the places only growing (1500 messages joining at the end, each writing only itself). Parts `old`,
-  `data` (with the pages), `files`, `not downloaded`, `moving`, `private window`.
+- `scripts/e2e-storage.mjs`: the saved data (SQLite) in Chromium, Firefox and WebKit, with file storage and without
+  (`indexeddb`: as in private windows): messages, ids and a name shaped like SQL and HTML attacks saved, shown as text
+  and kept after a reload, the places that keep the order, nothing readable on the device, bad requests and keys
+  refused, a wrong key, SQLite not downloaded, a file saved by an older SQLite3 Multiple Ciphers; files kept once (one
+  OPFS file per content, the last message deleting it, orphans removed), Delete everything leaving nothing; every page
+  read (the last messages, before and after a place, by id, the first at or after a time, the count, each list page by
+  page both ways and counted) against what was written, also with times out of order, small pictures, and the places
+  only growing (1500 messages joining at the end, each writing only itself); without WebAssembly the setup saying so and Temporary working. Parts `old`, `data` (with the pages),
+  `files`, `not downloaded`, `no webassembly`.
 - `scripts/e2e-file-open.mjs`: a file's bubble in Chromium, Firefox and WebKit and as an iPhone and
   an Android phone: a tap on the file opens a picture, video or PDF in a new tab and downloads anything else (HTML and
   SVG never run), a tap beside it, the right button or a long press opens the menu (Open, Download, Reply, Forward,
@@ -273,8 +271,8 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   backup restored on a new device, into a temporary identity and over other notes (the window says so) with a file, or
   with Notes left out; then the list and the chat on an iPhone, an Android phone, a computer and in Arabic; parts `chat`,
   `backup`, `drawn`; screenshots.
-- `scripts/e2e-pages.mjs`: a chat of 601 saved messages over four months, in SQLite in Chromium,
-  Firefox and WebKit (as a phone) and IndexedDB in Chromium without WebAssembly: only the last page after a reload,
+- `scripts/e2e-pages.mjs`: a chat of 601 saved messages over four months, in Chromium, Firefox and
+  WebKit (as a phone): only the last page after a reload,
   scrolling up reading the pages before a screen early with what is on screen kept in place, up to the first message;
   a reply's quote of a message not loaded, a tap going there, the pages after read while scrolling down, the button
   back to the newest; a day label's calendar (only days with messages, the first and last months, a day chosen

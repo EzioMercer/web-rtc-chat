@@ -4,7 +4,7 @@ let ended: () => void = () => undefined;
 
 let whole: Promise<void> = Promise.resolve();
 
-// The backup being made or restored now (or the saved data moving), one at a time.
+// The backup being made or restored now, one at a time.
 export const backupRun = {
   // Begins one; the signal says when it was stopped.
   begin: (): AbortSignal => {

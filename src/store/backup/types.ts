@@ -1,12 +1,9 @@
 import type { PlainKey, TextRef } from '../../core/i18n/types.ts';
 import type { JobKind } from './JobKind.ts';
 
-// What covers the app while it lasts: the text of a backup being restored, or the saved data moving (see
-// moveSavedData). Counts are bytes.
+// What covers the app while it lasts: the text of a backup being restored. Counts are bytes.
 export type BackupCover = {
   title: PlainKey;
-  // The line under the progress.
-  note: PlainKey;
   done: number;
   total: number;
   startedAt: number;

@@ -9,8 +9,8 @@ type BackgroundBarProps = {
   label: string;
   done: number;
   total: number;
-  // Stops it, if it can be.
-  onCancel?: () => void;
+  // Stops it.
+  onCancel: () => void;
 };
 
 // Something long going on in the background while the app is used: a line and a thin bar above the chats.
@@ -33,7 +33,7 @@ export const BackgroundBar = ({ text, label, done, total, onCancel }: Background
           <div className={styles.bar} style={{ width: `${fraction * 100}%` }} />
         </div>
       </div>
-      {onCancel && <IconButton icon="close" label={t('common.cancel')} onClick={onCancel} />}
+      <IconButton icon="close" label={t('common.cancel')} onClick={onCancel} />
     </div>
   );
 };

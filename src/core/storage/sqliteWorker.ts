@@ -1,11 +1,10 @@
 // The SQLite engine (see engineTypes), in a worker of its own: encrypted SQLite (SQLite3 Multiple Ciphers) in the
 // browser's private file storage, through SQLite's "opfs-sahpool" files (no special server headers needed; one tab
-// at a time, which claimTab ensures). It runs only the fixed statements below: what comes from the page is only ever
-// bound as a value, never written into SQL, and is checked first. Where the browser gives no file storage (Safari's
-// private windows) it doesn't open, and the app uses IndexedDB.
+// at a time, which claimTab ensures), or, where the browser gives none, in a file kept in IndexedDB (see openIdbFile).
+// It runs only the fixed statements below: what comes from the page is only ever bound as a value, never written into
+// SQL, and is checked first.
 import sqlite3InitModule, {
   type Database,
-  type PoolUtil,
   type Sqlite3,
   type Sqlite3Error,
   type SqlValue,
@@ -17,6 +16,7 @@ import {
   SQLITE_CIPHER_CHECK,
   SQLITE_CIPHER_SETUP,
   SQLITE_FILE,
+  SQLITE_FULL,
   SQLITE_POOL,
   SQLITE_POOL_FILES,
   SQLITE_SCHEMA,
@@ -30,21 +30,31 @@ import {
   type ChatInfoRow,
   type SavedAttachment,
 } from './engineTypes.ts';
+import { installIdbVfs } from './installIdbVfs.ts';
+import { type IdbFile, openIdbFile } from './openIdbFile.ts';
 import {
   type SqliteAnswer,
+  type SqliteFailure,
   type SqliteMessage,
   SqliteOp,
   type SqliteReply,
   type SqliteRequest,
+  SqliteTrouble,
 } from './sqliteTypes.ts';
+import { StorePlace } from './StorePlace.ts';
 import { whileHeld } from './whileHeld.ts';
 
 const SQL = {
   // The key can't be bound in a PRAGMA: it is written in only after checking it is exactly 64 hex digits.
   key: (key: string) => `PRAGMA hexkey = '${key}'`,
   check: 'SELECT count(*) FROM sqlite_master',
-  // One tab at a time (claimTab), so SQLite may keep the file to itself; the journal is emptied, not deleted.
-  settings: 'PRAGMA locking_mode = EXCLUSIVE; PRAGMA journal_mode = TRUNCATE',
+  settings: {
+    // One tab at a time (claimTab), so SQLite may keep the file to itself; the journal is emptied, not deleted.
+    [StorePlace.Files]: 'PRAGMA locking_mode = EXCLUSIVE; PRAGMA journal_mode = TRUNCATE',
+    // Only the database is a file there. Not to itself: it looks each time whether the file changed, as a transaction
+    // that couldn't be saved is undone (see openIdbFile).
+    [StorePlace.IndexedDb]: 'PRAGMA journal_mode = MEMORY; PRAGMA temp_store = MEMORY',
+  },
   schemaVersion: 'PRAGMA user_version',
   create: `CREATE TABLE vals (name INTEGER PRIMARY KEY, value TEXT NOT NULL);
     CREATE TABLE messages (
@@ -121,14 +131,6 @@ const SQL = {
   putMapPiece: 'INSERT INTO map (id, bytes) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET bytes = excluded.bytes',
   deleteMapPiece: 'DELETE FROM map WHERE id = ?',
   clearMap: 'DELETE FROM map',
-  clearRows: [
-    'DELETE FROM vals',
-    'DELETE FROM messages',
-    'DELETE FROM attachments',
-    'DELETE FROM blobs',
-    'DELETE FROM thumbs',
-    'DELETE FROM chat_info',
-  ],
 };
 
 // SQLite's own code, under the name the build gives it (it would look for "sqlite3.wasm" next to this file).
@@ -143,8 +145,21 @@ const MAX_ID = 256;
 const VALUE_NAMES = new Set(Object.values(ValueName).filter(value => typeof value === 'number'));
 
 let sqlite3: Sqlite3 | null = null;
-let pool: PoolUtil | null = null;
+// The name of the encrypting layer over where the file lies, once it is there.
+let layer: string | null = null;
 let db: Database | null = null;
+// The database's file, where it is kept in IndexedDB.
+let kept: IdbFile | null = null;
+
+// SQLite's own code didn't start.
+class NotStarted extends Error {
+  readonly trouble: SqliteTrouble;
+
+  constructor(cause: unknown) {
+    super(`SQLite could not start: ${String(cause)}`);
+    this.trouble = cause instanceof WebAssembly.CompileError ? SqliteTrouble.Refused : SqliteTrouble.NotDownloaded;
+  }
+}
 
 const fail = (what: string): never => {
   throw new Error(`Saved data: bad ${what}`);
@@ -200,35 +215,45 @@ const load = (): Promise<Sqlite3> => new Promise((resolve, reject) => {
     instantiateWasm: (imports, onSuccess) => {
       WebAssembly.instantiateStreaming(fetch(WASM_URL, { credentials: 'same-origin' }), imports)
         .then(({ instance, module }) => onSuccess(instance, module))
-        .catch((err: unknown) => reject(new Error(`SQLite could not start: ${String(err)}`)));
+        .catch((err: unknown) => reject(new NotStarted(err)));
 
       return {};
     },
   }).then(resolve, reject);
 });
 
-// SQLite and its file pool. A tab closed a moment ago may still hold the files (see whileHeld); no file storage at all
-// (Safari's private windows) is not tried again.
-const start = async (): Promise<Sqlite3> => {
-  if (sqlite3 && pool) {
-    return sqlite3;
+// Where SQLite finds its file: the browser's private file storage (a tab closed a moment ago may still hold the files:
+// see whileHeld), or IndexedDB.
+const openPlace = async (loaded: Sqlite3, place: StorePlace): Promise<string> => {
+  if (place === StorePlace.IndexedDb) {
+    kept = await openIdbFile();
+
+    return installIdbVfs(loaded, kept);
   }
 
-  const loaded = sqlite3 ?? await load();
-
-  sqlite3 = loaded;
-  await navigator.storage.getDirectory();
-
-  pool ??= await whileHeld(() => loaded.installOpfsSAHPoolVfs({
+  const pool = await whileHeld(() => loaded.installOpfsSAHPoolVfs({
     name: SQLITE_POOL,
     initialCapacity: SQLITE_POOL_FILES,
   }));
 
-  if (loaded.capi.sqlite3mc_vfs_create(pool.vfsName, 0) !== 0) {
-    throw new Error('Saved data: encryption could not start');
+  return pool.vfsName;
+};
+
+// SQLite with its encrypting layer over `place`: both stay as long as this worker.
+const start = async (place: StorePlace): Promise<{ loaded: Sqlite3; vfs: string }> => {
+  sqlite3 ??= await load();
+
+  if (!layer) {
+    const below = await openPlace(sqlite3, place);
+
+    if (sqlite3.capi.sqlite3mc_vfs_create(below, 0) !== 0) {
+      throw new Error('Saved data: encryption could not start');
+    }
+
+    layer = `multipleciphers-${below}`;
   }
 
-  return loaded;
+  return { loaded: sqlite3, vfs: layer };
 };
 
 const close = () => {
@@ -236,19 +261,30 @@ const close = () => {
   db = null;
 };
 
+// Where the file is kept in IndexedDB, what SQLite wrote goes there now.
+const save = async () => {
+  try {
+    await kept?.save();
+  } catch (err) {
+    const full = (err as DOMException | null)?.name === 'QuotaExceededError';
+
+    throw full ? Object.assign(new Error('Saved data: the device is full'), { resultCode: SQLITE_FULL }) : err;
+  }
+};
+
 const rows = (sql: string, bind: SqlValue[] = []) => (db ?? fail('state: not open'))
   .exec({ sql, bind, rowMode: 'array', returnValue: 'resultRows' });
 
-const open = async (key: string): Promise<SqliteAnswer> => {
+const open = async (key: string, place: StorePlace, fresh: boolean): Promise<SqliteAnswer> => {
   if (!KEY.test(key)) {
     fail('key');
   }
 
-  const loaded = await start();
+  const { loaded, vfs } = await start(place);
 
   close();
 
-  const opened = new loaded.oo1.DB({ filename: SQLITE_FILE, flags: 'c', vfs: `multipleciphers-${pool?.vfsName}` });
+  const opened = new loaded.oo1.DB({ filename: SQLITE_FILE, flags: fresh ? 'c' : 'w', vfs });
 
   try {
     // Named, with its settings, so a library update with other defaults still opens the file.
@@ -264,7 +300,7 @@ const open = async (key: string): Promise<SqliteAnswer> => {
     opened.exec(SQL.key(key));
     // The first read checks the key: a wrong one fails here (SQLITE_NOTADB).
     opened.exec(SQL.check);
-    opened.exec(SQL.settings);
+    opened.exec(SQL.settings[place]);
   } catch (err) {
     opened.close();
     throw err;
@@ -276,12 +312,13 @@ const open = async (key: string): Promise<SqliteAnswer> => {
 
   if (version === 0) {
     db.transaction(tx => tx.exec(SQL.create));
+    await save();
   } else if (version !== SQLITE_SCHEMA) {
     close();
     throw new Error(`Saved data: unknown layout ${String(version)}`);
   }
 
-  return { persistent: true };
+  return null;
 };
 
 // One change, checked, as the statements it runs: [sql, values] pairs.
@@ -336,15 +373,13 @@ const statements = (change: Change): [string, SqlValue[]][] => {
       return list<string>(change.ids).map(piece => [SQL.deleteMapPiece, [name(piece)]]);
     case ChangeType.ClearMap:
       return [[SQL.clearMap, []]];
-    case ChangeType.ClearRows:
-      return SQL.clearRows.map((sql): [string, SqlValue[]] => [sql, []]);
     default:
       return fail('change');
   }
 };
 
 // Every change checked first, then all of them in one transaction: all happen, or none.
-const write = (steps: [string, SqlValue[]][]) => {
+const write = async (steps: [string, SqlValue[]][]) => {
   const prepared = new Map<string, ReturnType<Database['prepare']>>();
 
   (db ?? fail('state: not open')).transaction((tx) => {
@@ -368,14 +403,7 @@ const write = (steps: [string, SqlValue[]][]) => {
       prepared.forEach(statement => statement.finalize());
     }
   });
-
-  return null;
-};
-
-const wipe = async () => {
-  close();
-  await start();
-  await pool?.wipeFiles();
+  await save();
 
   return null;
 };
@@ -400,7 +428,7 @@ const blobOf = (sql: string, bind: SqlValue[]): Uint8Array<ArrayBuffer> | null =
 const handle = async (request: SqliteRequest): Promise<SqliteAnswer> => {
   switch (request.op) {
     case SqliteOp.Open:
-      return open(request.key);
+      return open(request.key, request.place, request.fresh);
     case SqliteOp.Value: {
       const value = rows(SQL.value, [valueName(request.name)])[0]?.[0];
 
@@ -476,8 +504,6 @@ const handle = async (request: SqliteRequest): Promise<SqliteAnswer> => {
       close();
 
       return null;
-    case SqliteOp.Wipe:
-      return wipe();
     default:
       return fail('request');
   }
@@ -497,10 +523,13 @@ scope.onmessage = ({ data: { id: number, request } }) => {
 
       scope.postMessage({ id: number, answer }, answer instanceof Uint8Array ? [answer.buffer] : []);
     } catch (err) {
-      const code = (err as Sqlite3Error)?.resultCode;
-      const error = String((err as Error)?.message ?? err);
+      const failure: SqliteFailure = {
+        error: String((err as Error)?.message ?? err),
+        code: (err as Sqlite3Error)?.resultCode,
+        trouble: err instanceof NotStarted ? err.trouble : undefined,
+      };
 
-      scope.postMessage({ id: number, error, ...(code === undefined ? {} : { code }) });
+      scope.postMessage({ id: number, ...failure });
     }
   });
 };

@@ -99,7 +99,7 @@ const startFailures = async (type, name) => {
     check(await shows(page.getByRole('heading', { name: 'P2P Chat couldn\'t start' })), `storage ${how}: said`);
     check(await page.getByRole('alert').textContent() === 'This browser doesn\'t let the app use its storage, '
     + 'where your keys and chats are kept.', `storage ${how}: why`);
-    check(await page.getByRole('listitem').count() === 5, `storage ${how}: what to try`);
+    check(await page.getByRole('listitem').count() === 6, `storage ${how}: what to try`);
 
     if (how === 'refused') {
       await shot(page, `${name}-storage`);

@@ -1,4 +1,5 @@
-// The SQLite engine's database: one encrypted file in the browser's private file storage (OPFS).
+// SQLite's database: one encrypted file, in the browser's private file storage (OPFS), or kept in pieces in IndexedDB
+// (see StorePlace).
 export const SQLITE_FILE = '/data.db';
 
 // The pool of storage files SQLite keeps for it (the database and its journal), and how many to make at first.
@@ -33,32 +34,25 @@ export const SQLITE_CIPHER_CHECK: [string, number][] = [
 export const HELD_TRIES = 6;
 export const HELD_RETRY_MS = 250;
 
-// Opening the database gives up after this long (then IndexedDB is used, for a new identity). Generous, for a slow
-// phone compiling SQLite the first time.
+// Opening the database gives up after this long. Generous, for a slow phone compiling SQLite the first time.
 export const SQLITE_START_MS = 30_000;
 
-// SQLite's codes for "not a database" (the file can't be read with this key) and "database or disk is full".
-export const SQLITE_NOTADB = 26;
+// SQLite's code for "database or disk is full".
 export const SQLITE_FULL = 13;
 
-// The IndexedDB engine's database (see idbEngine), apart from kv: it holds everything saved after unlock.
+// The IndexedDB database SQLite's file is kept in where there is no file storage (see openIdbFile), apart from kv: in
+// blocks as long as SQLite's pages, so each page that changes is one block written. That many are read at once.
 export const IDB_DATA_NAME = 'web-rtc-chat-data';
-export const IDB_DATA_VERSION = 2;
-
-// Messages copied per transaction when the data moves from IndexedDB to SQLite.
-export const MOVE_ROWS = 2000;
-
-// Small pictures copied per transaction in the same move (some 20 KB each).
-export const MOVE_THUMBS = 100;
+export const IDB_BLOCK = 4096;
+export const IDB_BLOCKS_PER_READ = 1024;
 
 // The most messages one read gives (a chat is read in pages: see Engine), and the most ids one read looks for.
 export const MAX_READ_ROWS = 5000;
 
-// Saved files' content (see fileStore): with SQLite, one file per content in this folder of the browser's private
-// file storage, named by the content's random id; with IndexedDB, the pieces in a database of their own.
+// Saved files' content (see fileStore): one file per content in this folder of the browser's private file storage,
+// named by the content's random id; where there is none, the pieces in an IndexedDB database of their own.
 export const FILES_DIR = 'files';
 export const IDB_FILES_NAME = 'web-rtc-chat-files';
-export const IDB_FILES_VERSION = 1;
 
 // A content's file stays open this long after its last use: reading or writing it goes piece by piece, and opening and
 // closing it for each piece takes most of the time. At most this many are open at once.
@@ -71,7 +65,3 @@ export const PIECE_SEAL_EXTRA = 28;
 
 // Pieces written per IndexedDB transaction: big enough to be quick, small enough not to hold much memory.
 export const PIECES_PER_WRITE = 4;
-
-// Pieces copied at once when files move from IndexedDB to their files (see moveFiles), then deleted from IndexedDB
-// together: at most this much (16 MB) is ever saved twice, and the deletes cost next to nothing.
-export const MOVE_PIECES = 16;

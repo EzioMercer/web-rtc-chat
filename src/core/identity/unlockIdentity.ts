@@ -1,4 +1,6 @@
 import type { Contact } from '../contacts/types.ts';
+import { MissingFile } from '../failure/MissingFile.ts';
+import { checkWasm } from '../storage/checkWasm.ts';
 import { data } from '../storage/data.ts';
 import { ValueName } from '../storage/engineTypes.ts';
 import { readValue } from '../storage/readValue.ts';
@@ -16,6 +18,8 @@ export const unlockIdentity = async (passphrase?: string): Promise<Contact[]> =>
     throw new AppError('errors.noIdentity');
   }
 
+  checkWasm();
+
   const { dataKey, wrapKey } = await openDataKey(meta, passphrase);
   let contacts: Contact[] | null;
 
@@ -23,7 +27,8 @@ export const unlockIdentity = async (passphrase?: string): Promise<Contact[]> =>
     await data.open(dataKey);
   } catch (err) {
     console.error('The saved data could not be opened', err);
-    throw new AppError('errors.dataNotOpened');
+    // These say themselves what to do about it.
+    throw err instanceof MissingFile || err instanceof AppError ? err : new AppError('errors.dataNotOpened');
   }
 
   try {
