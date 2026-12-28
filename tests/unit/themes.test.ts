@@ -237,7 +237,7 @@ describe('the components\' styles', () => {
         .map(name => `${file}: ${name}`);
     });
 
-    // Set from code (PinBar, MessageText).
-    expect(unknown.filter(name => !/--(shown|first|lines)$/.test(name))).toEqual([]);
+    // Set from code (PinBar, MessageText, ContactTabs, MediaGrid).
+    expect(unknown.filter(name => !/--(shown|first|lines|tabs|skipped)$/.test(name))).toEqual([]);
   });
 });

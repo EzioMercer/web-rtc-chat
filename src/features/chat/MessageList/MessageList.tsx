@@ -7,12 +7,15 @@ import { useFormat } from '../../../hooks/useFormat.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { useToday } from '../../../hooks/useToday.ts';
 import { reachOf } from '../../../store/contacts/reachOf.ts';
+import { findDay } from '../../../store/thunks/pages/findDay.ts';
 import { pickToggled, replyStarted } from '../../../store/ui/uiSlice.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { LaterWindow } from '../../../ui/LaterWindow/LaterWindow.tsx';
 import { Spinner } from '../../../ui/Spinner/Spinner.tsx';
+import { Period } from '../../../utils/Period.ts';
+import { periodAfter } from '../../../utils/periodAfter.ts';
 import { laterWindows } from '../../later/laterWindows.ts';
 import { MessageMenu } from '../MessageMenu/MessageMenu.tsx';
 import { MessageRow } from '../MessageRow/MessageRow.tsx';
@@ -177,9 +180,13 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
               convKey={convKey}
               at={dating}
               onClose={() => setDating(null)}
-              onPick={(id) => {
-                setDating(null);
-                goTo(id);
+              onPick={async (day) => {
+                const id = await dispatch(findDay(convKey, day, periodAfter(day, Period.Day)));
+
+                if (id !== null) {
+                  setDating(null);
+                  goTo(id);
+                }
               }}
             />
           )}

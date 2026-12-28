@@ -1,3 +1,57 @@
+/* Gone to: its name right under the tabs. */
+.month {
+  scroll-margin-top: var(--tabs);
+}
+
+/* Stays under the tabs (--tabs: their height, see ContactTabs) while its month scrolls, over the whole width of the
+   window. */
+.monthName {
+  position: sticky;
+  top: calc(var(--tabs) - var(--space-2xl));
+  z-index: var(--layer-raised);
+  margin: 0 calc(-1 * var(--space-2xl));
+  padding: 0 var(--space-2xl);
+  background: var(--surface-panel);
+  font-size: var(--font-m);
+}
+
+.monthName button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  min-height: var(--size-tap);
+  /* Its words, not its edge, stand over what is in the month. */
+  margin: 0 calc(-1 * var(--space-s));
+  padding: 0 var(--space-s);
+  border: none;
+  /* Inside it: around it the tabs would cut it off. */
+  outline-offset: calc(-1 * var(--space-2xs));
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+
+.monthName svg {
+  flex-shrink: 0;
+  color: var(--text-soft);
+}
+
+@media (hover: hover) {
+  .monthName button:hover {
+    text-decoration: underline;
+  }
+}
+
+/* A low window (big text, a phone on its side) has no room for more than the tabs. */
+@media (max-height: 600px) {
+  .monthName {
+    position: static;
+  }
+}
+
 .list {
   display: flex;
   flex-direction: column;
@@ -23,9 +77,10 @@
   border-bottom: none;
 }
 
-/* What the focus goes to isn't left under the tabs, which stay at the top while the list scrolls. */
+/* What the focus goes to isn't left under the tabs and the month's name, which stay at the top while the list
+   scrolls. */
 .line :is(a, button) {
-  scroll-margin-top: calc(3 * var(--size-tap));
+  scroll-margin-top: calc(var(--tabs) + 2 * var(--size-tap));
 }
 
 .what {

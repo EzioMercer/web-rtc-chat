@@ -22,6 +22,8 @@ export enum SqliteOp {
   MessageCount = 16,
   ShelfBefore = 17,
   Thumb = 18,
+  ShelfAfter = 19,
+  ShelfCount = 20,
 }
 
 export type SqliteRequest =
@@ -32,6 +34,8 @@ export type SqliteRequest =
   | { op: SqliteOp.MessagesBefore; chat: string; pos: number; limit: number }
   | { op: SqliteOp.MessagesAfter; chat: string; pos: number | null; limit: number }
   | { op: SqliteOp.ShelfBefore; chat: string; shelf: Shelf; pos: number | null; limit: number }
+  | { op: SqliteOp.ShelfAfter; chat: string; shelf: Shelf; pos: number | null; limit: number }
+  | { op: SqliteOp.ShelfCount; chat: string; shelf: Shelf; after: number; before: number | null }
   | { op: SqliteOp.MessagesById; chat: string; ids: string[] }
   | { op: SqliteOp.MessageFrom; chat: string; at: number }
   | { op: SqliteOp.MessageCount; chat: string }

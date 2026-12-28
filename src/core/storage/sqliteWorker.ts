@@ -83,6 +83,13 @@ const SQL = {
   shelfLast: Object.fromEntries(SHELVES.map(shelf => [shelf, `SELECT id, pos, at, shelves, data
     FROM messages INDEXED BY messages_shelf_${shelf}
     WHERE chat = ? AND shelves & ${1 << shelf} ORDER BY pos DESC LIMIT ?`])),
+  // No place (null): from the list's start (9e999 is more than any number), up to its end.
+  shelfAfter: Object.fromEntries(SHELVES.map(shelf => [shelf, `SELECT id, pos, at, shelves, data
+    FROM messages INDEXED BY messages_shelf_${shelf}
+    WHERE chat = ? AND shelves & ${1 << shelf} AND pos > ifnull(?, -9e999) ORDER BY pos LIMIT ?`])),
+  shelfCount: Object.fromEntries(SHELVES.map(shelf => [shelf, `SELECT count(*)
+    FROM messages INDEXED BY messages_shelf_${shelf}
+    WHERE chat = ? AND shelves & ${1 << shelf} AND pos > ? AND pos < ifnull(?, 9e999)`])),
   messageById: 'SELECT id, pos, at, shelves, data FROM messages WHERE chat = ? AND id = ?',
   // Through messages_time: straight to the time, however long the chat.
   messageFrom: 'SELECT id, pos, at, shelves, data FROM messages WHERE chat = ? AND at >= ? ORDER BY at, pos LIMIT 1',
@@ -417,6 +424,16 @@ const handle = async (request: SqliteRequest): Promise<SqliteAnswer> => {
         ? messageRows(SQL.shelfLast[shelf], [chat, limit(request.limit)])
         : messageRows(SQL.shelfBefore[shelf], [chat, place(request.pos), limit(request.limit)])).reverse();
     }
+    case SqliteOp.ShelfAfter:
+      return messageRows(
+        SQL.shelfAfter[shelfOf(request.shelf)],
+        [name(request.chat), request.pos === null ? null : place(request.pos), limit(request.limit)],
+      );
+    case SqliteOp.ShelfCount:
+      return Number(rows(
+        SQL.shelfCount[shelfOf(request.shelf)],
+        [name(request.chat), place(request.after), request.before === null ? null : place(request.before)],
+      )[0]?.[0] ?? 0);
     case SqliteOp.MessagesById: {
       const chat = name(request.chat);
       const ids = list<string>(request.ids);

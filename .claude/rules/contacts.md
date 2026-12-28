@@ -48,8 +48,11 @@ paths:
   drawn by `Messenger`, not by what opened it: archiving moves or removes the contact's row, and the page must stay. The
   same actions as the menu's (`useContactActions`); deleting the contact closes it. The phone rules (libphonenumber) are
   loaded only by a page with a number (`usePhoneText`). Its lists (`ContactShelf`, see A chat's lists in storage.md) show
-  the newest first, from the store, only as far back as they are read (`ShelfEdge`), and open files as the chat does
-  (`useFileUrl`, `openFile`). Show in chat (`showInChat`) closes the page and leaves the message in `ui.goingTo` for the
+  the newest first, from the store, under the names of their months, and open files as the chat does (`useFileUrl`,
+  `openFile`). Only the part around the screen is read and drawn (`ShelfPart`, `useShelf`): a page more as an end comes
+  near, what is over `SHELF_KEPT` away let go of; a month's name opens the calendar, which goes to another without
+  reading what is between. What is on screen stays there by hand (`useShelfScroll`), and a grid's columns too
+  (`skipped`). Show in chat (`showInChat`) closes the page and leaves the message in `ui.goingTo` for the
   chat's list, which goes there with the focus. A link shows the site the browser would go to (`linkAddress`), not only
   what was written.
 - **Selecting chats** (`ui.chatPicking`, not saved; starting it ends `ui.picking` and the other way round): a chat

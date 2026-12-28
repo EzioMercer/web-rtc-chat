@@ -4,6 +4,7 @@ import { useRoving } from '../../hooks/useRoving.ts';
 import { useT } from '../../hooks/useT.ts';
 import { capitalize } from '../../utils/capitalize.ts';
 import { cx } from '../../utils/cx.ts';
+import { Period } from '../../utils/Period.ts';
 import { IconButton } from '../IconButton/IconButton.tsx';
 import styles from './Calendar.module.css';
 import { CalendarView } from './CalendarView.ts';
@@ -12,6 +13,8 @@ import { CalendarView } from './CalendarView.ts';
 export type CalendarMonth = { year: number; month: number };
 
 type Props = {
+  // What is chosen: a day (left out), or a month, with no days to go on to.
+  by?: Period.Day | Period.Month;
   view: CalendarView;
   onView: (view: CalendarView) => void;
   // The month shown (in the months' view, its year).
@@ -25,7 +28,8 @@ type Props = {
   open: Set<number> | null;
   // The day marked as the current one (its start), with its month and year.
   selected?: number;
-  onPick: (day: number) => void;
+  // The start of the day (or month) chosen.
+  onPick: (start: number) => void;
 };
 
 const order = ({ year, month }: CalendarMonth) => year * 12 + month;
@@ -40,7 +44,9 @@ const step = ({ year, month }: CalendarMonth, by: number): CalendarMonth => {
 // arrows to the months around it. Its title opens the year's months, whose title opens the years. Only what is in
 // `open` can be chosen, and the arrows stop at `first` and `last`. By keyboard its days (months, years) are one Tab
 // stop: arrows go between them, Page Up and Page Down to the month (the months' view: the year) before and after.
-export const Calendar = ({ view, onView, month, onMonth, first, last, open, selected, onPick }: Props) => {
+export const Calendar = (
+  { by = Period.Day, view, onView, month, onMonth, first, last, open, selected, onPick }: Props,
+) => {
   const t = useT();
   const format = useFormat();
   const picked = selected === undefined ? null : new Date(selected);
@@ -130,17 +136,25 @@ export const Calendar = ({ view, onView, month, onMonth, first, last, open, sele
     );
     back = { label: t('calendar.previousYear'), can: month.year > first.year, by: -12 };
     ahead = { label: t('calendar.nextYear'), can: month.year < last.year, by: 12 };
-    cells = Array.from({ length: 12 }, (_, i) => cell(
-      i,
-      new Date(month.year, i, 1).getTime(),
-      capitalize(format.month(i), format.language),
-      format.monthYear(month.year, i),
-      picked?.getFullYear() === month.year && picked.getMonth() === i,
-      () => {
-        onMonth({ year: month.year, month: i });
-        onView(CalendarView.Days);
-      },
-    ));
+    cells = Array.from({ length: 12 }, (_, i) => {
+      const start = new Date(month.year, i, 1).getTime();
+
+      return cell(
+        i,
+        start,
+        capitalize(format.month(i), format.language),
+        format.monthYear(month.year, i),
+        picked?.getFullYear() === month.year && picked.getMonth() === i,
+        () => {
+          if (by === Period.Month) {
+            onPick(start);
+          } else {
+            onMonth({ year: month.year, month: i });
+            onView(CalendarView.Days);
+          }
+        },
+      );
+    });
   } else {
     title = <span className={styles.title}>{`${format.year(first.year)} – ${format.year(last.year)}`}</span>;
     cells = Array.from({ length: last.year - first.year + 1 }, (_, i) => {

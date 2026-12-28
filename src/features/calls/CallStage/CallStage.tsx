@@ -3,7 +3,7 @@ import { cx } from '../../../utils/cx.ts';
 import { MediaVideo } from '../../../ui/MediaVideo/MediaVideo.tsx';
 import styles from './CallStage.module.css';
 import { pipSize } from '../pipSize.ts';
-import { useBoxSize } from '../useBoxSize.ts';
+import { useBoxSize } from '../../../hooks/useBoxSize.ts';
 import { usePip } from '../usePip.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { Hidden } from '../../../ui/Hidden/Hidden.tsx';

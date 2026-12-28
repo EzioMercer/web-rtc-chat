@@ -149,8 +149,10 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   its lists (Media, Files, Voice, Links) in tabs: by keyboard, empty, filling while open, whose and when, a file
   opened, where a link really goes, Show in chat with the focus on the message; `media`: small pictures of photos
   (turned, wide, a drawing, a broken one) and a video, saved and gone with the photo, the grid by keyboard, a tile's
-  menu; `long`: 400 saved messages read page by page, a list that couldn't be read tried again, an old message gone
-  to; on a phone with a long name, text twice as big and Arabic; screenshots.
+  menu; `long`: links over almost four years, all of them coming once each way, never more than 170 drawn, nothing
+  moving by itself, the months' names at the top, a list that couldn't be read tried again, a month gone to by keyboard,
+  one that comes meanwhile, an old message gone to; `years`: the same for a grid of 600 photos (none changes its
+  column), text twice as big and back, its two Tab stops; on a phone with a long name, text twice as big and Arabic; screenshots.
 - `scripts/e2e-remove-chat.mjs`: what counts as a chat with messages, then the chat list (contacts
   without messages left out, an empty chat shown while open) and Delete chat from the menu (asked first, Cancel keeps
   it, no Clear conversation): the open chat closes and empties, the contact stays in Contacts, their text or ours
@@ -168,7 +170,7 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   leaving nothing; the move to SQLite with its progress, stopped and resumed, the files after it in the background (the bar, 16 MB
   batches deleted from IndexedDB once copied, files opening meanwhile, also half moved, a new file saved at once, a
   deleted one not copied, resumed), the old copy deleted; every page read (the last messages, before and after a
-  place, by id, the first at or after a time, the count, each list page by page) against what was written, also with
+  place, by id, the first at or after a time, the count, each list page by page both ways and counted) against what was written, also with
   times out of order, small pictures, and the places only growing (1500 messages joining at the end, each writing only itself). Parts `old`,
   `data` (with the pages), `files`, `not downloaded`, `moving`, `private window`.
 - `scripts/e2e-file-open.mjs`: a file's bubble in Chromium, Firefox and WebKit and as an iPhone and

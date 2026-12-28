@@ -23,7 +23,7 @@ export const ShelfLine = ({ chat, name, today, message, ref, children }: Props) 
   const when = useId();
 
   return (
-    <li className={styles.line}>
+    <li className={styles.line} data-item={id}>
       <div ref={ref} className={styles.what}>
         {children}
         <span id={when} className={styles.when}>

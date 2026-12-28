@@ -1,20 +1,57 @@
-/* Three beside each other on a phone; fewer with bigger text, so what is written on one still fits. */
+.media {
+  container-type: inline-size;
+}
+
+/* Three beside each other on a phone; fewer with bigger text, so what is written on one still fits (5.5rem each). */
 .grid {
+  --columns: 1;
+
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(5.5rem, 100%), 1fr));
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
   gap: var(--space-2xs);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+@container (min-width: 11.25rem) {
+  .grid {
+    --columns: 2;
+  }
+}
+
+@container (min-width: 17rem) {
+  .grid {
+    --columns: 3;
+  }
+}
+
+@container (min-width: 22.75rem) {
+  .grid {
+    --columns: 4;
+  }
+}
+
+@container (min-width: 28.5rem) {
+  .grid {
+    --columns: 5;
+  }
+}
+
 .tile {
   min-width: 0;
 }
 
+/* In the column it has among all of its month's, also when the ones before it aren't drawn (--skipped: how many). They
+   then come and go without moving the others to other columns. */
+.tile:first-child {
+  grid-column-start: calc(mod(var(--skipped), var(--columns)) + 1);
+}
+
 .open {
-  /* What the focus goes to isn't left under the tabs, which stay at the top while the grid scrolls. */
-  scroll-margin-block: calc(3 * var(--size-tap)) var(--space-s);
+  /* What the focus goes to isn't left under the tabs and the month's name, which stay at the top while the grid
+     scrolls. */
+  scroll-margin-block: calc(var(--tabs) + var(--size-tap) + var(--space-s)) var(--space-s);
   position: relative;
   display: flex;
   flex-direction: column;

@@ -85,6 +85,8 @@ export const sqliteEngine = {
         pos,
         limit,
       }),
+      shelfAfter: (chat, shelf, pos, limit) => ask<MessageRow[]>({ op: SqliteOp.ShelfAfter, chat, shelf, pos, limit }),
+      shelfCount: (chat, shelf, after, before) => ask<number>({ op: SqliteOp.ShelfCount, chat, shelf, after, before }),
       messagesById: (chat, ids) => ask<MessageRow[]>({ op: SqliteOp.MessagesById, chat, ids }),
       messageFrom: (chat, at) => ask<MessageRow | null>({ op: SqliteOp.MessageFrom, chat, at }),
       messageCount: chat => ask<number>({ op: SqliteOp.MessageCount, chat }),

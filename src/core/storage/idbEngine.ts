@@ -419,6 +419,25 @@ export const createIdbEngine = async (key: CryptoKey): Promise<Engine> => {
 
       return readRows(range, 'prev', limit, LISTS);
     },
+    shelfAfter: async (chat, shelf, pos, limit) => {
+      const hashed = await shelfHash(chat, shelf);
+      const range = IDBKeyRange.bound([hashed, pos ?? -Infinity], [hashed, Infinity], true);
+
+      return readRows(range, 'next', limit, LISTS);
+    },
+    shelfCount: async (chat, shelf, after, before) => {
+      const hashed = await shelfHash(chat, shelf);
+      const end = before ?? Infinity;
+
+      // Nothing between a place and one that isn't after it: such a range is an error.
+      if (end <= after) {
+        return 0;
+      }
+
+      const range = IDBKeyRange.bound([hashed, after], [hashed, end], true, true);
+
+      return read(MESSAGES, stores => done(stores(MESSAGES).index(LISTS).count(range)));
+    },
     messagesById: async (chat, ids) => {
       const hashed = await hash(chat);
       const keys = await Promise.all(ids.map(async id => [hashed, await hash(id)]));

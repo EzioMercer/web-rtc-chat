@@ -14,7 +14,7 @@ it), MessageText (a text over LONG_TEXT_LINES lines shows them and Show more; it
 reply's part gone to, Show more opened for it), ShowMore (the button for both), useSeenOnScreen (their messages on
 screen in a visible tab are seen: SEEN_SHARE of them), useChatPages (MessageList's loaded stretch, pages read
 PRELOAD_SCREENS early, the scroll kept, goTo with a part to light up, also from outside the chat with the focus, `ui.goingTo`; toNewest), DateDialog (a day label's calendar:
-chatSpan, chatPeriods, findDay), ReplyQuote (one line; a part: a quote mark, in a bubble up to three lines; "earlier
+chatSpan, chatPeriods; `shelf`: by month, of a list on a contact's page), ReplyQuote (one line; a part: a quote mark, in a bubble up to three lines; "earlier
 version" for a reply written before an edit), ReplyBar, EditBar (in its place while one of ours is edited, `ui.editing`:
 the Composer's box holds its words, ✓ saves), PinBar (the pinned messages under the header, pinnedMessages: our own and
 the shared ones, each once, newest first, a line each in a window of PIN_MARKS that slides with the one shown; a tap

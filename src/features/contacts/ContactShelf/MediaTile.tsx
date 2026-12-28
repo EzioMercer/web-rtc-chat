@@ -45,7 +45,7 @@ export const MediaTile = ({ chat, name, file: message, today }: Props) => {
   const close = () => setOpen(false);
 
   return (
-    <li className={styles.tile}>
+    <li className={styles.tile} data-item={message.id}>
       <div ref={ref}>
         <button
           ref={button}

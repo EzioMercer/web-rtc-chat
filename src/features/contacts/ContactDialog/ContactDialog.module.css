@@ -53,9 +53,13 @@
   background: var(--surface-panel);
 }
 
-/* High enough that the window, and the tabs in it, hardly move from one tab to the next. */
+/* High enough that the window, and the tabs in it, hardly move from one tab to the next. Right under the tabs, as a
+   month's name brings room of its own. */
 .panel {
+  margin-top: calc(-1 * var(--space-l));
   min-height: min(420px, 50dvh);
+  /* What is on screen of a list is kept there by hand (see useShelfScroll). */
+  overflow-anchor: none;
 }
 
 /* A card, short things two beside each other: the tabs under it should show before any scrolling. */

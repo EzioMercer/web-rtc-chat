@@ -18,7 +18,7 @@ const listsOf = (message: Message): Shelf[] => {
 };
 
 // A chat's loaded messages on each list (see shelvesOf), in the chat's order. Only what is loaded (see Chat.gaps):
-// the rest of a list is read with loadShelf.
+// the rest of a list is read with loadShelfOlder and loadShelfNewer.
 export const chatShelves = (messages: readonly Message[]): Shelves => {
   const cached = known.get(messages);
 

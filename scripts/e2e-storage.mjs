@@ -229,6 +229,27 @@ const pageChecks = page => page.evaluate(async () => {
     }
 
     check(on.length > 0 && same(read, on), `the ${name}, page by page (${read.length} in ${pages})`);
+
+    const onward = [];
+
+    for (let page = await data.shelfAfter(chat, shelf, null, 50); page.length;) {
+      onward.push(...page);
+      page = page.length < 50 ? [] : await data.shelfAfter(chat, shelf, page.at(-1).pos, 50);
+    }
+
+    check(same(onward, on), `the ${name} from the first on (${onward.length})`);
+
+    const [low, high] = [on[Math.floor(on.length / 4)], on[Math.floor(on.length / 2)]];
+    const counts = [
+      await data.shelfCount(chat, shelf, low.pos, high.pos),
+      await data.shelfCount(chat, shelf, high.pos, null),
+      await data.shelfCount(chat, shelf, high.pos, high.pos),
+    ];
+
+    check(
+      same(counts, [Math.max(0, on.indexOf(high) - on.indexOf(low) - 1), on.length - on.indexOf(high) - 1, 0]),
+      `how many of the ${name} are between two (${counts})`,
+    );
   }
 
   check(same(await data.shelfBefore('nobody', 0, null, 50), []), 'no pictures in an empty chat');
@@ -554,6 +575,8 @@ const valueChecks = (page, { key, sqlite }) => page.evaluate(async ({ key, sqlit
 
     for (const bad of [4, -1, 0.5, '0', '0 OR 1=1', 'constructor', null]) {
       ok(await refused(data.shelfBefore(key, bad, null, 50)), `reading a list there isn't refused: ${bad}`);
+      ok(await refused(data.shelfAfter(key, bad, null, 50)), `nor from its start: ${bad}`);
+      ok(await refused(data.shelfCount(key, bad, 0, null)), `nor counting it: ${bad}`);
     }
   }
 

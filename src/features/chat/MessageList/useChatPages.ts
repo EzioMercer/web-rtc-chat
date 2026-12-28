@@ -10,9 +10,9 @@ import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import type { AppThunk } from '../../../store/store.ts';
 import { PRELOAD_SCREENS } from '../config.ts';
-import { firstInView, type Held } from './firstInView.ts';
+import { holdInView, type Held } from '../../../utils/holdInView.ts';
+import { firstInView } from './firstInView.ts';
 import { focusMessage } from './focusMessage.ts';
-import { holdInView } from './holdInView.ts';
 import type { Goal } from '../MessageRow/types.ts';
 import { chatOf } from '../../../core/chat/chatOf.ts';
 

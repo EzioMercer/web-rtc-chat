@@ -3,7 +3,9 @@
 // connected, their own name where we call them something else, the description, the phone number spaced and to call,
 // the birthday; nothing of what they didn't give; what can be done with them, in the menu beside the X, the page
 // staying open and the focus back on the three dots, a renamed one shown at once, a deleted one closing it. On a
-// phone: everything within the screen, also a long name, text twice as big and Arabic (mirrored, the number not).
+// phone: everything within the screen, also a long name, text twice as big and Arabic (mirrored, the number not). Its
+// lists over years: all of it comes, in order, both ways, few drawn at once, nothing on screen moving by itself, and a
+// month gone to from the name of another.
 //   npm run e2e -- contact-page [--shots=folder]
 import { chromium, firefox, webkit } from 'playwright';
 import { addContact } from './lib/addContact.mjs';
@@ -706,10 +708,12 @@ const media = async (type) => {
   await tabOf(dialog, 'Media').focus();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
+  check(/^\w+ 20\d\d$/.test((await focusedText(page)).trim()), `Tab: the month's name (${await focusedText(page)})`);
+  await page.keyboard.press('Tab');
 
   const at = () => tiles.evaluateAll(all => all.indexOf(document.activeElement));
 
-  check(await at() === 0, `Tab comes to the first (${await at()})`);
+  check(await at() === 0, `then the first (${await at()})`);
   await page.keyboard.press('ArrowRight');
   check(await at() === 1, `an arrow goes to the next (${await at()})`);
   await page.keyboard.press('End');
@@ -791,9 +795,90 @@ const media = async (type) => {
   await browser.close();
 };
 
-const LONG = 400;
+// Scrolls an open list through, down or up, a step at a time as a wheel does. What came by, in that order; the most
+// that was drawn at once; how often something on screen moved by itself meanwhile, down, up or to the side.
+const walk = (page, down) => page.evaluate(async (by) => {
+  const panel = document.querySelector('[role="tabpanel"]');
+  const seen = new Set();
+  let box = panel;
+  let most = 0;
+  let moved = 0;
+  let still = 0;
 
-// A long saved chat, of which only the newest page is loaded.
+  while (!/auto|scroll/.test(getComputedStyle(box).overflowY)) {
+    box = box.parentElement;
+  }
+
+  while (still < 5) {
+    const view = box.getBoundingClientRect();
+    const items = [...panel.querySelectorAll('[data-item]')];
+    const shown = items.filter((item) => {
+      const { top, bottom } = item.getBoundingClientRect();
+
+      return bottom > view.top && top < view.bottom;
+    });
+
+    (by > 0 ? shown : [...shown].reverse()).forEach(item => seen.add(item.dataset.item));
+    most = Math.max(most, items.length);
+
+    const kept = shown[Math.floor(shown.length / 2)];
+    const before = kept?.getBoundingClientRect();
+    const from = box.scrollTop;
+
+    box.scrollTop += by;
+
+    const step = box.scrollTop - from;
+
+    await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve)));
+
+    const now = kept?.isConnected ? kept.getBoundingClientRect() : null;
+
+    if (kept && (!now || Math.abs(before.top - step - now.top) > 1 || Math.abs(before.left - now.left) > 1)) {
+      moved += 1;
+    }
+
+    // At an end, until nothing is read there any more.
+    if (step === 0) {
+      still += 1;
+      await new Promise(resolve => setTimeout(resolve, 60));
+    } else {
+      still = 0;
+    }
+  }
+
+  return { seen: [...seen], most, moved };
+}, down ? 300 : -300);
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// How far below the tabs the first month's name that shows is, and what it says.
+const monthOnTop = page => page.evaluate(() => {
+  const tabs = document.querySelector('[role="tablist"]').parentElement.getBoundingClientRect();
+  const name = [...document.querySelectorAll('[role="tabpanel"] h3')]
+    .find(heading => heading.getBoundingClientRect().bottom > tabs.bottom);
+
+  return { text: name?.innerText.trim(), below: name && Math.round(name.getBoundingClientRect().top - tabs.bottom) };
+});
+
+// Opens Anna's page anew on tab `name`, from the saved data.
+const reopen = async (page, name) => {
+  const dialog = pageOf(page);
+
+  await saveHistory(page);
+  await page.reload();
+  await page.getByRole('button', { name: /^Anna from work/ }).first().click();
+  await page.getByRole('main').getByRole('button', { name: 'Anna from work', exact: true }).click();
+  await dialog.waitFor();
+  await tabOf(dialog, name).click();
+};
+
+const LONG = 900;
+
+// Of a list of any length only this many are drawn at once.
+const DRAWN = 170;
+
+// Almost four years of a chat, a day and a half between two messages, every third with a link, but for one month:
+// only its newest page is loaded.
 const long = async (type) => {
   const name = type.name();
 
@@ -801,22 +886,37 @@ const long = async (type) => {
 
   const { browser, page } = await open(type, { viewport: PHONE });
   const dialog = pageOf(page);
+  const calendar = page.getByRole('dialog', { name: 'Choose a month' });
 
   await addContact(page, ANNA);
-  await run(page, `
-    const from = Date.now() - a * 60_000;
+
+  // Each link's message and month, the newest first, and the month without any.
+  const { links, hole } = await run(page, `
+    const day = 24 * 3600_000;
+    const from = Date.now() - a * 1.5 * day;
+    const monthOf = at => new Date(at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    const hole = monthOf(from + 400 * day);
+    const links = [];
 
     for (let n = 0; n < a; n += 1) {
-      store.dispatch(chat.peerTextReceived({
-        key: 'anna', id: 'p.' + n, text: n % 3 ? 'words ' + n : 'https://site-' + n + '.example/', at: from + n * 60_000,
-      }));
+      const at = from + n * 1.5 * day;
+      const link = n % 3 === 0 && monthOf(at) !== hole;
+
+      if (link) {
+        links.unshift(['p.' + n, monthOf(at)]);
+      }
+
+      // Written then, not now.
+      store.dispatch({ type: chat.peerTextReceived.type, payload: { key: 'anna', message: {
+        kind: 0, id: 'p.' + n, from: 'peer', text: link ? 'https://site-' + n + '.example/' : 'words ' + n, at,
+      } } });
     }
+
+    return { links, hole };
   `, LONG);
-  await saveHistory(page);
-  await page.reload();
-  await page.getByRole('button', { name: /^Anna from work/ }).first().click();
-  await page.getByRole('main').getByRole('button', { name: 'Anna from work', exact: true }).click();
-  await dialog.waitFor();
+  const ids = links.map(([id]) => id);
+
+  await reopen(page, 'Media');
 
   // Storage that doesn't answer once.
   await run(page, `
@@ -837,25 +937,16 @@ const long = async (type) => {
   await dialog.getByRole('button', { name: 'Try again' }).click();
   await waitFor('the first page', 10, async () => await lines(dialog).count() > 0);
 
-  const expected = Array.from({ length: LONG }, (_, n) => n).filter(n => n % 3 === 0).reverse();
   const first = await lines(dialog).count();
 
-  check(first < expected.length, `not all at once (${first} of ${expected.length})`);
+  check(first < ids.length / 2, `not all at once (${first} of ${ids.length})`);
 
-  const body = page.getByRole('dialog').getByRole('tabpanel');
+  // All the way down and up again.
+  const down = await walk(page, true);
 
-  check(
-    await waitFor('all of them', 20, async () => {
-      await body.evaluate(element => element.lastElementChild.scrollIntoView());
-
-      return await lines(dialog).count() === expected.length;
-    }),
-    `scrolled, all of them come (${await lines(dialog).count()})`,
-  );
-
-  const shown = await body.getByRole('link').evaluateAll(all => all.map(link => Number(/site-(\d+)/.exec(link.href)[1])));
-
-  check(JSON.stringify(shown) === JSON.stringify(expected), 'the newest first, none missing or twice');
+  check(same(down.seen, ids), `scrolled down, all come, none twice, the newest first (${down.seen.length})`);
+  check(down.most < DRAWN, `never more than ${DRAWN} are drawn (${down.most})`);
+  check(down.moved === 0, `nothing moves by itself (${down.moved})`);
 
   // From the header down to the first line under them.
   const covered = await tabOf(dialog, 'Links').evaluate((tab) => {
@@ -872,22 +963,220 @@ const long = async (type) => {
   });
 
   check(covered.length > 0 && covered.every(Boolean), `the tabs stay at the top, nothing shows above (${covered})`);
+
+  const under = await monthOnTop(page);
+
+  check(Math.abs(under.below) <= 1, `a month's name stays right under them (${JSON.stringify(under)})`);
   await shot(page, `${name}-long`);
 
-  // An old message, not loaded with the ones around it.
-  await lines(dialog).nth(expected.length - 5).getByRole('button', { name: 'Show in chat' }).click();
-  await dialog.waitFor({ state: 'detached' });
+  const up = await walk(page, false);
 
-  const goal = page.locator('[data-id="p.12"]');
+  check(same(up.seen, [...ids].reverse()), `up again, all come back (${up.seen.length})`);
+  check(up.most < DRAWN && up.moved === 0, `as few drawn, nothing moves (${up.most}, ${up.moved})`);
+
+  const months = [...new Set(links.map(([, month]) => month))];
+  const named = (await dialog.getByRole('tabpanel').getByRole('heading').allInnerTexts()).map(text => text.trim());
+
+  check(same(named, months.slice(0, named.length)), `a name for each month (${named.slice(0, 3)})`);
+
+  // To a month years ago, by keyboard alone.
+  const [, year] = hole.split(' ');
+  const goal = `${hole.startsWith('March') ? 'April' : 'March'} ${year}`;
+
+  await dialog.getByRole('heading').getByRole('button').first().focus();
+  await page.keyboard.press('Enter');
+  await calendar.waitFor();
+
+  const years = calendar.getByRole('group').getByRole('button');
+
+  await waitFor('the years', 5, async () => await years.count() > 0 && await years.first().isEnabled());
+  check(/^20\d\d$/.test(await years.first().innerText()), 'it starts at the years');
+  await shot(page, `${name}-years`);
+  await years.filter({ hasText: year }).focus();
+  await page.keyboard.press('Enter');
+  await waitFor('the months', 5, () => calendar.getByRole('button', { name: goal, exact: true }).isEnabled());
+  check(
+    await calendar.getByRole('button', { name: hole, exact: true }).isDisabled(),
+    `a month with messages but no links can't be chosen (${hole})`,
+  );
+  await shot(page, `${name}-months`);
+  await calendar.getByRole('button', { name: goal, exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await calendar.waitFor({ state: 'detached' });
+  check((await focusedText(page)).trim() === goal, `the focus is on its name (${await focusedText(page)})`);
+
+  // More is read above it meanwhile.
+  await waitFor('the page above', 5, async () => (
+    await dialog.getByRole('tabpanel').getByRole('heading').first().innerText()).trim() !== goal);
+
+  const there = await monthOnTop(page);
+  const newest = links.find(([, month]) => month === goal)[0];
+
+  check(there.text === goal && Math.abs(there.below) <= 1, `it is right under the tabs (${JSON.stringify(there)})`);
+  check(await lines(dialog).count() < DRAWN, `what is between isn't drawn (${await lines(dialog).count()})`);
+  check(
+    await dialog.locator('section', { hasText: goal }).locator('[data-item]').first()
+      .getAttribute('data-item') === newest,
+    'its newest first',
+  );
+  await shot(page, `${name}-gone`);
+
+  // One comes meanwhile, years later than what is read.
+  await run(page, `store.dispatch(chat.peerTextReceived({
+    key: 'anna', id: 'p.new', text: 'https://new.example/',
+  }));`);
+  await page.waitForTimeout(200);
+
+  const after = await monthOnTop(page);
 
   check(
-    await waitFor('the old message', 10, () => goal.evaluate(message => message === document.activeElement
+    same(after, there) && !await dialog.locator('[data-item="p.new"]').count(),
+    `one that comes meanwhile moves nothing (${JSON.stringify(after)})`,
+  );
+
+  // On from there, both ways, and an old message shown in the chat.
+  const on = await walk(page, true);
+  const back = await walk(page, false);
+
+  // The end of the month above is still under the tabs.
+  const fromThere = on.seen.slice(on.seen.indexOf(newest));
+
+  check(same(fromThere, ids.slice(ids.indexOf(newest))), `on down from there, none missing (${fromThere.length})`);
+  check(same(back.seen, [...ids].reverse().concat('p.new')), `and up to the new one (${back.seen.length})`);
+  check(on.moved + back.moved === 0, `nothing moves (${on.moved}, ${back.moved})`);
+  await walk(page, true);
+  await dialog.locator('[data-item="p.12"]').getByRole('button', { name: 'Show in chat' }).click();
+  await dialog.waitFor({ state: 'detached' });
+
+  const shown = page.locator('[data-id="p.12"]');
+
+  check(
+    await waitFor('the old message', 10, () => shown.evaluate(message => message === document.activeElement
       && message.getBoundingClientRect().top > 0 && message.getBoundingClientRect().bottom < window.innerHeight)
       .catch(() => false)),
     'Show in chat: an old message is in view, with the focus',
   );
   check(await page.locator('[data-id="p.13"]').count() === 1, 'and what was written around it');
   await shot(page, `${name}-shown`);
+  await browser.close();
+};
+
+const PHOTOS = 600;
+
+// Photos over two years, a third of them in one month: the grid.
+const years = async (type) => {
+  const name = type.name();
+
+  section(`${name}: years of photos`);
+
+  const { browser, page } = await open(type, { viewport: PHONE });
+  const dialog = pageOf(page);
+  const tiles = dialog.getByRole('tabpanel').getByRole('listitem').getByRole('button');
+
+  await addContact(page, ANNA);
+
+  const ids = await run(page, `
+    const day = 24 * 3600_000;
+    const from = Date.now() - 700 * day;
+    const start = new Date(from + 300 * day);
+    const holiday = new Date(start.getFullYear(), start.getMonth(), 2).getTime();
+    const times = Array.from({ length: a }, (_, n) => (n % 3 ? from + n * 700 * day / a : holiday + n * 25 * day / a));
+
+    return times.sort((one, two) => one - two).map((at, n) => {
+      const id = 'p.' + n;
+
+      store.dispatch(chat.fileAdded({ key: 'anna', file: {
+        id, from: 'peer', name: n + '.jpg', size: 1200, mime: 'image/jpeg', url: null, transferred: 1200, status: 1, at,
+      } }));
+
+      return id;
+    }).reverse();
+  `, PHOTOS);
+
+  await reopen(page, 'Media');
+  await waitFor('the first page', 10, async () => await tiles.count() > 0);
+
+  const down = await walk(page, true);
+  const up = await walk(page, false);
+
+  // Within a row they come from the left.
+  const order = seen => [...seen].sort((one, two) => two.slice(2) - one.slice(2));
+
+  check(same(order(down.seen), ids), `scrolled down, all come (${down.seen.length} of ${ids.length})`);
+  check(same(order(up.seen), ids), `up again, all come back (${up.seen.length})`);
+  check(down.most < DRAWN && up.most < DRAWN, `never more than ${DRAWN} are drawn (${down.most}, ${up.most})`);
+  check(down.moved + up.moved === 0, `none changes its place, nor its column (${down.moved}, ${up.moved})`);
+
+  // The first photo in view (it can be under the tabs), and how far below the top of the window's content it is.
+  const inView = () => page.evaluate(() => {
+    const { top: from } = document.querySelector('[role="tabpanel"]').parentElement.getBoundingClientRect();
+    const item = [...document.querySelectorAll('[data-item]')].find(one => one.getBoundingClientRect().bottom > from);
+
+    return [item.dataset.item, Math.round(item.getBoundingClientRect().top - from)];
+  });
+
+  const wheel = async (steps) => {
+    for (let i = 0; i < steps; i += 1) {
+      await tiles.first().evaluate((tile) => {
+        tile.closest('[role="tabpanel"]').parentElement.scrollTop += 300;
+      });
+      await page.waitForTimeout(50);
+    }
+  };
+
+  // Text twice as big, and back: much longer, then much shorter than it was scrolled.
+  await wheel(8);
+  await page.waitForTimeout(300);
+
+  const [held, top] = await inView();
+  const text = await page.addStyleTag({ content: 'html { font-size: 200%; }' });
+
+  await page.waitForTimeout(300);
+
+  const [heldBig] = await inView();
+
+  await text.evaluate(style => style.remove());
+  await page.waitForTimeout(300);
+
+  const [again, topAgain] = await inView();
+
+  check(heldBig === held, `text twice as big: what was in view still is (${held}, ${heldBig})`);
+  check(again === held && Math.abs(topAgain - top) <= 3, `and back (${held} at ${top}, ${again} at ${topAgain})`);
+  await walk(page, false);
+
+  // By keyboard: the month's name, then one of its photos; arrows go on into the next month.
+  const names = dialog.getByRole('tabpanel').getByRole('heading').getByRole('button');
+
+  const stops = () => Promise.all([names, tiles].map(all => all.evaluateAll(
+    buttons => buttons.flatMap((button, i) => (button.tabIndex === 0 ? [i] : [])),
+  )));
+
+  await tiles.first().focus();
+
+  const few = await stops();
+
+  check(same(few, [[0], [0]]), `one month's name and one photo are Tab stops (${JSON.stringify(few)})`);
+  await names.first().focus();
+  await page.keyboard.press('Tab');
+
+  for (let i = 0; i < 30 && same((await stops())[0], [0]); i += 1) {
+    await page.keyboard.press('ArrowDown');
+  }
+
+  const [[month], [photo]] = await stops();
+
+  check(month === 1 && photo > 0, `arrows go on into the month before, its name the stop then (${month}, ${photo})`);
+  check(
+    await tiles.nth(photo).evaluate(tile => tile === document.activeElement
+      && tile.contains(document.elementFromPoint(
+        tile.getBoundingClientRect().left + 5,
+        tile.getBoundingClientRect().top + 5,
+      ))),
+    'the photo with the focus isn\'t under the names',
+  );
+  await page.keyboard.press('Shift+Tab');
+  check(await names.nth(1).evaluate(button => button === document.activeElement), 'Shift and Tab: its month\'s name');
+  await shot(page, `${name}-years-grid`);
   await browser.close();
 };
 
@@ -898,4 +1187,5 @@ await runParts(Object.fromEntries([chromium, firefox, webkit].flatMap(type => [
   [`lists ${type.name()}`, () => lists(type)],
   [`media ${type.name()}`, () => media(type)],
   [`long ${type.name()}`, () => long(type)],
+  [`years ${type.name()}`, () => years(type)],
 ])));

@@ -9,3 +9,6 @@ export type LineProps = {
 
 // Of any message on a list: whose it is and when it was written.
 export type Listed = Pick<Message, 'id' | 'from' | 'at'>;
+
+// What is drawn of a list in one month: the month's start and its messages, the newest first.
+export type ShelfMonth = { start: number; messages: Message[] };

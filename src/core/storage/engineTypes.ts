@@ -116,6 +116,10 @@ export type Engine = {
   messagesAfter: (chat: string, pos: number | null, limit: number) => Promise<MessageRow[]>;
   // The `limit` messages on list `shelf` right before place `pos` (null: its last ones), however far apart they are.
   shelfBefore: (chat: string, shelf: Shelf, pos: number | null, limit: number) => Promise<MessageRow[]>;
+  // The `limit` messages on list `shelf` right after place `pos` (null: its first ones).
+  shelfAfter: (chat: string, shelf: Shelf, pos: number | null, limit: number) => Promise<MessageRow[]>;
+  // How many messages on list `shelf` stand between places `after` and `before` (null: up to its end), neither counted.
+  shelfCount: (chat: string, shelf: Shelf, after: number, before: number | null) => Promise<number>;
   // The messages with these ids that are saved (in no particular order).
   messagesById: (chat: string, ids: string[]) => Promise<MessageRow[]>;
   // The earliest message written at or after time `at` (ms since 1970), if any.

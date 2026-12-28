@@ -11,7 +11,7 @@ import { Hidden } from '../../../ui/Hidden/Hidden.tsx';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { MediaVideo } from '../../../ui/MediaVideo/MediaVideo.tsx';
 import { pipSize } from '../pipSize.ts';
-import { useBoxSize } from '../useBoxSize.ts';
+import { useBoxSize } from '../../../hooks/useBoxSize.ts';
 import { useCallStreams } from '../useCallStreams.ts';
 import { usePip } from '../usePip.ts';
 import styles from './SmallVideo.module.css';

@@ -658,6 +658,10 @@ const chatScreens = async (type) => {
   await page.getByRole('tab', { name: 'Media', exact: true }).click();
   await page.getByRole('button', { name: /^Photo, Anna/ }).waitFor();
   await scan(page, 'Contact info: Media');
+  await page.getByRole('tabpanel').getByRole('heading').getByRole('button').click();
+  await page.getByRole('dialog', { name: 'Choose a month' }).getByRole('group').waitFor();
+  await scan(page, 'Contact info: a month to go to');
+  await page.keyboard.press('Escape');
 
   for (const name of ['Files', 'Voice', 'Links']) {
     await page.getByRole('tab', { name, exact: true }).click();

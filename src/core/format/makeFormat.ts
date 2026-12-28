@@ -1,5 +1,7 @@
 import { DateFormat, Digits, type Formats, TimeFormat, WeekStart } from '../settings/types.ts';
 import { capitalize } from '../../utils/capitalize.ts';
+import { Period } from '../../utils/Period.ts';
+import { periodStart } from '../../utils/periodStart.ts';
 import { startOfDay } from '../../utils/startOfDay.ts';
 import { intlFallback } from '../i18n/intlFallback.ts';
 import { DATE_PATTERNS, NATIVE_DIGITS, TIME_PATTERNS } from './config.ts';
@@ -167,5 +169,6 @@ export const makeFormat = (language: string, formats: Formats): Format => {
       return capitalize(date(at, new Date(at).getFullYear() !== new Date(today).getFullYear()), language);
     },
     startOfDay: at => startOfDay(at),
+    startOfMonth: at => periodStart(at, Period.Month),
   };
 };

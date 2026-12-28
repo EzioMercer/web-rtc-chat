@@ -64,7 +64,7 @@ const COVERS = {
   'src/features/chat/': 'a11y caption contact-page delete delete-everyone drafts edit file-open forward last-connected '
     + 'long-text media notes pages performance pick pin previews reaction read reply time unread',
   'src/features/chat/ChatHeader/': 'contact-page last-connected elsewhere notes a11y',
-  'src/features/chat/DateDialog/': 'pages a11y',
+  'src/features/chat/DateDialog/': 'pages contact-page a11y',
   'src/features/chat/EditBar/': 'edit',
   'src/features/chat/FileBubble/': 'previews file-open caption contact-page long-text theme notes performance smaller',
   'src/features/chat/ForwardDialog/': 'forward notes pick',
@@ -104,7 +104,7 @@ const COVERS = {
   'src/store/ui/': 'archive contact-page drafts edit notes pick pick-chats reply unread',
 
   'src/ui/BackgroundBar/': 'backup storage a11y',
-  'src/ui/Calendar/': 'pages a11y',
+  'src/ui/Calendar/': 'pages contact-page a11y',
   'src/ui/Dialog/': 'dialog a11y notifications',
   'src/ui/EmojiPicker/': 'reaction profile a11y',
   'src/ui/ErrorBoundary/': 'failed',

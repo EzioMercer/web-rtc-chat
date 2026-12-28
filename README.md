@@ -95,8 +95,8 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   page: their picture, mood, when you were last connected, the name they gave themselves, their description, phone
   number (a tap calls it with your phone) and birthday; everything you can do with them (rename, snooze, block, …) is
   under the three dots. Below, tabs show the photos and videos (small, in a grid), the files, the voice and round video
-  messages and the links of your whole chat, however long, the newest first: open or play them there, or go to the
-  message in the chat. A link shows which site it really goes to; nothing is asked of that site until you tap it
+  messages and the links of your whole chat, however long, month by month, the newest first: open or play them there, or
+  go to the message in the chat. A tap on a month's name opens a calendar to go straight to any other month or year. A link shows which site it really goes to; nothing is asked of that site until you tap it
 - 💬 **Chats**: the list shows chats with messages, the newest message's chat on top (favourites as their own group
   above the others); a new contact's chat opens by itself, and anyone else is a tap away in Contacts
 - ☑️ **Select several chats** (Select in a chat's menu, a long press on a phone, Ctrl-click or Cmd-click on a

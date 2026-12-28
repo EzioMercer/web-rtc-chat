@@ -50,4 +50,6 @@ export type Format = {
   // The start of a moment's day where the device is (see startOfDay): new with each Format, so what is grouped by day
   // follows the device to another time zone.
   startOfDay: (at: number) => number;
+  // The same of its month (see periodStart).
+  startOfMonth: (at: number) => number;
 };

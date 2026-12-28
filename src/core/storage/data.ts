@@ -266,6 +266,12 @@ export const data = {
   shelfBefore: (chat: string, shelf: Shelf, pos: number | null, limit: number) => (
     engine().shelfBefore(chat, shelf, pos, limit)
   ),
+  shelfAfter: (chat: string, shelf: Shelf, pos: number | null, limit: number) => (
+    engine().shelfAfter(chat, shelf, pos, limit)
+  ),
+  shelfCount: (chat: string, shelf: Shelf, after: number, before: number | null) => (
+    engine().shelfCount(chat, shelf, after, before)
+  ),
   messagesById: (chat: string, ids: string[]) => engine().messagesById(chat, ids),
   messageFrom: (chat: string, at: number) => engine().messageFrom(chat, at),
   messageCount: (chat: string) => engine().messageCount(chat),

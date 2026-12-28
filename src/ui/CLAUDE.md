@@ -20,7 +20,7 @@ icon), MessageMeta (a message's time and DeliveryMark, in the bubble's corner), 
 with animations off, the first frame of one that moves), Rich (a translated sentence with a link, button or bold word
 inside it, put where each language's {placeholder} is), Spinner, Calendar (a month's days in weeks from the first
 weekday of Formats; its title opens the year's months, theirs the years; only the days, months and years given can be
-chosen), PartBoundary (around a part the rest can do without: one that can't be drawn takes only its own place, with
+chosen; `by` Month: a month is what is chosen), PartBoundary (around a part the rest can do without: one that can't be drawn takes only its own place, with
 Try again, Reload and the details for a bug report; `keep`: what must stay in reach), WindowBoundary (the same around a
 window), ErrorBoundary (what both are made of), Later (something from a file loaded when needed: `onDemand`), LaterWindow
 (a window from one, in its own boundary: Loading… only when it takes a while), Notice (a small box under the chat list,
