@@ -20,9 +20,9 @@ Live: https://eziomercer.github.io/web-rtc-chat/
 - 🎙️ **Voice and round video messages**: hold the microphone to record, let go to send. Without holding: a click on it
   with a mouse, or Voice message and Video message under the paper clip, then Send
 - 📎 **Files of any size**: photos, videos, documents. A tap on the file opens it: photos, videos, sound and PDFs
-  in a new tab, anything else is downloaded (a received web page or SVG picture never runs inside the app). A tap
-  beside it, on the bubble, opens its menu: Open, Download, Reply, Forward, Delete. A very long file name is
-  cut in the middle, so its end and type still show
+  in a new tab, anything else is downloaded, also a video your browser can't play (a received web page or SVG picture
+  never runs inside the app). A tap beside it, on the bubble, opens its menu: Open, Download, Reply, Forward, Delete.
+  A very long file name is cut in the middle, so its end and type still show
 - 💬 **Captions**: files chosen, pasted or dropped show in a window first, where any can be left out and a caption
   written (what you had typed already is in it). The caption goes with the first file, shown under it, and can be
   copied; a reply to that file quotes it

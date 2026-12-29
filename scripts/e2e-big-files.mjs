@@ -31,7 +31,9 @@ const SOUND_MB = 20;
 const FILM_MB = 24;
 
 const SOUND = 'concert.wav';
-const FILM = 'holiday.mp4';
+const FILM = 'holiday.mov';
+// No browser plays it.
+const OLD = 'old film.avi';
 // Letters no plain file name header can hold.
 const ARCHIVE = 'Отчёт за год (копия).zip';
 
@@ -183,14 +185,15 @@ const playedInChromium = async () => {
     const page = context.pages()[0];
     const sound = makeSound();
     // Not as a .mov: Chromium opens no tab for one.
-    const film = { ...await makeVideo(FILM, { bytes: FILM_MB * MB }), mimeType: 'video/mp4' };
+    const film = await makeVideo(FILM, { bytes: FILM_MB * MB });
+    const old = { name: OLD, mimeType: 'video/x-msvideo', buffer: randomBytes(6 * MB) };
     const samples = Array.from({ length: SOUND_MB }, (_, n) => sound.buffer.subarray(n * MB + 500, n * MB + 564));
 
     page.on('pageerror', err => note(`[page error] ${err.message}`));
     await page.goto(APP_URL);
     await createIdentity(page);
     // Enough texts to be far from the files (see KEEP_NEAR).
-    await keep(page, [sound, film], 120);
+    await keep(page, [old, sound, film], 120);
 
     const audio = bubble(page, SOUND).locator('audio');
     const video = bubble(page, FILM).locator('video');
@@ -241,7 +244,6 @@ const playedInChromium = async () => {
     const opened = await playFrom(tab.locator('video'), 1);
 
     check(`it plays in a tab of its own (${JSON.stringify(opened)})`, opened.ok);
-    check('as a video', await tab.evaluate(() => document.contentType) === 'video/mp4');
     await tab.close();
 
     await playFrom(audio, sound.buffer.length / 8000 - 0.4);
@@ -252,6 +254,17 @@ const playedInChromium = async () => {
       'far from the screen the sound is let go of',
       await waitFor('the sound let go of', 10, () => audio.evaluate(el => !el.src)),
     );
+
+    await scroll(page, 'start');
+
+    const [empty, saved] = await Promise.all([
+      context.waitForEvent('page'),
+      page.waitForEvent('download'),
+      bubble(page, OLD).getByRole('button', { name: OLD, exact: true }).click(),
+    ]);
+
+    check('one it can\'t play is downloaded under its name instead', saved.suggestedFilename() === OLD);
+    check('and leaves no empty tab', await waitFor('the tab closed', 5, () => empty.isClosed()));
   } finally {
     await context.close();
   }
@@ -274,7 +287,14 @@ const playedWhole = async (type) => {
 
     await waitFor('the sound read', 20, () => audio.evaluate(el => el.src.startsWith('blob:')).catch(() => false));
     check('it is read whole', (await piecesOf(page, sound.buffer.length)).count === SOUND_MB);
-    await waitFor('the sound ready', 10, () => ready(audio));
+    // WebKit's build for Linux can't open about every sixth big Blob, in an empty page too, and then can: again, then.
+    await waitFor('the sound ready', 20, async () => await ready(audio) || audio.evaluate((el) => {
+      if (el.error) {
+        el.load();
+      }
+
+      return false;
+    }));
 
     const jump = await playFrom(audio, (SOUND_MB - 4) * MB / 8000);
 

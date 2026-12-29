@@ -2,10 +2,15 @@
 
 Only open items. Everything done is described in the README.
 
-- [ ] Big videos and sounds played piece by piece in Firefox and Safari too: today they are whole in memory there
-  (`giveAddress`). Reading one from an address, Firefox puts it unencrypted in a temporary file, and Safari gives its
-  player a folder on the disk (what ends up in it has to be looked at on a Mac). A way around both: hand the player
-  the parts ourselves (MediaSource, ManagedMediaSource on an iPhone), which stay in memory.
+- [ ] Big videos played piece by piece in Firefox and Safari too: today they are whole in memory there (`giveAddress`).
+  Tried out: Mediabunny (already here) repacks the pieces as they are needed, and a MediaSource (ManagedMediaSource in
+  Safari) takes them from memory. An MP4, MOV and WebM played and jumped that way in Firefox, with nothing on the disk
+  (from an address Firefox puts all of it there, unencrypted), and in WebKit. What stays whole: what can't be repacked
+  (AVI, WAV) and codecs the browser doesn't take that way.
+  - In Safari a video filmed upright lies on its side that way (WebKit doesn't read its turn): turned by us in the
+    chat, but probably not in the iPhone's own full screen, so those are better whole. Try it on a real iPhone.
+  - Safari gives its player a folder on the disk for any address, a `blob:` too, so for today's way as well: look on a
+    Mac at what ends up there.
 - [ ] Link previews, if free: a server would fetch the page (and see the link). The sender makes the preview and sends
   it, so the receiver's browser never visits the site.
 - [ ] Threads: a message's replies on their own (each message already lists them, `replies`).

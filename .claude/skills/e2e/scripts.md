@@ -174,8 +174,8 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   only growing (1500 messages joining at the end, each writing only itself); without WebAssembly the setup saying so and Temporary working. Parts `old`, `data` (with the pages),
   `files`, `not downloaded`, `no webassembly`.
 - `scripts/e2e-file-open.mjs`: a file's bubble in Chromium, Firefox and WebKit and as an iPhone and
-  an Android phone: a tap on the file opens a picture, video or PDF in a new tab and downloads anything else (HTML and
-  SVG never run), a tap beside it, the right button or a long press opens the menu (Open, Download, Reply, Forward,
+  an Android phone: a tap on the file opens a picture, video (an iPhone's .mov too), sound or PDF in a new tab and
+  downloads anything else (HTML and SVG never run) and a video that can't be played, a tap beside it, the right button or a long press opens the menu (Open, Download, Reply, Forward,
   Delete), playing a video doesn't; screenshots.
 - `scripts/e2e-previews.mjs`: what files show in a chat. `read` (Chromium, Firefox, WebKit; saved, after a reload): a
   picture and a sound read only near the screen, let go of far from it with their place kept, read again on the way
@@ -186,7 +186,7 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   computer in each browser, and what is on screen staying while scrolling up past them; screenshots.
 - `scripts/e2e-big-files.mjs`: big saved files are never whole in memory. `played`: in Chromium a video and a long sound
   read as they are played (few pieces before Play and after a jump, nothing of them in the profile's folder
-  unencrypted, a tab of their own, let go of far from the screen); in Firefox and WebKit whole, as Firefox would keep
+  unencrypted, a tab of their own, let go of far from the screen; one that can't be played is downloaded); in Firefox and WebKit whole, as Firefox would keep
   them on the disk and Safari may. `downloaded`: in all three piece by piece, its name in another alphabet and every byte kept.
 - `scripts/e2e-known-files.mjs`: a file we have sent again: by the same contact not sent (`have`),
   from another one checked and thrown away, or not sent with Skip files I already have ticked in Settings (kept after

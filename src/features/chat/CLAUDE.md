@@ -6,8 +6,9 @@ ComposerHandle: files dropped on the Conversation; the text being written kept p
 `ui.drafts`, never saved, forgotten with the chat: `chatForgotten`), MessageBox (the box a text or caption is written
 in: grows, Enter sends with a keyboard), SendFilesDialog (files chosen, pasted or dropped before they go: each can be
 left out; the composer's text is their caption; with photos or videos, Smaller or Original, useSmaller: what each becomes, see
-core/media), FileBubble (a tap on the file: openFile, a new tab only for the types
-viewableType allows, else downloadFile, a big one piece by piece; beside it, on the bubble: the menu with Open,
+core/media), FileBubble (a tap on the file: openFile, a new tab only for the types viewableType allows and a video or
+sound canPlay says this browser plays, in a player of our own, playInTab, as a tab goes by the type's name and many it
+doesn't know; else downloadFile, a big one piece by piece; beside it, on the bubble: the menu with Open,
 Download, Reply, Forward, Delete;
 useFileUrl: a saved file with something to show, previewOf, is read near the screen, OPEN_AHEAD, and let go of far from
 it, KEEP_NEAR; mediaBox: a picture's or video's place, by its own size, FileMessage.frame: as big while it is coming or

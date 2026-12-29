@@ -1,7 +1,8 @@
 // A file's bubble: tapping the file (its icon, name or picture) opens it in a new tab when the browser shows that type
 // itself (pictures but SVG, video, audio, PDF), and downloads anything else, so a received HTML or SVG never runs in
-// the app's origin; tapping the rest of the bubble (or the right button, or a long press) opens its menu: Open,
-// Download, Reply, Forward, Delete. Playing a video doesn't open the menu. In Chromium, Firefox and WebKit, and
+// the app's origin; an iPhone's .mov and a WAV play in their tab in every browser, and a video that can't be played is
+// downloaded under its name. Tapping the rest of the bubble (or the right button, or a long press) opens its menu:
+// Open, Download, Reply, Forward, Delete. Playing a video doesn't open the menu. In Chromium, Firefox and WebKit, and
 // as a phone.
 //   npm run e2e -- file-open [--shots=folder]
 import { createHash } from 'node:crypto';
@@ -9,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import { chromium, devices, firefox, webkit } from 'playwright';
 import { SHOTS } from './lib/shots.mjs';
 import { shot } from './lib/shot.mjs';
+import { makeVideo } from './lib/makeVideo.mjs';
 import { addContact } from './lib/addContact.mjs';
 import { newUser } from './lib/newUser.mjs';
 import { pause } from './lib/pause.mjs';
@@ -35,10 +37,37 @@ const PDF = '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type
 const ATTACK = '<script>window.opener && (window.opener.__attacked = true); document.title = "ran"</script>';
 const SVG = `<svg xmlns="http://www.w3.org/2000/svg" onload="window.opener.__attacked = true">${ATTACK}</svg>`;
 
+// Half a second of silence, 8000 bytes a second.
+const wav = () => {
+  const head = Buffer.alloc(44);
+
+  head.write('RIFF', 0);
+  head.writeUInt32LE(36 + 4000, 4);
+  head.write('WAVEfmt ', 8);
+  head.writeUInt32LE(16, 16);
+  head.writeUInt16LE(1, 20);
+  head.writeUInt16LE(1, 22);
+  head.writeUInt32LE(8000, 24);
+  head.writeUInt32LE(8000, 28);
+  head.writeUInt16LE(1, 32);
+  head.writeUInt16LE(8, 34);
+  head.write('data', 36);
+  head.writeUInt32LE(4000, 40);
+
+  return Buffer.concat([head, Buffer.alloc(4000, 128)]);
+};
+
+const film = (await makeVideo('film.mp4', { seconds: 1, bytes: 0 })).buffer;
+
 const FILES = [
   { name: 'photo.png', mime: 'image/png', bytes: [...PNG], opens: true },
   { name: 'report.pdf', mime: 'application/pdf', text: PDF, opens: true },
-  { name: 'clip.mp4', mime: 'video/mp4', text: 'not really a video', opens: true },
+  { name: 'clip.mp4', mime: 'video/mp4', bytes: [...film], plays: 'VIDEO' },
+  // What an iPhone films: Chromium's own tab doesn't know the type.
+  { name: 'phone.mov', mime: 'video/quicktime', bytes: [...film], plays: 'VIDEO' },
+  // Firefox's own tab downloads it.
+  { name: 'sound.wav', mime: 'audio/wav', bytes: [...wav()], plays: 'AUDIO' },
+  { name: 'broken.mp4', mime: 'video/mp4', text: 'not really a video', opens: false },
   { name: 'page.html', mime: 'text/html', text: ATTACK, opens: false },
   { name: 'drawing.svg', mime: 'image/svg+xml', text: SVG, opens: false },
   { name: 'notes.txt', mime: 'text/plain', text: 'Some notes', opens: false },
@@ -91,7 +120,17 @@ const menuItems = page => page.locator('[role="menu"] > [role="menuitem"]').allT
 
 const FILE_MENU = 'Open,Download,Reply,Forward,Pin,Select,Delete';
 
-// What tapping the file does: a new tab (its address and type) or a download (its name and bytes), or nothing.
+// What a tab shows: its address and type, or the player in it and what that has read of the file.
+const shownIn = tab => tab.evaluate(() => {
+  const player = document.querySelector('body[style] > :is(video, audio)');
+
+  return player
+    ? { player: player.tagName, seconds: player.readyState && player.duration, title: document.title }
+    : { type: document.contentType };
+}).catch(() => ({}));
+
+// What tapping the file does: a new tab (see shownIn) or a download (its name and bytes), or nothing. A tab that
+// closes by itself had a file this browser can't play, which is downloaded instead.
 // `within`: how long it may take; `shows`: how long the tab may take to have the file.
 const outcome = async (page, act, { within = 5000, shows = 5000 } = {}) => {
   let tab;
@@ -111,18 +150,25 @@ const outcome = async (page, act, { within = 5000, shows = 5000 } = {}) => {
   await soon(() => tab ?? saved, within);
   // Only one of the two: the other would come at about the same time.
   await pause(300);
+
+  if (tab) {
+    await soon(async () => tab.isClosed() || tab.url().startsWith('blob:') || (await shownIn(tab)).seconds, shows);
+  }
+
+  if (tab?.isClosed()) {
+    await soon(() => saved, within);
+  }
+
   page.context().off('page', onTab);
   page.off('download', onDownload);
 
-  if (tab) {
-    await soon(() => tab.url().startsWith('blob:'), shows);
-
+  if (tab && !tab.isClosed()) {
     const url = tab.url();
-    const type = await tab.evaluate(() => document.contentType).catch(() => null);
+    const shown = await shownIn(tab);
 
     await tab.close();
 
-    return { tab: url, type };
+    return { tab: url, ...shown };
   }
 
   if (saved) {
@@ -170,7 +216,12 @@ const computer = async (type) => {
       { shows: pdf ? 500 : 5000 },
     );
 
-    if (file.opens) {
+    if (file.plays) {
+      check(
+        `${file.name}: tapping it plays it in a tab (${JSON.stringify(result)})`,
+        result.player === file.plays && result.seconds > 0.4 && result.title === file.name,
+      );
+    } else if (file.opens) {
       const shown = pdf ? result.tab !== undefined : result.tab?.startsWith('blob:');
 
       check(`${file.name}: tapping it opens a tab (${JSON.stringify(result)})`, shown);
