@@ -22,13 +22,15 @@ export type SettingsState = {
   // In a call, the other side's app is asked for no video while nobody looks at this one (see tellWatching). On by
   // default.
   pauseUnseenVideo: boolean;
-  // Contacts are told which of their messages we have seen (see SeenSignal). Off: not told, also not later, and they
-  // aren't told that it is off; we still see what they tell us. On by default.
+  // All our contacts are told which of their messages we have seen (see SeenSignal), or nobody, but for the exceptions
+  // to that (Permission.ReadMarks). Whoever isn't told never is, also not later, nor hears of this choice; we still see
+  // what they tell us. On by default.
   tellSeen: boolean;
-  // Contacts may delete our messages from this device too, one or a few at a time (their Delete for everyone). They are
-  // told our choice, so it is offered only when it works, and each such request is checked against it as it comes (see
-  // receiveDelete). Delete chat for everyone doesn't ask it: a whole chat gone changes nobody's words, a message taken
-  // out of it can. The same for every contact. Off by default, also on a new device: it isn't in backups.
+  // All our contacts may delete our messages from this device too, one or a few at a time (their Delete for everyone),
+  // or nobody, but for the exceptions to that (Permission.DeleteOurs). Each is told whether they may, so it is offered
+  // only when it works, and each such request is checked as it comes (see receiveDelete). Delete chat for everyone
+  // doesn't ask it: a whole chat gone changes nobody's words, a message taken out of it can. Off by default, also on a
+  // new device: it isn't in backups.
   letDelete: boolean;
   // Photos and videos chosen are sent in a lower resolution (see core/media/smaller), as last chosen in the Send files
   // window. On by default.

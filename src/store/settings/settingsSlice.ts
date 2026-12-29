@@ -28,7 +28,7 @@ const settingsSlice = createSlice({
     pauseUnseenVideoChosen: (state, { payload }: PayloadAction<boolean>) => {
       state.pauseUnseenVideo = payload;
     },
-    // Off also drops what was still to be told (see chatSlice).
+    // Whoever isn't told any more isn't told of what was still waiting either (see setEveryoneMay).
     tellSeenChosen: (state, { payload }: PayloadAction<boolean>) => {
       state.tellSeen = payload;
     },

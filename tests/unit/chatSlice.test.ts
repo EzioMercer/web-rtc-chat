@@ -314,7 +314,7 @@ describe('unread', () => {
     state = run(state, chatOpened(K));
     expect(chatOf(state, K).unread).toEqual({ from: 'p.1' });
 
-    state = run(state, markedUnread(K), chatsRead({ keys: [K], tell: true }));
+    state = run(state, markedUnread(K), chatsRead({ keys: [K], tell: [K] }));
     expect(chatOf(state, K).unread).toEqual({});
   });
 });

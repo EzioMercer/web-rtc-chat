@@ -86,8 +86,9 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
 - `scripts/e2e-read.mjs`: read marks between Chromium and Chromium and WebKit: ✓✓ while their chat
   is closed or their tab hidden, green once they see it (opened, shown again), only what was on their screen read
   (the rest once scrolled to), one coming while they read older ones brought into view, Mark as read telling, one read
-  while blocked told when the connection opens, telling turned off in Settings (read there, never told, also not once
-  on again; theirs still shown), after a reload on both sides, a backup keeping the marks and the setting; then the
+  while blocked told when the connection opens, Read marks set to Nobody in Privacy (read there, never told, also not
+  once set back; theirs still shown), all but them, nobody but them, after a reload on both sides, a backup
+  keeping the marks and the setting; then the
   marks on a computer, an iPhone, an Android phone and in Arabic; screenshots.
 - `scripts/e2e-unread.mjs`: unread counts, the line, a hidden tab, a message that waited (at the
   end, the first unread), Mark as
@@ -95,7 +96,8 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   and midnight passing; screenshots.
 - `scripts/e2e-delete-everyone.mjs`: Delete for everyone between Chromium and Chromium and WebKit
   (the box in Delete's question only on ours, both sides, replies, a copy kept out, their own messages out of reach until
-  they turn that on in Settings, then one and several of theirs, off again under the open question, a file's content, one that waited a month, after a reload); Delete chat for everyone (the box in Delete chat's question, both chats
+  they let us in Privacy, everyone or only us, then one and several of theirs, off again under the open question, a
+  file's content, one that waited a month, after a reload); Delete chat for everyone (the box in Delete chat's question, both chats
   closed and empty, a copy of the request, one that waited going first, a file coming stopped); Block with Delete chat
   and Delete for everyone ticked (the connection closes after, nothing of theirs heard while it waits); screenshots (a phone too).
 - `scripts/e2e-block.mjs`: the backup check, a new invite keeping the block, then blocking from the

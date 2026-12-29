@@ -12,6 +12,7 @@ import { Fault } from './harness/createNetwork.ts';
 import { createPair, found, isAck, isBatchWith, MINUTE, type Pair, type Side } from './harness/createPair.ts';
 import { stillWaits } from './harness/stillWaits.ts';
 import { chatOf } from '../../src/core/chat/chatOf.ts';
+import { Permission } from '../../src/core/privacy/types.ts';
 
 // Everything a person can do in a chat that the other side must hear of, each done at every awkward moment: whatever
 // breaks, it is there in the end, once, and nothing waits any more.
@@ -57,7 +58,7 @@ const ourText = async ({ pair, from, to }: Scene) => {
 
 // They let us delete their messages from their device too, and we heard it.
 const lets = ({ pair, from, to }: Scene) => {
-  to.do(app => app.setLetDelete(true));
+  to.do(app => app.setEveryoneMay(Permission.DeleteOurs, true));
 
   return pair.eventually('allowed', () => from.state.contacts.list[0].letsDelete === true);
 };

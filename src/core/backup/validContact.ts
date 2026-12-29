@@ -4,14 +4,14 @@ import { isEmoji } from '../emoji/isEmoji.ts';
 import { isName } from '../profile/isName.ts';
 import { isPhone } from '../profile/isPhone.ts';
 import { isPicture } from '../profile/isPicture.ts';
-import { isProfilePart } from '../profile/isProfilePart.ts';
+import { isPermission } from '../privacy/isPermission.ts';
 import { NOTES_KEY } from '../chat/config.ts';
 import { NO_END } from '../contacts/config.ts';
 import type { Contact } from '../contacts/types.ts';
 
 const isText = (value: unknown) => typeof value === 'string';
 
-const isParts = (value: unknown) => value === undefined || (Array.isArray(value) && value.every(isProfilePart));
+const isPermissions = (value: unknown) => value === undefined || (Array.isArray(value) && value.every(isPermission));
 
 const isId = (value: unknown): value is string => typeof value === 'string' && /^[\w-]{1,64}$/.test(value);
 
@@ -36,7 +36,7 @@ export const validContact = (contact: unknown): contact is Contact => {
     && (c.about === undefined || isAbout(c.about))
     && (c.birthday === undefined || isBirthday(c.birthday))
     && (c.snoozedUntil === undefined || isMoment(c.snoozedUntil))
-    && isParts(c.hiddenParts) && isParts(c.shownParts)
+    && isPermissions(c.denied) && isPermissions(c.allowed)
     && (c.clearChat === undefined || isId(c.clearChat)) && (c.clearedBy === undefined || isId(c.clearedBy))
     && (c.letsDelete === undefined || c.letsDelete === true)
     && (c.lastConnected === null || (Number.isSafeInteger(c.lastConnected) && Number(c.lastConnected) >= 0));

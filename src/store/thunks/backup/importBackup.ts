@@ -57,8 +57,9 @@ export const importBackup = (
     records = await openRecords(file, key);
 
     const report = progressReporter(done => dispatch(coverProgress(done)));
-    const { contacts, profile } = getState();
-    const restored = await restoreText(records, plan, contacts.list, profile, report, signal);
+    const { contacts, profile, settings } = getState();
+    const ours = { profile, tellSeen: settings.tellSeen };
+    const restored = await restoreText(records, plan, contacts.list, ours, report, signal);
 
     await dispatch(takeRestored(restored));
   } catch (err) {

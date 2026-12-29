@@ -73,10 +73,10 @@ paths:
   ours, and theirs while they let us, at any time, not while blocked): the marker has `tell`, whose
   `ControlType.Delete` (its id in their terms) is sent now and by `sendPending` until confirmed (that takes ours off;
   theirs stays as the usual one); `receiveDelete` runs `deleteMessage` on their side. Nothing shows where it was.
-- **Letting them delete ours** (`settings.letDelete`, Settings → Privacy, `LetDeleteSection`, off by default, not in
-  backups): `setLetDelete` saves it and tells every connected contact, `sessionOpened` each one as it opens
+- **Letting them delete ours** (`Permission.DeleteOurs`, see privacy.md; nobody by default, not in
+  backups): each contact is told their own answer as the connection opens (`sessionOpened`) and when it changes
   (`tellLetDelete`, `ControlType.LetDelete`, never confirmed); they keep it as `Contact.letsDelete` (`receiveLetDelete`),
-  only to know what to offer. What counts is `receiveDelete`'s own check, by the setting as it is then: refused, ours
+  only to know what to offer. What counts is `receiveDelete`'s own check, by what is chosen then: refused, ours
   stays and they aren't told. Delete chat for everyone doesn't ask it (the owner's choice: a whole chat gone changes
   nobody's words).
 - **What is still to send** (`waitingSignals`, `store/chat`): everything of a chat they haven't confirmed, as the very

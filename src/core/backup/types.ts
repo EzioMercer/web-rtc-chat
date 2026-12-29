@@ -32,7 +32,7 @@ export type BackupInfo = {
   notes?: Omit<BackupChat, 'id' | 'name'>;
   // Our profile, with the parts hidden from our contacts (checked by parseProfile when read).
   profile: ProfileState;
-  // Whether contacts were told what we have seen (see SettingsState.tellSeen).
+  // Whether contacts were told what we have seen (see SettingsState.tellSeen), but for the exceptions to it.
   tellSeen: boolean;
   // The saved map's size, when it is in the backup.
   map?: number;

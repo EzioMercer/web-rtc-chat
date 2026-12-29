@@ -6,6 +6,7 @@ import { Fault } from './harness/createNetwork.ts';
 import { createPair, found, isAck, isBatchWith, MINUTE, type Pair, type Side } from './harness/createPair.ts';
 import { stillWaits } from './harness/stillWaits.ts';
 import { chatOf } from '../../src/core/chat/chatOf.ts';
+import { Permission } from '../../src/core/privacy/types.ts';
 
 const last = (side: Side) => side.messages(side.chat).at(-1)?.id ?? '';
 
@@ -442,13 +443,13 @@ describe('read marks', () => {
     const pair = await createPair();
     const { anna, boris } = pair;
 
-    anna.do(app => app.tellSeenChosen(false));
+    anna.do(app => app.setEveryoneMay(Permission.ReadMarks, false));
 
     const secret = write(boris, 'Read quietly');
 
     await settled(pair);
     anna.do(app => app.seeMessages(anna.chat, `p.${secret}`));
-    anna.do(app => app.tellSeenChosen(true));
+    anna.do(app => app.setEveryoneMay(Permission.ReadMarks, true));
 
     const open = write(boris, 'Read openly');
 
@@ -459,6 +460,38 @@ describe('read marks', () => {
     await pair.connect();
     await settled(pair);
     expect((found(boris, boris, secret) as TextMessage).seen).toBeUndefined();
+  });
+
+  it('go to one contact as chosen for them, whatever everyone else is told', async () => {
+    const pair = await createPair();
+    const { anna, boris } = pair;
+
+    const readsNext = async (words: string) => {
+      const id = write(boris, words);
+
+      await settled(pair);
+      anna.do(app => app.seeMessages(anna.chat, `p.${id}`));
+
+      return () => Boolean((found(boris, boris, id) as TextMessage).seen);
+    };
+
+    // All but Boris.
+    anna.do(app => app.setExceptions(Permission.ReadMarks, [anna.chat]));
+
+    const secret = await readsNext('Read quietly');
+
+    // Nobody: an exception to the other choice isn't one to this.
+    anna.do(app => app.setEveryoneMay(Permission.ReadMarks, false));
+
+    const secret2 = await readsNext('Read quietly too');
+
+    // Nobody but Boris.
+    anna.do(app => app.setExceptions(Permission.ReadMarks, [anna.chat]));
+    await pair.eventually('told', await readsNext('Read openly'));
+    await anna.reload();
+    await pair.connect();
+    await pair.eventually('still told', await readsNext('Read openly too'));
+    expect([secret(), secret2()]).toEqual([false, false]);
   });
 });
 

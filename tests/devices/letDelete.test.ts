@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { type LocationMessage, MessageKind, type TextMessage } from '../../src/core/chat/types.ts';
+import { Permission } from '../../src/core/privacy/types.ts';
 import { type ControlMessage, ControlType, type KeptSignal } from '../../src/core/webrtc/types.ts';
 import { createPair, found, MINUTE, type Pair, type Side } from './harness/createPair.ts';
 import { stillWaits } from './harness/stillWaits.ts';
 
-// Letting contacts delete our messages from our device too (SettingsState.letDelete): Anna is the one who deletes,
+// Letting contacts delete our messages from our device too (Permission.DeleteOurs): Anna is the one who deletes,
 // Boris the one who lets her or not. That it gets there whatever breaks is in changes.test.ts.
 
 const p = (id: string) => `p.${id}`;
@@ -47,7 +48,7 @@ const deletesOf = ({ network, anna }: Pair) => {
 const allowing = async () => {
   const pair = await createPair();
 
-  pair.boris.do(app => app.setLetDelete(true));
+  pair.boris.do(app => app.setEveryoneMay(Permission.DeleteOurs, true));
   await pair.eventually('heard', () => lets(pair) === true);
 
   return pair;
@@ -81,7 +82,7 @@ describe('letting a contact delete our messages', () => {
 
     boris.goOffline();
     await pair.clock.pass(2 * MINUTE);
-    boris.do(app => app.setLetDelete(false));
+    boris.do(app => app.setEveryoneMay(Permission.DeleteOurs, false));
     await pair.clock.pass(MINUTE);
     expect(lets(pair)).toBe(true);
     boris.goOnline();
@@ -151,7 +152,7 @@ describe('letting a contact delete our messages', () => {
     anna.goOffline();
     await pair.clock.pass(2 * MINUTE);
     await anna.finish(app => app.deleteMessage(anna.chat, p(id), true));
-    boris.do(app => app.setLetDelete(false));
+    boris.do(app => app.setEveryoneMay(Permission.DeleteOurs, false));
 
     const deletes = deletesOf(pair);
 
@@ -162,6 +163,44 @@ describe('letting a contact delete our messages', () => {
     expect(isThere(boris, boris, id)).toBe(true);
     expect(isThere(anna, boris, id)).toBe(false);
     await pair.eventually('heard', () => lets(pair) === undefined);
+  });
+
+  it('only her: she hears it, also after a reload, and can', async () => {
+    const pair = await createPair();
+    const { anna, boris } = pair;
+    const id = write(boris, 'Mine');
+
+    await settled(pair);
+    boris.do(app => app.setExceptions(Permission.DeleteOurs, [boris.chat]));
+    await pair.eventually('heard', () => lets(pair) === true);
+    expect(boris.state.settings.letDelete).toBe(false);
+
+    await boris.reload();
+    await pair.connect();
+    await anna.finish(app => app.deleteMessage(anna.chat, p(id), true));
+    await pair.eventually('gone', () => !isThere(boris, boris, id));
+
+    boris.do(app => app.setExceptions(Permission.DeleteOurs, []));
+    await pair.eventually('heard it is over', () => lets(pair) === undefined);
+  });
+
+  it('all but her: she hears it, and is refused when she asks before that', async () => {
+    const pair = await allowing();
+    const { anna, boris } = pair;
+    const id = write(boris, 'Mine');
+
+    await settled(pair);
+    anna.goOffline();
+    await pair.clock.pass(2 * MINUTE);
+    await anna.finish(app => app.deleteMessage(anna.chat, p(id), true));
+    boris.do(app => app.setExceptions(Permission.DeleteOurs, [boris.chat]));
+
+    anna.goOnline();
+    await pair.connect();
+    await settled(pair);
+    await pair.eventually('heard', () => lets(pair) === undefined);
+    expect(isThere(boris, boris, id)).toBe(true);
+    expect(boris.state.settings.letDelete).toBe(true);
   });
 
   it('can\'t be taken by an app that asks anyway', async () => {

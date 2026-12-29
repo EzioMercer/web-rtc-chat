@@ -1,15 +1,15 @@
 import type { Contact } from '../contacts/types.ts';
-import type { ProfilePart } from '../profile/types.ts';
+import type { Permission } from '../privacy/types.ts';
 import { keepReachable } from './keepReachable.ts';
 import { restoredExceptions } from './restoredExceptions.ts';
 
-// Puts the restored contacts into the list: same id replaces, new ones go at the end, `remove` goes away. `taken`: the
-// parts of our profile that come from the backup, which decides who sees them.
+// Puts the restored contacts into the list: same id replaces, new ones go at the end, `remove` goes away. `taken`: what
+// contacts may see or do that the backup decides (see restoredPermissions), so its exceptions to that come too.
 export const mergeContacts = (
   current: Contact[],
   restored: Contact[],
   remove: Set<string>,
-  taken: Set<ProfilePart>,
+  taken: Set<Permission>,
 ): Contact[] => {
   const byId = new Map(restored.map(contact => [contact.id, contact]));
   const kept = current.filter(contact => !remove.has(contact.id)).map((here) => {

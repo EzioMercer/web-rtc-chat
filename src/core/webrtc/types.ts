@@ -181,14 +181,14 @@ export type FileOfferSignal = {
 // whole); sent again later (Send again), it comes as new.
 export type FileStopSignal = { t: ControlType.FileStop; id: string };
 
-// Whether they may delete our messages from our device too (see SettingsState.letDelete): told as the connection opens
+// Whether they may delete our messages from our device too (see Permission.DeleteOurs): told as the connection opens
 // and when we change it, never confirmed (the next connection tells it again).
 export type LetDeleteSignal = { t: ControlType.LetDelete; on: boolean };
 
 // A message deleted for everyone: their device deletes it too, as Delete for me does there (its replies become normal
 // messages; a file stops coming and its content goes). It may be either side's, so `id` is in the receiver's terms (see
 // toTheirId): ours always goes there, and the usual marker keeps a late copy out; theirs only if they let us, as it is
-// set when it comes (see SettingsState.letDelete), and if they don't, it stays there and we aren't told. Sent again
+// set when it comes (see Permission.DeleteOurs), and if they don't, it stays there and we aren't told. Sent again
 // whenever a connection opens until it is confirmed (see DeletedMessage.tell).
 export type DeleteSignal = { t: ControlType.Delete; id: string };
 

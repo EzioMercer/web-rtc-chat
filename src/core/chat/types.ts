@@ -321,8 +321,8 @@ export type Chat = {
   // Its pinned messages, always loaded.
   pins: Pins;
   // The ids of their messages we have seen and tell them about, until they confirm it: sent as each is seen and
-  // whenever a connection opens (see SeenSignal). One seen while SettingsState.tellSeen is off is never here, so never
-  // told.
+  // whenever a connection opens (see SeenSignal). One seen while they may not know (Permission.ReadMarks) is never
+  // here, so never told.
   telling: string[];
 };
 

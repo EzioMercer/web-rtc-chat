@@ -1,10 +1,8 @@
 import { useId, useState } from 'react';
-import { isExcepted } from '../../../core/profile/isExcepted.ts';
-import { isHidden } from '../../../core/profile/isHidden.ts';
-import type { ProfilePart } from '../../../core/profile/types.ts';
+import type { Permission } from '../../../core/privacy/types.ts';
 import { useFormat } from '../../../hooks/useFormat.ts';
 import { useT } from '../../../hooks/useT.ts';
-import { setHidden } from '../../../store/thunks/profile/setHidden.ts';
+import { setEveryoneMay } from '../../../store/thunks/privacy/setEveryoneMay.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { Dialog } from '../../../ui/Dialog/Dialog.tsx';
@@ -12,30 +10,30 @@ import { SegmentedControl } from '../../../ui/SegmentedControl/SegmentedControl.
 import settingsStyles from '../SettingsDialog/SettingsDialog.module.css';
 import { SettingsLink } from '../SettingsLink/SettingsLink.tsx';
 import { ExceptDialog } from './ExceptDialog.tsx';
+import { permissionTexts } from './permissionTexts.ts';
+import { useExceptions } from './useExceptions.ts';
 
 type Props = {
-  part: ProfilePart;
-  // Its name.
-  title: string;
+  permission: Permission;
   onClose: () => void;
 };
 
-// Who sees a part of our profile: My contacts or Nobody, taken at once, and the contacts who are an exception to that.
-// Each of the two has exceptions of its own.
-export const PartPrivacy = ({ part, title, onClose }: Props) => {
+// Who may (see Permission): My contacts or Nobody, taken at once, and the contacts who are an exception to that. Each
+// of the two has exceptions of its own.
+export const PermissionDialog = ({ permission, onClose }: Props) => {
   const dispatch = useAppDispatch();
   const t = useT();
   const format = useFormat();
-  const hidden = useAppSelector(state => isHidden(state.profile, part));
-  const contacts = useAppSelector(state => state.contacts.list);
+  const hasContacts = useAppSelector(state => state.contacts.list.length > 0);
+  const { everyone, excepted } = useExceptions(permission);
   const [choosing, setChoosing] = useState(false);
   const questionId = useId();
-  const excepted = contacts.filter(contact => isExcepted(contact, part, hidden)).length;
+  const { title, question, text } = permissionTexts[permission];
 
   return (
-    <Dialog title={title} onClose={onClose}>
+    <Dialog title={t(title)} onClose={onClose}>
       <section className={settingsStyles.section}>
-        <p id={questionId}>{t('privacy.whoSees')}</p>
+        <p id={questionId}>{t(question)}</p>
         <SegmentedControl
           labelledBy={questionId}
           wide
@@ -43,18 +41,19 @@ export const PartPrivacy = ({ part, title, onClose }: Props) => {
             { value: 0, label: t('privacy.contacts') },
             { value: 1, label: t('privacy.nobody') },
           ]}
-          value={hidden ? 1 : 0}
-          onChange={value => void dispatch(setHidden(part, value === 1))}
+          value={everyone ? 0 : 1}
+          onChange={value => void dispatch(setEveryoneMay(permission, value === 0))}
         />
+        {text && <p>{t(text)}</p>}
       </section>
-      {contacts.length > 0 && (
+      {hasContacts && (
         <SettingsLink
           title={t('privacy.except')}
-          value={excepted ? format.number(excepted) : undefined}
+          value={excepted.length ? format.number(excepted.length) : undefined}
           onOpen={() => setChoosing(true)}
         />
       )}
-      {choosing && <ExceptDialog part={part} onClose={() => setChoosing(false)} />}
+      {choosing && <ExceptDialog permission={permission} onClose={() => setChoosing(false)} />}
     </Dialog>
   );
 };

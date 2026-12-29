@@ -22,8 +22,8 @@
   `parseControl`, the reducers and confirmations, `needsCare`, backups), the backup file (`backupFormat`: its order, cut
   or damaged at every record), what is still to come of one (`fileIndex`, `restores`), read marks (`parseControl`, the
   reducers, what is told and when, telling off and on again, saving), the emoji grid (the list and its words,
-  `searchEmoji`, `drawableEmojis`), the profile's hidden parts
-  (`shownProfile`, `parseProfile`, `restoredProfile`), Notes (`isSavedChat`, `reachOf`, the menu and marks, what is added
+  `searchEmoji`, `drawableEmojis`), who may (`hiddenProfile`: the profile's hidden parts, `shownProfile`, `parseProfile`,
+  exceptions, what a restore takes of them), Notes (`isSavedChat`, `reachOf`, the menu and marks, what is added
   done at once, forwarding in and out, never a connection), the themes (the same names in each, only names used in the
   CSS, contrast at least 4.5 for text, 7 with higher contrast, 3 for icons and edges, the real map's labels too) and
   which one is shown (`lookFor`, `motionFor`, `index.html`'s script), animations all
@@ -45,7 +45,7 @@
   there), files that break anywhere (`files`), photos and videos
   sent before their smaller copy is made (`smaller`; `drawIn` and `filmIn` say how long that takes, and whether a video
   breaks on the way: `standins/startVideoWorker` takes the encoder's place), what waits, Delete chat, blocking, live locations and read marks
-  (`chats`), letting contacts delete our messages (`letDelete`: heard, refused, turned off meanwhile), backups through the app's own functions (`backup`: used while one is made or its files come, damaged and cut
+  (`chats`), letting contacts delete our messages (`letDelete`: heard, refused, turned off meanwhile, only one, all but one), backups through the app's own functions (`backup`: used while one is made or its files come, damaged and cut
   anywhere, stopped, a full device), the saved data itself (`saving`: a full device, the app killed, lost), searching it (`searching`; its list of words asked directly: `words`), what is deleted leaving its file (`wiping`), that two contacts find each other again wherever the swap of their mailbox secret
   broke (`reaching`).
 - `random`: two people do random things while connections break and apps close, and their chats must agree in the end

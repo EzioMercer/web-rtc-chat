@@ -29,12 +29,20 @@ export const unreadReducers = {
     }
   },
   // Marked as read without opening: these chats lose their count and dot, and all their messages are seen. One chat
-  // from its menu, or every unread one at once. `tell`: their contacts are told.
-  chatsRead: (state: ChatState, { payload }: PayloadAction<{ keys: string[]; tell: boolean }>) => {
-    payload.keys.map(key => state[key]).filter(Boolean).forEach((chat) => {
-      seeUpTo(chat, chat.messages.length - 1, payload.tell);
+  // from its menu, or every unread one at once. `tell`: those of them whose contacts are told.
+  chatsRead: (state: ChatState, { payload }: PayloadAction<{ keys: string[]; tell: string[] }>) => {
+    payload.keys.filter(key => state[key]).forEach((key) => {
+      const chat = state[key];
+
+      seeUpTo(chat, chat.messages.length - 1, payload.tell.includes(key));
       delete chat.unread.from;
       delete chat.unread.dot;
+    });
+  },
+  // These chats' contacts aren't told any more: also not of what was still to be told (see stopTelling).
+  tellingDropped: (state: ChatState, { payload }: PayloadAction<string[]>) => {
+    payload.filter(key => state[key]).forEach((key) => {
+      state[key].telling = [];
     });
   },
   // Marked as unread by hand: a dot, without a count.

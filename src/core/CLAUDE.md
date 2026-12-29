@@ -7,6 +7,8 @@ Folders without a CLAUDE.md of their own:
 
 - `contacts/` Contact's type, shownName, isSnoozed
 - `settings/` the settings' types and DEFAULT_SETTINGS
+- `privacy/` Permission (what contacts may see of us or do here), isAllowed (a choice for everyone and a contact's
+  exceptions to it, isExcepted)
 - `signaling/` what goes through relays (types.ts), sealing and invite links
 - `nostr/` relay pool, mailboxes (mailboxDays: today's, both days' around midnight), listen/publish: one subscription on
   each relay (subscribeTo), a relay that dropped or closed it subscribed to again alone (checkRelays); renewRelays (each

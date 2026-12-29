@@ -7,6 +7,7 @@ import { disagreements, nameOf } from './disagreements.ts';
 import { Fault } from './createNetwork.ts';
 import { stillWaits } from './stillWaits.ts';
 import { chatOf } from '../../../src/core/chat/chatOf.ts';
+import { Permission } from '../../../src/core/privacy/types.ts';
 
 type Pick = <T>(list: readonly T[]) => T;
 type Scene = { pair: Pair; side: Side; pick: Pick; random: () => number; gone: Record<string, Set<string>> };
@@ -386,7 +387,7 @@ export const randomRun = async (seed: number, steps: number, restEvery = 40): Pr
 
   const pair = await createPair(seed);
 
-  [pair.anna, pair.boris].forEach(side => side.do(app => app.setLetDelete(true)));
+  [pair.anna, pair.boris].forEach(side => side.do(app => app.setEveryoneMay(Permission.DeleteOurs, true)));
 
   // `maybe`: deleted by its writer for themselves, perhaps before it left.
   const gone: Record<string, Set<string>> = { anna: new Set(), boris: new Set(), maybe: new Set() };

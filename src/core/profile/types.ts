@@ -1,3 +1,5 @@
+import type { Permission } from '../privacy/types.ts';
+
 // Our name, mood, phone number, description and birthday, sent together (see ProfileSignal). Empty strings for none.
 export type ProfileInfo = {
   // One line each (see isName).
@@ -18,17 +20,8 @@ export type SharedProfile = ProfileInfo & {
   picture: string | null;
 };
 
-// The parts of our profile that can be hidden from our contacts. Saved: never change a value, add new ones at the
-// end.
-export enum ProfilePart {
-  Picture = 0,
-  // The first and last name together.
-  Name = 1,
-  Mood = 2,
-  Phone = 3,
-  About = 4,
-  Birthday = 5,
-}
+// The parts of our profile that can be hidden from our contacts (see PROFILE_PARTS).
+export type ProfilePart = Exclude<Permission, Permission.ReadMarks | Permission.DeleteOurs>;
 
 // What our contacts see of us. Saved encrypted with the contacts (nowhere in Temporary mode), and put in backups.
 export type ProfileState = {
@@ -47,7 +40,7 @@ export type ProfileState = {
   about: string;
   // "2001-02-28", or "--02-28" without the year (see isBirthday), or '' for none. Sent like the picture.
   birthday: string;
-  // The parts nobody sees (Settings → Privacy) but the contacts it says so for (`Contact.shownParts`), in ProfilePart's
+  // The parts nobody sees (Settings → Privacy) but the contacts it says so for (`Contact.allowed`), in Permission's
   // order: sent to the others as none, so their devices remove them (see shownProfile). Kept here for us.
   hidden: ProfilePart[];
 };

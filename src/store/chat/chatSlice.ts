@@ -3,7 +3,6 @@ import { chatOf } from '../../core/chat/chatOf.ts';
 import { newChat } from '../../core/chat/newChat.ts';
 import type { Chat, ChatState } from '../../core/chat/types.ts';
 import { now } from '../../core/time/now.ts';
-import { tellSeenChosen } from '../settings/settingsSlice.ts';
 import type { Keyed } from './Keyed.ts';
 import { chatIn } from './chatIn.ts';
 import { changesDeliveredReducer } from './changesDeliveredReducer.ts';
@@ -62,16 +61,6 @@ const chatSlice = createSlice({
       }
     },
   },
-  extraReducers: (builder) => {
-    // Not telling any more: also not what was still to be told, even once it is on again.
-    builder.addCase(tellSeenChosen, (state, { payload }) => {
-      if (!payload) {
-        Object.values(state).filter(chat => chat.telling.length).forEach((chat) => {
-          chat.telling = [];
-        });
-      }
-    });
-  },
 });
 
 export const {
@@ -105,6 +94,7 @@ export const {
   chatOpened,
   messagesSeen,
   chatsRead,
+  tellingDropped,
   markedUnread,
   peerSaw,
   messagePinned,

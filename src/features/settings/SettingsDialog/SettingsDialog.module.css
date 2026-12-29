@@ -11,6 +11,12 @@
   border-bottom: none;
 }
 
+/* One that ends with a row (see SettingsLink), whose own line is enough. */
+.section.endsInRow {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
 .section h3 {
   margin: 0;
   font-size: var(--font-m);

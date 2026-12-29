@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { mergeContacts } from '../../src/core/backup/mergeContacts.ts';
+import { restoredPermissions } from '../../src/core/backup/restoredPermissions.ts';
 import { validContact } from '../../src/core/backup/validContact.ts';
 import type { Contact } from '../../src/core/contacts/types.ts';
-import { EMPTY_PROFILE } from '../../src/core/profile/config.ts';
+import { isExcepted } from '../../src/core/privacy/isExcepted.ts';
+import { Permission } from '../../src/core/privacy/types.ts';
+import { EMPTY_PROFILE, PROFILE_PARTS } from '../../src/core/profile/config.ts';
 import { parseProfile } from '../../src/core/profile/parseProfile.ts';
-import { isExcepted } from '../../src/core/profile/isExcepted.ts';
-import { restoredParts } from '../../src/core/profile/restoredParts.ts';
 import { restoredProfile } from '../../src/core/profile/restoredProfile.ts';
 import { shownProfile } from '../../src/core/profile/shownProfile.ts';
-import { type ProfileState, ProfilePart } from '../../src/core/profile/types.ts';
+import type { ProfileState } from '../../src/core/profile/types.ts';
 import { contactsLoaded, contactsReducer, exceptionsChosen } from '../../src/store/contacts/contactsSlice.ts';
 import { hiddenChosen, profileReducer } from '../../src/store/profile/profileSlice.ts';
 
@@ -35,50 +36,41 @@ describe('shownProfile', () => {
   });
 
   it('sends each hidden part as none', () => {
-    expect(shownProfile({ ...full, hidden: [ProfilePart.Picture] }, {}).picture).toBeNull();
-    expect(shownProfile({ ...full, hidden: [ProfilePart.Name] }, {})).toMatchObject({ firstName: '', lastName: '' });
-    expect(shownProfile({ ...full, hidden: [ProfilePart.Mood] }, {}).mood).toBe('');
-    expect(shownProfile({ ...full, hidden: [ProfilePart.Phone] }, {}).phone).toBe('');
-    expect(shownProfile({ ...full, hidden: [ProfilePart.About] }, {}).about).toBe('');
-    expect(shownProfile({ ...full, hidden: [ProfilePart.Birthday] }, {}).birthday).toBe('');
-    expect(shownProfile({ ...full, hidden: [ProfilePart.Phone] }, {})).toMatchObject({ mood: '🙂', about: 'Hello' });
+    expect(shownProfile({ ...full, hidden: [Permission.Picture] }, {}).picture).toBeNull();
+    expect(shownProfile({ ...full, hidden: [Permission.Name] }, {})).toMatchObject({ firstName: '', lastName: '' });
+    expect(shownProfile({ ...full, hidden: [Permission.Mood] }, {}).mood).toBe('');
+    expect(shownProfile({ ...full, hidden: [Permission.Phone] }, {}).phone).toBe('');
+    expect(shownProfile({ ...full, hidden: [Permission.About] }, {}).about).toBe('');
+    expect(shownProfile({ ...full, hidden: [Permission.Birthday] }, {}).birthday).toBe('');
+    expect(shownProfile({ ...full, hidden: [Permission.Phone] }, {})).toMatchObject({ mood: '🙂', about: 'Hello' });
   });
 
   it('sends nothing with every part hidden', () => {
-    const every = [
-      ProfilePart.Picture,
-      ProfilePart.Name,
-      ProfilePart.Mood,
-      ProfilePart.Phone,
-      ProfilePart.About,
-      ProfilePart.Birthday,
-    ];
-
-    expect(shownProfile({ ...full, hidden: every }, {})).toEqual(parts(EMPTY_PROFILE));
+    expect(shownProfile({ ...full, hidden: PROFILE_PARTS }, {})).toEqual(parts(EMPTY_PROFILE));
   });
 });
 
 describe('exceptions', () => {
-  const { Picture, Phone, Mood } = ProfilePart;
+  const { Picture, Phone, Mood } = Permission;
 
   it('hides a part from one contact that the others see', () => {
-    expect(shownProfile(full, { hiddenParts: [Phone] })).toEqual({ ...parts(full), phone: '' });
-    expect(shownProfile(full, { hiddenParts: [Picture] }).picture).toBeNull();
+    expect(shownProfile(full, { denied: [Phone] })).toEqual({ ...parts(full), phone: '' });
+    expect(shownProfile(full, { denied: [Picture] }).picture).toBeNull();
   });
 
   it('shows a part to one contact that nobody else sees', () => {
-    const hidden = { ...full, hidden: [Picture, Phone] };
+    const hidden: ProfileState = { ...full, hidden: [Picture, Phone] };
 
-    expect(shownProfile(hidden, { shownParts: [Phone] })).toEqual({ ...parts(full), picture: null });
+    expect(shownProfile(hidden, { allowed: [Phone] })).toEqual({ ...parts(full), picture: null });
   });
 
   it('counts only those of the choice made', () => {
-    const contact = { hiddenParts: [Phone], shownParts: [Mood] };
+    const contact = { denied: [Phone], allowed: [Mood] };
 
     expect(shownProfile(full, contact)).toMatchObject({ phone: '', mood: '🙂' });
     expect(shownProfile({ ...full, hidden: [Phone, Mood] }, contact)).toMatchObject({ phone: '', mood: '🙂' });
-    expect(isExcepted(contact, Phone, false)).toBe(true);
-    expect(isExcepted(contact, Phone, true)).toBe(false);
+    expect(isExcepted(contact, Phone, true)).toBe(true);
+    expect(isExcepted(contact, Phone, false)).toBe(false);
   });
 });
 
@@ -100,90 +92,142 @@ const contact = (id: string, more: Partial<Contact> = {}): Contact => ({
 });
 
 describe('exceptionsChosen', () => {
-  const { Phone, Mood } = ProfilePart;
+  const { Phone, Mood } = Permission;
 
-  it('makes exactly these contacts the exceptions, of that part and that choice', () => {
+  it('makes exactly these contacts the exceptions, of that permission and that choice', () => {
     let state = contactsReducer(undefined, contactsLoaded([
-      contact('a', { hiddenParts: [Phone], shownParts: [Phone] }),
-      contact('b', { hiddenParts: [Phone, ProfilePart.Birthday] }),
+      contact('a', { denied: [Phone], allowed: [Phone] }),
+      contact('b', { denied: [Phone, Permission.Birthday] }),
       contact('c'),
     ]));
 
-    state = contactsReducer(state, exceptionsChosen({ part: Phone, hidden: false, ids: ['b', 'c'] }));
+    state = contactsReducer(state, exceptionsChosen({ permission: Phone, everyone: true, ids: ['b', 'c'] }));
     expect(state.list).toEqual([
-      contact('a', { shownParts: [Phone] }),
-      contact('b', { hiddenParts: [Phone, ProfilePart.Birthday] }),
-      contact('c', { hiddenParts: [Phone] }),
+      contact('a', { allowed: [Phone] }),
+      contact('b', { denied: [Phone, Permission.Birthday] }),
+      contact('c', { denied: [Phone] }),
     ]);
 
-    state = contactsReducer(state, exceptionsChosen({ part: Mood, hidden: false, ids: ['b'] }));
-    expect(state.list[1].hiddenParts).toEqual([Mood, Phone, ProfilePart.Birthday]);
-    state = contactsReducer(state, exceptionsChosen({ part: Phone, hidden: true, ids: [] }));
-    expect('shownParts' in state.list[0]).toBe(false);
+    state = contactsReducer(state, exceptionsChosen({ permission: Mood, everyone: true, ids: ['b'] }));
+    expect(state.list[1].denied).toEqual([Mood, Phone, Permission.Birthday]);
+    state = contactsReducer(state, exceptionsChosen({ permission: Phone, everyone: false, ids: [] }));
+    expect('allowed' in state.list[0]).toBe(false);
   });
 });
 
-describe('a restore and who sees what', () => {
-  const { Picture, Phone, Mood } = ProfilePart;
+describe('a restore and who may', () => {
+  const { Picture, Phone, Mood, ReadMarks, DeleteOurs } = Permission;
 
-  const merge = (here: Contact[], back: Contact[], ours: ProfileState, backup: ProfileState) => (
-    mergeContacts(here, back, new Set(), restoredParts(ours, backup)));
+  // Both tell what was seen, unless said otherwise (`off`: the backup doesn't, `quiet`: we don't).
+  const merge = (
+    here: Contact[],
+    back: Contact[],
+    ours: ProfileState,
+    backup: ProfileState,
+    { off = false, quiet = false } = {},
+  ) => mergeContacts(here, back, new Set(), restoredPermissions(
+    { profile: ours, tellSeen: !quiet },
+    { profile: backup, tellSeen: !off },
+  ));
 
   it('keeps this device\'s exceptions with this device\'s profile', () => {
-    const here = [contact('a', { hiddenParts: [Phone] }), contact('b'), contact('c', { shownParts: [Mood] })];
-    const back = [contact('a', { shownParts: [Phone] }), contact('b', { hiddenParts: [Mood] }), contact('c')];
+    const here = [contact('a', { denied: [Phone] }), contact('b'), contact('c', { allowed: [Mood] })];
+    const back = [contact('a', { allowed: [Phone] }), contact('b', { denied: [Mood] }), contact('c')];
 
     expect(merge(here, back, full, full)).toEqual(here);
   });
 
   it('takes the backup\'s with the parts it brings', () => {
-    const here = [contact('a', { hiddenParts: [Picture, Mood], shownParts: [Mood] })];
-    const back = [contact('a', { hiddenParts: [Picture, Phone], shownParts: [Picture, Phone] })];
+    const here = [contact('a', { denied: [Picture, Mood], allowed: [Mood] })];
+    const back = [contact('a', { denied: [Picture, Phone], allowed: [Picture, Phone] })];
     const ours = { ...EMPTY_PROFILE, picture: PICTURE };
 
     // Our own picture, the backup's phone and mood.
     expect(merge(here, back, ours, full)).toEqual([
-      contact('a', { hiddenParts: [Picture, Phone], shownParts: [Phone] }),
+      contact('a', { denied: [Picture, Phone], allowed: [Phone] }),
     ]);
   });
 
   it('a contact only in the backup keeps what is hidden from them, and isn\'t shown a part of ours', () => {
-    const back = [contact('a', { hiddenParts: [Phone], shownParts: [Picture, Mood] })];
+    const back = [contact('a', { denied: [Phone], allowed: [Picture, Mood] })];
 
-    expect(merge([], back, full, full)).toEqual([contact('a', { hiddenParts: [Phone] })]);
+    expect(merge([], back, full, full)).toEqual([contact('a', { denied: [Phone] })]);
     expect(merge([], back, EMPTY_PROFILE, full)).toEqual(back);
   });
 
   it('a contact only on this device keeps what is hidden from them, and isn\'t shown a part of the backup', () => {
-    const here = [contact('a', { hiddenParts: [Phone], shownParts: [Mood] })];
+    const here = [contact('a', { denied: [Phone], allowed: [Mood] })];
 
-    expect(merge(here, [], EMPTY_PROFILE, full)).toEqual([contact('a', { hiddenParts: [Phone] })]);
+    expect(merge(here, [], EMPTY_PROFILE, full)).toEqual([contact('a', { denied: [Phone] })]);
     expect(merge(here, [], full, full)).toEqual(here);
   });
 
-  it('takes no contact whose exceptions aren\'t parts of a profile', () => {
-    expect(validContact(contact('a', { hiddenParts: [Phone], shownParts: [Mood] }))).toBe(true);
-    expect(validContact({ ...contact('a'), hiddenParts: [99] })).toBe(false);
-    expect(validContact({ ...contact('a'), shownParts: 'all' })).toBe(false);
+  it('takes the exceptions to read marks with the backup\'s Nobody', () => {
+    const here = [contact('a'), contact('b', { allowed: [ReadMarks] })];
+    const back = [contact('a', { allowed: [ReadMarks] }), contact('c', { allowed: [ReadMarks] })];
+
+    // Nobody is told now, but for those the backup named.
+    expect(merge(here, back, full, full, { off: true })).toEqual([
+      contact('a', { allowed: [ReadMarks] }),
+      contact('b'),
+      contact('c', { allowed: [ReadMarks] }),
+    ]);
+  });
+
+  it('still doesn\'t tell whoever isn\'t told here, whatever the backup says', () => {
+    const here = [contact('a', { denied: [ReadMarks] }), contact('b', { denied: [ReadMarks], allowed: [ReadMarks] })];
+    const back = [contact('a', { allowed: [ReadMarks] }), contact('b', { denied: [ReadMarks] })];
+
+    expect(merge(here, back, full, full, { off: true }))
+      .toEqual([contact('a', { denied: [ReadMarks] }), contact('b', { denied: [ReadMarks] })]);
+  });
+
+  it('tells nobody new what was seen when the choice is this device\'s', () => {
+    const here = [contact('a', { denied: [ReadMarks] })];
+    const back = [contact('a'), contact('b', { denied: [ReadMarks] }), contact('c', { allowed: [ReadMarks] })];
+    const kept = [...here, contact('b', { denied: [ReadMarks] }), contact('c')];
+
+    expect(merge(here, back, full, full)).toEqual(kept);
+    expect(merge(here, back, full, full, { off: true, quiet: true })).toEqual(kept);
+    expect(merge(here, back, full, full, { quiet: true })).toEqual(kept);
+  });
+
+  it('lets nobody delete our messages who may not here', () => {
+    const here = [contact('a', { allowed: [DeleteOurs] }), contact('b')];
+    const back = [
+      contact('a', { denied: [DeleteOurs] }),
+      contact('b', { allowed: [DeleteOurs] }),
+      contact('c', { allowed: [DeleteOurs] }),
+      contact('d', { denied: [DeleteOurs] }),
+    ];
+
+    expect(merge(here, back, EMPTY_PROFILE, full, { off: true }))
+      .toEqual([...here, contact('c'), contact('d', { denied: [DeleteOurs] })]);
+  });
+
+  it('takes no contact with exceptions to what it doesn\'t know', () => {
+    expect(validContact(contact('a', { denied: [Phone, DeleteOurs], allowed: [ReadMarks] }))).toBe(true);
+    expect(validContact({ ...contact('a'), denied: [99] })).toBe(false);
+    expect(validContact({ ...contact('a'), allowed: 'all' })).toBe(false);
   });
 });
 
 describe('hiddenChosen', () => {
   it('keeps the parts once each, in order', () => {
-    const state = profileReducer(full, hiddenChosen([ProfilePart.Birthday, ProfilePart.Picture, ProfilePart.Birthday]));
+    const state = profileReducer(full, hiddenChosen([Permission.Birthday, Permission.Picture, Permission.Birthday]));
 
-    expect(state.hidden).toEqual([ProfilePart.Picture, ProfilePart.Birthday]);
+    expect(state.hidden).toEqual([Permission.Picture, Permission.Birthday]);
     expect(profileReducer(state, hiddenChosen([])).hidden).toEqual([]);
   });
 });
 
 describe('parseProfile', () => {
   it('reads a saved profile with what is hidden', () => {
-    const saved = { ...full, hidden: [ProfilePart.Phone, ProfilePart.Picture] };
+    const saved: ProfileState = { ...full, hidden: [Permission.Phone, Permission.Picture] };
 
     expect(parseProfile(JSON.parse(JSON.stringify(saved)))).toEqual({
       ...saved,
-      hidden: [ProfilePart.Picture, ProfilePart.Phone],
+      hidden: [Permission.Picture, Permission.Phone],
     });
   });
 
@@ -196,43 +240,44 @@ describe('parseProfile', () => {
   });
 
   it('drops parts it doesn\'t know and repeats', () => {
-    expect(parseProfile({ hidden: [5, 99, -1, '1', 1.5, 0, 5, null] }).hidden)
-      .toEqual([ProfilePart.Picture, ProfilePart.Birthday]);
+    // 6 is one of what contacts may, but no part of a profile.
+    expect(parseProfile({ hidden: [5, 99, 6, -1, '1', 1.5, 0, 5, null] }).hidden)
+      .toEqual([Permission.Picture, Permission.Birthday]);
   });
 });
 
 describe('restoredProfile', () => {
   it('keeps ours when we have our own parts', () => {
-    const ours = { ...full, hidden: [ProfilePart.Mood] };
+    const ours: ProfileState = { ...full, hidden: [Permission.Mood] };
 
-    const backup = { ...full, picture: 'data:image/jpeg;base64,BBBB', hidden: [ProfilePart.Phone] };
+    const backup: ProfileState = { ...full, picture: 'data:image/jpeg;base64,BBBB', hidden: [Permission.Phone] };
 
     expect(restoredProfile(ours, backup)).toBe(ours);
   });
 
   it('takes the backup\'s parts and how they were hidden when we have none', () => {
-    const backup = { ...full, hidden: [ProfilePart.Picture, ProfilePart.Phone] };
+    const backup: ProfileState = { ...full, hidden: [Permission.Picture, Permission.Phone] };
 
     expect(restoredProfile(EMPTY_PROFILE, backup)).toEqual(backup);
   });
 
   it('takes only the picture\'s hiding with the picture alone', () => {
-    const ours = { ...full, picture: null, hidden: [ProfilePart.Mood] };
-    const backup = { ...full, hidden: [ProfilePart.Picture, ProfilePart.Phone] };
+    const ours: ProfileState = { ...full, picture: null, hidden: [Permission.Mood] };
+    const backup: ProfileState = { ...full, hidden: [Permission.Picture, Permission.Phone] };
 
     expect(restoredProfile(ours, backup)).toEqual({
       ...full,
-      hidden: [ProfilePart.Picture, ProfilePart.Mood],
+      hidden: [Permission.Picture, Permission.Mood],
     });
   });
 
   it('takes the info\'s hiding with the info alone, and keeps the picture\'s as ours', () => {
-    const ours = { ...EMPTY_PROFILE, picture: PICTURE, hidden: [ProfilePart.Picture] };
-    const backup = { ...full, picture: null, hidden: [ProfilePart.Name, ProfilePart.Birthday] };
+    const ours: ProfileState = { ...EMPTY_PROFILE, picture: PICTURE, hidden: [Permission.Picture] };
+    const backup: ProfileState = { ...full, picture: null, hidden: [Permission.Name, Permission.Birthday] };
 
     expect(restoredProfile(ours, backup)).toEqual({
       ...full,
-      hidden: [ProfilePart.Picture, ProfilePart.Name, ProfilePart.Birthday],
+      hidden: [Permission.Picture, Permission.Name, Permission.Birthday],
     });
   });
 });

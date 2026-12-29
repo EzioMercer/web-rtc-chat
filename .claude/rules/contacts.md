@@ -34,13 +34,7 @@ paths:
   send two hashes (`ControlType.Profile`): the picture's, and the rest's together (`profileInfo`). For each that
   differs they ask by that hash (`ProfileAsk`) and we send that part. Both go by `shownProfile`: a part this contact
   doesn't see (`seesPart`) is sent as none, so their device removes it as it does a removal and can't tell it from one
-  never set. Who sees it (Settings → Privacy, `ProfilePart`: the name is first and last together) is a choice for
-  everyone (`ProfileState.hidden`: Nobody, else My contacts) and each contact's exceptions, of each choice its own, so
-  changing the choice shows nobody a part by accident: `Contact.hiddenParts` (with My contacts) and `shownParts` (with
-  Nobody). `setHidden` tells everyone connected, `setExceptions` those it changed for, the others hear it when they
-  connect. Kept by a new invite from them (`saveContact`). A restore takes the backup's choice and exceptions only with
-  the parts it brings back (`restoredParts`, `restoredProfile`, `restoredExceptions`), and never shows a contact a part
-  that where it comes from didn't show them. Theirs is `Contact.firstName` / `lastName` /
+  never set (who sees it: privacy.md). Theirs is `Contact.firstName` / `lastName` /
   `picture` / `mood` / `phone` / `about` / `birthday`, all shown on their page; the mood also after their name in the
   contact list and the chat header. `Contact.name` is ours for them, '' when we left it empty: then their own name is shown (`shownName`;
   `contactName` says "New contact" until it comes).

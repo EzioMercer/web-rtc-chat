@@ -26,6 +26,7 @@ import {
   messageUnpinned,
   messagesSeen,
   messagesSent,
+  tellingDropped,
 } from './chat/chatSlice.ts';
 import { type ChatState, MessageAuthor, MessageKind } from '../core/chat/types.ts';
 import {
@@ -168,8 +169,8 @@ const isOurs = isAnyOf(
   messageUnpinned,
   messagesSeen,
   messagesSent,
-  // What was still to be told as seen is dropped (see chatSlice): it must not go once telling is on again.
-  tellSeenChosen,
+  // What was still to be told as seen is dropped: it must not go once telling is on again.
+  tellingDropped,
 );
 
 // Saves a chat a moment after anything in it changes, whatever the action (not the manual connection's, see

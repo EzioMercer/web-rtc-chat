@@ -76,8 +76,8 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   again to the contact who sent it to you
 - 🗑️ **Delete** a message, file or location: from your device only, or, with **Delete for everyone** ticked in its
   question, from their device too, at any time; nothing shows where it was. That is for your own messages, and for
-  theirs only if they allow it: **Let contacts delete my messages for everyone** (Settings → Privacy, off by default).
-  If they are offline, it goes as soon as you connect again
+  theirs only if they let you: each person chooses who can delete theirs (**Deleting my messages** in Settings →
+  Privacy; nobody at first). If they are offline, it goes as soon as you connect again
 - ☑️ **Select several messages** (Select in a message's menu, a long press beside a bubble on a phone, a click beside
   it on a computer; then a tap ticks or unticks), then **Copy** them as plain text (each one's time with its
   difference to UTC and who wrote it, then the words, or a file, voice message or location in brackets), **Forward**
@@ -283,12 +283,12 @@ the build follows.
      device confirms it, however long that takes. Their app does it by itself, but a changed app, a screenshot or a
      copy saved elsewhere could still keep it.
    - **Your messages stay unless you say otherwise:** the box is always there on one's own messages, and on the other
-     person's only if they turned on **Let contacts delete my messages for everyone** (Settings → Privacy, off by
-     default, the same for every contact). Your choice is told to your contacts' apps over the direct connection, when
-     it opens and when you change it, so they offer only what works. Your app checks it again whenever such a request
-     comes: if it is off by then, your message stays, whatever their app was told or tries, and they aren't told that it
-     stayed. It isn't in backups, so a new device starts with it off. It is about single messages, as one taken out can
-     change what the others mean; deleting the whole chat (below) doesn't ask it.
+     person's only if they let you. **Deleting my messages** (Settings → Privacy) says who can delete yours: My contacts
+     or Nobody (at first), except the contacts you tick. Each contact's app is told only what you chose for them, over
+     the direct connection, when it opens and when you change it, so it offers only what works. Your app checks it again
+     whenever such a request comes: if they can't by then, your message stays, whatever their app was told or tries, and
+     they aren't told that it stayed. It isn't in backups, so on a new device nobody can. It is about single messages, as
+     one taken out can change what the others mean; deleting the whole chat (below) doesn't ask it.
    - **Delete chat** with **Delete for everyone** ticked (a contact's menu) deletes the chat here, then asks their device to delete all of
      it too, their messages and yours, without asking them (their open chat closes, with what they were writing). The
      request goes first whenever you connect, before anything written after it, and is sent again until confirmed; a
@@ -303,9 +303,10 @@ the build follows.
      without opening it, or as unread (a dot, until you open it); the button beside Settings marks every chat as read.
    - **Read:** your contact's app tells yours which of your messages they have seen (by the rule above, or Mark as
      read), and those turn a green ✓✓. What was read while you were apart is told the next time you connect. A blocked
-     contact is told nothing. **Tell contacts when I read their messages** (Settings → Privacy, on by default) turns
-     your side off: what you read meanwhile is never told, even once it is on again. Your contacts aren't told that it
-     is off, and you still see when they read yours. A backup keeps this choice.
+     contact is told nothing. **Read marks** (Settings → Privacy) says who sees that you read theirs: My contacts (at
+     first) or Nobody, except the contacts you tick. What you read while someone doesn't see it is never told to them,
+     even if you change it later. They aren't told what you chose, and you still see when they read yours. A backup keeps
+     your choice.
    - **Last connected:** under a contact's name the chat shows "online" while you're connected, otherwise when you
      were last connected to them: the time today, "yesterday", the number of days within a week, then weeks, months
      and years, counted by the calendar. It is what your device saw, saved only there (renewed every 5 minutes while
@@ -458,7 +459,8 @@ says the map is drawn, with a link to the real one.
   (an unpin for you only, or two changes crossing on the way).
 - **Reading sends only ids.** When you have seen their messages, your app sends your contact the ids of those,
   nothing else: not when, nor for how long. Your device keeps the ids only until theirs confirms them; theirs keeps
-  the mark with each message. Settings → Privacy turns it off. A blocked contact is told nothing.
+  the mark with each message. Settings → Privacy turns it off, for everyone or for the contacts you choose. A blocked
+  contact is told nothing.
 - **A reaction is only an emoji.** Reacting sends the id of the message and your emoji (or none, once taken away),
   nothing else. Your device keeps your reaction and theirs with the message, and both go when it is deleted.
 - **Forwarding says nothing about who wrote it.** A forwarded message is a new message of yours: only the word
@@ -501,8 +503,8 @@ them, your own profile and your chats (with their pins and reactions). Restore t
 
 - **You choose what goes in:** text only or with media, for all chats or each chat on its own, and chats to leave
   out; and the saved map (off unless you tick it). The dialog shows the size and time for each choice. Settings
-  aren't in a backup, as they belong to the device, but for one: if you don't tell contacts when you read their
-  messages, a restore keeps it so.
+  aren't in a backup, as they belong to the device, but for one: who sees that you read their
+  messages. For someone you already have on the device, a restore can only turn that off, never on.
 - **Each file once.** A file held by several messages, in one chat or many, is in the backup once. A restore saves it
   once too, and keeps a file the device already has only once.
 - **Locked with its own password.** A random key encrypts the file, and the password (through Argon2id, like the

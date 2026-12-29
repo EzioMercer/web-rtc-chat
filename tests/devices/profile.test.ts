@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { ProfilePart } from '../../src/core/profile/types.ts';
+import { Permission } from '../../src/core/privacy/types.ts';
 import { createPair, MINUTE, type Pair } from './harness/createPair.ts';
 
 const INFO = { firstName: 'Anna', lastName: '', mood: '🙂', phone: '+994501234567', about: 'Paints', birthday: '' };
 
-const { Phone, Mood } = ProfilePart;
+const { Phone, Mood } = Permission;
 
 // What Boris has of Anna.
 const theirs = ({ boris }: Pair) => boris.state.contacts.list[0];
@@ -42,15 +42,15 @@ describe('who sees a part of our profile', () => {
     const pair = await withProfile();
     const { anna } = pair;
 
-    await anna.finish(app => app.setHidden(Phone, true));
+    await anna.finish(app => app.setEveryoneMay(Phone, false));
     await pair.eventually('Boris loses the number', () => !theirs(pair).phone, MINUTE);
     await anna.finish(app => app.setExceptions(Phone, [anna.chat]));
     await pair.eventually('Boris has it, as the only one', () => theirs(pair).phone === INFO.phone, MINUTE);
 
-    await anna.finish(app => app.setHidden(Phone, false));
+    await anna.finish(app => app.setEveryoneMay(Phone, true));
     await anna.finish(app => app.setExceptions(Phone, [anna.chat]));
     await pair.eventually('all but Boris', () => !theirs(pair).phone, MINUTE);
-    await anna.finish(app => app.setHidden(Phone, true));
+    await anna.finish(app => app.setEveryoneMay(Phone, false));
     await pair.eventually('nobody but Boris', () => theirs(pair).phone === INFO.phone, MINUTE);
   });
 

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { messageById } from '../../src/core/chat/messageById.ts';
 import type { ChatState, Message } from '../../src/core/chat/types.ts';
+import type { Contact } from '../../src/core/contacts/types.ts';
 import { chatInfoData } from '../../src/core/history/chatInfoData.ts';
 import { MAX_SEEN_IDS } from '../../src/core/webrtc/config.ts';
 import { sendKept } from '../../src/core/webrtc/sendKept.ts';
@@ -26,7 +27,11 @@ import { unreadCount } from '../../src/store/chat/unreadCount.ts';
 import { markChatsRead } from '../../src/store/thunks/seen/markChatsRead.ts';
 import { receiveSeen } from '../../src/store/thunks/seen/receiveSeen.ts';
 import { seeMessages } from '../../src/store/thunks/seen/seeMessages.ts';
+import { Permission } from '../../src/core/privacy/types.ts';
+import { contactsReducer } from '../../src/store/contacts/contactsSlice.ts';
 import { tellSeenChosen } from '../../src/store/settings/settingsSlice.ts';
+import { setEveryoneMay } from '../../src/store/thunks/privacy/setEveryoneMay.ts';
+import { setExceptions } from '../../src/store/thunks/privacy/setExceptions.ts';
 import { sendPending } from '../../src/store/thunks/chat/sendPending.ts';
 import { messageDelivered } from './helpers/messageDelivered.ts';
 import { parseKept } from './helpers/parseKept.ts';
@@ -35,6 +40,7 @@ import { newChat } from '../../src/core/chat/newChat.ts';
 
 const NOW = 1_800_000_000_000;
 const K = 'c1';
+const OTHER = 'c2';
 
 // The world's time is known in these tests (see the time tests for times stamped while it isn't).
 vi.mock('../../src/core/time/stamp.ts', () => ({ stamp: () => ({ at: Date.now() }) }));
@@ -74,9 +80,11 @@ const ours = (state: ChatState, id: string) => {
   return run(state, messageQueued({ key: K, id, text: id }), messageDelivered({ key: K, id }));
 };
 
-// The store's dispatch and state, enough for the thunks here: a blocked contact or not, telling or not.
+// The store's dispatch and state, enough for the thunks here: a blocked contact or not, telling or not. The other
+// contact is only there to be told or not.
 const store = (chat: ChatState, { blocked = false, tellSeen = true } = {}) => {
-  const state = { chat, contacts: { list: [{ id: K, blocked }] }, settings: { tellSeen } };
+  const list = [{ id: K, blocked }, { id: OTHER, blocked: false }] as Contact[];
+  const state = { chat, contacts: { list }, settings: { tellSeen } };
 
   const dispatch = (action: unknown): unknown => {
     if (typeof action === 'function') {
@@ -88,6 +96,7 @@ const store = (chat: ChatState, { blocked = false, tellSeen = true } = {}) => {
     }
 
     state.chat = chatReducer(state.chat, action as never);
+    state.contacts = contactsReducer(state.contacts, action as never);
 
     return action;
   };
@@ -148,7 +157,7 @@ describe('what we have seen', () => {
 
     const before = state;
 
-    state = run(state, see('p.2'), see('missing'), markedUnread(K), chatsRead({ keys: [K], tell: true }));
+    state = run(state, see('p.2'), see('missing'), markedUnread(K), chatsRead({ keys: [K], tell: [K] }));
     expect(chatOf(state, K).telling).toBe(chatOf(before, K).telling);
   });
 
@@ -162,7 +171,7 @@ describe('what we have seen', () => {
   it('Mark as read sees all of theirs', () => {
     let state = theirs(theirs(empty(), 'p.1'), 'p.2');
 
-    state = run(ours(state, 'a'), markedUnread(K), chatsRead({ keys: [K], tell: true }));
+    state = run(ours(state, 'a'), markedUnread(K), chatsRead({ keys: [K], tell: [K] }));
     expect(chatOf(state, K).unread).toEqual({});
     expect(chatOf(state, K).telling).toEqual(['p.1', 'p.2']);
   });
@@ -235,7 +244,7 @@ describe('telling them', () => {
     dispatch(markChatsRead([K]));
     expect(chatOf(state.chat, K).unread).toEqual({});
 
-    dispatch(tellSeenChosen(true));
+    dispatch(setEveryoneMay(Permission.ReadMarks, true));
     dispatch(sendPending(K));
     expect(told()).toEqual([]);
 
@@ -248,11 +257,66 @@ describe('telling them', () => {
     const { state, dispatch } = store(theirs(ours(empty(), 'a'), 'p.1'));
 
     dispatch(seeMessages(K, 'p.1'));
-    dispatch(tellSeenChosen(false));
+    dispatch(setEveryoneMay(Permission.ReadMarks, false));
     expect(chatOf(state.chat, K).telling).toEqual([]);
 
     await dispatch(receiveSeen(K, { t: ControlType.Seen, ids: ['a'] }));
     expect(find(state.chat, 'a')).toMatchObject({ seen: true });
+  });
+});
+
+describe('telling all but some, or only some', () => {
+  const { ReadMarks } = Permission;
+
+  // Both chats with one of theirs to see, and one seen that isn't confirmed.
+  const both = (): ChatState => {
+    const one = { ...chatOf(theirs(empty(), 'p.1'), K), telling: ['p.0'] };
+
+    return { [K]: one, [OTHER]: one };
+  };
+
+  const telling = (chat: ChatState) => [K, OTHER].map(key => chatOf(chat, key).telling);
+
+  it('all but one: it isn\'t told of what is read, nor of what still waited', () => {
+    const { state, dispatch } = store(both());
+
+    dispatch(setExceptions(ReadMarks, [K]));
+    expect(telling(state.chat)).toEqual([[], ['p.0']]);
+
+    dispatch(markChatsRead([K, OTHER]));
+    expect(telling(state.chat)).toEqual([[], ['p.0', 'p.1']]);
+    expect(chatOf(state.chat, K).unread).toEqual({});
+  });
+
+  it('only one: it goes on being told, the others stop', () => {
+    const { state, dispatch } = store(both());
+
+    // An exception to Nobody counts only once Nobody is chosen.
+    dispatch(setEveryoneMay(ReadMarks, false));
+    dispatch(setExceptions(ReadMarks, [K]));
+    expect(telling(state.chat)).toEqual([[], []]);
+
+    dispatch(seeMessages(K, 'p.1'));
+    dispatch(seeMessages(OTHER, 'p.1'));
+    expect(telling(state.chat)).toEqual([['p.1'], []]);
+    expect(told()).toEqual([['1']]);
+
+    dispatch(setEveryoneMay(ReadMarks, true));
+    dispatch(setEveryoneMay(ReadMarks, false));
+    expect(telling(state.chat)).toEqual([['p.1'], []]);
+  });
+
+  it('one who was told as the only one, but may not with the others', () => {
+    const { state, dispatch } = store(both());
+
+    dispatch(setExceptions(ReadMarks, [K]));
+    dispatch(setEveryoneMay(ReadMarks, false));
+    dispatch(setExceptions(ReadMarks, [K]));
+    dispatch(seeMessages(K, 'p.1'));
+    expect(chatOf(state.chat, K).telling).toEqual(['p.1']);
+
+    dispatch(setEveryoneMay(ReadMarks, true));
+    expect(chatOf(state.chat, K).telling).toEqual([]);
   });
 });
 

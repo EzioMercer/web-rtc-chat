@@ -3,15 +3,16 @@
 // turns "Read" (green) once it has been on their screen: their chat opened, their tab shown again. Messages below
 // their screen stay unread there and "Delivered" here until scrolled to; one that comes while they read older ones
 // brings the list to it. Mark as read tells too; one read while nothing could be told goes when the connection opens
-// (a blocked contact is told nothing). With "Tell contacts when I read their messages" off in Settings, what is read is
-// never told, also not once it is on again or after a reload, while theirs still shows. The marks are kept after a
-// reload on both sides, and a backup keeps them and the setting. Chromium with Chromium, then
-// Chromium with WebKit (Firefox can't connect to another browser in the cloud container). Then the marks drawn on a
-// computer, an iPhone, an Android phone and in Arabic, with screenshots if a folder is given.
+// (a blocked contact is told nothing). With Read marks set to Nobody in Settings, Privacy, or to all but them, what
+// is read is never told, also not once it is set back or after a reload, while theirs still shows; set to nobody but
+// them, it is told. The marks are kept after a reload on both sides, and a backup keeps them and the setting. Chromium
+// with Chromium, then Chromium with WebKit (Firefox can't connect to another browser in the cloud container). Then the
+// marks drawn on a computer, an iPhone, an Android phone and in Arabic, with screenshots if a folder is given.
 //   npm run e2e -- read [--shots=folder]
 import { join } from 'node:path';
 import { chromium, devices, webkit } from 'playwright';
 import { pause } from './lib/pause.mjs';
+import { choosePrivacy } from './lib/choosePrivacy.mjs';
 import { connect } from './lib/connect.mjs';
 import { waitFor } from './lib/waitFor.mjs';
 import { createIdentity } from './lib/createIdentity.mjs';
@@ -100,14 +101,12 @@ const scrollTo = (page, where) => page.locator('[data-id]').first().evaluate((bu
 
 const row = page => page.locator('nav[aria-label="Contacts"] button[aria-label^="Peer"]');
 
-const TELL = 'Tell contacts when I read their messages';
+// Chooses who sees that we read their messages, and leaves the Privacy window open.
+const setTelling = async (page, on, except = null) => {
+  const who = on ? 'My contacts' : 'Nobody';
+  const { now } = await choosePrivacy(page, 'Read marks', who, except);
 
-// Sets that box in Settings, Privacy, and leaves the window open.
-const setTelling = async (page, on) => {
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByRole('button', { name: 'Privacy', exact: true }).click();
-  await page.getByText(TELL, { exact: true }).click();
-  check(await page.getByRole('checkbox', { name: TELL }).isChecked() === on, `the box is ${on ? 'on' : 'off'}`);
+  check(now === (except?.length ? `${who}, except ${except.length}` : who), `its row says so (${now})`);
 };
 
 const closeSettings = page => page.getByRole('button', { name: 'Close', exact: true }).click();
@@ -262,6 +261,22 @@ const pair = async (typeB, nameB) => {
     await dispatch(b.page, 'store/thunks/chat/sendPending.ts', 'sendPending', KEY);
     await pause(600);
     check(await markOf(a.page, 'five') === 'Delivered', 'but never what was read while it was off');
+
+    // All but them: read there, never told. Then nobody but them.
+    await setTelling(b.page, true, ['Peer']);
+    await closeSettings(b.page);
+    await toB(a, b, 'seven');
+    check(await waitFor('seen', 5, async () => (await state(b.page)).count === 0), 'all but us: read on their side');
+    await pause(600);
+    check(await markOf(a.page, 'seven') === 'Delivered', 'but we aren\'t told');
+    await setTelling(b.page, false, ['Peer']);
+    await closeSettings(b.page);
+    await toB(a, b, 'eight');
+    check(await waitFor('read', 5, async () => await markOf(a.page, 'eight') === 'Read'), 'nobody but us: we are told');
+    await setTelling(b.page, false, []);
+    await closeSettings(b.page);
+    await setTelling(b.page, true, []);
+    await closeSettings(b.page);
 
     // After a reload, on both sides.
     await reload(a.page);

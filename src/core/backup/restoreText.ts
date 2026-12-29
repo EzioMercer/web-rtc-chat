@@ -4,9 +4,7 @@ import { isSaving } from '../history/isSaving.ts';
 import { memoryFiles } from '../history/memoryFiles.ts';
 import { contactKeys } from '../identity/contactKeys.ts';
 import { parseProfile } from '../profile/parseProfile.ts';
-import { restoredParts } from '../profile/restoredParts.ts';
 import { restoredProfile } from '../profile/restoredProfile.ts';
-import type { ProfileState } from '../profile/types.ts';
 import { checkSpace } from './checkSpace.ts';
 import { chooseChats } from './chooseChats.ts';
 import type { RecordReader } from './createRecordReader.ts';
@@ -14,6 +12,7 @@ import { importContactKeys } from './importContactKeys.ts';
 import { keepText } from './keepText.ts';
 import { mergeContacts } from './mergeContacts.ts';
 import { readText } from './readText.ts';
+import { type PermissionSource, restoredPermissions } from './restoredPermissions.ts';
 import type { RestorePlan } from './RestorePlan.ts';
 import { saveText } from './saveText.ts';
 import { spaceFor } from './spaceFor.ts';
@@ -22,13 +21,14 @@ import { spaceFor } from './spaceFor.ts';
 // memory for a temporary one. All of it is read and checked first; only then, in one write, the restored chats take the
 // place of the old ones and our keys and the contact list switch over, so a damaged file, a cancel or a closed tab
 // changes nothing. The files' contents follow in the same file (see restoreFiles). `current` and `ours`: this device's
-// contacts and profile. Returns the new contact list, our profile (`ours` itself if none of it came back), whether
-// contacts were told what we have seen, which chats were replaced, and, kept only in memory, the restored ones.
+// contacts, and its profile and whether contacts are told what we have seen. Returns the new contact list, our profile
+// (this device's itself if none of it came back), whether contacts were told what we have seen there, which chats were
+// replaced, and, kept only in memory, the restored ones.
 export const restoreText = async (
   records: RecordReader,
   plan: RestorePlan,
   current: Contact[],
-  ours: ProfileState,
+  ours: PermissionSource,
   onRead: (position: number) => void,
   signal: AbortSignal,
 ) => {
@@ -36,12 +36,12 @@ export const restoreText = async (
   const chosen = chooseChats(text, plan);
   const wanted = text.contacts.filter(({ contact }) => plan.include.has(contact.id));
   const keys = await importContactKeys(wanted);
-  const profile = parseProfile(text.info.profile);
+  const backup = { profile: parseProfile(text.info.profile), tellSeen: text.info.tellSeen !== false };
   const contacts = mergeContacts(
     current,
     wanted.map(({ contact }) => contact),
     plan.remove,
-    restoredParts(ours, profile),
+    restoredPermissions(ours, backup),
   );
 
   await checkSpace(spaceFor(text, chosen, records.position()));
@@ -76,8 +76,8 @@ export const restoreText = async (
     contacts,
     replaced,
     chats: kept,
-    profile: restoredProfile(ours, profile),
-    tellSeen: text.info.tellSeen !== false,
+    profile: restoredProfile(ours.profile, backup.profile),
+    tellSeen: backup.tellSeen,
   };
 };
 

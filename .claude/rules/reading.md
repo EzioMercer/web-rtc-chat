@@ -42,11 +42,11 @@ paths:
   `tell`, sent at once (`tellSince`) and by `sendPending` until confirmed (`ControlType.Seen`, a kept signal: ids in
   their terms, at most `MAX_SEEN_IDS` in one); nothing to a blocked contact until unblocked. It alone never makes the
   app connect. `receiveSeen` (the messages loaded first) marks ours `seen` (`peerSaw`: not a marker), a green ✓✓ once
-  delivered (`metaFor`). `settings.tellSeen` (Settings → Privacy, `SeenSection`, on by default) off: `tell` is false,
-  so what is seen meanwhile is never on the list and never told, and turning it off empties the lists
-  (`tellSeenChosen` in `chatSlice`); nothing says that it is off, and theirs still shows. `telling` is saved in the
-  chat's record, not in backups; `seen` with its message, so also in backups; so is the setting (`BackupInfo.tellSeen`:
-  a restore only ever turns it off). Delete chat clears both. A message's `at` is
+  delivered (`metaFor`). A contact who may not see it (`Permission.ReadMarks`, see privacy.md; all may by default):
+  `tell` leaves them out, so what is seen meanwhile is never on the list and never told, and what still waited there
+  goes when it is chosen (`stopTelling`); nothing tells them, and theirs still shows. `telling` is saved in the chat's
+  record, not in backups; `seen` with its message, so also in backups; so is the choice for everyone
+  (`BackupInfo.tellSeen`: a restore only ever turns it off). Delete chat clears both. A message's `at` is
   ms since 1970 (UTC), shown in the device's time zone; the list puts each day's messages in a group with its label
   (`listMarks`, `formatDay`, `useToday`), which sticks at the top only while its day is in view.
 - **Pages** (`Chat.gaps`, `store/thunks/pages`): a chat is loaded in parts. At unlock `loadHistory` reads each

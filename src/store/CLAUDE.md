@@ -2,7 +2,9 @@
 
 Redux: one folder per slice (app, contacts, sessions, chat, call, invites, manual, ui, settings, profile, backup,
 theme), thunks/<area>/ for everything with side effects (thunks/pin/: pinMessage, unpinMessage, receivePin;
-thunks/reaction/: reactToMessage, receiveReaction; thunks/seen/: seeMessages, markChatsRead, tellSince, receiveSeen;
+thunks/reaction/: reactToMessage, receiveReaction; thunks/seen/: seeMessages, markChatsRead, tellSince, receiveSeen,
+stopTelling; thunks/privacy/: setEveryoneMay, setExceptions, both through changeWhoMay; privacy/: contactMay,
+everyoneMay;
 thunks/chat/sendChange: how each of them sends what it changed; finishSmaller: a photo or video already in the
 chat gets its smaller copy), persistence.ts saves contacts, settings, chats, files
 and what is unread as they change. chat/: chatSlice.ts joins messageReducers, editReducers, locationReducers,

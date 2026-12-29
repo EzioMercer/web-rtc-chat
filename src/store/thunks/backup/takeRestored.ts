@@ -1,12 +1,13 @@
 import type { RestoredText } from '../../../core/backup/restoreText.ts';
 import { isSaving } from '../../../core/history/isSaving.ts';
 import { removeLostContent } from '../../../core/history/removeLostContent.ts';
+import { Permission } from '../../../core/privacy/types.ts';
 import { historyLoaded } from '../../chat/chatSlice.ts';
 import { contactsLoaded } from '../../contacts/contactsSlice.ts';
 import { profileRestored } from '../../profile/profileSlice.ts';
-import { tellSeenChosen } from '../../settings/settingsSlice.ts';
 import type { AppThunk } from '../../store.ts';
 import { loadSavedChats } from '../app/loadSavedChats.ts';
+import { setEveryoneMay } from '../privacy/setEveryoneMay.ts';
 import { settleTimes } from '../time/settleTimes.ts';
 
 // Puts what a restore just switched in (see restoreText) into the store: the contacts, our profile, and the chats, read
@@ -31,9 +32,9 @@ export const takeRestored = (
     dispatch(historyLoaded({ ...Object.fromEntries(kept), ...chats }));
   }
 
-  // Off in the backup: off here too. A restore never turns it on.
+  // Off in the backup: off here too, but for its exceptions (see restoredPermissions). A restore never turns it on.
   if (!tellSeen) {
-    dispatch(tellSeenChosen(false));
+    await dispatch(setEveryoneMay(Permission.ReadMarks, false));
   }
 
   dispatch(settleTimes());

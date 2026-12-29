@@ -3,6 +3,7 @@ import { FileError, type FileMessage, FileStatus, MessageKind } from '../../src/
 import { SMALLER_LEAST_BYTES, SMALLER_VIDEO_LEAST_BYTES } from '../../src/core/media/config.ts';
 import { Outlook } from '../../src/core/media/smaller/Outlook.ts';
 import { ProtectionMode } from '../../src/core/identity/types.ts';
+import { Permission } from '../../src/core/privacy/types.ts';
 import { TURN_FILE_LIMIT } from '../../src/core/webrtc/config.ts';
 import { createPair, found, MINUTE, type Pair, type Side } from './harness/createPair.ts';
 import { stillWaits } from './harness/stillWaits.ts';
@@ -191,7 +192,7 @@ describe('a photo sent smaller', () => {
     const pair = await startSlowly();
     const { anna, boris, clock } = pair;
 
-    anna.do(app => app.setLetDelete(true));
+    anna.do(app => app.setEveryoneMay(Permission.DeleteOurs, true));
     await clock.pass(1_000);
 
     const [id] = await send(anna, [photo(anna)]);

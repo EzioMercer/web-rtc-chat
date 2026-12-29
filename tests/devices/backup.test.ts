@@ -10,6 +10,7 @@ import {
 import { RecordType } from '../../src/core/backup/RecordType.ts';
 import { NOTES_KEY } from '../../src/core/chat/config.ts';
 import { ProtectionMode } from '../../src/core/identity/types.ts';
+import { Permission } from '../../src/core/privacy/types.ts';
 import { AppPhase } from '../../src/store/app/types.ts';
 import { SessionStatus } from '../../src/store/sessions/types.ts';
 import { backupRecords } from '../unit/helpers/backupRecords.ts';
@@ -277,6 +278,29 @@ describe('a backup', () => {
     await anna.reload();
     expect(contents(anna.messages(anna.chat)).slice(0, -1)).toEqual(before);
     expect(await bytesOf(anna, anna.chat, anna.messages(anna.chat).find(({ id }) => id === photo))).toEqual(PHOTO);
+  });
+
+  it('keeps who is told what was read, on a new device too, and lets nobody delete our messages there', async () => {
+    const { ReadMarks, DeleteOurs } = Permission;
+    const pair = await createPair();
+    const { anna, world } = pair;
+
+    // Boris alone may both.
+    for (const permission of [ReadMarks, DeleteOurs]) {
+      anna.do(app => app.setEveryoneMay(permission, false));
+      anna.do(app => app.setExceptions(permission, [anna.chat]));
+    }
+
+    const file = await makeBackup(anna, everything(anna));
+
+    anna.close();
+
+    const next = await world.device('new', 77);
+
+    expect(await restore(next, file, { fresh: true })).toBeNull();
+    await next.reload();
+    expect(next.state.settings).toMatchObject({ tellSeen: false, letDelete: false });
+    expect(next.state.contacts.list[0].allowed).toEqual([ReadMarks]);
   });
 
   it('without media keeps the messages of files, which say that the file isn\'t here', async () => {

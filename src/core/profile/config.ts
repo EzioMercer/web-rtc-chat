@@ -1,4 +1,5 @@
-import type { ProfileState } from './types.ts';
+import { Permission } from '../privacy/types.ts';
+import type { ProfilePart, ProfileState } from './types.ts';
 
 // Our picture is cropped to a square of this many pixels: sharp enough for the call screen on a phone.
 export const PICTURE_SIZE = 256;
@@ -34,3 +35,13 @@ export const EMPTY_PROFILE: ProfileState = {
   birthday: '',
   hidden: [],
 };
+
+// Each part of our profile that can be hidden, in the order Privacy shows them.
+export const PROFILE_PARTS: ProfilePart[] = [
+  Permission.Picture,
+  Permission.Name,
+  Permission.Mood,
+  Permission.Phone,
+  Permission.About,
+  Permission.Birthday,
+];

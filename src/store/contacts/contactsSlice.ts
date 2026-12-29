@@ -1,5 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import type { ProfileInfo, ProfilePart } from '../../core/profile/types.ts';
+import type { Permission } from '../../core/privacy/types.ts';
+import type { ProfileInfo } from '../../core/profile/types.ts';
 import type { Contact, ContactsState } from '../../core/contacts/types.ts';
 
 const initialState: ContactsState = {
@@ -142,16 +143,20 @@ const contactsSlice = createSlice({
         }
       }
     },
-    // Exactly these contacts are the exceptions of one choice about a part of our profile (see isExcepted).
+    // Exactly these contacts are the exceptions to one choice for everyone about a permission (see isExcepted).
     exceptionsChosen: (
       state,
-      { payload: { part, hidden, ids } }: PayloadAction<{ part: ProfilePart; hidden: boolean; ids: string[] }>,
+      { payload: { permission, everyone, ids } }: PayloadAction<{
+        permission: Permission;
+        everyone: boolean;
+        ids: string[];
+      }>,
     ) => {
-      const field = hidden ? 'shownParts' : 'hiddenParts';
+      const field = everyone ? 'denied' : 'allowed';
 
       for (const contact of state.list) {
-        const others = (contact[field] ?? []).filter(p => p !== part);
-        const now = ids.includes(contact.id) ? [...others, part].sort((a, b) => a - b) : others;
+        const others = (contact[field] ?? []).filter(other => other !== permission);
+        const now = ids.includes(contact.id) ? [...others, permission].sort((a, b) => a - b) : others;
 
         if (now.length) {
           contact[field] = now;
