@@ -20,7 +20,7 @@ paths:
   comes from the other side (`saveChatNow`, before it is confirmed) is saved at once (`historySaver.saveNow`);
   `writeMessages` writes only the messages whose objects changed (the store never mutates in place) and save differently
   (`sameStored`: `sent`, a file's progress and its `url` aren't saved), each a row (`messageRow`: `id`, `pos`, `at`,
-  `shelves`, `data`) of its chat; it only ever looks at loaded messages (`historySaver.adopt`: a page read is saved as
+  `shelves`, `data`) of its chat; SQLite numbers it by its time (`num`, see `core/search`); it only ever looks at loaded messages (`historySaver.adopt`: a page read is saved as
   it is). A new or moved message gets a `pos` after the chat's last (messages only join at the end, see Order and time),
   so no other row is rewritten. It is SQLite everywhere; where its file is kept (`StorePlace`, see `core/storage`) is
   chosen when the identity is made and saved in kv (`store`). Its key is random, sealed under the data key (`dbkey`).

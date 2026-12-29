@@ -66,6 +66,8 @@ const SQL = {
   // What is deleted is gone from the file too: SQLite would leave it there until something else takes its place.
   wipe: 'PRAGMA secure_delete = ON',
   schemaVersion: 'PRAGMA user_version',
+  // A message's `num` is its time (ms) with three more digits, which tell apart those of the same moment (see
+  // putMessage): the word list has nothing else of a message, so what it finds is in the order of time by itself.
   // `words` has the words of every message (see savedWords): SQLite's own sorted list of words with the rows that have
   // each (FTS5), inside the same encrypted file. It keeps only the words, not the texts again. They come to it as they
   // are to be found, so its own reading only cuts them at the spaces. The triggers keep it in step with the messages,
@@ -73,6 +75,7 @@ const SQL = {
   // (secure-delete).
   create: `CREATE TABLE vals (name INTEGER PRIMARY KEY, value TEXT NOT NULL);
     CREATE TABLE messages (
+      num INTEGER PRIMARY KEY,
       chat TEXT NOT NULL,
       id TEXT NOT NULL,
       pos REAL NOT NULL,
@@ -83,7 +86,6 @@ const SQL = {
     );
     CREATE INDEX messages_order ON messages (chat, pos);
     CREATE INDEX messages_time ON messages (chat, at, pos);
-    CREATE INDEX messages_at ON messages (at);
     ${SHELVES.map(shelf => `CREATE INDEX messages_shelf_${shelf} ON messages (chat, pos)
       WHERE shelves & ${1 << shelf};`).join('\n')}
     CREATE TABLE attachments (chat TEXT NOT NULL, message TEXT NOT NULL, blob TEXT NOT NULL, UNIQUE (chat, message));
@@ -96,16 +98,16 @@ const SQL = {
       tokenize = "unicode61 remove_diacritics 0 categories 'L* N* Co M* So'");
     INSERT INTO words (words, rank) VALUES ('secure-delete', 1);
     CREATE TRIGGER words_put AFTER INSERT ON messages BEGIN
-      INSERT INTO words (rowid, text) VALUES (new.rowid, saved_words(new.data));
+      INSERT INTO words (rowid, text) VALUES (new.num, saved_words(new.data));
     END;
-    CREATE TRIGGER words_change AFTER UPDATE OF data ON messages
-    WHEN saved_words(old.data) <> saved_words(new.data)
+    CREATE TRIGGER words_change AFTER UPDATE OF num, data ON messages
+    WHEN old.num <> new.num OR saved_words(old.data) <> saved_words(new.data)
     BEGIN
-      INSERT INTO words (words, rowid, text) VALUES ('delete', old.rowid, saved_words(old.data));
-      INSERT INTO words (rowid, text) VALUES (new.rowid, saved_words(new.data));
+      INSERT INTO words (words, rowid, text) VALUES ('delete', old.num, saved_words(old.data));
+      INSERT INTO words (rowid, text) VALUES (new.num, saved_words(new.data));
     END;
     CREATE TRIGGER words_delete AFTER DELETE ON messages BEGIN
-      INSERT INTO words (words, rowid, text) VALUES ('delete', old.rowid, saved_words(old.data));
+      INSERT INTO words (words, rowid, text) VALUES ('delete', old.num, saved_words(old.data));
     END;
     PRAGMA user_version = ${SQLITE_SCHEMA}`,
   // Around the deleting of whole chats: taking their words out one message after another takes seconds in a long one,
@@ -113,12 +115,12 @@ const SQL = {
   markWords: `INSERT INTO words (words, rank) VALUES ('secure-delete', 0)`,
   rewriteWords: `INSERT INTO words (words) VALUES ('optimize')`,
   wipeWords: `INSERT INTO words (words, rank) VALUES ('secure-delete', 1)`,
-  // From the newest message back until enough are found: a common word is found at once, and a rare one costs a look
-  // through the times alone (the + keeps SQLite from reading every message found just to sort them).
-  search: `SELECT chat, data FROM messages INDEXED BY messages_at
-    WHERE +rowid IN (SELECT rowid FROM words WHERE words MATCH ?) ORDER BY at DESC, rowid DESC LIMIT ?`,
+  // From the newest message back until enough are found (CROSS JOIN: the word list leads, in the order of `num`).
+  search: `SELECT chat, data FROM words CROSS JOIN messages ON num = words.rowid
+    WHERE words MATCH ? ORDER BY words.rowid DESC LIMIT ?`,
+  // The + keeps SQLite from reading every message found just to sort them.
   searchChat: `SELECT id FROM messages INDEXED BY messages_order
-    WHERE chat = ? AND +rowid IN (SELECT rowid FROM words WHERE words MATCH ?) ORDER BY pos DESC LIMIT ?`,
+    WHERE chat = ? AND +num IN (SELECT rowid FROM words WHERE words MATCH ?) ORDER BY pos DESC LIMIT ?`,
   value: 'SELECT value FROM vals WHERE name = ?',
   setValue: 'INSERT INTO vals (name, value) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value',
   chats: 'SELECT chat FROM messages UNION SELECT chat FROM attachments UNION SELECT chat FROM chat_info',
@@ -146,9 +148,18 @@ const SQL = {
   // Through messages_time: straight to the time, however long the chat.
   messageFrom: 'SELECT id, pos, at, shelves, data FROM messages WHERE chat = ? AND at >= ? ORDER BY at, pos LIMIT 1',
   messageCount: 'SELECT count(*) FROM messages WHERE chat = ?',
-  putMessage: `INSERT INTO messages (chat, id, pos, at, shelves, data) VALUES (?, ?, ?, ?, ?, ?)
-    ON CONFLICT (chat, id) DO UPDATE SET pos = excluded.pos, at = excluded.at, shelves = excluded.shelves,
-      data = excluded.data`,
+  // Its number is the one after the last of the same moment, or that moment's first. When a moment's thousand are all
+  // taken, they go on into the next one's: the first that is free. A message keeps its number until its time changes.
+  putMessage: `INSERT INTO messages (num, chat, id, pos, at, shelves, data) VALUES (
+      coalesce(
+        (SELECT num + 1 FROM messages AS last
+          WHERE num >= (SELECT max(num) FROM messages WHERE num BETWEEN ?4 * 1000 AND ?4 * 1000 + 999)
+            AND NOT EXISTS (SELECT 1 FROM messages WHERE num = last.num + 1)
+          ORDER BY num LIMIT 1),
+        ?4 * 1000
+      ), ?1, ?2, ?3, ?4, ?5, ?6)
+    ON CONFLICT (chat, id) DO UPDATE SET num = iif(at = excluded.at, num, excluded.num), pos = excluded.pos,
+      at = excluded.at, shelves = excluded.shelves, data = excluded.data`,
   deleteMessage: 'DELETE FROM messages WHERE chat = ? AND id = ?',
   deleteChatMessages: 'DELETE FROM messages WHERE chat = ?',
   deleteChatAttachments: 'DELETE FROM attachments WHERE chat = ?',

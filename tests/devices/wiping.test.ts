@@ -2,77 +2,35 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { IDB_DATA_NAME, SQLITE_CIPHER_SETUP, SQLITE_FILE } from '../../src/core/storage/config.ts';
-import { type Change, ChangeType, type MessageRow } from '../../src/core/storage/engineTypes.ts';
+import { type Change, ChangeType } from '../../src/core/storage/engineTypes.ts';
 import { installIdbVfs } from '../../src/core/storage/installIdbVfs.ts';
 import type { IdbFile } from '../../src/core/storage/openIdbFile.ts';
-import { type SqliteAnswer, SqliteOp, type SqliteRequest } from '../../src/core/storage/sqliteTypes.ts';
-import { StorePlace } from '../../src/core/storage/StorePlace.ts';
 import sqlite3InitModule, { type Sqlite3 } from '../../src/vendor/sqlite3mc/sqlite3.mjs';
-import { createClock } from './harness/createClock.ts';
-import { createDatabases } from './harness/createDatabases.ts';
-import { createWorkers } from './harness/createWorkers.ts';
+import { createStore } from './harness/createStore.ts';
+import { textRow } from './harness/textRow.ts';
 
 const KEY = '5'.repeat(64);
 const SQLITE = path.resolve(import.meta.dirname, '../../src/vendor/sqlite3mc/sqlite3.wasm');
 
-const row = (id: string, pos: number, text: string): MessageRow => ({
-  id,
-  pos,
-  at: 1_700_000_000_000 + pos,
-  shelves: 0,
-  data: JSON.stringify({ kind: 0, id, from: 'me', at: 1, text }),
-});
+// The file of a store, piece by piece, as someone who has the key could read it.
+const blocksOf = async ({ storage, clock }: Awaited<ReturnType<typeof createStore>>) => {
+  const all: Uint8Array[] = [];
 
-// The app's own SQLite worker with a file of its own, and that file as someone who has the key could read it.
-const createStore = async () => {
-  const clock = createClock();
-  const databases = await createDatabases(clock);
-  const storage = databases.storage();
-  const { forPage } = await createWorkers(clock, databases);
-  const { Worker } = forPage({
-    globals: { crypto, console, Date, IDBKeyRange: databases.IDBKeyRange },
-    storage,
-    isFull: () => false,
-  });
-  const worker = new Worker(new URL('file:///sqliteWorker.ts'));
-  let next = 1;
+  storage.open(IDB_DATA_NAME).onsuccess = ({ target }) => {
+    const store = (target as unknown as { result: IDBDatabase }).result.transaction('blocks').objectStore('blocks');
 
-  const ask = async (request: SqliteRequest) => {
-    let answer: { answer?: SqliteAnswer; error?: string } | null = null;
+    store.openCursor().onsuccess = (event) => {
+      const cursor = (event.target as unknown as { result: IDBCursorWithValue | null }).result;
 
-    worker.onmessage = ({ data }) => {
-      answer = data as { answer?: SqliteAnswer; error?: string };
+      if (cursor) {
+        all[Number(cursor.key)] = cursor.value as Uint8Array;
+        cursor.continue();
+      }
     };
-    worker.postMessage({ id: next, request });
-    next += 1;
-    expect(await clock.until(() => answer !== null, 60_000)).toBe(true);
-
-    return answer as unknown as { answer?: SqliteAnswer; error?: string };
   };
+  await clock.pass(1_000);
 
-  const write = (...changes: Change[]) => ask({ op: SqliteOp.Write, changes });
-
-  const blocks = async () => {
-    const all: Uint8Array[] = [];
-
-    storage.open(IDB_DATA_NAME).onsuccess = ({ target }) => {
-      const store = (target as unknown as { result: IDBDatabase }).result.transaction('blocks').objectStore('blocks');
-
-      store.openCursor().onsuccess = (event) => {
-        const cursor = (event.target as unknown as { result: IDBCursorWithValue | null }).result;
-
-        if (cursor) {
-          all[Number(cursor.key)] = cursor.value as Uint8Array;
-          cursor.continue();
-        }
-      };
-    };
-    await clock.pass(1_000);
-
-    return all;
-  };
-
-  return { ask, write, blocks };
+  return all;
 };
 
 let sqlite3: Sqlite3;
@@ -130,49 +88,48 @@ describe('what is deleted', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('is gone from the file, with its words, and so are the words an edit took out', async () => {
-    const { ask, write, blocks } = await createStore();
+    const store = await createStore(KEY);
+    const { write, search } = store;
     const texts = ['bananas here', 'lemons here', 'cherries here'];
 
-    expect(await ask({ op: SqliteOp.Open, key: KEY, place: StorePlace.IndexedDb, fresh: true }))
-      .not.toHaveProperty('error');
     await write({
       type: ChangeType.PutMessages,
       chat: 'anna',
-      rows: Array.from({ length: 300 }, (_, i) => row(`m${i}`, i, texts[i - 100] ?? `filler${i} here`)),
+      rows: Array.from({ length: 300 }, (_, i) => textRow(`m${i}`, i, texts[i - 100] ?? `filler${i} here`)),
     });
 
-    const before = pagesOf(await blocks());
+    const before = pagesOf(await blocksOf(store));
 
     expect(['bananas', 'lemons', 'cherries'].filter(word => before.includes(word))).toHaveLength(3);
 
     await write({ type: ChangeType.DeleteMessages, chat: 'anna', ids: ['m100'] });
-    await write({ type: ChangeType.PutMessages, chat: 'anna', rows: [row('m101', 101, 'oranges here')] });
+    await write({ type: ChangeType.PutMessages, chat: 'anna', rows: [textRow('m101', 101, 'oranges here')] });
 
-    const after = pagesOf(await blocks());
+    const after = pagesOf(await blocksOf(store));
 
     expect(['bananas', 'lemons'].filter(word => after.includes(word))).toEqual([]);
     expect(['cherries', 'oranges'].filter(word => after.includes(word))).toHaveLength(2);
-    expect((await ask({ op: SqliteOp.Search, typed: 'here', limit: 500 })).answer).toHaveLength(299);
+    expect(await search('here', 500)).toHaveLength(299);
   });
 
   it('is gone with a whole chat, and one deleted after it', async () => {
-    const { ask, write, blocks } = await createStore();
+    const store = await createStore(KEY);
+    const { write, search } = store;
 
-    await ask({ op: SqliteOp.Open, key: KEY, place: StorePlace.IndexedDb, fresh: true });
     await write(...['anna', 'boris'].map((chat): Change => ({
       type: ChangeType.PutMessages,
       chat,
-      rows: Array.from({ length: 500 }, (_, i) => row(`m${i}`, i, `${chat}says${i} hello`)),
+      rows: Array.from({ length: 500 }, (_, i) => textRow(`m${i}`, i, `${chat}says${i} hello`)),
     })));
     await write({ type: ChangeType.DeleteChat, chat: 'anna' });
-    expect(pagesOf(await blocks()).match(/annasays\d*/g)).toBeNull();
+    expect(pagesOf(await blocksOf(store)).match(/annasays\d*/g)).toBeNull();
 
     await write({ type: ChangeType.DeleteMessages, chat: 'boris', ids: ['m77'] });
 
-    const left = pagesOf(await blocks());
+    const left = pagesOf(await blocksOf(store));
 
     expect(left).toContain('borissays78');
     expect(left).not.toContain('borissays77');
-    expect((await ask({ op: SqliteOp.Search, typed: 'hello', limit: 1000 })).answer).toHaveLength(499);
+    expect(await search('hello', 1000)).toHaveLength(499);
   });
 });

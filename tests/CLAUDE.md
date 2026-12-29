@@ -46,7 +46,7 @@
   sent before their smaller copy is made (`smaller`; `drawIn` and `filmIn` say how long that takes, and whether a video
   breaks on the way: `standins/startVideoWorker` takes the encoder's place), what waits, Delete chat, blocking, live locations and read marks
   (`chats`), letting contacts delete our messages (`letDelete`: heard, refused, turned off meanwhile), backups through the app's own functions (`backup`: used while one is made or its files come, damaged and cut
-  anywhere, stopped, a full device), the saved data itself (`saving`: a full device, the app killed, lost), searching it (`searching`), what is deleted leaving its file (`wiping`), that two contacts find each other again wherever the swap of their mailbox secret
+  anywhere, stopped, a full device), the saved data itself (`saving`: a full device, the app killed, lost), searching it (`searching`; its list of words asked directly: `words`), what is deleted leaving its file (`wiping`), that two contacts find each other again wherever the swap of their mailbox secret
   broke (`reaching`).
 - `random`: two people do random things while connections break and apps close, and their chats must agree in the end
   (`harness/disagreements.ts` says what that means). A few short runs each time; after a change of how things are sent or

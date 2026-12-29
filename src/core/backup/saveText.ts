@@ -8,10 +8,11 @@ import { vault } from '../identity/vault.ts';
 import { data } from '../storage/data.ts';
 import { type Change, ChangeType } from '../storage/engineTypes.ts';
 import { kv } from '../storage/kv.ts';
-import { chatChanges } from './chatChanges.ts';
 import type { ChosenChats } from './chooseChats.ts';
+import { messagesByTime } from './messagesByTime.ts';
 import { placeContents } from './placeContents.ts';
 import type { BackupText } from './readText.ts';
+import { restoredInfo } from './restoredInfo.ts';
 
 // Saves the text of a backup in one write: the restored chats take the place of those in `replaced`, their files point
 // to their content, here or still to come, and what is to come is noted (see restores). All of it or nothing. It runs
@@ -32,7 +33,8 @@ export const saveText = (
 
   await data.write([
     ...[...replaced].map((chat): Change => ({ type: ChangeType.DeleteChat, chat })),
-    ...[...messages].flatMap(([chat, list]) => chatChanges(chat, list, pins.get(chat))),
+    ...messagesByTime(messages),
+    ...[...messages].map(([chat, list]) => restoredInfo(chat, list, pins.get(chat))),
     ...placed.flatMap(({ row, files }): Change[] => [
       { type: ChangeType.PutBlob, blob: row },
       ...files.map(({ chat, id }): Change => ({
