@@ -130,8 +130,9 @@ export type Engine = {
   thumb: (blob: string) => Promise<Uint8Array<ArrayBuffer> | null>;
   mapPieceIds: () => Promise<string[]>;
   mapPiece: (id: string) => Promise<Uint8Array<ArrayBuffer> | null>;
-  // The best `limit` messages of all chats that have every word of `typed` (see askedPieces, nearestSaved).
-  search: (typed: string, limit: number) => Promise<Found[]>;
+  // The best `limit` messages of all chats that have every word of `typed` (see askedPieces, nearestSaved). Other reads
+  // and writes go on meanwhile; aborted, it stops and finds nothing.
+  search: (typed: string, limit: number, signal: AbortSignal) => Promise<Found[]>;
   // The ids of the last `limit` that have them in one chat, the last one first.
   searchChat: (chat: string, typed: string, limit: number) => Promise<string[]>;
   write: (changes: Change[]) => Promise<void>;

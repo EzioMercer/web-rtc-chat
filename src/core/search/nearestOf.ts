@@ -11,8 +11,13 @@ import type { ChatMessage, Found } from './types.ts';
 import { wordsIn } from './wordsIn.ts';
 
 // The best `limit` of `messages` (the newest first) for what was typed, as nearestSaved gives them of the saved ones.
-// Looked through in pieces, so the page never waits for a long chat.
-export const nearestOf = async (messages: ChatMessage[], typed: string, limit: number): Promise<Found[]> => {
+// Looked through in pieces, so the page never waits for a long chat; aborted, it stops and finds nothing.
+export const nearestOf = async (
+  messages: ChatMessage[],
+  typed: string,
+  limit: number,
+  signal: AbortSignal,
+): Promise<Found[]> => {
   const pieces = askedPieces(typed);
   const whole = pieces.map(() => false);
   const hits: ChatMessage[] = [];
@@ -35,6 +40,10 @@ export const nearestOf = async (messages: ChatMessage[], typed: string, limit: n
 
     if (i % SEARCH_PIECE === SEARCH_PIECE - 1) {
       await pause();
+
+      if (signal.aborted) {
+        return [];
+      }
     }
   }
 
@@ -47,6 +56,10 @@ export const nearestOf = async (messages: ChatMessage[], typed: string, limit: n
 
     if (i % SEARCH_PIECE === SEARCH_PIECE - 1) {
       await pause();
+
+      if (signal.aborted) {
+        return [];
+      }
     }
   }
 

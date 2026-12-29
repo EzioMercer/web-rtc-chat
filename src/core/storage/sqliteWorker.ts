@@ -8,6 +8,7 @@ import sqlite3InitModule, {
   type Sqlite3,
   type Sqlite3Error,
   type SqlValue,
+  type Statement,
 } from '../../vendor/sqlite3mc/sqlite3.mjs';
 import { SHELVES } from '../chat/config.ts';
 import type { Shelf } from '../chat/Shelf.ts';
@@ -17,6 +18,7 @@ import { nearestSaved } from '../search/nearestSaved.ts';
 import { savedWords } from '../search/savedWords.ts';
 import { searchMatch } from '../search/searchMatch.ts';
 import type { Found } from '../search/types.ts';
+import { pause } from '../../utils/pause.ts';
 import {
   MAX_READ_ROWS,
   SQLITE_CIPHER_CHECK,
@@ -114,9 +116,9 @@ const SQL = {
   rewriteWords: `INSERT INTO words (words) VALUES ('optimize')`,
   wipeWords: `INSERT INTO words (words, rank) VALUES ('secure-delete', 1)`,
   hasWords: 'SELECT 1 FROM words WHERE words MATCH ? LIMIT 1',
-  // From the newest message back until enough are found (CROSS JOIN: the word list leads, in the order of `num`).
+  // From the newest message back (CROSS JOIN: the word list leads, in the order of `num`).
   withWords: `SELECT num, chat, data FROM words CROSS JOIN messages ON num = words.rowid
-    WHERE words MATCH ? AND words.rowid < ? ORDER BY words.rowid DESC LIMIT ?`,
+    WHERE words MATCH ? AND words.rowid < ? ORDER BY words.rowid DESC`,
   // The + keeps SQLite from reading every message found just to sort them.
   searchChat: `SELECT id FROM messages INDEXED BY messages_order
     WHERE chat = ? AND +num IN (SELECT rowid FROM words WHERE words MATCH ?) ORDER BY pos DESC LIMIT ?`,
@@ -487,11 +489,80 @@ const messageRows = (sql: string, bind: SqlValue[]): MessageRow[] => rows(sql, b
 
 const firstColumn = (sql: string, bind: SqlValue[] = []) => rows(sql, bind).map(([value]) => String(value));
 
-const searchAll = (typed: string, most: number): Found[] => nearestSaved(search(typed), limit(most), {
-  has: match => rows(SQL.hasWords, [match]).length > 0,
-  read: (match, before, size) => rows(SQL.withWords, [match, before ?? Number.MAX_SAFE_INTEGER, size])
-    .map(([num, chat, data]) => ({ num: Number(num), chat: String(chat), data: String(data) })),
-});
+let queue: Promise<unknown> = Promise.resolve();
+
+// One thing at a time, in the order they were asked for: an open finishes before the writes after it start.
+const inTurn = <T>(job: () => T | Promise<T>): Promise<T> => {
+  const turn = queue.then(job);
+
+  queue = turn.catch(() => undefined);
+
+  return turn;
+};
+
+// The searches somebody waits for, by the numbers of their requests.
+const searches = new Set<number>();
+
+// The question a search is reading and the last message it read, kept open for its next piece: asking again takes as
+// long as finding the first. Only while nothing else runs: whatever does ends it first, and the search asks again.
+let reading: { match: string; last: number | null; statement: Statement } | null = null;
+
+const endReading = () => {
+  reading?.statement.finalize();
+  reading = null;
+};
+
+// The next `most` messages with these words, from the newest numbered below `before` on.
+const readOn = (match: string, before: number | null, most: number) => {
+  if (reading?.match !== match || reading.last !== before) {
+    endReading();
+
+    const statement = (db ?? fail('state: not open')).prepare(SQL.withWords);
+
+    reading = { match, last: before, statement };
+    statement.bind([match, before ?? Number.MAX_SAFE_INTEGER]);
+  }
+
+  const { statement } = reading;
+  const found: { num: number; chat: string; data: string }[] = [];
+
+  try {
+    while (found.length < most && statement.step()) {
+      const [num, chat, data] = statement.get([]);
+
+      found.push({ num: Number(num), chat: String(chat), data: String(data) });
+    }
+  } catch (err) {
+    endReading();
+    throw err;
+  }
+
+  reading.last = found.at(-1)?.num ?? before;
+
+  return found;
+};
+
+// Reads a piece at a time, each in its turn, so a long search holds nothing else up: whatever was asked for meanwhile
+// goes first.
+const searchAll = async (number: number, typed: string, most: number): Promise<Found[]> => {
+  searches.add(number);
+
+  try {
+    return await nearestSaved(search(typed), limit(most), {
+      has: match => inTurn(() => rows(SQL.hasWords, [match]).length > 0),
+      read: async (match, before, size) => {
+        if (before !== null) {
+          await pause();
+        }
+
+        return inTurn(() => (searches.has(number) ? readOn(match, before, size) : null));
+      },
+    });
+  } finally {
+    searches.delete(number);
+    endReading();
+  }
+};
 
 const searchChat = (chat: string, typed: string, most: number): string[] => {
   const pieces = askedPieces(search(typed));
@@ -578,13 +649,12 @@ const handle = async (request: SqliteRequest): Promise<SqliteAnswer> => {
       return firstColumn(SQL.mapPieceIds);
     case SqliteOp.MapPiece:
       return blobOf(SQL.mapPiece, [name(request.id)]);
-    case SqliteOp.Search:
-      return searchAll(request.typed, request.limit);
     case SqliteOp.SearchChat:
       return searchChat(request.chat, request.typed, request.limit);
     case SqliteOp.Write:
       return change(list<Change>(request.changes));
     case SqliteOp.Close:
+      searches.clear();
       close();
 
       return null;
@@ -597,23 +667,36 @@ const scope = self as unknown as {
   postMessage: (reply: SqliteReply, transfer?: Transferable[]) => void;
   onmessage: ((event: MessageEvent<SqliteMessage>) => void) | null;
 };
-let queue: Promise<unknown> = Promise.resolve();
 
-// One request at a time, in order: an open finishes before the writes after it start.
+const reply = async (number: number, asked: Promise<SqliteAnswer>) => {
+  try {
+    const answer = await asked;
+
+    scope.postMessage({ id: number, answer }, answer instanceof Uint8Array ? [answer.buffer] : []);
+  } catch (err) {
+    const failure: SqliteFailure = {
+      error: String((err as Error)?.message ?? err),
+      code: (err as Sqlite3Error)?.resultCode,
+      trouble: err instanceof NotStarted ? err.trouble : undefined,
+    };
+
+    scope.postMessage({ id: number, ...failure });
+  }
+};
+
 scope.onmessage = ({ data: { id: number, request } }) => {
-  queue = queue.then(async () => {
-    try {
-      const answer = await handle(request);
+  switch (request.op) {
+    case SqliteOp.StopSearch:
+      searches.delete(number);
+      break;
+    case SqliteOp.Search:
+      void reply(number, searchAll(number, request.typed, request.limit));
+      break;
+    default:
+      void reply(number, inTurn(() => {
+        endReading();
 
-      scope.postMessage({ id: number, answer }, answer instanceof Uint8Array ? [answer.buffer] : []);
-    } catch (err) {
-      const failure: SqliteFailure = {
-        error: String((err as Error)?.message ?? err),
-        code: (err as Sqlite3Error)?.resultCode,
-        trouble: err instanceof NotStarted ? err.trouble : undefined,
-      };
-
-      scope.postMessage({ id: number, ...failure });
-    }
-  });
+        return handle(request);
+      }));
+  }
 };

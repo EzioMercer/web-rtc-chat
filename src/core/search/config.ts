@@ -15,9 +15,11 @@ export const SNIPPET_BEFORE = 25;
 export const SEARCH_PIECE = 200;
 
 // Saved messages read at once to count their points are more each time, up to so many: nearly always the first few are
-// enough, and asking for the next ones takes as long as finding the first (see nearestSaved).
-export const MAX_SEARCH_READ = 2000;
+// enough. Everything else that is asked of the saved data waits for no more than one such piece (see nearestSaved).
+export const MAX_SEARCH_READ = 1000;
 export const SEARCH_READ_GROWTH = 4;
+// When no more have all the words, all of them are read at once.
+export const FEW_FOUND = 200;
 
 // The points of a message found (see pointsOf): each is a mistake, 0 is just what was typed. A step goes from one piece
 // typed to the next: a point for each other word between them, as many at most, and more when it goes back (they stand

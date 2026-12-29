@@ -24,7 +24,7 @@ export const createStore = async (key: string) => {
 
   worker.onmessage = ({ data }) => replies.set((data as Reply).id, data as Reply);
 
-  // Asks, and gives what waits for the answer: several can be on their way at once.
+  // Asks, and gives what waits for the answer: several can be on their way at once. `stop`: of a search.
   const start = (request: SqliteRequest) => {
     next += 1;
 
@@ -32,22 +32,26 @@ export const createStore = async (key: string) => {
 
     worker.postMessage({ id, request });
 
-    return async (): Promise<SqliteAnswer> => {
-      if (!await clock.until(() => replies.has(id), 60_000)) {
-        throw new Error('The worker never answered');
-      }
+    return {
+      isOver: () => replies.has(id),
+      stop: () => worker.postMessage({ id, request: { op: SqliteOp.StopSearch } }),
+      over: async (): Promise<SqliteAnswer> => {
+        if (!await clock.until(() => replies.has(id), 60_000)) {
+          throw new Error('The worker never answered');
+        }
 
-      const { answer, error } = replies.get(id) ?? {};
+        const { answer, error } = replies.get(id) ?? {};
 
-      if (error !== undefined || answer === undefined) {
-        throw new Error(error);
-      }
+        if (error !== undefined || answer === undefined) {
+          throw new Error(error);
+        }
 
-      return answer;
+        return answer;
+      },
     };
   };
 
-  const ask = (request: SqliteRequest) => start(request)();
+  const ask = (request: SqliteRequest) => start(request).over();
 
   await ask({ op: SqliteOp.Open, key, place: StorePlace.IndexedDb, fresh: true });
 

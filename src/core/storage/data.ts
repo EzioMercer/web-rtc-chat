@@ -178,7 +178,7 @@ export const data = {
   thumb: (blob: string) => engine().thumb(blob),
   mapPieceIds: () => engine().mapPieceIds(),
   mapPiece: (id: string) => engine().mapPiece(id),
-  search: (typed: string, limit: number) => engine().search(typed, limit),
+  search: (typed: string, limit: number, signal: AbortSignal) => engine().search(typed, limit, signal),
   searchChat: (chat: string, typed: string, limit: number) => engine().searchChat(chat, typed, limit),
   write: (changes: Change[]) => enqueue(opened => opened.write(changes)),
   // Lets go of it (a failed restore's new identity, or going temporary).

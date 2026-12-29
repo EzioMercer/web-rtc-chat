@@ -91,7 +91,7 @@ describe('a search of messages in memory', () => {
   }));
 
   const find = async (typed: string, limit: number, ...texts: string[]) => (
-    await nearestOf(messages(...texts), typed, limit)).map(({ text }) => text);
+    await nearestOf(messages(...texts), typed, limit, new AbortController().signal)).map(({ text }) => text);
 
   it('gives the best first, of those alike the newest', async () => {
     const texts = ['Tom, meet Anna', 'Meet with Tom', 'Buy milk', 'Meet Tom', 'Meet my Tom', 'Now meet Tom'];

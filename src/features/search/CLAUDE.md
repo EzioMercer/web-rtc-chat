@@ -7,5 +7,6 @@ chat's newest aren't seen on the way), FindBar (searching the open chat, in Chat
 found at once, arrows and Enter to the others, the arrows over the end of the messages by the right thumb, in
 Conversation's slot there, where MessageList leaves room for them and hides its own button to the newest; hidden while
 messages are selected), SearchInput (what both type in: waits while a character is being put together, as in Chinese),
-useAnswer (asks a moment after the last letter, and again when the chats change). What was gone to is `ui.goal`:
+useAnswer (asks a moment after the last letter, and again when the chats change; stops a search nobody waits for any
+more, and lets go of the last answer when the next one takes long). What was gone to is `ui.goal`:
 MessageList goes there, `litOf` lights the words up.

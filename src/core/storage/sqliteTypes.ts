@@ -27,6 +27,7 @@ export enum SqliteOp {
   ShelfCount = 19,
   Search = 20,
   SearchChat = 21,
+  StopSearch = 22,
 }
 
 export type SqliteRequest =
@@ -45,6 +46,8 @@ export type SqliteRequest =
   | { op: SqliteOp.MessageCount; chat: string }
   | { op: SqliteOp.Search; typed: string; limit: number }
   | { op: SqliteOp.SearchChat; chat: string; typed: string; limit: number }
+  // Nobody waits any more for the search that has the same number as this message. Not answered itself.
+  | { op: SqliteOp.StopSearch }
   | { op: SqliteOp.Attachments }
   | { op: SqliteOp.Blobs }
   | { op: SqliteOp.Thumb; blob: string }

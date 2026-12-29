@@ -10,17 +10,23 @@ import { savesChat } from './savesChat.ts';
 
 // The best `limit` messages of all chats that have every word of `typed` (see askedPieces): by how near they are to it
 // (see groupOf), those alike newest first. The saved ones are looked up by their words in the saved data, once
-// everything waiting is saved.
-export const searchMessages = (typed: string, limit: number): AppThunk<Promise<Found[]>> =>
+// everything waiting is saved. What is written meanwhile doesn't wait for a long search. Aborted, it finds nothing.
+export const searchMessages = (typed: string, limit: number, signal: AbortSignal): AppThunk<Promise<Found[]>> =>
   async (dispatch, getState) => {
     const loaded = Object.keys(getState().chat).filter(key => !dispatch(savesChat(key)));
-    const found = await nearestOf(dispatch(loadedMessages(loaded)), typed, limit);
+    const found = await nearestOf(dispatch(loadedMessages(loaded)), typed, limit, signal);
 
     if (!isSaving() || !historyState.loaded) {
       return found;
     }
 
-    const saved = await historySaver.read(() => data.search(typed, limit));
+    await historySaver.flush();
+
+    if (signal.aborted) {
+      return [];
+    }
+
+    const saved = await data.search(typed, limit, signal);
 
     return found.length ? [...found, ...saved].sort((a, b) => a.group - b.group || b.at - a.at).slice(0, limit) : saved;
   };

@@ -3,10 +3,13 @@
 // into SQL text.
 export type SqlValue = string | number | null | Uint8Array<ArrayBuffer>;
 
-// A prepared statement: values are bound to its `?`s, then it runs (step) and is ready for the next values (reset).
+// A prepared statement: values are bound to its `?`s, then it runs (step) and is ready for the next values (reset). A
+// question gives one row at each step, while there is one (`get`).
 export type Statement = {
   bind: (values: SqlValue[]) => Statement;
   stepReset: () => Statement;
+  step: () => boolean;
+  get: (into: []) => SqlValue[];
   finalize: () => void;
 };
 

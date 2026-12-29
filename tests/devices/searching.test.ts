@@ -5,7 +5,7 @@ import { createPair, MINUTE, type Pair, type Side } from './harness/createPair.t
 
 // What a search on a device finds, in its order, with the words found in brackets.
 const find = async (side: Side, typed: string, limit = 50) => (
-  await side.finish(app => app.searchMessages(typed, limit))
+  await side.finish(app => app.searchMessages(typed, limit, new AbortController().signal))
 ).map(({ text, spans }) => spans.reduceRight(
   (whole, { at, length }) => `${whole.slice(0, at)}[${whole.slice(at, at + length)}]${whole.slice(at + length)}`,
   text,
@@ -74,6 +74,20 @@ describe('searching the messages', () => {
 
     expect(inChat).toEqual(['Sure, tomorrow we meet at the station then', 'Meeting tomorrow', 'Meet Tom at six']
       .map(text => idOf(anna, anna.chat, text)));
+  });
+
+  it('gives nothing once something else is typed', async () => {
+    const pair = await createPair();
+    const { anna } = pair;
+    const typing = new AbortController();
+
+    await write(pair, anna, NOTES_KEY, 'plums');
+
+    const running = anna.do(app => app.searchMessages('plum', 50, typing.signal));
+
+    typing.abort();
+    expect(await anna.wait(running)).toEqual([]);
+    expect(await find(anna, 'plum')).toEqual(['[plum]s']);
   });
 
   it('puts first the words with the accents typed, and only then', async () => {

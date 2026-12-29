@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Message } from '../../src/core/chat/types.ts';
 import { nearestOf } from '../../src/core/search/nearestOf.ts';
+import type { Found } from '../../src/core/search/types.ts';
 import { type Change, ChangeType, type MessageRow } from '../../src/core/storage/engineTypes.ts';
+import { SqliteOp } from '../../src/core/storage/sqliteTypes.ts';
 import { createStore } from './harness/createStore.ts';
 import { textRow } from './harness/textRow.ts';
 
@@ -70,14 +72,15 @@ describe('what is found first', () => {
 
     const words = (most: number) => Array.from({ length: 1 + roll(most) }, () => vocabulary[roll(vocabulary.length)]);
 
-    const rows = Array.from({ length: 1_000 }, (_, i) => textRow(`m${i}`, i, words(i % 9 ? 8 : 60).join(' ')));
+    // More than are read at once, so every way of asking is taken.
+    const rows = Array.from({ length: 2_500 }, (_, i) => textRow(`m${i}`, i, words(i % 9 ? 8 : 60).join(' ')));
     const messages = rows.map(({ data }) => ({ chat: 'anna', message: JSON.parse(data) as Message })).reverse();
 
     await write(put('anna', ...rows));
 
     const typed = ['me', 'kit', 'café', 'cafe', '明', 'x y z', 'meeting kit', 'kit meeting', 'café 明天 10:30', 'me me'];
 
-    while (typed.length < 120) {
+    while (typed.length < 70) {
       const some = words(4);
       const last = some[some.length - 1];
 
@@ -85,9 +88,10 @@ describe('what is found first', () => {
     }
 
     for (const one of typed) {
-      const wanted = (await nearestOf(messages, one, rows.length)).map(({ id, group }) => `${id} ${group}`);
+      const wanted = (await nearestOf(messages, one, rows.length, new AbortController().signal))
+        .map(({ id, group }) => `${id} ${group}`);
 
-      for (const limit of [1, 7, 50, rows.length]) {
+      for (const limit of [1, 7, 50, 300, 700, 1_500, rows.length]) {
         const found = await search(one, limit);
 
         expect(found.map(({ id, group }) => `${id} ${group}`), `"${one}", ${limit}`).toEqual(wanted.slice(0, limit));
@@ -106,5 +110,62 @@ describe('what is found first', () => {
     ));
 
     expect((await search('zalpha zbeta', 4)).map(({ id }) => id)).toEqual(['whole', 'apart', 'm2999', 'm2998']);
+  });
+});
+
+describe('a long search', () => {
+  // Every message has both words, the other way round: all of them have to be read.
+  const COUNT = 9_000;
+
+  const createLong = async () => {
+    const store = await createStore(KEY);
+
+    const rows = Array.from({ length: COUNT }, (_, i) => textRow(`m${i}`, i, `zbeta ${i} zalpha`));
+
+    await store.write(put('anna', ...rows));
+
+    return { ...store, begin: () => store.start({ op: SqliteOp.Search, typed: 'zalpha zbeta', limit: 50 }) };
+  };
+
+  it('lets what is saved and read meanwhile go first, and finds the rest as it was', async () => {
+    const { begin, start } = await createLong();
+    const searching = begin();
+
+    const saving = start({
+      op: SqliteOp.Write,
+      changes: [put('boris', textRow('late', COUNT, 'zalpha zbeta')), { type: ChangeType.DeleteChat, chat: 'carl' }],
+    });
+
+    await saving.over();
+    expect(searching.isOver()).toBe(false);
+
+    const deleting = start({ op: SqliteOp.Write, changes: [
+      { type: ChangeType.DeleteMessages, chat: 'anna', ids: Array.from({ length: 1_000 }, (_, i) => `m${i}`) },
+    ] });
+
+    await deleting.over();
+    expect(searching.isOver()).toBe(false);
+
+    const found = await searching.over() as Found[];
+
+    expect(found.map(({ id }) => id).filter(id => id !== 'late').slice(0, 49))
+      .toEqual(Array.from({ length: 49 }, (_, i) => `m${COUNT - 1 - i}`));
+  });
+
+  it('stops when nobody waits for it, and the next one starts', async () => {
+    const { begin, search } = await createLong();
+    const first = begin();
+    const second = begin();
+
+    first.stop();
+
+    expect(await first.over()).toEqual([]);
+    expect(second.isOver()).toBe(false);
+    second.stop();
+    // Stopping what is over, or was never there, does nothing.
+    first.stop();
+    expect((await search('zbeta 17', 5)).map(({ id }) => id)).toEqual(['m17', 'm1799', 'm1798', 'm1797', 'm1796']);
+    expect(await second.over()).toEqual([]);
+    expect(await search('zalpha zbeta', 50)).toHaveLength(50);
   });
 });

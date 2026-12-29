@@ -210,6 +210,30 @@ const inAllChats = async (type, options) => {
   await browser.close();
 };
 
+// A search that takes long (here: until it is let go).
+const slowly = async (page) => {
+  await run(page, `
+    const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
+    const { search } = data;
+    window.searches = [];
+    data.search = (typed, limit, signal) => new Promise((resolve) => {
+      window.searches.push({ typed, signal, go: () => resolve(search(typed, limit, signal)) });
+    });
+  `);
+  await search(page, 'word');
+  await results(page).getByRole('status', { name: 'Searching' }).waitFor();
+  same(await rows(page).count(), 0, 'the waiting sign takes the place of what the last one found');
+  await search(page, 'plum');
+  await waitFor('the next one asked', 5, () => page.evaluate(() => window.searches.at(-1).typed === 'plum'));
+  same(
+    await page.evaluate(() => window.searches.map(({ typed, signal }) => [typed, signal.aborted])),
+    [['word', true], ['plum', false]],
+    'the one before it stopped',
+  );
+  await page.evaluate(() => window.searches.at(-1).go());
+  await waitFor('what it found', 10, async () => await rows(page).count() === 50);
+};
+
 // More than one page of results, from more messages than are ever loaded.
 const many = async () => {
   section('many results');
@@ -245,12 +269,28 @@ const many = async () => {
   const took = await run(page, `
     const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
     const start = performance.now();
-    await data.search('w', 50);
+    await data.search('w', 50, new AbortController().signal);
     return performance.now() - start;
   `);
 
   // Far from a limit of the machine: it would take as long only if every message were read.
   check(took < 500, `one letter in 20,000 messages takes ${Math.round(took)} ms`);
+
+  // Every message is read for this one: all have both, the other way round or only begun.
+  const order = await run(page, `
+    const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
+    const typing = new AbortController();
+    const order = [];
+    const searching = data.search('w 1', 50, typing.signal).then(found => order.push('found ' + found.length));
+    await data.messageCount('boris');
+    order.push('counted');
+    typing.abort();
+    await searching;
+    return order;
+  `);
+
+  same(order, ['counted', 'found 0'], 'a long search lets others go first, and stops when another begins');
+  await slowly(page);
   await browser.close();
 };
 

@@ -23,8 +23,12 @@ word of its own, so any part of a text is found there.
   They are made anew for each search, never saved. `groupOf` puts them in five groups, each newest first, so one word
   more or less doesn't put years between messages.
 - `nearestSaved` reads as few messages as it can for that: the word list is asked for the narrowest first (all of it as
-  one phrase, then near each other, then anywhere), and it stops when nothing older could be better. Whatever changes
+  one phrase, then whether only few have all of it, then near each other, then anywhere), and it stops when nothing
+  older could be better. Whatever changes
   the points must keep each question having all of its groups: `tests/devices/words` compares it with reading all.
+  It reads in pieces, and the worker lets whatever else it is asked for go first between them (`searchAll`), so a long
+  search holds up no saving; an aborted one stops there. Its question stays open meanwhile (`readOn`): asking again
+  builds the lists of all words that begin so.
 - **Not saved** (temporary identities, the manual connection): the loaded messages are looked through (`nearestOf`).
 - `Found` is what a row of the results shows: `snippetOf` around the first match, `litIn` the places to light up:
   only what was typed of a word (`begunIn`: whole letters, so "e" lights "É" and half a Korean syllable all of it).

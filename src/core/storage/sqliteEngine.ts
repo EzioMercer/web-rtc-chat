@@ -65,16 +65,21 @@ const start = (): Worker => {
   return started;
 };
 
-const ask = <T extends SqliteAnswer>(request: SqliteRequest, transfer: Transferable[] = []): Promise<T> => (
+// `signal`: of a search, which stops when nobody waits for it any more.
+const ask = <T extends SqliteAnswer>(request: SqliteRequest, signal?: AbortSignal): Promise<T> => (
   new Promise((resolve, reject) => {
     next += 1;
-    waiting.set(next, { resolve: resolve as (answer: SqliteAnswer) => void, reject });
-    start().postMessage({ id: next, request }, transfer);
+
+    const id = next;
+
+    waiting.set(id, { resolve: resolve as (answer: SqliteAnswer) => void, reject });
+    start().postMessage({ id, request });
+    signal?.addEventListener('abort', () => worker?.postMessage({ id, request: { op: SqliteOp.StopSearch } }));
   })
 );
 
-// The SQLite engine (see sqliteWorker), one request at a time. A failed request rejects with SQLite's result code
-// in `code`, when it gave one.
+// The SQLite engine (see sqliteWorker), one request at a time; only a search lets others in between its pieces. A
+// failed request rejects with SQLite's result code in `code`, when it gave one.
 export const sqliteEngine = {
   // Opens the database in `place` with `key` (64 hex digits); `fresh` makes a new one. When SQLite itself can't start,
   // or gives no answer in time, it rejects with MissingFile (not downloaded) or errors.noWasm (the browser refuses
@@ -118,7 +123,7 @@ export const sqliteEngine = {
       thumb: blob => ask<Uint8Array<ArrayBuffer> | null>({ op: SqliteOp.Thumb, blob }),
       mapPieceIds: () => ask<string[]>({ op: SqliteOp.MapPieceIds }),
       mapPiece: id => ask<Uint8Array<ArrayBuffer> | null>({ op: SqliteOp.MapPiece, id }),
-      search: (typed, limit) => ask<Found[]>({ op: SqliteOp.Search, typed, limit }),
+      search: (typed, limit, signal) => ask<Found[]>({ op: SqliteOp.Search, typed, limit }, signal),
       searchChat: (chat, typed, limit) => ask<string[]>({ op: SqliteOp.SearchChat, chat, typed, limit }),
       write: async (changes) => {
         if (changes.length) {
