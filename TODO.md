@@ -2,6 +2,15 @@
 
 Only open items. Everything done is described in the README.
 
+- [ ] Translating messages on the device, offline (also the text of voice messages and videos, once there is one), with
+  Firefox's models ([Mozilla](https://github.com/mozilla/translations), MPL 2.0) and their engine, Bergamot
+  (WebAssembly). Not tried out yet. Google's offline translation (ML Kit) is only for Android and iPhone apps, and the
+  translator built into Chrome and Edge isn't in Firefox and Safari.
+  - Every language of the app has models, to and from English only: 14 to 49 MB for each direction. Between two others
+    it goes through English: two downloads, and some quality lost.
+  - Downloaded once, after asking, from Mozilla (its list with sizes and fingerprints can be read by a web page), then
+    kept for offline use and deleted in Settings. README and the legal text must say what Mozilla sees: the IP address
+    and which languages, never any text.
 - [ ] Big videos played piece by piece in Firefox and Safari too: today they are whole in memory there (`giveAddress`).
   Tried out: Mediabunny (already here) repacks the pieces as they are needed, and a MediaSource (ManagedMediaSource in
   Safari) takes them from memory. An MP4, MOV and WebM played and jumped that way in Firefox, with nothing on the disk
