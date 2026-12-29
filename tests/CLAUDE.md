@@ -29,7 +29,7 @@
   which one is shown (`lookFor`, `motionFor`, `index.html`'s script), animations all
   stopping when off, where arrows go (`nextByArrow`) and menus open (`placeMenu`), which messages are said
   (`arrivedSince`), what a failure says and that its report has nothing private (`failureOf`, `failureReport`), when a new version is said (`findUpdate`), files loaded when needed (`onDemand`), the size of these
-  notes (`projectNotes`), searching (`search`: `wordsIn`, `searchMatch`, `foundIn`, `litOf`), going back (`backLayers`). Run it before and after a
+  notes (`projectNotes`), searching (`search`: `wordsIn`, `searchMatch`, `foundAs`, `litOf`; `points`: what comes first), going back (`backLayers`). Run it before and after a
   change; when a change of behaviour is meant, change the test with it. Commits and the deploy run it too.
 - Files that don't use `vi.mock` share the modules they load (`vitest.config.ts`): put back what you change in one
   (`vi.unstubAllEnvs`, `vi.useRealTimers`, `sessions.clear()`).

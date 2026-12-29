@@ -272,7 +272,7 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   with Notes left out; then the list and the chat on an iPhone, an Android phone, a computer and in Arabic; parts `chat`,
   `backup`, `drawn`; screenshots.
 - `scripts/e2e-search.mjs`: searching in Chromium, Firefox and WebKit, and with IndexedDB in place of file storage: all
-  chats (contacts, then messages newest first, words' beginnings in any order, only what was typed lit up, case and accents, nothing found, a
+  chats (contacts, then messages, the nearest to what was typed first, words' beginnings in any order, only what was typed lit up, case and accents, nothing found, a
   message deleted, edited or come meanwhile), one opening at its place with nothing after it seen, many results read
   page by page and how long one letter takes in 20,000 messages; one chat (the newest at once, the arrows, in
   the lower right corner and over no message found, and Enter, its place, selecting meanwhile); going back closing each in turn, a Chinese character put together, a temporary

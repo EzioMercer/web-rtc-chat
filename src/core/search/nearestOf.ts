@@ -1,0 +1,56 @@
+import { pause } from '../../utils/pause.ts';
+import { askedPieces } from './askedPieces.ts';
+import { SEARCH_PIECE } from './config.ts';
+import { foundAs } from './foundAs.ts';
+import { groupOf } from './groupOf.ts';
+import { isWholeAt } from './isWholeAt.ts';
+import { pointsOf } from './pointsOf.ts';
+import { searchedText } from './searchedText.ts';
+import { standsAt } from './standsAt.ts';
+import type { ChatMessage, Found } from './types.ts';
+import { wordsIn } from './wordsIn.ts';
+
+// The best `limit` of `messages` (the newest first) for what was typed, as nearestSaved gives them of the saved ones.
+// Looked through in pieces, so the page never waits for a long chat.
+export const nearestOf = async (messages: ChatMessage[], typed: string, limit: number): Promise<Found[]> => {
+  const pieces = askedPieces(typed);
+  const whole = pieces.map(() => false);
+  const hits: ChatMessage[] = [];
+
+  if (!pieces.length) {
+    return [];
+  }
+
+  for (let i = 0; i < messages.length; i += 1) {
+    const words = wordsIn(searchedText(messages[i].message));
+    const places = words.map((_, at) => at);
+
+    pieces.forEach((piece, n) => {
+      whole[n] ||= places.some(at => isWholeAt(piece, words, at));
+    });
+
+    if (pieces.every(piece => places.some(at => standsAt(piece, words, at)))) {
+      hits.push(messages[i]);
+    }
+
+    if (i % SEARCH_PIECE === SEARCH_PIECE - 1) {
+      await pause();
+    }
+  }
+
+  const grouped: (ChatMessage & { group: number })[] = [];
+
+  for (let i = 0; i < hits.length; i += 1) {
+    const text = searchedText(hits[i].message);
+
+    grouped.push({ ...hits[i], group: groupOf(pointsOf(text, wordsIn(text), pieces, whole) ?? Infinity) });
+
+    if (i % SEARCH_PIECE === SEARCH_PIECE - 1) {
+      await pause();
+    }
+  }
+
+  return grouped.sort((a, b) => a.group - b.group)
+    .slice(0, limit)
+    .map(({ chat, message, group }) => foundAs(chat, message, typed, group));
+};

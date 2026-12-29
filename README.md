@@ -97,12 +97,13 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   under the three dots. Below, tabs show the photos and videos (small, in a grid), the files, the voice and round video
   messages and the links of your whole chat, however long, month by month, the newest first: open or play them there, or
   go to the message in the chat. A tap on a month's name opens a calendar to go straight to any other month or year. A link shows which site it really goes to; nothing is asked of that site until you tap it
-- 🔎 **Search** in all your chats, above the list: contacts by name or number, then messages, the newest first, with what
-  you typed lit up in them; a tap opens the chat there. It looks in texts, captions and file names, in Notes, archived and
-  blocked chats too. Type the words or how they begin, in any order: "meet tom" finds "Tomorrow we have a meeting" (but
-  "eeting" doesn't). Capitals and accents don't matter, and in Chinese and Japanese any character will do. **Search
-  this chat**, in a chat's header (on a phone under ⋯), goes from one message found to the next, with
-  arrows by your right thumb
+- 🔎 **Search** in all your chats, above the list: contacts by name or number, then messages with what you typed lit up in
+  them; a tap opens the chat there. It looks in texts, captions and file names, in Notes, archived and blocked chats
+  too. Type the words or how they begin, in any order: "meet tom" finds "Tomorrow we have a meeting" (but "eeting"
+  doesn't). Capitals and accents don't matter, and in Chinese and Japanese any character will do. The messages nearest
+  to what you typed come first, however old: whole words, in your order, close together, with the accents you typed;
+  of those alike the newest. **Search this chat**, in a chat's header (on a phone under ⋯), goes from one message found
+  to the next by time, with arrows by your right thumb
 - 💬 **Chats**: the list shows chats with messages, the newest message's chat on top (favourites as their own group
   above the others); a new contact's chat opens by itself, and anyone else is a tap away in Contacts
 - ☑️ **Select several chats** (Select in a chat's menu, a long press on a phone, Ctrl-click or Cmd-click on a

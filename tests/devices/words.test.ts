@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import type { Message } from '../../src/core/chat/types.ts';
+import { nearestOf } from '../../src/core/search/nearestOf.ts';
 import { type Change, ChangeType, type MessageRow } from '../../src/core/storage/engineTypes.ts';
 import { createStore } from './harness/createStore.ts';
 import { textRow } from './harness/textRow.ts';
@@ -45,5 +47,64 @@ describe('the order of what is found', () => {
     expect(await search('apple', 5_000)).toHaveLength(2_103);
     await write({ type: ChangeType.DeleteChat, chat: 'carl' });
     expect((await search('apple')).map(({ id }) => id)).toEqual(['later', 'after', 'before']);
+  });
+});
+
+describe('what is found first', () => {
+  // The same numbers each time.
+  const dice = (seed: number) => {
+    let last = seed;
+
+    return (sides: number) => {
+      last = (Math.imul(last, 1_664_525) + 1_013_904_223) >>> 0;
+
+      return Math.floor(last / 2 ** 32 * sides);
+    };
+  };
+
+  it('is what reading every message would give', async () => {
+    const { write, search } = await createStore(KEY);
+    const roll = dice(5);
+    // Few words, so all their orders and distances happen; the last ones are nowhere whole but as beginnings.
+    const vocabulary = 'me meet meeting tom Tomás tomorrow at 10:30 明天 见 café cafe so x y z kitablar'.split(' ');
+
+    const words = (most: number) => Array.from({ length: 1 + roll(most) }, () => vocabulary[roll(vocabulary.length)]);
+
+    const rows = Array.from({ length: 1_000 }, (_, i) => textRow(`m${i}`, i, words(i % 9 ? 8 : 60).join(' ')));
+    const messages = rows.map(({ data }) => ({ chat: 'anna', message: JSON.parse(data) as Message })).reverse();
+
+    await write(put('anna', ...rows));
+
+    const typed = ['me', 'kit', 'café', 'cafe', '明', 'x y z', 'meeting kit', 'kit meeting', 'café 明天 10:30', 'me me'];
+
+    while (typed.length < 120) {
+      const some = words(4);
+      const last = some[some.length - 1];
+
+      typed.push([...some.slice(0, -1), last.slice(0, 1 + roll(last.length))].join(' '));
+    }
+
+    for (const one of typed) {
+      const wanted = (await nearestOf(messages, one, rows.length)).map(({ id, group }) => `${id} ${group}`);
+
+      for (const limit of [1, 7, 50, rows.length]) {
+        const found = await search(one, limit);
+
+        expect(found.map(({ id, group }) => `${id} ${group}`), `"${one}", ${limit}`).toEqual(wanted.slice(0, limit));
+      }
+    }
+  });
+
+  it('is as old as it has to be', async () => {
+    const { write, search } = await createStore(KEY);
+
+    await write(put(
+      'anna',
+      textRow('whole', 1, 'zalpha zbeta'),
+      textRow('apart', 2, 'zalpha and then zbeta'),
+      ...Array.from({ length: 3_000 }, (_, i) => textRow(`m${i}`, 10 + i, `zbetas are ${i} not zalpha`)),
+    ));
+
+    expect((await search('zalpha zbeta', 4)).map(({ id }) => id)).toEqual(['whole', 'apart', 'm2999', 'm2998']);
   });
 });

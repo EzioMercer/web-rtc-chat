@@ -3,7 +3,7 @@ import { NOTES_KEY } from '../../src/core/chat/config.ts';
 import { ProtectionMode } from '../../src/core/identity/types.ts';
 import { createPair, MINUTE, type Pair, type Side } from './harness/createPair.ts';
 
-// What a search on a device finds, newest first, with the words found in brackets.
+// What a search on a device finds, in its order, with the words found in brackets.
 const find = async (side: Side, typed: string, limit = 50) => (
   await side.finish(app => app.searchMessages(typed, limit))
 ).map(({ text, spans }) => spans.reduceRight(
@@ -51,6 +51,41 @@ describe('searching the messages', () => {
     expect(await find(anna, 'me', 2)).toHaveLength(2);
     // Nothing typed is read as SQLite's own words.
     expect(await find(anna, '"me" OR NOT * NEAR(')).toEqual([]);
+  });
+
+  it('puts first what is nearest to what was typed, in whatever chat and however old', async () => {
+    const pair = await createPair();
+    const { anna, boris } = pair;
+
+    await write(pair, boris, boris.chat, 'Meet Tom at six', 'Meeting tomorrow');
+    await write(pair, anna, NOTES_KEY, 'Let us meet with Tom', 'Tom, meet Anna');
+    await write(pair, anna, anna.chat, 'Sure, tomorrow we meet at the station then', 'Buy milk');
+
+    expect(await find(anna, 'meet tom')).toEqual([
+      '[Meet] [Tom] at six',
+      'Let us [meet] with [Tom]',
+      '[Meet]ing [tom]orrow',
+      'Sure, [tom]orrow we [meet] at the station then',
+      '[Tom], [meet] Anna',
+    ]);
+
+    // One chat goes by time, as its arrows do.
+    const inChat = await anna.finish(app => app.searchChat(anna.chat, 'meet tom', 50));
+
+    expect(inChat).toEqual(['Sure, tomorrow we meet at the station then', 'Meeting tomorrow', 'Meet Tom at six']
+      .map(text => idOf(anna, anna.chat, text)));
+  });
+
+  it('puts first the words with the accents typed, and only then', async () => {
+    const pair = await createPair();
+    const { anna } = pair;
+
+    await write(pair, anna, NOTES_KEY, 'Ещё раз', 'Еще раз', 'Café', 'Cafe');
+
+    expect(await find(anna, 'ещё')).toEqual(['[Ещё] раз', '[Еще] раз']);
+    expect(await find(anna, 'еще')).toEqual(['[Еще] раз', '[Ещё] раз']);
+    expect(await find(anna, 'café')).toEqual(['[Café]', '[Cafe]']);
+    expect(await find(anna, 'cafe')).toEqual(['[Cafe]', '[Café]']);
   });
 
   it('finds one character where words have no spaces', async () => {
@@ -125,8 +160,8 @@ describe('searching the messages', () => {
     await write(pair, anna, anna.chat, 'plums for you');
 
     expect(anna.app.data.isOpen()).toBe(false);
-    expect(await find(anna, 'plum')).toEqual(['[plum]s for you', 'a new [plum]', 'an old [plum]']);
-    expect(await find(anna, 'plum', 1)).toEqual(['[plum]s for you']);
+    expect(await find(anna, 'plum')).toEqual(['a new [plum]', 'an old [plum]', '[plum]s for you']);
+    expect(await find(anna, 'plum', 1)).toEqual(['a new [plum]']);
     expect(await anna.finish(app => app.searchChat(NOTES_KEY, 'plum', 50))).toHaveLength(2);
   });
 });

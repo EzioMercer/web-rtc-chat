@@ -1,7 +1,7 @@
 # features/search
 
 SearchField (above the chat list; Escape, X or going back empties it), SearchResults (in the list's place while
-something is typed: Notes, contacts by name or number, then messages newest first, `SEARCH_PAGE` more as the end comes
+something is typed: Notes, contacts by name or number, then messages, the nearest to what was typed first (`core/search`), `SEARCH_PAGE` more as the end comes
 near), FoundRow (one message: its chat, time and the words around the match; `showInChat` reads that place first, so the
 chat's newest aren't seen on the way), FindBar (searching the open chat, in ChatHeader's place, `ui.finding`: the newest
 found at once, arrows and Enter to the others, the arrows over the end of the messages by the right thumb, in

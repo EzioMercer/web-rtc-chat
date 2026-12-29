@@ -1,13 +1,13 @@
 // Searching the messages. In all chats, in Chromium, Firefox and WebKit (file storage, and IndexedDB as in private
 // windows): what is typed above the chat list finds contacts by name and messages of every chat by the beginnings of
-// their words, ours and theirs, Notes and the archive too, the newest first, 50 at first and more as the list is
-// scrolled; one opens its chat at that message, read with those around it, its words lit up, and nothing in the chat
-// is marked as seen by that; what is edited, deleted or comes meanwhile changes what is shown; X, Escape. In one chat:
-// the newest found at once, "2 of 3", Enter, Shift+Enter and the arrows (in the lower right corner, over no message
-// found), going on after messages were selected, over by Escape and by another chat. Going back (a phone's gesture)
-// through all of it, one thing at a time. Typing Chinese: no search for the Latin letters before the characters are
-// chosen. A temporary identity. Then the results, the chat and the search in it drawn on an iPhone, an Android phone, a
-// computer and in Arabic.
+// their words, ours and theirs, Notes and the archive too, the nearest to what was typed first, then the newest, 50
+// at first and more as the list is scrolled; one opens its chat at that message, read with those around it, its
+// words lit up, and nothing in the chat is marked as seen by that; what is edited, deleted or comes meanwhile
+// changes what is shown; X, Escape. In one chat: the newest found at once, "2 of 3", Enter, Shift+Enter and the
+// arrows (in the lower right corner, over no message found), going on after messages were selected, over by Escape
+// and by another chat. Going back (a phone's gesture) through all of it, one thing at a time. Typing Chinese: no
+// search for the Latin letters before the characters are chosen. A temporary identity. Then the results, the chat
+// and the search in it drawn on an iPhone, an Android phone, a computer and in Arabic.
 //   npm run e2e -- search [--shots=folder]
 import { chromium, devices, firefox, webkit } from 'playwright';
 import { addContact } from './lib/addContact.mjs';
@@ -191,6 +191,13 @@ const inAllChats = async (type, options) => {
     store.dispatch(chat.peerTextReceived({ key: 'boris', id: 'p.new', text: 'New melons' }));
   `);
   await shows(page, ['New melons', FOUND[0], FOUND[3]], 'an edit, a deleted one and a new one change what is shown');
+
+  await write(page, [
+    { chat: 'notes', id: 'n2', text: 'An old stone bridge', mine: true, ago: 2_000 },
+    { chat: 'notes', id: 'n3', text: 'The bridge is old', mine: true, ago: 1_000 },
+  ]);
+  await search(page, 'old bridge');
+  await shows(page, [FOUND[3], 'An old stone bridge', 'The bridge is old'], 'what is nearest first, however old');
 
   await field(page).press('Escape');
   await page.getByRole('button', { name: 'Add contact' }).waitFor();

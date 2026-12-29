@@ -2,8 +2,9 @@ import type { UnknownAction } from '@reduxjs/toolkit';
 import { describe, expect, it } from 'vitest';
 import { textOf } from '../../src/core/chat/textOf.ts';
 import { FileStatus, type Message, MessageAuthor, MessageKind, NoteType } from '../../src/core/chat/types.ts';
+import { askedPieces } from '../../src/core/search/askedPieces.ts';
 import { SNIPPET_LENGTH } from '../../src/core/search/config.ts';
-import { foundIn } from '../../src/core/search/foundIn.ts';
+import { foundAs } from '../../src/core/search/foundAs.ts';
 import { litIn } from '../../src/core/search/litIn.ts';
 import { searchedText } from '../../src/core/search/searchedText.ts';
 import { searchMatch } from '../../src/core/search/searchMatch.ts';
@@ -141,12 +142,14 @@ describe('a search', () => {
   ])('in "%s" lights up whole letters for "%s": %s', (from, typed, shown) => expect(lit(from, typed)).toEqual([shown]));
 
   it('is told to SQLite as phrases, with nothing of what was typed but its words', () => {
-    expect(searchMatch('Buy  "me')).toBe('"buy" * AND "me" *');
-    expect(searchMatch('明天 10:30')).toBe('"明 天" * AND "10 30" *');
-    expect(searchMatch('a" OR b* NEAR(c) -d ^e {f}:g')).toBe(
+    const match = (typed: string) => searchMatch(askedPieces(typed));
+
+    expect(match('Buy  "me')).toBe('"buy" * AND "me" *');
+    expect(match('明天 10:30')).toBe('"明 天" * AND "10 30" *');
+    expect(match('a" OR b* NEAR(c) -d ^e {f}:g')).toBe(
       '"a" * AND "or" * AND "b" * AND "near c" * AND "d" * AND "e" * AND "f g" *',
     );
-    expect(searchMatch(' "*" ')).toBeNull();
+    expect(askedPieces(' "*" ')).toEqual([]);
   });
 });
 
@@ -161,7 +164,8 @@ describe('what of a message is searched', () => {
   });
 
   it('is shown whole when short, with the words found', () => {
-    expect(foundIn('c', file({ caption: 'for Anna' }), 'anna rep')).toEqual({
+    expect(foundAs('c', file({ caption: 'for Anna' }), 'anna rep', 4)).toEqual({
+      group: 4,
       chat: 'c',
       id: 'f',
       from: MessageAuthor.Peer,
@@ -169,29 +173,28 @@ describe('what of a message is searched', () => {
       text: 'Report 2024.pdf\nfor Anna',
       spans: [{ at: 0, length: 3 }, { at: 20, length: 4 }],
     });
-    expect(foundIn('c', text('hi'), 'ho')).toBeNull();
   });
 
   it('a long one only around the first word found, cut between words', () => {
     const long = `${'before '.repeat(50)}needle ${'after '.repeat(50)}`;
-    const found = foundIn('c', text(long), 'needle');
-    const [span] = found?.spans ?? [];
+    const found = foundAs('c', text(long), 'needle', 0);
+    const [span] = found.spans;
 
-    expect(found?.text).toMatch(/^…before (before )+needle after .*after…$/);
-    expect(found?.text.length).toBeLessThanOrEqual(SNIPPET_LENGTH + 2);
-    expect(found?.text.slice(span.at, span.at + span.length)).toBe('needle');
+    expect(found.text).toMatch(/^…before (before )+needle after .*after…$/);
+    expect(found.text.length).toBeLessThanOrEqual(SNIPPET_LENGTH + 2);
+    expect(found.text.slice(span.at, span.at + span.length)).toBe('needle');
 
-    const start = foundIn('c', text(long), 'before');
+    const start = foundAs('c', text(long), 'before', 0);
 
-    expect(start?.text).toMatch(/^before before .*before…$/);
-    expect(start?.spans.every(({ at, length }) => start.text.slice(at, at + length) === 'before')).toBe(true);
+    expect(start.text).toMatch(/^before before .*before…$/);
+    expect(start.spans.every(({ at, length }) => start.text.slice(at, at + length) === 'before')).toBe(true);
   });
 
   it('the beginning of a very long word found', () => {
-    const found = foundIn('c', text(`${'a '.repeat(500)}${'x'.repeat(1000)}`), 'xx');
+    const found = foundAs('c', text(`${'a '.repeat(500)}${'x'.repeat(1000)}`), 'xx', 2);
 
-    expect(found?.text).toMatch(/^…(a )+x{100,}…$/);
-    expect(found?.text.length).toBeLessThanOrEqual(SNIPPET_LENGTH + 2);
+    expect(found.text).toMatch(/^…(a )+x{100,}…$/);
+    expect(found.text.length).toBeLessThanOrEqual(SNIPPET_LENGTH + 2);
   });
 });
 

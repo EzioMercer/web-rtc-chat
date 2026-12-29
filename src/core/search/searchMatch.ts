@@ -1,7 +1,7 @@
-import { askedWords } from './askedWords.ts';
+import { phraseOf } from './phraseOf.ts';
+import type { Piece } from './types.ts';
 
-// A search as SQLite's word list takes it (FTS5's MATCH): each piece a phrase whose last word may be only begun. The
-// words are only letters, digits and emojis, so nothing in them means anything else there. Null: nothing to look for.
-export const searchMatch = (typed: string): string | null => (
-  askedWords(typed).map(words => `"${words.join(' ')}" *`).join(' AND ') || null
+// Asks SQLite's word list for every message a search finds: those that have all of its pieces, in any order.
+export const searchMatch = (pieces: Piece[]): string => (
+  pieces.map(({ words }) => phraseOf(words, true)).join(' AND ')
 );

@@ -1,10 +1,14 @@
 import type { Message } from '../chat/types.ts';
 import type { StoredMessage } from '../history/types.ts';
+import { litIn } from './litIn.ts';
+import { searchedText } from './searchedText.ts';
 import { snippetOf } from './snippetOf.ts';
-import type { Found, Span } from './types.ts';
+import type { Found } from './types.ts';
 
-// How a search shows a message of `chat` it found: `text` is what of it is searched (see searchedText), `spans` the
-// words found there (see litIn).
-export const foundAs = (chat: string, message: Message | StoredMessage, text: string, spans: Span[]): Found => (
-  { chat, id: message.id, from: message.from, at: message.at, ...snippetOf(text, spans) }
-);
+// How a search for `typed` shows a message of `chat` it found, of this group.
+export const foundAs = (chat: string, message: Message | StoredMessage, typed: string, group: number): Found => {
+  const text = searchedText(message);
+  const { spans } = litIn(text, typed);
+
+  return { group, chat, id: message.id, from: message.from, at: message.at, ...snippetOf(text, spans) };
+};

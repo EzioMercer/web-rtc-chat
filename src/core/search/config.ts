@@ -11,5 +11,25 @@ export const MAX_FOUND = 5000;
 export const SNIPPET_LENGTH = 160;
 export const SNIPPET_BEFORE = 25;
 
-// Messages of a chat that isn't saved looked through at once, before the page gets a pause (see searchLoaded).
-export const SEARCH_PIECE = 500;
+// Messages that aren't saved looked through at once, before the page gets a pause (see nearestOf, searchLoaded).
+export const SEARCH_PIECE = 200;
+
+// Saved messages read at once to count their points are more each time, up to so many: nearly always the first few are
+// enough, and asking for the next ones takes as long as finding the first (see nearestSaved).
+export const MAX_SEARCH_READ = 2000;
+export const SEARCH_READ_GROWTH = 4;
+
+// The points of a message found (see pointsOf): each is a mistake, 0 is just what was typed. A step goes from one piece
+// typed to the next: a point for each other word between them, as many at most, and more when it goes back (they stand
+// the other way round).
+export const FAR_POINTS = 9;
+export const BACK_POINTS = 10;
+// A piece whose last word is only begun by what was typed ("me" in "meat").
+export const BEGUN_POINTS = 5;
+// A piece that has none of the accents typed ("cafe" for "café"). Typed without them, nothing is missing.
+export const UNMARKED_POINTS = 1;
+
+// Messages are put in groups by their points, each group the newest first, so a word more or less doesn't put years
+// between them: those without any, then one for each so many points, the last one for all the rest.
+export const GROUP_POINTS = 5;
+export const LAST_GROUP = 4;

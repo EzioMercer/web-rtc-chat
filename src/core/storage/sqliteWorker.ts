@@ -11,13 +11,11 @@ import sqlite3InitModule, {
 } from '../../vendor/sqlite3mc/sqlite3.mjs';
 import { SHELVES } from '../chat/config.ts';
 import type { Shelf } from '../chat/Shelf.ts';
+import { askedPieces } from '../search/askedPieces.ts';
 import { MAX_SEARCH } from '../search/config.ts';
-import { foundAs } from '../search/foundAs.ts';
-import { litIn } from '../search/litIn.ts';
+import { nearestSaved } from '../search/nearestSaved.ts';
 import { savedWords } from '../search/savedWords.ts';
-import { searchedText } from '../search/searchedText.ts';
 import { searchMatch } from '../search/searchMatch.ts';
-import type { StoredMessage } from '../history/types.ts';
 import type { Found } from '../search/types.ts';
 import {
   MAX_READ_ROWS,
@@ -115,9 +113,10 @@ const SQL = {
   markWords: `INSERT INTO words (words, rank) VALUES ('secure-delete', 0)`,
   rewriteWords: `INSERT INTO words (words) VALUES ('optimize')`,
   wipeWords: `INSERT INTO words (words, rank) VALUES ('secure-delete', 1)`,
+  hasWords: 'SELECT 1 FROM words WHERE words MATCH ? LIMIT 1',
   // From the newest message back until enough are found (CROSS JOIN: the word list leads, in the order of `num`).
-  search: `SELECT chat, data FROM words CROSS JOIN messages ON num = words.rowid
-    WHERE words MATCH ? ORDER BY words.rowid DESC LIMIT ?`,
+  withWords: `SELECT num, chat, data FROM words CROSS JOIN messages ON num = words.rowid
+    WHERE words MATCH ? AND words.rowid < ? ORDER BY words.rowid DESC LIMIT ?`,
   // The + keeps SQLite from reading every message found just to sort them.
   searchChat: `SELECT id FROM messages INDEXED BY messages_order
     WHERE chat = ? AND +num IN (SELECT rowid FROM words WHERE words MATCH ?) ORDER BY pos DESC LIMIT ?`,
@@ -252,8 +251,8 @@ const valueName = (value: unknown): number => (VALUE_NAMES.has(value as number) 
 
 const shelfOf = (value: unknown): Shelf => (SHELVES.includes(value as Shelf) ? value as Shelf : fail('list'));
 
-// What was typed to search for, as its words are asked for (null: no word in it).
-const match = (value: unknown): string | null => searchMatch(isText(value, MAX_SEARCH) ? value : fail('search'));
+// What was typed to search for.
+const search = (value: unknown): string => (isText(value, MAX_SEARCH) ? value : fail('search'));
 
 const row = (value: MessageRow): SqlValue[] => {
   if (!Number.isFinite(value?.pos) || !Number.isSafeInteger(value.at) || typeof value.data !== 'string') {
@@ -488,25 +487,16 @@ const messageRows = (sql: string, bind: SqlValue[]): MessageRow[] => rows(sql, b
 
 const firstColumn = (sql: string, bind: SqlValue[] = []) => rows(sql, bind).map(([value]) => String(value));
 
-const search = (typed: string, most: number): Found[] => {
-  const asked = match(typed);
-
-  if (asked === null) {
-    return [];
-  }
-
-  return rows(SQL.search, [asked, limit(most)]).map(([chat, data]) => {
-    const message = JSON.parse(String(data)) as StoredMessage;
-    const text = searchedText(message);
-
-    return foundAs(String(chat), message, text, litIn(text, typed).spans);
-  });
-};
+const searchAll = (typed: string, most: number): Found[] => nearestSaved(search(typed), limit(most), {
+  has: match => rows(SQL.hasWords, [match]).length > 0,
+  read: (match, before, size) => rows(SQL.withWords, [match, before ?? Number.MAX_SAFE_INTEGER, size])
+    .map(([num, chat, data]) => ({ num: Number(num), chat: String(chat), data: String(data) })),
+});
 
 const searchChat = (chat: string, typed: string, most: number): string[] => {
-  const asked = match(typed);
+  const pieces = askedPieces(search(typed));
 
-  return asked === null ? [] : firstColumn(SQL.searchChat, [name(chat), asked, limit(most)]);
+  return pieces.length ? firstColumn(SQL.searchChat, [name(chat), searchMatch(pieces), limit(most)]) : [];
 };
 
 const blobOf = (sql: string, bind: SqlValue[]): Uint8Array<ArrayBuffer> | null => {
@@ -589,7 +579,7 @@ const handle = async (request: SqliteRequest): Promise<SqliteAnswer> => {
     case SqliteOp.MapPiece:
       return blobOf(SQL.mapPiece, [name(request.id)]);
     case SqliteOp.Search:
-      return search(request.typed, request.limit);
+      return searchAll(request.typed, request.limit);
     case SqliteOp.SearchChat:
       return searchChat(request.chat, request.typed, request.limit);
     case SqliteOp.Write:
