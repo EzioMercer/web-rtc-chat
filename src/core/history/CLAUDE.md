@@ -5,8 +5,10 @@ shareContent (a forwarded file pointing to the same content); saved chats throug
 (saveFileBytes: fingerprints, attachContent, newContent (content being written that no row names yet), removeLostContent
 (what a closed tab left, once the app shows); fileIndex: which content each message has), createPieceWriter (new content
 piece by piece, in any order, saved or kept in memory or only checked: ContentSink; then attachWritten),
-createContentWriter (on top of it: a received file's bytes as they come), openContent (a file read piece by piece to be
-sent; blobPieces: the same of a Blob), loadHistory, historySaver (debounced, one queue; read: a read after everything
+createContentWriter (on top of it: a received file's bytes as they come), openContent (a file read piece by piece: to be
+sent, downloaded, played; blobPieces: the same of a Blob), openFileUrl (an address to show, play or open a file with: a
+big video or sound read as it is played, giveAddress; anything else whole, loadFileBlob; isReadWhole: which are), loadHistory, historySaver (debounced, one
+queue; read: a read after everything
 waiting is saved), mergeRows (rows read put among the loaded messages, the gap marks moved), placedMessages, readChat (a
 whole chat, page by page), savedFrom / savedPeriods / savedSpan (dates in the saved data, of a chat or one of its lists), PAGE_MESSAGES, memoryFiles
 (this session's files), fileIndex (which content each message has, content by fingerprint, the messages using a content,

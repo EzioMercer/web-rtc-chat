@@ -16,8 +16,8 @@ const withTimeout = <T>(promise: Promise<T>, ms: number): Promise<T> => Promise.
 ]);
 
 // A download named `name` that goes to disk piece by piece through the service worker (see public/sw.js), or null
-// if this browser can't do that.
-export const openStreamDownload = async (name: string): Promise<ByteSink | null> => {
+// if this browser can't do that. With its `size`, if known before, the browser shows how far it is.
+export const openStreamDownload = async (name: string, size?: number): Promise<ByteSink | null> => {
   if (!('serviceWorker' in navigator)) {
     return null;
   }
@@ -52,7 +52,7 @@ export const openStreamDownload = async (name: string): Promise<ByteSink | null>
     wake?.();
   };
 
-  worker.postMessage({ id, name }, [channel.port2]);
+  worker.postMessage({ id, name, size }, [channel.port2]);
 
   const frame = document.createElement('iframe');
 
@@ -62,7 +62,7 @@ export const openStreamDownload = async (name: string): Promise<ByteSink | null>
     }), START_MS);
 
     frame.hidden = true;
-    frame.src = `${import.meta.env.BASE_URL}backup-download/${id}`;
+    frame.src = `${import.meta.env.BASE_URL}download/${id}`;
     document.body.append(frame);
 
     await withTimeout(new Promise<void>((resolve) => {

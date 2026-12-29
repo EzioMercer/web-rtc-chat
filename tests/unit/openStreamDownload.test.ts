@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { openStreamDownload } from '../../src/core/backup/openStreamDownload.ts';
+import { openStreamDownload } from '../../src/core/download/openStreamDownload.ts';
 
 afterEach(() => vi.unstubAllGlobals());
 

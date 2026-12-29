@@ -8,7 +8,7 @@ const COVERS = {
   'package-lock.json': ALL,
   'vite.config.ts': ALL,
   'public/': ALL,
-  'public/sw.js': 'offline backup language',
+  'public/sw.js': 'offline backup language big-files',
   'src/': ALL,
   'scripts/lib/': ALL,
 
@@ -18,6 +18,7 @@ const COVERS = {
 
   'src/core/backup/': 'backup archive block last-connected notes pin profile read reply',
   'src/core/contacts/': 'contacts profile last-connected pick-chats snooze',
+  'src/core/download/': 'backup big-files',
   'src/core/emoji/': 'reaction profile',
   'src/core/failure/': 'failed',
   'src/core/floating/': 'floating',
@@ -42,7 +43,7 @@ const COVERS = {
   'src/core/time/': 'time connect unread pages delete',
   'src/core/turn/': 'real-relays move',
   'src/core/update/': 'offline connect',
-  'src/core/worker/': 'offline backup',
+  'src/core/worker/': 'offline backup big-files',
 
   'src/features/app/': 'a11y archive connect dialog elsewhere failed pick pick-chats time storage',
   'src/features/backup/': 'backup dialog a11y',
@@ -69,7 +70,8 @@ const COVERS = {
   'src/features/chat/ChatHeader/': 'contact-page last-connected elsewhere notes a11y',
   'src/features/chat/DateDialog/': 'pages contact-page a11y',
   'src/features/chat/EditBar/': 'edit',
-  'src/features/chat/FileBubble/': 'previews file-open caption contact-page long-text theme notes performance smaller',
+  'src/features/chat/FileBubble/': 'previews file-open big-files caption contact-page long-text theme notes '
+    + 'performance smaller',
   'src/features/chat/ForwardDialog/': 'forward notes pick',
   'src/features/chat/PickBar/': 'pick delete-everyone',
   'src/features/chat/PinBar/': 'pin',

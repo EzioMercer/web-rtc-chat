@@ -4,7 +4,7 @@ import { randomBytes } from '../crypto/randomBytes.ts';
 import { sealBytes } from '../crypto/sealBytes.ts';
 import { utf8 } from '../crypto/utf8.ts';
 import { derivePassphraseKey } from '../identity/passphrase/derivePassphraseKey.ts';
-import type { ByteSink } from './ByteSink.ts';
+import type { ByteSink } from '../download/ByteSink.ts';
 import { BACKUP_FORMAT, MAGIC } from './config.ts';
 import { recordContext } from './recordContext.ts';
 import type { RecordType } from './RecordType.ts';

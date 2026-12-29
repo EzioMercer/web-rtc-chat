@@ -10,7 +10,8 @@
   `clockOffText`, and what a save writes (`planMessageWrites`,
   `sameStored`, `chatInfoData`, `needsCare`), pages (`mergeRows`, gap marks in the reducers), `firstWeekday`,
   `periodStart` / `periodAfter` (clock changes), `fileIndex`, `fingerprints` (each worked out once), `removeLostContent`,
-  `sendFile` (what goes over the wire), `fileOps` (files kept open, still deleted), `fileStore` (when its worker starts), `openIdbFile` (saved, undone), the passphrase's key (never
+  `sendFile` (what goes over the wire), `savedFile` (a big one played: its parts, from the real public/sw.js that
+  helpers/startWorker runs), `downloadFile` (one piece in memory at a time, its name), `fileOps` (files kept open, still deleted), `fileStore` (when its worker starts), `openIdbFile` (saved, undone), the passphrase's key (never
   changing, the worker failing), scanning (`scanArea`, invite codes read at that size, `loadQrReader`), the address search (`parsePlaces`, `roughArea`,
   `searchPlaces`' requests, gap and memory, `Format.distance`), the lists (`findLinks`, `shelvesOf`, `chatShelves`) and
   `shortFileName`, photos sent smaller (`smallerPhotos`: which are, `isMoving`, the offer, what a closed app leaves) and

@@ -19,9 +19,11 @@ Folders without a CLAUDE.md of their own:
 - `backup/` the .p2pchat file. Making: collectBackup (the chats as they are now), writeBackup (writeText,
   writeContents, writeMap) through createBackupWriter, ahead (a few pieces prepared at once), scanChats and
   measureBackup (each chat's count, files and a sample of text, read from the saved data, for the plan and the
-  estimate), openStreamDownload (+ public/sw.js, which streams it to disk). Restoring: createRecordReader and
+  estimate). Restoring: createRecordReader and
   openRecords, readBackupPreview, then restoreText (readText, chooseChats, mergeContacts, saveText or keepText), then
   restoreFiles (readParts, restoreContent, restoreMap); skipText for only the missing files
+- `download/` what goes to the disk piece by piece (a backup, a big file): openDownload (openStreamDownload, through
+  public/sw.js; openMemoryDownload where there is no worker)
 - `failure/` what went wrong, for the screens that say so: failureOf (FailureKind, by the errors thrown for it:
   StorageClosed, MissingFile), failureReport (for a bug report: nothing anyone wrote, no name, key or invite in it)
 - `loading/` files of the app that aren't in its first download: onDemand (an import() outside components, loaded once,
@@ -34,7 +36,10 @@ Folders without a CLAUDE.md of their own:
   page opens from the newest whole set, asking nothing. A new version's worker downloads its set and waits; once its
   page runs, appStarted has it take over and drop the older sets (not while another tab is open). `?fresh` in the
   address (reloadApp, index.html's Reload) opens the app from the site instead: the way out of a kept one that can't
-  start. askWorker and answerPage: one heavy question answered in a worker of its own, so the page never freezes (it can
+  start. giveAddress: a big saved video or sound at an address of its own (saved-file/<random id>), whose parts the
+  worker gets from the page as the player asks for them (Range), nothing about it kept in the worker, which may be
+  stopped at any time; only in Chromium, as Firefox keeps what it plays from an address on the disk, unencrypted,
+  and Safari may. askWorker and answerPage: one heavy question answered in a worker of its own, so the page never freezes (it can
   tell things on the way, and waits until each is dealt with);
   whoever asks does it on the page when the worker can't run
 - `update/` a new version (findUpdate: fetchVersion, then its files kept, then said by UpdateNotice), reloadApp

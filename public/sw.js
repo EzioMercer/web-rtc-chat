@@ -1,4 +1,4 @@
-// The app's service worker. Three jobs:
+// The app's service worker. Four jobs:
 // - Keeps the app's own files (code, styles, icons: never chats or anything else), so the app opens at once and
 //   offline. Every version of the app comes with a worker of its own (the build writes its file list into FILES), which
 //   keeps one whole set: that version's page and all its files. A page is only ever opened from a whole set, so the
@@ -8,10 +8,14 @@
 //   A language's files (LANGUAGES: its texts and its emoji words) are kept only for the languages the page says are
 //   on this device; a new version downloads its own files for those. The map engine's files (MAP) are kept the same
 //   way, only while the page says the real map is on.
-// - Turns a backup the page writes piece by piece into a download that goes straight to disk, so a big backup never
-//   has to fit in memory. The page sends a MessagePort per download (see src/core/backup/openStreamDownload.ts),
-//   then opens backup-download/<id> in a hidden frame; this answers with a stream fed from that port, one piece per
-//   pull.
+// - Turns a backup or a big file the page writes piece by piece into a download that goes straight to disk, so it
+//   never has to fit in memory. The page sends a MessagePort per download (see
+//   src/core/download/openStreamDownload.ts), then opens download/<id> in a hidden frame; this answers with a stream
+//   fed from that port, one piece per pull.
+// - Plays a big saved video or sound without all of it in memory: the page gives it an address, saved-file/<id> (see
+//   src/core/worker/giveAddress.ts), the player asks that address for the parts it needs, and this gets their pieces
+//   from the page, which decrypts them one by one. Nothing about it is kept here, so the browser may stop this worker
+//   at any time.
 // - Hears a tap on a notification the page has shown (see src/core/notifications/), and brings the app to the front.
 
 // The app's files, relative to this worker, each language's files by its code, and the build they belong to: its name
@@ -288,14 +292,14 @@ self.addEventListener('message', (event) => {
     return;
   }
 
-  const { id, name } = event.data ?? {};
+  const { id, name, size } = event.data ?? {};
   const port = event.ports[0];
 
   if (typeof id !== 'string' || typeof name !== 'string' || !port) {
     return;
   }
 
-  downloads.set(id, { name, port });
+  downloads.set(id, { name, size, port });
   setTimeout(() => downloads.delete(id), UNUSED_MS);
   port.postMessage({ ready: true });
 });
@@ -349,28 +353,24 @@ const isAppFile = (request) => {
       || [...FILES, ...MAP].some(file => new URL(file, self.location.href).pathname === url.pathname));
 };
 
-self.addEventListener('fetch', (event) => {
-  const match = new URL(event.request.url).pathname.match(/\/backup-download\/([\w-]+)$/);
-  const download = match && downloads.get(match[1]);
+// A file's name for the browser's download, in any language (RFC 8187), and its plain letters for one that can't read
+// that. A name can come from someone else, broken letters and all.
+const attachment = (name) => {
+  const whole = encodeURIComponent(name.toWellFormed())
+    .replace(/['()*]/g, letter => `%${letter.charCodeAt(0).toString(16).toUpperCase()}`);
 
-  if (!download) {
-    if (FILES && isAppFile(event.request)) {
-      event.respondWith(event.request.mode === 'navigate' ? page(event.request) : appFile(event.request));
-    }
+  return `attachment; filename="${name.replace(/[^\w.-]/g, '_')}"; filename*=UTF-8''${whole}`;
+};
 
-    return;
-  }
-
-  downloads.delete(match[1]);
-
-  const { name, port } = download;
+// What the page writes into the download's port, one piece per pull.
+const downloaded = ({ name, size, port }) => {
   const stream = new ReadableStream({
     start: (controller) => {
       port.onmessage = ({ data }) => {
         if (data === 'end') {
           controller.close();
         } else if (data === 'abort') {
-          controller.error(new Error('Backup stopped'));
+          controller.error(new Error('Download stopped'));
         } else {
           controller.enqueue(new Uint8Array(data));
         }
@@ -380,11 +380,129 @@ self.addEventListener('fetch', (event) => {
     cancel: () => port.postMessage({ cancelled: true }),
   }, { highWaterMark: 4 });
 
-  event.respondWith(new Response(stream, {
+  return new Response(stream, {
     headers: {
       'Content-Type': 'application/octet-stream',
-      'Content-Disposition': `attachment; filename="${name.replace(/[^\w.-]/g, '_')}"`,
+      'Content-Disposition': attachment(name),
+      ...(size === undefined ? {} : { 'Content-Length': String(size) }),
       'Cache-Control': 'no-store',
     },
-  }));
+  });
+};
+
+// How long the page gets to say that it has a file (ms): it can be busy, on a slow phone.
+const FILE_ANSWER_MS = 10_000;
+
+// Asks the app's tabs for the file with the address `id`. Resolves with what it is and the port its pieces come
+// through, or null: no tab has it (any more).
+const findFile = async (id) => {
+  const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+
+  return new Promise((resolve) => {
+    setTimeout(() => resolve(null), FILE_ANSWER_MS);
+
+    for (const tab of tabs) {
+      const { port1, port2 } = new MessageChannel();
+
+      port1.onmessage = ({ data }) => resolve({ ...data, port: port1 });
+      tab.postMessage({ file: id }, [port2]);
+    }
+  });
+};
+
+// The part of a file a player asks for ("bytes=0-", "bytes=500-999", "bytes=-500"), as its first and last byte. All
+// of it without a question; null when the file has no such part.
+const askedPart = (range, size) => {
+  const asked = range?.match(/^bytes=(?:(\d+)-(\d*)|-(\d+))$/);
+
+  if (!asked) {
+    return { first: 0, last: size - 1 };
+  }
+
+  const [, from, to, end] = asked;
+  const first = from ? Number(from) : Math.max(0, size - Number(end));
+  const last = to ? Math.min(Number(to), size - 1) : size - 1;
+
+  return first <= last ? { first, last } : null;
+};
+
+// Bytes `first` to `last` of a file, piece by piece as they are used: one ahead at most.
+const filePart = ({ port, piece }, first, last) => {
+  let n = Math.floor(first / piece);
+
+  return new ReadableStream({
+    pull: controller => new Promise((resolve) => {
+      port.onmessage = ({ data }) => {
+        if (!data) {
+          controller.error(new Error('The file could not be read'));
+          port.close();
+          resolve();
+
+          return;
+        }
+
+        const start = n * piece;
+
+        controller.enqueue(data.subarray(Math.max(0, first - start), last + 1 - start));
+        n += 1;
+
+        if (n * piece > last) {
+          controller.close();
+          port.close();
+        }
+
+        resolve();
+      };
+      port.postMessage(n);
+    }),
+    cancel: () => port.close(),
+  });
+};
+
+const savedFile = async (id, range) => {
+  const file = await findFile(id);
+
+  if (!file) {
+    return new Response(null, { status: 404 });
+  }
+
+  const { size, type, port } = file;
+  const part = askedPart(range, size);
+
+  if (!part) {
+    port.close();
+
+    return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+  }
+
+  const { first, last } = part;
+
+  return new Response(filePart(file, first, last), {
+    status: range ? 206 : 200,
+    headers: {
+      'Content-Type': type,
+      'Content-Length': String(last - first + 1),
+      'Accept-Ranges': 'bytes',
+      ...(range ? { 'Content-Range': `bytes ${first}-${last}/${size}` } : {}),
+      // Never kept by the browser, and never taken for anything but its type.
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+};
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  const [, kind, id] = new URL(request.url).pathname.match(/\/(download|saved-file)\/([\w-]+)$/) ?? [];
+
+  if (kind === 'download') {
+    const download = downloads.get(id);
+
+    downloads.delete(id);
+    event.respondWith(download ? downloaded(download) : new Response(null, { status: 404 }));
+  } else if (kind === 'saved-file') {
+    event.respondWith(savedFile(id, request.headers.get('range')));
+  } else if (FILES && isAppFile(request)) {
+    event.respondWith(request.mode === 'navigate' ? page(request) : appFile(request));
+  }
 });

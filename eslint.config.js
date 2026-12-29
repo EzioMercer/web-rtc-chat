@@ -238,7 +238,7 @@ export default tseslint.config(
   },
   {
     // The service worker: keeps the app's own files (fetched from the site that serves the app, kept in the Cache
-    // API) and streams backup downloads to disk.
+    // API), streams downloads to disk and hands saved files to players.
     files: ['public/sw.js'],
     languageOptions: { globals: globals.serviceworker },
     rules: {

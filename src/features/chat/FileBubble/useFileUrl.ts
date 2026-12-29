@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { hasFileContent } from '../../../core/history/hasFileContent.ts';
-import { loadFileBlob } from '../../../core/history/loadFileBlob.ts';
+import { type FileUrl, openFileUrl } from '../../../core/history/openFileUrl.ts';
 import { hasContent } from '../../../core/chat/hasContent.ts';
 import { FileError, type FileMessage } from '../../../core/chat/types.ts';
 import { AppError } from '../../../core/i18n/AppError.ts';
@@ -26,10 +26,10 @@ const inUse = (element: HTMLElement) => {
 };
 
 // The URL to show a file with. A saved file (from an earlier session) has none: it is decrypted only once it comes near
-// the screen, and freed when it is far from it again (unless it is being played) or no longer shown, so a long chat
-// full of videos doesn't fill the memory. One with nothing to show (not `shown`: a zip, a PDF, see previewOf) is only
-// checked: `error` says when its content is missing. `openable`: there is something to open or download. Put `ref` on
-// the element that shows the file.
+// the screen (a big video or sound as it is played: see openFileUrl), and freed when it is far from it again (unless
+// it is being played) or no longer shown, so a long chat full of videos doesn't fill the memory. One with nothing to
+// show (not `shown`: a zip, a PDF, see previewOf) is only checked: `error` says when its content is missing.
+// `openable`: there is something to open or download. Put `ref` on the element that shows the file.
 export const useFileUrl = (chat: string, file: FileMessage, shown: boolean) => {
   const ref = useRef<HTMLDivElement>(null);
   const [opened, setOpened] = useState(CLOSED);
@@ -47,7 +47,7 @@ export const useFileUrl = (chat: string, file: FileMessage, shown: boolean) => {
       return undefined;
     }
 
-    let url: string | null = null;
+    let address: FileUrl | null = null;
     // Being read, or it couldn't be: not read again.
     let read = false;
     let near = true;
@@ -59,9 +59,9 @@ export const useFileUrl = (chat: string, file: FileMessage, shown: boolean) => {
     });
 
     const free = () => {
-      if (url && !near && !inUse(element)) {
-        URL.revokeObjectURL(url);
-        url = null;
+      if (address && !near && !inUse(element)) {
+        address.free();
+        address = null;
         read = false;
         setOpened(CLOSED);
       }
@@ -76,14 +76,18 @@ export const useFileUrl = (chat: string, file: FileMessage, shown: boolean) => {
         return;
       }
 
-      const blob = await loadFileBlob(chat, { id, size, mime });
+      const found = await openFileUrl(chat, { id, size, mime });
 
-      if (!stopped) {
-        url = URL.createObjectURL(blob);
-        setOpened({ url, error: null });
-        // Scrolled far away meanwhile.
-        free();
+      if (stopped) {
+        found.free();
+
+        return;
       }
+
+      address = found;
+      setOpened({ url: found.url, error: null });
+      // Scrolled far away meanwhile.
+      free();
     };
 
     const root = scrollParent(element);
@@ -112,10 +116,7 @@ export const useFileUrl = (chat: string, file: FileMessage, shown: boolean) => {
       ahead.disconnect();
       around.disconnect();
       element.removeEventListener('ended', free, true);
-
-      if (url) {
-        URL.revokeObjectURL(url);
-      }
+      address?.free();
     };
   }, [saved, chat, id, size, mime, shown]);
 

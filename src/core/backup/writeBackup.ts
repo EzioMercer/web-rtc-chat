@@ -1,5 +1,5 @@
 import type { MapList } from '../map/mapStore.ts';
-import type { ByteSink } from './ByteSink.ts';
+import type { ByteSink } from '../download/ByteSink.ts';
 import type { CollectedBackup } from './collectBackup.ts';
 import { createBackupWriter } from './createBackupWriter.ts';
 import { RecordType } from './RecordType.ts';

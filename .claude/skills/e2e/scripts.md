@@ -184,6 +184,10 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   place as big before it comes and both lists at their end the whole time (many shapes, a caption, one without a size
   or with a wrong one, the message field growing). `drawn`: a chat with pictures opened at its end on a phone and a
   computer in each browser, and what is on screen staying while scrolling up past them; screenshots.
+- `scripts/e2e-big-files.mjs`: big saved files are never whole in memory. `played`: in Chromium a video and a long sound
+  read as they are played (few pieces before Play and after a jump, nothing of them in the profile's folder
+  unencrypted, a tab of their own, let go of far from the screen); in Firefox and WebKit whole, as Firefox would keep
+  them on the disk and Safari may. `downloaded`: in all three piece by piece, its name in another alphabet and every byte kept.
 - `scripts/e2e-known-files.mjs`: a file we have sent again: by the same contact not sent (`have`),
   from another one checked and thrown away, or not sent with Skip files I already have ticked in Settings (kept after
   a reload), a sender whose bytes don't match their fingerprint (damaged); a big file

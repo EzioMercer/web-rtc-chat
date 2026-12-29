@@ -251,6 +251,10 @@ the build follows.
      be exactly the size the sender announced (unzipped too, so a small zipped file can't swell into a huge one) and
      match its fingerprint; otherwise it arrives damaged and what was saved of it is deleted. If the device runs out
      of room, it shows "Not saved".
+   - **A big one is used piece by piece too.** Downloading it writes it straight to the disk. In Chrome, Edge and
+     other browsers built on Chromium, a big video or sound is decrypted as it plays, also after a jump, so it starts
+     at once and never fills the memory. Firefox would keep what it plays that way on the disk, unencrypted, and
+     Safari may, so there a video is decrypted whole into memory first.
    - **Sending while they're offline:** a message, location, file or recording waits (◷) and goes by itself when
      you are both online (✓ sent, ✓✓ saved on their device, a green ✓✓ they saw it), however long that takes: there
      is no server to hold it, so it goes the next time both apps are open. Everything that waited (texts, edits,
@@ -441,7 +445,7 @@ says the map is drawn, with a link to the real one.
     The language files come from the app's own site (GitHub Pages), like the rest of the app, so it can see which
     one was downloaded; nothing is sent anywhere else.
   - Each saved record and piece is bound to its place, so they can't be swapped around. A saved file is decrypted
-    only when it scrolls into view.
+    only when it scrolls into view, a big video (in Chrome and Edge) only as it plays.
   - Browsers may delete a site's data when the device runs low on space. The app asks the browser to keep it
     ("persistent storage"); installed apps usually get that. Safari on iPhone and iPad deletes the data of sites
     not visited for 7 days, unless the app is added to the Home Screen. Keep a backup.

@@ -1,11 +1,10 @@
 import { backupFileName } from '../../../core/backup/backupFileName.ts';
 import { backupWork } from '../../../core/backup/backupWork.ts';
-import type { ByteSink } from '../../../core/backup/ByteSink.ts';
 import { type CollectedBackup, collectBackup } from '../../../core/backup/collectBackup.ts';
-import { openMemoryDownload } from '../../../core/backup/openMemoryDownload.ts';
-import { openStreamDownload } from '../../../core/backup/openStreamDownload.ts';
 import type { ChatChoice } from '../../../core/backup/types.ts';
 import { writeBackup } from '../../../core/backup/writeBackup.ts';
+import type { ByteSink } from '../../../core/download/ByteSink.ts';
+import { openDownload } from '../../../core/download/openDownload.ts';
 import { heldContent } from '../../../core/history/heldContent.ts';
 import { removeLostContent } from '../../../core/history/removeLostContent.ts';
 import type { TextRef } from '../../../core/i18n/types.ts';
@@ -76,7 +75,7 @@ export const exportBackup = (
     const name = backupFileName();
 
     signal.throwIfAborted();
-    sink = await openStreamDownload(name) ?? openMemoryDownload(name);
+    sink = await openDownload(name);
     signal.addEventListener('abort', sink.abort);
     dispatch(jobStarted({ kind: KIND, total: backupWork(backup, list) }));
     void write(sink, backup, list).then(finish);

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { ByteSink } from '../../src/core/backup/ByteSink.ts';
+import type { ByteSink } from '../../src/core/download/ByteSink.ts';
 import type { CollectedBackup } from '../../src/core/backup/collectBackup.ts';
 import { PIECES_AHEAD } from '../../src/core/backup/config.ts';
 import { jsonRecord } from '../../src/core/backup/jsonRecord.ts';

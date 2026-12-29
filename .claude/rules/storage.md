@@ -28,7 +28,9 @@ paths:
   (`historyState.loaded`), nothing about the chats is written: if loading fails, the app opens with empty chats and
   `notice.notLoaded` in each. Files are saved on `fileCompleted` from `memoryFiles`. A saved file has `url: null`;
   `useFileUrl` decrypts one with something to show (`previewOf`: a picture, video, sound or voice message) near the
-  screen and frees it far from it, unless it is being played; any other is only checked (`hasFileContent`). Peer message
+  screen and frees it far from it, unless it is being played (over `WHOLE_MAX_BYTES`, a video or sound only as it is
+  played: `openFileUrl`, `giveAddress`; its plain bytes must never get to the disk, so look before a player gets an
+  address in another browser); any other is only checked (`hasFileContent`). Peer message
   and file ids are prefixed `p.` (`peerMessageId`), so they can't collide with
   ours and repeats are dropped after a reload too.
 - **A chat's lists** (`Shelf`: media, files, voice, links): a row says which it is on (`shelves`, a bit each, from

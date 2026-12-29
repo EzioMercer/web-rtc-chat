@@ -7,7 +7,8 @@ ComposerHandle: files dropped on the Conversation; the text being written kept p
 in: grows, Enter sends with a keyboard), SendFilesDialog (files chosen, pasted or dropped before they go: each can be
 left out; the composer's text is their caption; with photos or videos, Smaller or Original, useSmaller: what each becomes, see
 core/media), FileBubble (a tap on the file: openFile, a new tab only for the types
-viewableType allows, else downloadFile; beside it, on the bubble: the menu with Open, Download, Reply, Forward, Delete;
+viewableType allows, else downloadFile, a big one piece by piece; beside it, on the bubble: the menu with Open,
+Download, Reply, Forward, Delete;
 useFileUrl: a saved file with something to show, previewOf, is read near the screen, OPEN_AHEAD, and let go of far from
 it, KEEP_NEAR; mediaBox: a picture's or video's place, by its own size, FileMessage.frame: as big while it is coming or
 closed; shortFileName: a name over 100 characters cut in the middle, its end and extension kept, with Show more under

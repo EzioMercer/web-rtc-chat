@@ -2,12 +2,10 @@
 
 Only open items. Everything done is described in the README.
 
-- [ ] Big files never whole in memory: a video or sound near the screen, and a file downloaded or opened in a tab, are
-  read whole today (`loadFileBlob`); one that is sent isn't (`openContent`). They are saved in 1 MB pieces already, so only the
-  pieces asked for need decrypting. Watching and listening: the player asks the worker (`public/sw.js`) for a range
-  (Safari insists on ranges), which gets those pieces from the page. Downloading: piece by piece, as a backup is
-  (`openStreamDownload`). Pictures stay whole (the browser needs all of one to draw it), and without a worker (the
-  first moments, a full reload) it is as today.
+- [ ] Big videos and sounds played piece by piece in Firefox and Safari too: today they are whole in memory there
+  (`giveAddress`). Reading one from an address, Firefox puts it unencrypted in a temporary file, and Safari gives its
+  player a folder on the disk (what ends up in it has to be looked at on a Mac). A way around both: hand the player
+  the parts ourselves (MediaSource, ManagedMediaSource on an iPhone), which stay in memory.
 - [ ] Link previews, if free: a server would fetch the page (and see the link). The sender makes the preview and sends
   it, so the receiver's browser never visits the site.
 - [ ] Threads: a message's replies on their own (each message already lists them, `replies`).
