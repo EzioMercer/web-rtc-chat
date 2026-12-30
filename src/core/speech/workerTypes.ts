@@ -9,11 +9,14 @@ export type SpeechRequest =
   | { op: SpeechOp.Load; name: string; model: Blob }
   | { op: SpeechOp.Has; name: string }
   | { op: SpeechOp.Hear; sound: Float32Array<ArrayBuffer>[] }
-  | { op: SpeechOp.Write; name: string; language: string }
+  | { op: SpeechOp.Take; sound: Float32Array<ArrayBuffer>[] }
+  | { op: SpeechOp.Write; name: string; language: string; first: boolean }
+  | { op: SpeechOp.Finish }
   | { op: SpeechOp.Stop };
 
-// `null`: done, or stopped.
 export type SpeechAnswer = Heard | HeardWord[] | boolean | null;
 
-// What the worker sends: an answer to request `id`, why there is none, or how much of the writing is done (0 to 1).
-export type SpeechReply = { id: number } & ({ answer: SpeechAnswer } | { error: string } | { part: number });
+// What the worker sends: an answer to request `id`, why there is none, or how much of this sound is written out (0 to
+// 1), and the words heard since.
+export type SpeechReply = { id: number }
+  & ({ answer: SpeechAnswer } | { error: string } | { part: number; words: HeardWord[] });

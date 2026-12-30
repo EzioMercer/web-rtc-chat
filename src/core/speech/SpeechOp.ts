@@ -8,8 +8,12 @@ export enum SpeechOp {
   Has = 5,
   // Takes a sound, and says how each language sounds in it.
   Hear = 2,
-  // Writes that sound out.
+  // Only takes it.
+  Take = 6,
+  // Writes that sound out, from its beginning, or going on after the one before it.
   Write = 3,
-  // Stops the writing under way, which then answers null.
+  // Nothing more comes: the words it still waited with.
+  Finish = 7,
+  // Stops the writing under way, which then answers false.
   Stop = 4,
 }

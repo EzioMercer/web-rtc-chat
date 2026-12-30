@@ -8,7 +8,6 @@ import { seeConversation } from '../../../store/thunks/chat/seeConversation.ts';
 import { connectWaiting } from '../../../store/thunks/chat/connectWaiting.ts';
 import { openInvite } from '../../../store/thunks/invite/openInvite.ts';
 import { revokeFiles } from '../../../store/thunks/chat/revokeFiles.ts';
-import { downloadAsked, languageAsked } from '../../../store/speech/speechSlice.ts';
 import { contactPageClosed } from '../../../store/ui/uiSlice.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
@@ -34,6 +33,7 @@ import { Sidebar } from '../Sidebar/Sidebar.tsx';
 import styles from './Messenger.module.css';
 import { laterWindows } from '../../later/laterWindows.ts';
 import { Later } from '../../../ui/Later/Later.tsx';
+import { useSpeechWindow } from '../../speech/useSpeechWindow.ts';
 import { LaterWindow } from '../../../ui/LaterWindow/LaterWindow.tsx';
 
 // Back from the background after longer than this: test the relay connections and reconnect.
@@ -47,8 +47,7 @@ export const Messenger = () => {
   const selected = useAppSelector(state => state.ui.selected);
   const hasContacts = useAppSelector(state => state.contacts.list.length > 0);
   const contactPage = useAppSelector(state => state.ui.contactPage);
-  const asked = useAppSelector(state => state.speech.asked);
-  const choosing = useAppSelector(state => state.speech.choosing);
+  const speech = useSpeechWindow();
 
   useBackLayers();
   useCallSounds();
@@ -108,11 +107,6 @@ export const Messenger = () => {
 
   const closePage = () => dispatch(contactPageClosed());
 
-  const closeSpeech = () => {
-    dispatch(downloadAsked(null));
-    dispatch(languageAsked(null));
-  };
-
   const pane = () => {
     if (selected === MANUAL_KEY) {
       return <Later file={laterWindows}>{({ ManualPane }) => <ManualPane />}</Later>;
@@ -160,9 +154,9 @@ export const Messenger = () => {
           {({ ContactDialog }) => <ContactDialog key={contactPage} id={contactPage} onClose={closePage} />}
         </LaterWindow>
       )}
-      {(asked || choosing) && (
-        <LaterWindow file={laterWindows} onClose={closeSpeech}>
-          {({ SpeechWindow }) => <SpeechWindow asked={asked} choosing={choosing} onClose={closeSpeech} />}
+      {(speech.asked || speech.choosing) && (
+        <LaterWindow file={laterWindows} onClose={speech.onClose}>
+          {({ SpeechWindow }) => <SpeechWindow {...speech} />}
         </LaterWindow>
       )}
       <ReceivedInviteDialog />

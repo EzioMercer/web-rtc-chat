@@ -73,5 +73,20 @@ export const WORTH_IT = 1.15;
 // Without power, writing out by itself waits below this charge.
 export const LOW_BATTERY = 0.2;
 
-// The longest sound the page decodes whole (seconds): the browser holds all of it in memory, about 230 MB an hour.
-export const MAX_WHOLE_SECONDS = 60 * 60;
+// A video or sound file is written out this many seconds at a time (see openSound): all of a long film's sound would
+// take hundreds of MB. Each piece is read from a moment before it, which decoders need to begin well.
+export const PIECE_SECONDS = 60;
+export const PIECE_LEAD = 0.3;
+
+// A file that can't be read by pieces is decoded whole, if it is at most this big: it is all in memory then.
+export const WHOLE_SOUND_BYTES = 20 * 1024 * 1024;
+
+// With this much speech heard (seconds), its language is sure enough for all of it.
+export const ENOUGH_SPEECH = 10;
+
+// Captions: at most about two lines of a film's (letters, a Chinese one counting as two), on screen for at most so long
+// (ms). A pause as long as this ends one, and it stays a moment after its last word.
+export const CAPTION_LETTERS = 72;
+export const CAPTION_MS = 7_000;
+export const CAPTION_PAUSE_MS = 700;
+export const CAPTION_STAY_MS = 1_000;

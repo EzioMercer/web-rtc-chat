@@ -110,6 +110,12 @@ export const ICON_PATHS = {
   chevronDown: 'M6 9l6 6 6-6',
   volume: 'M11 5L6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14',
   volumeOff: 'M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6',
+  // Words at the bottom of a picture.
+  captions: 'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM7 15h4M15 15h2M7 11h2M13 11h4',
+  captionsOff: [
+    'M2 2l20 20M9.5 5H19a2 2 0 0 1 2 2v9.5M17.8 19H5a2 2 0 0 1-2-2V7a2 2 0 0 1 1.2-1.8',
+    'M7 15h4M7 11h2M15.5 11H17',
+  ].join(' '),
   // A microphone in a shield: echo guard protects what our microphone sends.
   echo: [
     'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',

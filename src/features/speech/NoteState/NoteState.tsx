@@ -57,6 +57,10 @@ export const NoteState = ({ note, speech, work, trouble, room }: Props) => {
       );
     }
 
+    if (work?.step === SpeechStep.AfterCall) {
+      return t('speech.afterCall');
+    }
+
     if (work) {
       return t('speech.writing', { percent: Math.round(work.part * 100) });
     }

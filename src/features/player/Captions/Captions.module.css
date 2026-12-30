@@ -1,0 +1,66 @@
+/* As wide as two lines of one need, in a narrow video's message too, but it makes no message wider than that. */
+.captions {
+  width: 300px;
+  min-width: 100%;
+  max-width: 100%;
+  min-height: calc(2 * 1.4em);
+  font-size: var(--font-m);
+  line-height: 1.4;
+  text-align: center;
+}
+
+.line {
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.found {
+  border-radius: var(--radius-xs);
+  background: var(--fill-lit);
+  color: inherit;
+}
+
+/* Over the picture: on a shade of its own, as big as a film's from afar. */
+.over {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: var(--layer-raised);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  box-sizing: border-box;
+  width: auto;
+  min-height: 0;
+  padding-block-end: max(var(--space-xl), env(safe-area-inset-bottom));
+  padding-inline: max(var(--space-xl), env(safe-area-inset-left), env(safe-area-inset-right));
+  font-size: clamp(var(--font-l), 2.2vw + 0.5rem, 2.25rem);
+  pointer-events: none;
+  transition: transform var(--motion-fast);
+}
+
+/* The bar under it is a timeline and a row of buttons. */
+.raised {
+  transform: translateY(calc(-1 * (1.75rem + var(--size-tap))));
+}
+
+.over .line {
+  max-width: 40em;
+}
+
+.over .line > span {
+  padding: 0.1em 0.4em;
+  border-radius: var(--radius-xs);
+  background: var(--media-cover);
+  color: var(--media-text);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.over .state {
+  padding: var(--space-s) var(--space-l);
+  border-radius: var(--radius-s);
+  background: var(--surface-panel);
+  font-size: var(--font-m);
+  pointer-events: auto;
+}

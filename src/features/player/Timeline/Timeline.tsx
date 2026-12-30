@@ -36,7 +36,7 @@ export const Timeline = ({ media, frameWidth = 0, frame }: Props) => {
   const format = useFormat();
   const duration = useMediaValue(media, durationOf, 0);
   const read = useMediaValue(media, readUpTo, 0);
-  const position = usePosition(media);
+  const position = usePosition(media, seconds => seconds);
   // The moment pointed at (seconds), and whether it is being dragged there.
   const [pointed, setPointed] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);

@@ -28,7 +28,7 @@ type Props = {
   file: FileMessage;
   // Keeps a voice message's words clear of the time in the corner.
   room: ReactNode;
-  // What of a voice or round video message was gone to.
+  // What of its sound was gone to.
   lit?: Lit;
 };
 
@@ -64,6 +64,7 @@ export const FileBubble = ({ chat, file: message, room, lit }: Props) => {
     openFile(chat, message);
   };
 
+  const note = { chat, id: message.id };
   const { frame } = message;
   const place = frame && mediaBox(frame);
 
@@ -99,7 +100,16 @@ export const FileBubble = ({ chat, file: message, room, lit }: Props) => {
         ? (
             <PartBoundary of={url}>
               <Later file={playerFile} wait={box}>
-                {({ VideoPlayer }) => <VideoPlayer url={url} name={name} place={place || undefined} onSize={sized} />}
+                {({ VideoPlayer }) => (
+                  <VideoPlayer
+                    url={url}
+                    name={name}
+                    note={note}
+                    lit={lit}
+                    place={place || undefined}
+                    onSize={sized}
+                  />
+                )}
               </Later>
             </PartBoundary>
           )
@@ -127,7 +137,7 @@ export const FileBubble = ({ chat, file: message, room, lit }: Props) => {
       {kind === Preview.Audio && openable && (
         <PartBoundary>
           <Later file={playerFile} wait={<div className={styles.sound} />}>
-            {({ SoundPlayer }) => <SoundPlayer url={url} name={name} />}
+            {({ SoundPlayer }) => <SoundPlayer url={url} name={name} note={note} lit={lit} />}
           </Later>
         </PartBoundary>
       )}

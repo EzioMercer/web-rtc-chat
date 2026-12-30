@@ -16,6 +16,11 @@
   user-select: none;
 }
 
+/* Its captions may be wider than an upright one: it stands in their middle. */
+.captioned {
+  margin-inline: auto;
+}
+
 /* It fills the screen, the app's window (see useTopLayer) or its tab. */
 .alone {
   position: fixed;
@@ -64,6 +69,12 @@
   color: var(--media-text);
   cursor: pointer;
   transform: translate(-50%, -50%);
+}
+
+/* Clear of the time beside it with a big text. */
+.play svg {
+  max-width: 60%;
+  max-height: 60%;
 }
 
 .play,

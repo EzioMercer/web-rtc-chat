@@ -2,11 +2,13 @@ import { createRoot } from 'react-dom/client';
 import { Provider } from 'react-redux';
 import { dressWindow } from '../../core/floating/dressWindow.ts';
 import { FormatProvider } from '../../hooks/FormatProvider.tsx';
+import { PageContext } from '../../hooks/PageContext.ts';
+import type { NoteRef } from '../../store/speech/types.ts';
 import { store } from '../../store/store.ts';
 import { nextPage } from './nextPage.ts';
 import { PlayerPage } from './PlayerPage/PlayerPage.tsx';
 
-type Played = { name: string; url: string; sound: boolean };
+type Played = { name: string; url: string; sound: boolean; note: NoteRef };
 
 // Draws the player in a tab this page has opened, as long as the tab shows that page; reloaded, it is drawn again.
 const draw = (tab: Window, played: Played) => {
@@ -26,7 +28,9 @@ const draw = (tab: Window, played: Played) => {
   root.render(
     <Provider store={store}>
       <FormatProvider>
-        <PlayerPage {...played} />
+        <PageContext value={page}>
+          <PlayerPage {...played} />
+        </PageContext>
       </FormatProvider>
     </Provider>,
   );

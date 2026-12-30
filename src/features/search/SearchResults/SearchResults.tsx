@@ -47,9 +47,9 @@ export const SearchResults = ({ typed }: Props) => {
   const list = useRef<HTMLDivElement>(null);
   const end = useRef<HTMLDivElement>(null);
 
-  // Voice messages with a text can be looked for apart; those without one can't be found.
+  // What is said can be looked for apart, once there is any text of it; voice messages without one can't be found.
   const voices = useSpeechProgress(true);
-  const isSpoken = voices !== null && voices.written > 0;
+  const isSpoken = voices !== null && voices.texts > 0;
   const unheard = isSpoken && scope !== SearchScope.Text ? voices.all - voices.done : 0;
   const onlyVoice = scope === SearchScope.Voice;
 

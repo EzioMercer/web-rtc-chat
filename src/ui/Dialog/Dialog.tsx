@@ -6,6 +6,7 @@ import { IconButton } from '../IconButton/IconButton.tsx';
 import { IconButtonVariant } from '../IconButton/IconButtonVariant.ts';
 import styles from './Dialog.module.css';
 import { openWindows } from './openWindows.ts';
+import { usePage } from '../../hooks/usePage.ts';
 import { useT } from '../../hooks/useT.ts';
 import { useAppSelector } from '../../store/useAppSelector.ts';
 
@@ -34,9 +35,10 @@ type Props = {
 // window: in development React closes and opens each one again at once, to check its effects.)
 let closing: object | null = null;
 
-// A modal over the whole app: the browser's own <dialog>, opened with showModal(), so the browser keeps it on top of
-// everything (a call in full screen too), keeps focus inside it, blocks the page behind it, puts focus back where it
-// was when it closes, and lets only the top one hear Escape when a question opens over another window.
+// A modal over the whole app, or the tab it is drawn in (see usePage): the browser's own <dialog>, opened with
+// showModal(), so the browser keeps it on top of everything (a call in full screen too), keeps focus inside it, blocks
+// the page behind it, puts focus back where it was when it closes, and lets only the top one hear Escape when a
+// question opens over another window.
 export const Dialog = ({
   title,
   children,
@@ -48,6 +50,7 @@ export const Dialog = ({
   ownColors = false,
 }: Props) => {
   const t = useT();
+  const page = usePage();
   const look = useAppSelector(state => state.theme.look);
   const ref = useRef<HTMLDialogElement>(null);
   // Whether a press started beside the window: a click whose press began inside (selecting text) and ended beside
@@ -84,7 +87,11 @@ export const Dialog = ({
     // field with autoFocus takes it from here once the content is drawn.
     dialog.focus();
     setOpen(true);
-    openWindows.add({ dialog, close: () => closeNow() });
+
+    // A window of the app's own page.
+    if (page === document) {
+      openWindows.add({ dialog, close: () => closeNow() });
+    }
 
     return () => {
       gone.current = true;
@@ -97,11 +104,11 @@ export const Dialog = ({
       });
 
       // On a phone, focus back in a text field would pop up the on-screen keyboard nobody asked for.
-      if (!hasKeyboard() && document.activeElement?.matches('input, textarea, [contenteditable="true"]')) {
-        (document.activeElement as HTMLElement).blur();
+      if (!hasKeyboard() && page.activeElement?.matches('input, textarea, [contenteditable="true"]')) {
+        (page.activeElement as HTMLElement).blur();
       }
     };
-  }, []);
+  }, [page]);
 
   // Still drawn after the browser closed it: the same window shows another page now (a parent drawing "Change
   // protection", then Settings, in the same place keeps this <dialog>), so it opens again.
@@ -188,6 +195,6 @@ export const Dialog = ({
         {open && <div className={styles.body}>{children}</div>}
       </div>
     </dialog>,
-    document.body,
+    page.body,
   );
 };

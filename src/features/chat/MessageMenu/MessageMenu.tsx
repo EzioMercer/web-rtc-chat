@@ -43,6 +43,7 @@ const LABELS: Record<MessageAction, PlainKey> = {
   [MessageAction.PinEveryone]: 'menu.pinEveryone',
   [MessageAction.ShowText]: 'speech.show',
   [MessageAction.RemoveText]: 'speech.remove',
+  [MessageAction.RemoveCaptions]: 'speech.removeCaptions',
 };
 
 // Actions for one message, opened by tapping it (beside the file, for files; holding it, for voice and video

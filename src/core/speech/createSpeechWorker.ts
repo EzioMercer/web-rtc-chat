@@ -2,16 +2,18 @@ import { SpeechOp } from './SpeechOp.ts';
 import type { HeardWord } from './types.ts';
 import type { Heard, SpeechAnswer, SpeechReply, SpeechRequest } from './workerTypes.ts';
 
+type OnPart = (part: number, words: HeardWord[]) => void;
+
 type Waiting = {
   resolve: (answer: SpeechAnswer) => void;
   reject: (err: unknown) => void;
-  onPart?: (part: number) => void;
+  onPart?: OnPart;
 };
 
 export type SpeechWorker = ReturnType<typeof createSpeechWorker>;
 
-// One speech engine (see speechWorker), for one sound at a time: first `hear`, which takes the sound, then `write`,
-// once the language's model is loaded.
+// One speech engine (see speechWorker), for one sound at a time, whole or piece by piece: `hear` or `take` gives it a
+// piece, `write` writes that out, once the language's model is loaded, and `finish` ends it.
 export const createSpeechWorker = () => {
   const worker = new Worker(new URL('./speechWorker.ts', import.meta.url), { type: 'module' });
   const waiting = new Map<number, Waiting>();
@@ -25,7 +27,7 @@ export const createSpeechWorker = () => {
 
   const ask = <T extends SpeechAnswer>(
     request: SpeechRequest,
-    onPart?: (part: number) => void,
+    onPart?: OnPart,
     transfer: Transferable[] = [],
   ) => new Promise<T>((resolve, reject) => {
     next += 1;
@@ -37,7 +39,7 @@ export const createSpeechWorker = () => {
     const entry = waiting.get(data.id);
 
     if ('part' in data) {
-      entry?.onPart?.(data.part);
+      entry?.onPart?.(data.part, data.words);
 
       return;
     }
@@ -63,10 +65,15 @@ export const createSpeechWorker = () => {
     hear: (sound: Float32Array<ArrayBuffer>[]) => (
       ask<Heard>({ op: SpeechOp.Hear, sound }, undefined, sound.map(({ buffer }) => buffer))
     ),
-    // Null: stopped before its end. `onPart`: how much is done (0 to 1).
-    write: (name: string, language: string, onPart?: (part: number) => void) => (
-      ask<HeardWord[] | null>({ op: SpeechOp.Write, name, language }, onPart)
+    take: (sound: Float32Array<ArrayBuffer>[]) => (
+      ask<null>({ op: SpeechOp.Take, sound }, undefined, sound.map(({ buffer }) => buffer))
     ),
+    // `first`: a new text begins with it. `onPart`: how much of it is done (0 to 1), and the words that came since, by
+    // the time from the first one's beginning. False: stopped before its end.
+    write: (name: string, language: string, first: boolean, onPart: OnPart) => (
+      ask<boolean>({ op: SpeechOp.Write, name, language, first }, onPart)
+    ),
+    finish: () => ask<HeardWord[]>({ op: SpeechOp.Finish }),
     stop: () => ask<null>({ op: SpeechOp.Stop }),
     end,
   };

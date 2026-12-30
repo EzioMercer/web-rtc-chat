@@ -2,6 +2,7 @@ import { MissingFile } from '../../../core/failure/MissingFile.ts';
 import { deviceFacts } from '../../../core/speech/deviceFacts.ts';
 import { speechPool } from '../../../core/speech/speechPool.ts';
 import { SpeechState } from '../../../core/speech/SpeechState.ts';
+import { SpeechTurn } from '../../../core/speech/SpeechTurn.ts';
 import { tuneWorkers } from '../../../core/speech/tuneWorkers.ts';
 import { workerLimit } from '../../../core/speech/workerLimit.ts';
 import type { AppThunk } from '../../store.ts';
@@ -16,7 +17,7 @@ import { writer } from './writer.ts';
 // is to be done later.
 const writeOne = ({ chat, id, file }: Unwritten): AppThunk<Promise<boolean>> => async (dispatch) => {
   try {
-    const written = await dispatch(writeNote({ chat, id }, { file, urgent: false }));
+    const written = await dispatch(writeNote({ chat, id }, { file, turn: SpeechTurn.ByItself }));
 
     if (!written) {
       return false;

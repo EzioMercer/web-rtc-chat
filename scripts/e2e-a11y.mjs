@@ -784,7 +784,8 @@ const playerScreens = async (type) => {
   await browser.close();
 };
 
-// Voice messages as text: before the first one, the question, the texts, a language that is missing, the windows.
+// Voice messages as text: before the first one, the question, the texts, a language that is missing, the windows. Then
+// a video's captions, under it and over it.
 const speechScreens = async (type) => {
   const { browser, page } = await newUser(type, type.name(), {
     device: { width: 1100, height: 820 },
@@ -792,6 +793,7 @@ const speechScreens = async (type) => {
     ready: context => fakeSpeech(context, {
       4: { language: 'en', words: 'Let us meet at seven near the old station.' },
       6: { language: 'az', words: 'Sabah saat on birdə görüşək.' },
+      20: { language: 'en', words: 'And that was the end of our long journey home.' },
     }),
   });
 
@@ -824,6 +826,23 @@ const speechScreens = async (type) => {
   await page.getByRole('button', { name: 'Add a language' }).click();
   await page.getByRole('button', { name: /^German/ }).waitFor();
   await scan(page, 'Add a language');
+  await closeAll(page);
+  await page.getByRole('searchbox', { name: 'Search all chats' }).fill('');
+  await sendNotes(page, 'notes', [await makeFilm('film.mp4', { width: 640, height: 360, seconds: 20 })]);
+
+  const film = page.getByRole('group', { name: 'film.mp4', exact: true });
+
+  await film.waitFor();
+  await waitFor('the video ready', 15, () => film.locator('video').evaluate(media => media.readyState >= 2));
+  await film.locator('video').evaluate((media) => {
+    media.currentTime = 8;
+  });
+  await film.getByRole('button', { name: 'Show captions' }).click();
+  await page.locator('[class*="_captions_"] p').waitFor();
+  await scan(page, 'A video with its captions');
+  await film.getByRole('button', { name: 'Full screen' }).click();
+  await film.getByRole('button', { name: 'Exit full screen' }).waitFor();
+  await scan(page, 'Captions in full screen');
   await browser.close();
 };
 

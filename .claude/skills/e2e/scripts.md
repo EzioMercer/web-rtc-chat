@@ -189,7 +189,13 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   WebKit): nothing asked before the user agrees, the others by themselves, a missing language, the language changed,
   removed, after a reload, all deleted; `words`: the word being said, a click, selecting; `keyboard`; `pair`: a reply to
   a part of one, for who has a text and who hasn't; `search`; `settings`; `trouble`; `drawn`: screenshots.
-- `scripts/e2e-speech-model.mjs` (real Hugging Face, 40 MB): the real engine writes out a real sentence.
+- `scripts/e2e-captions.mjs`: captions of videos and sound, with the same made-up engine (it knows a film's minutes by
+  their tone, see `lib/makeFilm.mjs`). `works` (Chromium, Firefox, WebKit): asked first, the words of the moment, off and
+  on, key C, the language, after a reload, removed; `long`: a film of some minutes from where it is played, stopped and
+  gone on with, nothing lost; `tab`: in its tab, with its windows there; `search`; `trouble` (also a call meanwhile);
+  `drawn`: every state as screenshots.
+- `scripts/e2e-speech-model.mjs` (real Hugging Face, 40 MB): the real engine writes out a real sentence, and the captions
+  of a file of more than a minute.
 - `scripts/e2e-previews.mjs`: what files show in a chat. `read` (Chromium, Firefox, WebKit; saved, after a reload): a
   picture and a sound read only near the screen, let go of far from it with their place kept, read again on the way
   back, one being played or stopped halfway kept; a zip and a PDF never read for being on screen, one whose content is

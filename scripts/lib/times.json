@@ -1,347 +1,504 @@
 {
   "a11y": {
-    "keyboard chromium": 9,
-    "keyboard webkit": 11,
-    "keyboard iphone": 4,
-    "keyboard android": 3,
-    "keyboard firefox": 15,
-    "spoken chromium": 7,
-    "spoken webkit": 8,
-    "spoken firefox": 11,
-    "screens setup chromium": 7,
-    "screens setup webkit": 8,
-    "screens setup firefox": 11,
-    "screens windows chromium": 20,
-    "screens windows webkit": 22,
+    "keyboard chromium": 6,
+    "keyboard webkit": 6,
+    "keyboard iphone": 2,
+    "keyboard android": 1,
+    "keyboard firefox": 8,
+    "spoken chromium": 6,
+    "spoken webkit": 6,
+    "spoken firefox": 7,
+    "screens setup chromium": 6,
+    "screens setup webkit": 6,
+    "screens setup firefox": 7,
+    "screens windows chromium": 23,
+    "screens windows webkit": 25,
     "screens windows firefox": 25,
-    "screens chats chromium": 18,
-    "screens calls chromium": 7,
-    "screens chats webkit": 23,
-    "screens chats firefox": 25,
-    "screens calls firefox": 11,
-    "screens calls webkit": 8
+    "screens chats chromium": 29,
+    "screens calls chromium": 4,
+    "screens chats webkit": 31,
+    "screens chats firefox": 32,
+    "screens calls firefox": 6,
+    "screens calls webkit": 5,
+    "screens player chromium": 5,
+    "screens player webkit": 7,
+    "screens player firefox": 8,
+    "screens speech chromium": 10,
+    "screens speech firefox": 13,
+    "screens speech webkit": 12
   },
   "archive": {
-    "field": 2,
-    "flow chromium": 9,
-    "flow webkit": 10
+    "field": 1,
+    "flow chromium": 8,
+    "flow webkit": 8
   },
   "backup": {
-    "whole chromium": 80,
-    "without worker chromium": 10,
-    "whole webkit": 86,
-    "without worker firefox": 14,
-    "without worker webkit": 11,
-    "whole firefox": 116,
-    "once": 19,
-    "big": 58
+    "whole chromium": 49,
+    "without worker chromium": 9,
+    "whole webkit": 73,
+    "without worker firefox": 12,
+    "without worker webkit": 10,
+    "whole firefox": 77,
+    "once": 16,
+    "big": 35
   },
   "batches": {
-    "pair chromium": 7,
-    "pair webkit": 9
+    "pair chromium": 5,
+    "pair webkit": 5
+  },
+  "big-files": {
+    "played webkit": 4,
+    "played firefox": 5,
+    "downloaded chromium": 3,
+    "played chromium": 11,
+    "downloaded firefox": 4,
+    "downloaded webkit": 3
   },
   "block": {
-    "field": 2,
-    "flow chromium": 15,
-    "flow webkit": 17
+    "field": 1,
+    "flow chromium": 12,
+    "flow webkit": 13
   },
   "camera": {
-    "calls": 31
+    "calls": 27
   },
   "caption": {
-    "pair chromium": 10,
-    "pair webkit": 11,
-    "drawn iphone": 4,
-    "drawn android": 3,
-    "drawn computer": 3,
-    "drawn mac": 3
+    "pair chromium": 6,
+    "pair webkit": 7,
+    "drawn iphone": 3,
+    "drawn android": 2,
+    "drawn computer": 2,
+    "drawn mac": 2
+  },
+  "captions": {
+    "works chromium": 5,
+    "works firefox": 7,
+    "works webkit": 8,
+    "long chromium": 14,
+    "tab chromium": 4,
+    "long firefox": 16,
+    "long webkit": 15,
+    "search": 4,
+    "tab firefox": 7,
+    "tab webkit": 7,
+    "drawn iphone": 6,
+    "drawn android": 4,
+    "trouble": 14,
+    "drawn arabic": 4,
+    "drawn big text": 4,
+    "drawn states": 30
+  },
+  "color-file": {
+    "chromium": 3,
+    "webkit": 4,
+    "firefox": 6
   },
   "connect": {
-    "back chromium": 10,
-    "back webkit": 10,
-    "back firefox": 13,
-    "rescue chromium": 28,
-    "rescue webkit": 33,
-    "waiting chromium": 84,
-    "waiting webkit": 91
+    "back chromium": 8,
+    "back webkit": 9,
+    "back firefox": 10,
+    "rescue chromium": 23,
+    "rescue webkit": 24,
+    "waiting chromium": 79,
+    "waiting webkit": 84
+  },
+  "contact-page": {
+    "shows chromium": 2,
+    "does chromium": 2,
+    "lists chromium": 4,
+    "phone chromium": 8,
+    "media chromium": 4,
+    "shows firefox": 3,
+    "years chromium": 7,
+    "does firefox": 5,
+    "long chromium": 12,
+    "phone firefox": 10,
+    "media firefox": 6,
+    "lists firefox": 7,
+    "shows webkit": 3,
+    "does webkit": 5,
+    "years firefox": 11,
+    "long firefox": 15,
+    "lists webkit": 5,
+    "phone webkit": 10,
+    "media webkit": 8,
+    "years webkit": 14,
+    "long webkit": 19
   },
   "contacts": {
     "chromium": 2,
-    "firefox": 5,
+    "firefox": 4,
     "webkit": 3
   },
   "delete": {
-    "pair chromium": 19,
-    "pair webkit": 17
+    "pair chromium": 15,
+    "pair webkit": 14
   },
   "delete-everyone": {
     "pair chromium": 15,
     "phone": 5,
-    "pair webkit": 14,
+    "pair webkit": 15,
     "blocked": 4
   },
   "dialog": {
-    "chromium": 6,
-    "phone": 2,
+    "chromium": 5,
+    "phone": 1,
     "webkit": 7,
-    "firefox": 10
+    "firefox": 7
   },
   "drafts": {
     "iphone": 3,
     "chromium": 7,
-    "webkit": 9
+    "webkit": 8
   },
   "edit": {
-    "drawn iphone": 4,
+    "drawn iphone": 3,
     "drawn android": 3,
-    "pair chromium": 12,
+    "pair chromium": 10,
     "drawn computer": 2,
-    "pair webkit": 13
+    "pair webkit": 11
+  },
+  "elsewhere": {
+    "wide chromium": 27,
+    "phone chromium": 26,
+    "wide webkit": 27,
+    "phone webkit": 29
   },
   "failed": {
-    "start chromium": 8,
-    "parts chromium": 5,
-    "start webkit": 11,
-    "parts webkit": 6,
-    "start firefox": 16,
+    "start chromium": 7,
+    "parts chromium": 4,
+    "start webkit": 9,
+    "parts webkit": 5,
+    "start firefox": 13,
     "parts firefox": 7,
     "later chromium": 6,
-    "later firefox": 8,
+    "later firefox": 7,
     "later webkit": 8
   },
   "file-open": {
-    "chromium": 13,
-    "webkit": 14,
-    "firefox": 16,
+    "chromium": 14,
+    "webkit": 17,
+    "firefox": 17,
     "iphone": 7,
-    "android": 5
+    "android": 6
+  },
+  "floating": {
+    "window": 21,
+    "video": 18,
+    "none": 4,
+    "refused": 4
   },
   "formats": {
     "patterns chromium": 1,
     "patterns webkit": 1,
-    "patterns firefox": 3,
-    "window chromium": 4,
-    "travel chromium": 2,
-    "window webkit": 5,
-    "window firefox": 8
+    "patterns firefox": 2,
+    "window chromium": 3,
+    "travel chromium": 1,
+    "window webkit": 4,
+    "window firefox": 5
   },
   "forward": {
-    "pair chromium": 9,
+    "pair chromium": 7,
     "drawn iphone": 5,
-    "pair webkit": 10,
+    "pair webkit": 6,
     "drawn computer": 2,
     "drawn android": 3
   },
   "known-files": {
-    "pair chromium": 20,
-    "pair webkit": 24
+    "pair chromium": 15,
+    "pair webkit": 16
   },
   "language": {
     "engine": 1,
-    "window chromium": 12,
-    "window firefox": 17,
-    "window webkit": 12
+    "window chromium": 8,
+    "window firefox": 13,
+    "window webkit": 11
   },
   "last-connected": {
     "words": 1,
     "flow webkit": 5,
-    "flow chromium": 26
+    "flow chromium": 25
   },
   "location": {
-    "pair chromium chromium": 22,
+    "pair chromium chromium": 21,
     "pair webkit chromium": 22,
-    "drawn android": 5,
-    "drawn iphone": 11,
-    "drawn computer": 2,
-    "drawn firefox phone": 6,
+    "drawn android": 7,
+    "drawn iphone": 13,
+    "drawn computer": 3,
+    "drawn firefox phone": 5,
     "drawn firefox": 5,
-    "pair chromium webkit": 23,
-    "drawn mac": 10
+    "pair chromium webkit": 22,
+    "drawn mac": 12
   },
   "long-text": {
-    "chromium": 2,
-    "webkit": 2,
+    "chromium": 3,
+    "webkit": 5,
     "firefox": 5,
-    "iphone": 3,
-    "android": 2
+    "iphone": 5,
+    "android": 3,
+    "box chromium": 3,
+    "box chromium sparse": 3,
+    "box own": 4,
+    "box webkit": 5,
+    "box firefox": 6,
+    "box own sparse": 3
   },
   "media": {
-    "messages": 71
+    "messages": 69
   },
   "move": {
     "moves": 38
   },
   "notes": {
-    "chat chromium": 5,
-    "chat firefox": 9,
-    "chat webkit": 6,
+    "chat chromium": 4,
+    "chat firefox": 7,
+    "chat webkit": 5,
     "temporary chromium": 1,
     "temporary firefox": 3,
-    "temporary webkit": 2,
-    "backup chromium": 11,
-    "backup webkit": 13,
-    "drawn iphone": 3,
+    "temporary webkit": 1,
+    "backup chromium": 8,
+    "backup webkit": 9,
+    "drawn iphone": 2,
     "drawn android": 2,
     "drawn computer": 2,
-    "backup firefox": 17,
+    "backup firefox": 15,
     "drawn arabic": 2
   },
+  "notifications": {
+    "computer chromium": 8,
+    "computer firefox": 10,
+    "computer webkit": 8,
+    "system chromium": 7,
+    "settings": 6,
+    "phone arabic": 2,
+    "phone iphone": 12,
+    "phone android": 11,
+    "time iphone": 19,
+    "time android": 18
+  },
   "offline": {
-    "engines": 86
+    "engines": 98
   },
   "pages": {
-    "chromium": 11,
-    "webkit phone": 14,
-    "firefox": 10
+    "chromium": 10,
+    "webkit phone": 12,
+    "firefox": 7
+  },
+  "performance": {
+    "drawing": 4
   },
   "pick": {
     "pair chromium": 7,
-    "pair webkit": 8,
-    "drawn iphone": 4,
-    "drawn computer": 1,
+    "pair webkit": 6,
+    "drawn iphone": 5,
+    "drawn computer": 2,
     "drawn android": 4,
     "drawn arabic": 4
   },
   "pick-chats": {
-    "flow chromium": 7,
-    "flow webkit": 7,
+    "flow chromium": 8,
+    "flow webkit": 10,
     "flow firefox": 11,
-    "phone android": 3,
+    "phone android": 4,
     "phone iphone": 4,
     "phone arabic": 3,
-    "pair chromium": 4,
-    "pair webkit": 5
+    "pair chromium": 3,
+    "pair webkit": 4
   },
   "pin": {
     "pair chromium": 8,
-    "backup": 4,
-    "pair webkit": 10,
-    "drawn android": 5,
-    "drawn iphone": 7,
-    "drawn computer": 5,
-    "drawn arabic": 6
+    "backup": 2,
+    "pair webkit": 9,
+    "drawn android": 7,
+    "drawn iphone": 8,
+    "drawn computer": 6,
+    "drawn arabic": 7
+  },
+  "player": {
+    "works chromium": 7,
+    "tab chromium": 3,
+    "works firefox": 11,
+    "works webkit": 10,
+    "tab firefox": 5,
+    "tab webkit": 4,
+    "phone chromium": 4,
+    "phone webkit": 5,
+    "drawn coming": 5,
+    "drawn light": 4,
+    "drawn dark": 4,
+    "drawn light contrast": 4,
+    "drawn dark contrast": 4,
+    "drawn iphone": 5,
+    "drawn small phone": 4,
+    "drawn arabic": 4,
+    "drawn big text": 4,
+    "drawn states": 24
   },
   "previews": {
     "read chromium": 4,
-    "read webkit": 5,
-    "read firefox": 8,
-    "pair chromium": 13,
-    "pair webkit": 13,
-    "drawn chromium": 9,
-    "drawn firefox": 15,
-    "drawn webkit": 11
+    "read webkit": 4,
+    "read firefox": 6,
+    "pair chromium": 12,
+    "pair webkit": 11,
+    "drawn chromium": 8,
+    "drawn firefox": 12,
+    "drawn webkit": 9
   },
   "profile": {
-    "ours firefox": 18,
-    "ours webkit": 13,
-    "ours chromium": 19,
-    "country": 3,
-    "pair": 18
+    "ours firefox": 12,
+    "ours webkit": 10,
+    "ours chromium": 14,
+    "country": 2,
+    "pair": 16
   },
   "qr": {
-    "chromium": 12,
-    "firefox": 21,
-    "webkit": 15
+    "chromium": 10,
+    "firefox": 12,
+    "webkit": 11
   },
   "reaction": {
-    "pair chromium": 9,
-    "pair webkit": 10,
+    "pair chromium": 5,
+    "pair webkit": 7,
     "drawn iphone": 8,
-    "drawn android": 6,
-    "drawn computer": 2,
-    "drawn arabic": 7
+    "drawn android": 7,
+    "drawn computer": 4,
+    "drawn arabic": 8
   },
   "read": {
-    "backup": 5,
-    "drawn computer": 2,
-    "pair chromium": 15,
-    "drawn android": 2,
-    "drawn iphone": 3,
-    "drawn arabic": 2,
-    "pair webkit": 19
+    "backup": 3,
+    "drawn computer": 1,
+    "pair chromium": 17,
+    "drawn android": 1,
+    "drawn iphone": 2,
+    "drawn arabic": 1,
+    "pair webkit": 20
   },
   "remove-chat": {
     "field": 1,
     "flow chromium": 7,
-    "flow webkit": 7
+    "flow webkit": 8
   },
   "reply": {
-    "pair chromium": 14,
-    "pair webkit": 14,
-    "drawn iphone": 14,
-    "drawn computer": 5,
-    "drawn android": 13,
-    "drawn firefox": 8,
-    "drawn mac": 7
+    "pair chromium": 11,
+    "pair webkit": 12,
+    "drawn iphone": 16,
+    "drawn computer": 9,
+    "drawn android": 15,
+    "drawn firefox": 11,
+    "drawn mac": 10
   },
   "search": {
     "all chromium": 6,
-    "all firefox": 9,
+    "all firefox": 8,
     "all webkit": 7,
     "all chromium indexeddb": 6,
-    "one chromium": 4,
+    "one chromium": 5,
     "many": 6,
-    "back chromium": 3,
-    "one webkit": 6,
-    "one firefox": 8,
-    "back firefox": 5,
-    "back webkit": 3,
+    "back chromium": 2,
+    "one webkit": 5,
+    "one firefox": 7,
+    "back firefox": 4,
+    "back webkit": 2,
     "typing chinese": 2,
     "temporary": 1,
-    "drawn iphone": 4,
-    "drawn android": 4,
+    "drawn iphone": 3,
+    "drawn android": 3,
     "drawn computer": 3,
     "drawn arabic": 3
+  },
+  "smaller": {
+    "own chromium": 4,
+    "own firefox": 6,
+    "own webkit": 5,
+    "pair chromium": 4,
+    "pair webkit": 5,
+    "video chromium": 9,
+    "video firefox": 11,
+    "video webkit": 27,
+    "film chromium": 24,
+    "drawn iphone": 6,
+    "drawn android": 5,
+    "film webkit": 25,
+    "drawn computer": 5,
+    "drawn arabic": 6,
+    "drawn big": 4
+  },
+  "snooze": {
+    "flow chromium": 5,
+    "flow webkit": 6,
+    "phone iphone": 3,
+    "flow firefox": 8,
+    "phone android": 2,
+    "phone arabic": 2
+  },
+  "speech": {
+    "works chromium": 9,
+    "words chromium": 3,
+    "works firefox": 12,
+    "works webkit": 13,
+    "keyboard chromium": 2,
+    "words webkit": 5,
+    "words firefox": 6,
+    "keyboard firefox": 3,
+    "keyboard webkit": 2,
+    "search": 4,
+    "pair": 7,
+    "trouble": 4,
+    "drawn computer": 3,
+    "drawn iphone": 4,
+    "drawn android": 3,
+    "drawn arabic": 3,
+    "settings": 14
   },
   "storage": {
     "old chromium": 1,
     "old webkit": 1,
-    "old firefox": 3,
-    "data webkit": 12,
-    "data firefox": 31,
+    "old firefox": 2,
+    "data webkit": 10,
+    "data firefox": 22,
     "files chromium": 5,
-    "files firefox": 8,
-    "data chromium": 62,
-    "files chromium indexeddb": 5,
-    "files webkit": 5,
+    "files firefox": 6,
+    "data chromium": 46,
+    "files chromium indexeddb": 4,
+    "files webkit": 4,
     "not downloaded": 2,
-    "no webassembly": 2,
-    "data chromium indexeddb": 14,
-    "data firefox indexeddb": 23,
-    "data webkit indexeddb": 17,
-    "files firefox indexeddb": 7,
+    "no webassembly": 1,
+    "data chromium indexeddb": 12,
+    "data firefox indexeddb": 16,
+    "data webkit indexeddb": 13,
+    "files firefox indexeddb": 6,
     "files webkit indexeddb": 5
   },
   "theme": {
     "chromium": 6,
-    "webkit": 6,
-    "firefox": 10
+    "webkit": 7,
+    "firefox": 9
   },
   "time": {
-    "services chromium": 15,
-    "services webkit": 18,
-    "services firefox": 30,
+    "services chromium": 13,
+    "services webkit": 15,
+    "services firefox": 21,
     "theirs chromium": 3,
-    "theirs webkit": 4,
+    "theirs webkit": 3,
     "device chromium": 31,
-    "device webkit": 32
+    "device webkit": 31
   },
   "unread": {
-    "pair chromium": 8,
+    "pair chromium": 7,
     "days chromium": 2,
     "days webkit": 3,
-    "pair webkit": 9
+    "pair webkit": 7
   },
   "watching": {
-    "basics chromium": 32,
-    "basics webkit": 34,
-    "basics webkit sending": 34,
-    "limit chromium": 21,
-    "floating chromium": 34,
-    "meanwhile webkit sending": 85,
-    "moved chromium": 34,
-    "meanwhile chromium": 102,
-    "setting chromium": 26,
-    "calls chromium": 58
+    "basics chromium": 31,
+    "basics webkit": 31,
+    "basics webkit sending": 32,
+    "limit chromium": 19,
+    "floating chromium": 31,
+    "meanwhile webkit sending": 83,
+    "moved chromium": 31,
+    "meanwhile chromium": 98,
+    "setting chromium": 25,
+    "calls chromium": 56
   }
 }

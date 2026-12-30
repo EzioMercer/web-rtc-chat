@@ -32,10 +32,8 @@ export const spokenHere = (key: string): AppThunk<Promise<string[]>> => async (d
   });
 
   if (isSaving()) {
-    const saved = await data.speechLanguages(key);
-
-    Object.entries(saved.inChat).forEach(([code, count]) => add(inChat, code, count));
-    Object.entries(saved.inAll).forEach(([code, count]) => add(inAll, code, count));
+    Object.entries(await data.speechLanguages(key)).forEach(([code, count]) => add(inChat, code, count));
+    Object.entries(await data.speechLanguages(null)).forEach(([code, count]) => add(inAll, code, count));
   }
 
   return usualLanguages(language, inChat, inAll);

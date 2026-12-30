@@ -3,8 +3,11 @@ import { useSyncExternalStore } from 'react';
 const JUMPS = ['play', 'pause', 'seeking', 'timeupdate', 'emptied'];
 
 // Where it is (seconds), as often as the screen is drawn while it plays: the browser's own event for it comes only a
-// few times a second, and a line would move in steps.
-export const usePosition = (media: HTMLMediaElement | null) => useSyncExternalStore(
+// few times a second, and a line would move in steps. `read`: only what comes of it, drawn anew when that is another.
+export const usePosition = <T extends number | null>(
+  media: HTMLMediaElement | null,
+  read: (seconds: number) => T,
+) => useSyncExternalStore(
   (changed) => {
     // Its own window's: this page's stands still while the player's tab is in front of it.
     const view = media?.ownerDocument.defaultView;
@@ -32,5 +35,5 @@ export const usePosition = (media: HTMLMediaElement | null) => useSyncExternalSt
       JUMPS.forEach(type => media.removeEventListener(type, follow));
     };
   },
-  () => media?.currentTime ?? 0,
+  () => read(media?.currentTime ?? 0),
 );

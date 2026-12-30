@@ -2,7 +2,8 @@ import { chromium } from 'playwright';
 import { filmPage } from './filmPage.mjs';
 
 // A film to play: a sun that crosses the sky while the sky's colour goes once around (its hue in degrees is the share
-// of the film that has passed), with the second written on it and a soft sound. An MP4 of any shape, for any browser.
+// of the film that has passed), with the second written on it and a soft sound, higher with every minute. An MP4 of any
+// shape, for any browser.
 export const makeFilm = async (name, { width = 640, height = 360, seconds = 30 } = {}) => {
   const browser = await chromium.launch();
   const page = await filmPage(browser);
@@ -22,7 +23,8 @@ export const makeFilm = async (name, { width = 640, height = 360, seconds = 30 }
     const context = canvas.getContext('2d');
     const output = new Output({ format: new Mp4OutputFormat(), target: new BufferTarget() });
     const pictures = new CanvasSource(canvas, { codec: 'avc', quality: new Quality({ bitrate: 800_000 }) });
-    const quality = new Quality({ bitrate: 64_000 });
+    // Little: the tests' WebKit can't play a film of more than 2 MB from the page's memory.
+    const quality = new Quality({ bitrate: 32_000 });
     const sound = new AudioBufferSource({ codec: await canEncodeAudio('aac', { quality }) ? 'aac' : 'opus', quality });
     const size = Math.min(width, height);
 
@@ -58,7 +60,7 @@ export const makeFilm = async (name, { width = 640, height = 360, seconds = 30 }
     const heard = new AudioBuffer({ length: seconds * RATE, numberOfChannels: 1, sampleRate: RATE });
 
     heard.getChannelData(0).forEach((_, i, all) => {
-      all[i] = Math.sin(i * 330 * 2 * Math.PI / RATE) / 20;
+      all[i] = Math.sin(i * (330 + 100 * Math.floor(i / RATE / 60)) * 2 * Math.PI / RATE) / 20;
     });
     await sound.add(heard);
     await output.finalize();

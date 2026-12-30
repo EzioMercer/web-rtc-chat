@@ -182,7 +182,7 @@ export const data = {
     engine().unwritten(languages, videos, before, limit)
   ),
   speechCounts: () => engine().speechCounts(),
-  speechLanguages: (chat: string) => engine().speechLanguages(chat),
+  speechLanguages: (chat: string | null) => engine().speechLanguages(chat),
   mapPieceIds: () => engine().mapPieceIds(),
   mapPiece: (id: string) => engine().mapPiece(id),
   search: (typed: string, scope: SearchScope, limit: number, signal: AbortSignal) => (

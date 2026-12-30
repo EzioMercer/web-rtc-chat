@@ -17,6 +17,9 @@ export const SPEEDS = [0.5, 1, 1.25, 1.5, 2];
 // A player narrower than this (px at the usual text size) keeps its volume in its menu, and says only how far it is.
 export const NARROW = 270;
 
+// One wider than this has room for its captions' button too, which is in its menu otherwise.
+export const WIDE = 360;
+
 // A video drawn narrower or lower than this (px at the usual text size) has room for its play button only: the rest is
 // in full screen and in its tab.
 export const LEAST_WIDTH = 150;

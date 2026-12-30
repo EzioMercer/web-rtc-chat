@@ -97,6 +97,8 @@ let hearing = 0;
 // The languages' models, by name, the one used last at the end.
 const models = new Map<string, number>();
 let sound = new Float32Array();
+// The text being written, piece after piece of a sound.
+let writing = 0;
 // The writing under way is to stop.
 let stopped = false;
 
@@ -237,7 +239,7 @@ const mix = ([first = new Float32Array(), ...others]: Float32Array<ArrayBuffer>[
   return others.length ? first.map(value => value / (others.length + 1)) : first;
 };
 
-// Keeps the sound, to be written out, and says how much speech is in it and in which language.
+// Keeps a sound, or a piece of one, to be written out, and says how much speech is in it and in which language.
 const hear = (channels: Float32Array<ArrayBuffer>[]): Heard => {
   const { tinylid_language, tinylid_num_languages, tinylid_predict, tinylid_speech } = ready();
   const count = tinylid_num_languages(hearing);
@@ -301,9 +303,18 @@ const turn = () => new Promise<void>((resolve) => {
   port2.postMessage(null);
 });
 
-const write = async (name: string, language: string, tell: (part: number) => void): Promise<HeardWord[] | null> => {
+// Lets go of the text being written.
+const close = () => {
+  if (writing) {
+    ready().tinyasr_file_free(writing);
+    writing = 0;
+  }
+};
+
+const begin = (name: string, language: string) => {
   const model = models.get(name);
-  const { tinyasr_file_finish, tinyasr_file_free, tinyasr_file_new, tinyasr_file_next, tinyasr_file_push } = ready();
+
+  close();
 
   if (model === undefined) {
     throw new Error(`Speech: ${name} is not loaded`);
@@ -311,48 +322,61 @@ const write = async (name: string, language: string, tell: (part: number) => voi
 
   models.delete(name);
   models.set(name, model);
-  stopped = false;
 
   const code = putText(codeIn(model, language));
   const error = take(ERROR_BYTES);
+
   // Beam 1: the fastest, and in our tests as good as the slower ones.
-  const file = tinyasr_file_new(model, code.at, 1, error.at, error.bytes);
-  const reason = file ? '' : readText(error.at);
-  const words: HeardWord[] = [];
+  writing = ready().tinyasr_file_new(model, code.at, 1, error.at, error.bytes);
+
+  const reason = writing ? '' : readText(error.at);
 
   free(code);
   free(error);
 
-  if (!file) {
+  if (!writing) {
     throw new Error(`Speech: ${language} could not be written: ${reason}`);
   }
+};
 
-  const collect = () => {
-    for (let at = tinyasr_file_next(file); at; at = tinyasr_file_next(file)) {
-      words.push(...JSON.parse(readText(at)) as HeardWord[]);
-    }
-  };
+// The words it is sure of by now.
+const collect = (): HeardWord[] => {
+  const words: HeardWord[] = [];
 
-  try {
-    for (let at = 0; at < sound.length; at += SPEECH_STEP) {
-      const samples = putSamples(sound.subarray(at, at + SPEECH_STEP));
-
-      tinyasr_file_push(file, samples.at, samples.bytes / 4);
-      free(samples);
-      collect();
-      tell(Math.min(1, (at + SPEECH_STEP) / sound.length));
-      await turn();
-
-      if (stopped) {
-        return null;
-      }
-    }
-
-    tinyasr_file_finish(file);
-    collect();
-  } finally {
-    tinyasr_file_free(file);
+  for (let at = ready().tinyasr_file_next(writing); at; at = ready().tinyasr_file_next(writing)) {
+    words.push(...JSON.parse(readText(at)) as HeardWord[]);
   }
+
+  return words;
+};
+
+const write = async (tell: (part: number, words: HeardWord[]) => void): Promise<boolean> => {
+  stopped = false;
+
+  for (let at = 0; at < sound.length; at += SPEECH_STEP) {
+    const samples = putSamples(sound.subarray(at, at + SPEECH_STEP));
+
+    ready().tinyasr_file_push(writing, samples.at, samples.bytes / 4);
+    free(samples);
+    tell(Math.min(1, (at + SPEECH_STEP) / sound.length), collect());
+    await turn();
+
+    if (stopped) {
+      close();
+
+      return false;
+    }
+  }
+
+  return true;
+};
+
+const finish = (): HeardWord[] => {
+  ready().tinyasr_file_finish(writing);
+
+  const words = collect();
+
+  close();
 
   return words;
 };
@@ -376,8 +400,18 @@ const answer = async (id: number, request: SpeechRequest): Promise<SpeechAnswer>
       return models.has(request.name);
     case SpeechOp.Hear:
       return hear(request.sound);
+    case SpeechOp.Take:
+      sound = mix(request.sound);
+
+      return null;
     case SpeechOp.Write:
-      return write(request.name, request.language, part => scope.postMessage({ id, part }));
+      if (request.first) {
+        begin(request.name, request.language);
+      }
+
+      return write((part, words) => scope.postMessage({ id, part, words }));
+    case SpeechOp.Finish:
+      return finish();
     default:
       stopped = true;
 

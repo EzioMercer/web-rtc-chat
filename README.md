@@ -36,7 +36,13 @@ Live: https://eziomercer.github.io/web-rtc-chat/
 - ▶️ **A player for videos and sound**, the same in every browser, in the chat and in a tab of its own: a small picture
   of the moment above the timeline while you point at it or drag, the speed from half to double, the volume, full
   screen, and the browser's small window over your other programs where it has one. By keyboard too: Space, the
-  arrows, M for the sound, F for full screen
+  arrows, M for the sound, F for full screen, C for captions
+- 🔤 **What is said in a video, as captions**: the button beside the volume (in a narrow player under ⋯) writes out what
+  is said in a video or sound file, on your device, as with voice messages, and shows it under the picture, or over it
+  in full screen. It begins with the minute you are at and goes on while you watch; it waits for the end of a call, and
+  turned off it stops. A film's words are found by the search too, and a tap goes to that moment. ⋯ has their language,
+  the message's menu **Remove captions**. Only when you ask: a long film takes some minutes and battery. They don't show
+  in the browser's own small window
 - 💬 **Captions**: files chosen, pasted or dropped show in a window first, where any can be left out and a caption
   written (what you had typed already is in it). The caption goes with the first file, shown under it, and can be
   copied; a reply to that file quotes it
@@ -115,7 +121,7 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   go to the message in the chat. A tap on a month's name opens a calendar to go straight to any other month or year. A link shows which site it really goes to; nothing is asked of that site until you tap it
 - 🔎 **Search** in all your chats, above the list: contacts by name or number, then messages with what you typed lit up in
   them; a tap opens the chat there. It looks in texts, captions and file names, in Notes, archived and blocked chats
-  too, and in what is said in voice messages written out here (then **All**, **Text** and **Voice** choose where to
+  too, and in what is said in voice messages and videos written out here (then **All**, **Text** and **Voice** choose where to
   look, and a tap also brings the sound to the word found). Type the words or how they begin, in any order: "meet tom" finds "Tomorrow we have a meeting" (but "eeting"
   doesn't). Capitals and accents don't matter, and in Chinese and Japanese any character will do. The messages nearest
   to what you typed come first, however old: whole words, in your order, close together, with the accents you typed;
@@ -516,14 +522,15 @@ says the map is drawn, with a link to the real one.
   asks, so a busy copy of the app can be told apart from others), but not who you send the place to. Its answers are
   kept only in the open tab, so the same search isn't asked twice; searches go at most one a second. Its
   [privacy policy](https://osmfoundation.org/wiki/Privacy_Policy) applies.
-- **Voice messages are written out as text only on your device.** Neither the sound nor the text is ever sent, also
-  not to the person you talk to. What does it is downloaded once you agreed: the engine from the app's own site, and
+- **Voice messages and captions are written out only on your device.** Neither the sound nor the text is ever sent,
+  also not to the person you talk to. What does it is downloaded once you agreed: the engine from the app's own site, and
   its files (which language is spoken, where somebody speaks, and one per language or a few) from
   [Hugging Face](https://huggingface.co/TelegramMessenger/TinyASR). They can see your IP address and which languages
   you download, not a word of your messages; no cookie and no address of the page goes with it. They are asked again
   only when you add a language or look at the list of them. The app checks each file against the fingerprint in their
   list, which finds a damaged download; that the list itself is right, it has to believe. The files and the texts are
-  saved encrypted, like your chats, and "Remove text", "Delete all texts" and the bin beside a language delete them.
+  saved encrypted, like your chats, and "Remove text", "Remove captions", "Delete all texts" and the bin beside a
+  language delete them.
   Their [privacy policy](https://huggingface.co/privacy) applies.
 - **No accounts, analytics, trackers or third-party scripts.**
 
@@ -582,7 +589,7 @@ them, your own profile and your chats (with their pins and reactions). Restore t
   is unlocked. With "no protection", it can also copy your keys from disk. No app can defend against that.
 - **IP addresses.** The other person sees your IP address when the connection is direct. Relays, the STUN server
   and the TURN relay see it too, as any website would, and so does OpenFreeMap with the real map on, Nominatim
-  when you search for an address, and Hugging Face when you download a language for voice messages as text. So do the time
+  when you search for an address, and Hugging Face when you download a language for voice messages as text or captions. So do the time
   services (Cloudflare, jsDelivr's Fastly, G-Core and Cloudflare, and timeapi.io) when the app asks them the time:
   the request carries nothing else. Relays can also see *when* your app is online.
 - **Availability.** If all 4 relays are down or block the app, contacts can't find each other. The manual mode

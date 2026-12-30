@@ -159,8 +159,8 @@ export type Engine = {
   unwritten: (languages: string[], videos: boolean, before: number | null, limit: number) => Promise<UnwrittenRow[]>;
   // How far the writing out of all voice and round video messages is.
   speechCounts: () => Promise<SpeechCount[]>;
-  // How many texts there are in each language, in one chat and in all of them.
-  speechLanguages: (chat: string) => Promise<{ inChat: Record<string, number>; inAll: Record<string, number> }>;
+  // How many texts there are in each language, in one chat or in all of them (null).
+  speechLanguages: (chat: string | null) => Promise<Record<string, number>>;
   mapPieceIds: () => Promise<string[]>;
   mapPiece: (id: string) => Promise<Uint8Array<ArrayBuffer> | null>;
   // The best `limit` messages of all chats that have every word of `typed` (see askedPieces, nearestSaved). Other reads

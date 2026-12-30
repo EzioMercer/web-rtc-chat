@@ -12,14 +12,18 @@ type Options = {
   // Full screen in and out, if it has one, and whether it is on.
   onFull?: () => void;
   full?: boolean;
+  // Shows and hides its captions.
+  onCaptions: () => void;
 };
 
 const FOCUSABLE = 'button, input, [tabindex="0"]';
 
 // The keys of a player, wherever in it the focus is: Space or K plays and pauses, left and right jump, up and down make
-// it louder and quieter, M turns the sound off, F is full screen. Letters by their place on the keyboard, so they are
-// the same keys in every alphabet.
-export const usePlayerKeys = ({ media, alone, onFull, full = false }: Options) => (e: KeyboardEvent<HTMLElement>) => {
+// it louder and quieter, M turns the sound off, C shows the captions, F is full screen. Letters by their place on the
+// keyboard, so they are the same keys in every alphabet.
+export const usePlayerKeys = (
+  { media, alone, onFull, full = false, onCaptions }: Options,
+) => (e: KeyboardEvent<HTMLElement>) => {
   if (!media || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) {
     return;
   }
@@ -39,6 +43,7 @@ export const usePlayerKeys = ({ media, alone, onFull, full = false }: Options) =
     ArrowUp: alone && !slider && (() => louder(VOLUME_STEP)),
     ArrowDown: alone && !slider && (() => louder(-VOLUME_STEP)),
     KeyM: () => toggleMuted(media),
+    KeyC: onCaptions,
     KeyF: onFull,
     // The browser leaves its own full screen by itself.
     Escape: full && !target.ownerDocument.fullscreenElement && onFull,

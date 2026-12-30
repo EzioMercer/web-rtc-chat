@@ -27,4 +27,6 @@ export enum MessageAction {
   // A voice or round video message: writes out what is said in it, or takes that text away (see core/speech).
   ShowText,
   RemoveText,
+  // A video or sound whose captions are written out (they are turned on in its player).
+  RemoveCaptions,
 }

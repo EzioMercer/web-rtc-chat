@@ -29,17 +29,18 @@ const pinActions = (message: Message, pins: Pins | undefined, chat: ChatReach): 
 // failed: it goes again as new); what is on this device can be forwarded (see canForward), from a blocked contact's
 // chat too. A file whose content is on this device (theirs once it came, ours from when it was chosen) opens and
 // downloads first; voice and video messages play. A text, a file's caption or what is said in a voice message, once it
-// is written out (Show text, else Remove text), can be copied. It can be pinned (see pinActions). Any message can start
-// a selection of several (Select), before what holds it back, sends it again or deletes it.
+// is written out (Show text, else Remove text; a video's captions are turned on in its player), can be copied. It can
+// be pinned (see pinActions). Any message can start a selection of several (Select), before what holds it back, sends
+// it again or deletes it.
 const allActions = (message: Message, pins: Pins | undefined, chat: ChatReach): MessageAction[] => {
   const mine = message.from === MessageAuthor.Me;
   const file = message.kind === MessageKind.File ? message : null;
   const opens = file && !file.note && hasContent(file)
     ? [MessageAction.Open, MessageAction.Download]
     : [];
-  const speaks = file?.note && hasContent(file)
-    ? [spokenOf(file) ? MessageAction.RemoveText : MessageAction.ShowText]
-    : [];
+  const speaks = file?.note
+    ? hasContent(file) ? [spokenOf(file) ? MessageAction.RemoveText : MessageAction.ShowText] : []
+    : spokenOf(message) ? [MessageAction.RemoveCaptions] : [];
   const forwards = canForward(message) ? [MessageAction.Forward] : [];
   const edits = canEdit(message) ? [MessageAction.Edit] : [];
   const copies = [

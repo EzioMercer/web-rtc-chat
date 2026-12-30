@@ -139,10 +139,7 @@ export const sqliteEngine = {
         limit,
       }),
       speechCounts: () => ask<SpeechCount[]>({ op: SqliteOp.SpeechCounts }),
-      speechLanguages: async chat => ({
-        inChat: await ask<Record<string, number>>({ op: SqliteOp.SpeechLanguages, chat }),
-        inAll: await ask<Record<string, number>>({ op: SqliteOp.SpeechLanguages, chat: null }),
-      }),
+      speechLanguages: chat => ask<Record<string, number>>({ op: SqliteOp.SpeechLanguages, chat }),
       mapPieceIds: () => ask<string[]>({ op: SqliteOp.MapPieceIds }),
       mapPiece: id => ask<Uint8Array<ArrayBuffer> | null>({ op: SqliteOp.MapPiece, id }),
       search: (typed, scope, limit, signal) => ask<Found[]>({ op: SqliteOp.Search, typed, scope, limit }, signal),

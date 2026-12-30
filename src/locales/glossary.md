@@ -61,6 +61,7 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | animations | Анимация | Анімація | Animacje | Animationen | Animations | Animaciones | Animações | Animazioni |
 | Show text (a voice message's) | Показать текст | Показати текст | Pokaż tekst | Text anzeigen | Afficher le texte | Mostrar texto | Mostrar texto | Mostra testo |
 | Voice to text (the setting) | Голос в текст | Голос у текст | Głos na tekst | Sprache als Text | Voix en texte | Voz a texto | Voz em texto | Voce in testo |
+| Captions (what is said in a video) | Субтитры | Субтитри | Napisy | Untertitel | Sous-titres | Subtítulos | Legendas | Sottotitoli |
 
 | English | tr | az | ja | ko | zh-Hans | hi | bn | ar |
 |---|---|---|---|---|---|---|---|---|
@@ -117,3 +118,4 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | animations | Animasyonlar | Animasiyalar | アニメーション | 애니메이션 | 动画 | एनिमेशन | অ্যানিমেশন | الحركة |
 | Show text (a voice message's) | Metni göster | Mətni göstər | 文字を表示 | 텍스트 보기 | 显示文字 | टेक्स्ट दिखाएँ | লেখা দেখান | إظهار النص |
 | Voice to text (the setting) | Sesten metne | Səsdən mətnə | 音声の文字起こし | 음성을 텍스트로 | 语音转文字 | आवाज़ से टेक्स्ट | কণ্ঠ থেকে লেখা | الصوت إلى نص |
+| Captions (what is said in a video) | Altyazılar | Subtitrlər | 字幕 | 자막 | 字幕 | सबटाइटल | সাবটাইটেল | الترجمة النصية |

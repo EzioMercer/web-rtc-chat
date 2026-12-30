@@ -1,6 +1,6 @@
 import { type RefObject, useRef } from 'react';
+import { begunAt } from '../../../core/speech/begunAt.ts';
 import type { Speech } from '../../../core/speech/types.ts';
-import { wordAt } from '../../../core/speech/wordAt.ts';
 import { useRtl } from '../../../hooks/useRtl.ts';
 import type { Lit } from '../../chat/MessageRow/types.ts';
 import { MessageText } from '../../chat/MessageText/MessageText.tsx';
@@ -22,7 +22,7 @@ type Props = {
 export const SpokenText = ({ ref, speech, lit, position, onWord }: Props) => {
   const rtl = useRtl();
   const pressedBy = useRef('');
-  const word = position === null ? undefined : speech.words[wordAt(speech, position)];
+  const word = position === null ? undefined : speech.words[begunAt(speech.words, position)];
 
   return (
     // By keyboard, the sound's own timeline goes anywhere in it: the words need no stops of their own.

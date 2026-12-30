@@ -3,6 +3,7 @@ import { messageById } from '../../../core/chat/messageById.ts';
 import { spokenOf } from '../../../core/chat/spokenOf.ts';
 import { useT } from '../../../hooks/useT.ts';
 import type { NoteRef } from '../../../store/speech/types.ts';
+import { noteKey } from '../../../store/thunks/speech/noteKey.ts';
 import { showText } from '../../../store/thunks/speech/showText.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { useAppSelector } from '../../../store/useAppSelector.ts';
@@ -20,13 +21,18 @@ type Props = {
 export const LanguagePicker = ({ note, onClose }: Props) => {
   const t = useT();
   const dispatch = useAppDispatch();
-  const message = useAppSelector(state => messageById(chatOf(state.chat, note.chat).messages, note.id));
+  // A video played in its tab may be of a chat that isn't loaded any more.
+  const current = useAppSelector((state) => {
+    const message = messageById(chatOf(state.chat, note.chat).messages, note.id);
+
+    return ((message && spokenOf(message)) ?? state.speech.captions[noteKey(note)]?.speech)?.language;
+  });
 
   return (
     <Dialog title={t('speech.chooseLanguage')} onClose={onClose}>
       <p className={styles.note}>{t('speech.chooseText')}</p>
       <LanguageList
-        current={message && spokenOf(message)?.language}
+        current={current}
         onChoose={({ code }) => {
           onClose();
           void dispatch(showText(note, { language: code, download: true }));

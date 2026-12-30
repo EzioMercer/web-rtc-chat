@@ -1,3 +1,4 @@
+import { begunAt } from '../../src/core/speech/begunAt.ts';
 import { describe, expect, it } from 'vitest';
 import { HELPER_FILES, LANGUAGE_FILE, VOICE_FILE } from '../../src/core/speech/config.ts';
 import { guessLanguage } from '../../src/core/speech/guessLanguage.ts';
@@ -12,7 +13,6 @@ import { tuneWorkers } from '../../src/core/speech/tuneWorkers.ts';
 import type { SpeechModel } from '../../src/core/speech/types.ts';
 import { unpackSpeech } from '../../src/core/speech/unpackSpeech.ts';
 import { usualLanguages } from '../../src/core/speech/usualLanguages.ts';
-import { wordAt } from '../../src/core/speech/wordAt.ts';
 import { workerLimit } from '../../src/core/speech/workerLimit.ts';
 
 const HASH = 'a'.repeat(64);
@@ -56,9 +56,9 @@ describe('a text and its words', () => {
   });
 
   it('says which word is being said', () => {
-    expect([0, 499, 500, 999, 1_000, 2_500, 3_000, 9_999].map(ms => wordAt(SPEECH, ms)))
+    expect([0, 499, 500, 999, 1_000, 2_500, 3_000, 9_999].map(ms => begunAt(SPEECH.words, ms)))
       .toEqual([-1, -1, 0, 0, 1, 1, 2, 2]);
-    expect(wordAt(toSpeech('en', []), 5)).toBe(-1);
+    expect(begunAt([], 5)).toBe(-1);
   });
 
   it('goes from words to their time and back', () => {

@@ -31,7 +31,12 @@ const show = async (tab: Window, chat: string, file: FileMessage, type: string) 
   } else if (playable) {
     const { playInTab } = await playerFile.load();
 
-    await playInTab(tab, { name: file.name, url, sound: type.startsWith('audio/') });
+    await playInTab(tab, {
+      name: file.name,
+      url,
+      sound: type.startsWith('audio/'),
+      note: { chat, id: file.id, tab: true },
+    });
   } else {
     tab.location.href = url;
   }

@@ -1,3 +1,4 @@
+import type { Span } from '../search/types.ts';
 import type { SpeechState } from './SpeechState.ts';
 
 // A word as the engine gives it: when it is said (seconds), and whether it goes on from the one before it without a
@@ -9,6 +10,21 @@ export type TimeRange = { from: number; to: number };
 
 // A word of a text written out: where it stands there (in UTF-16 units) and when it is said.
 export type SpokenWord = TimeRange & { at: number; length: number };
+
+// A part of a text shown while it is said, and a moment longer: a caption of a video.
+export type Caption = TimeRange & Span;
+
+// A stretch of a sound to be written out: where it begins (seconds), and what reads it, SPEECH_RATE samples a second,
+// each channel on its own.
+export type SoundPiece = { from: number; read: () => Promise<Float32Array<ArrayBuffer>[]> };
+
+// A stretch of a sound written out without a break: its first piece, its last, and what is said in it, by the time of
+// the whole sound. `closed`: the engine has given all its words.
+export type Run = { from: number; last: number; words: HeardWord[]; closed: boolean };
+
+// How far the writing out of a sound is, to go on with it later: its language (null: not heard yet), the pieces that
+// are done, and those of them nobody speaks in.
+export type Begun = { language: string | null; runs: Run[]; done: Set<number>; silent: number[] };
 
 // What is said in a sound, written out on this device. The words are in the order of the text and of the time.
 export type Speech = { language: string; text: string; words: SpokenWord[] };

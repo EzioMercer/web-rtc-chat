@@ -7,13 +7,17 @@ import { data } from '../../../core/storage/data.ts';
 import { ChangeType } from '../../../core/storage/engineTypes.ts';
 import { speechWritten } from '../../chat/chatSlice.ts';
 import { speechChosen } from '../../settings/settingsSlice.ts';
-import { textsChanged } from '../../speech/speechSlice.ts';
+import { captionsCleared, textsChanged } from '../../speech/speechSlice.ts';
 import type { AppThunk } from '../../store.ts';
+import { filmWritings } from './filmWritings.ts';
 
-// Deletes the texts of all voice messages, and stops writing them out by itself: else they would all come back at once.
+// Deletes the texts of all voice messages, and all captions, and stops writing them out by itself: else they would all
+// come back at once.
 export const deleteTexts = (): AppThunk<Promise<void>> => async (dispatch, getState) => {
   dispatch(speechChosen({ writeOut: WriteOut.Off }));
   speechPool.stopIdleWork();
+  filmWritings.controls.forEach(control => control.abort());
+  filmWritings.begun.clear();
 
   if (isSaving()) {
     await data.write([{ type: ChangeType.ClearSpeech }]);
@@ -26,5 +30,6 @@ export const deleteTexts = (): AppThunk<Promise<void>> => async (dispatch, getSt
     )),
     speech: null,
   }));
+  dispatch(captionsCleared());
   dispatch(textsChanged());
 };

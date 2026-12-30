@@ -124,6 +124,7 @@ export const useMessageActions = (key: string, reach: ChatReach, pins: Pins | un
         break;
       case MessageAction.ShowText:
       case MessageAction.RemoveText:
+      case MessageAction.RemoveCaptions:
         speak(id, action === MessageAction.ShowText).catch((err: unknown) => {
           console.warn('The text of a voice message could not be shown or removed', err);
         });

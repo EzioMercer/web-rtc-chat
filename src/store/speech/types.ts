@@ -1,8 +1,8 @@
 import type { TextRef } from '../../core/i18n/types.ts';
-import type { ModelList } from '../../core/speech/types.ts';
+import type { ModelList, Speech, TimeRange } from '../../core/speech/types.ts';
 
-// A message with a sound, in its chat.
-export type NoteRef = { chat: string; id: string };
+// A message with a sound, in its chat. `tab`: asked about in the tab it is played in, where its windows open then.
+export type NoteRef = { chat: string; id: string; tab?: boolean };
 
 // What is being done for a message's text.
 export enum SpeechStep {
@@ -10,6 +10,8 @@ export enum SpeechStep {
   Downloading,
   // It is being written out, or waits for that.
   Writing,
+  // A film's goes on once the call is over.
+  AfterCall,
 }
 
 // `part`: how much of it is done (0 to 1).
@@ -19,7 +21,11 @@ export type SpeechWork = { step: SpeechStep; part: number };
 // yet), or it failed.
 export type SpeechTrouble = { missing: string } | { error: TextRef };
 
-// The text of what is said in voice messages (see core/speech). Not saved.
+// The captions of a video or sound file, once turned on: its text, if there is one yet. `written`: while that still
+// grows, the stretches of the sound it is of.
+export type CaptionsState = { speech: Speech | null; written?: TimeRange[] };
+
+// The text of what is said in voice messages, and in videos and sound files (see core/speech). Not saved.
 export type SpeechState = {
   // The speech engine's files on this device, with their sizes, by name; null: not looked yet.
   here: Record<string, number> | null;
@@ -30,6 +36,8 @@ export type SpeechState = {
   // By message (see memoryFileKey).
   work: Record<string, SpeechWork>;
   trouble: Record<string, SpeechTrouble>;
+  // Whose captions are on, by message.
+  captions: Record<string, CaptionsState>;
   // The message whose text needs the first download, which the user is asked about.
   asked: NoteRef | null;
   // The message whose language is being chosen.
