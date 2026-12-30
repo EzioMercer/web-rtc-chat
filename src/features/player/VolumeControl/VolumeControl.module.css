@@ -1,0 +1,31 @@
+.volume {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Louder to the right in every language, like the timeline. */
+.slider {
+  direction: ltr;
+  width: 0;
+  height: 1.75rem;
+  margin: 0;
+  opacity: 0;
+  accent-color: var(--line-color, currentColor);
+  cursor: pointer;
+  transition: width var(--motion-fast), opacity var(--motion-fast);
+}
+
+@media (hover: hover) {
+  .volume:hover .slider,
+  .volume:has(:focus-visible) .slider {
+    width: 4rem;
+    margin-inline-start: var(--space-s);
+    opacity: 1;
+  }
+}
+
+@media (hover: none) {
+  .slider {
+    display: none;
+  }
+}

@@ -1,0 +1,46 @@
+.player {
+  --line-color: var(--text-accent);
+
+  display: flex;
+  align-items: center;
+  width: 300px;
+  max-width: 100%;
+  user-select: none;
+}
+
+.play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--size-tap);
+  height: var(--size-tap);
+  margin-inline-end: var(--space-m);
+  padding: 0 0 0 1px;
+  border: none;
+  border-radius: 50%;
+  background: var(--fill-mark);
+  color: var(--text-on-fill);
+  cursor: pointer;
+}
+
+.play:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.time {
+  color: var(--text-soft);
+}
+
+.failed {
+  color: var(--text-danger);
+  font-size: var(--font-xs);
+}

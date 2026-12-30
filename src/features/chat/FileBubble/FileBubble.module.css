@@ -23,9 +23,12 @@
   object-fit: cover;
 }
 
-.audio {
-  width: 260px;
+/* As big as the player that comes here (see SoundPlayer). */
+.sound {
+  width: 300px;
   max-width: 100%;
+  height: calc(1.75rem + 1.5 * var(--font-xs));
+  min-height: var(--size-tap);
 }
 
 .info {

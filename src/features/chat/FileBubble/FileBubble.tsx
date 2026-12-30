@@ -1,7 +1,10 @@
 import { type MouseEvent, type ReactNode, useState } from 'react';
 import { type FileMessage, FileStatus, MessageAuthor } from '../../../core/chat/types.ts';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
+import { Later } from '../../../ui/Later/Later.tsx';
+import { PartBoundary } from '../../../ui/PartBoundary/PartBoundary.tsx';
 import { Picture } from '../../../ui/Picture/Picture.tsx';
+import { playerFile } from '../../player/playerFile.ts';
 import { VideoNoteBubble } from '../../recording/VideoNoteBubble/VideoNoteBubble.tsx';
 import { VoiceBubble } from '../../recording/VoiceBubble/VoiceBubble.tsx';
 import { parseFrame } from '../../../core/chat/parseFrame.ts';
@@ -27,13 +30,11 @@ type Props = {
   room: ReactNode;
 };
 
-// Playing a video or audio stays there: the bubble's own tap opens its menu (see useRowPress).
-const keepTap = (e: MouseEvent) => e.stopPropagation();
-
-// Voice and video messages have their own player; files get an inline preview for images, video and audio. Tapping
-// the file (its icon, name or picture) opens it (see openFile); the rest of the bubble opens its menu, which can also
-// download it. A very long name is cut in the middle, with Show more under it for the whole name (not kept, like a
-// long text's). A saved file with something to show is opened from storage near the screen (see useFileUrl).
+// Voice and video messages have their own player, video and sound files another (see features/player), images are
+// shown. Tapping the file (its icon, name or picture) opens it (see openFile); the rest of the bubble opens its menu,
+// which can also download it. A very long name is cut in the middle, with Show more under it for the whole name (not
+// kept, like a long text's). A saved file with something to show is opened from storage near the screen (see
+// useFileUrl).
 export const FileBubble = ({ chat, file: message, room }: Props) => {
   const t = useT();
   const dispatch = useAppDispatch();
@@ -90,23 +91,17 @@ export const FileBubble = ({ chat, file: message, room }: Props) => {
     }
 
     if (kind === Preview.Video) {
+      const box = <div className={styles.media} style={place} />;
+
       return url
         ? (
-            <video
-              className={styles.media}
-              style={place}
-              src={url}
-              aria-label={name}
-              controls
-              playsInline
-              // Firefox (162 too) stays at the start of many videos that read only their beginning before Play. One
-              // read as it is played (see openFileUrl) is only begun: many near the screen would be read far ahead.
-              preload={url.startsWith('blob:') ? 'auto' : 'metadata'}
-              onClick={keepTap}
-              onLoadedMetadata={e => sized(e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
-            />
+            <PartBoundary of={url}>
+              <Later file={playerFile} wait={box}>
+                {({ VideoPlayer }) => <VideoPlayer url={url} name={name} place={place || undefined} onSize={sized} />}
+              </Later>
+            </PartBoundary>
           )
-        : <div className={styles.media} style={place} />;
+        : box;
     }
 
     return null;
@@ -132,16 +127,11 @@ export const FileBubble = ({ chat, file: message, room }: Props) => {
     <div ref={ref} className={styles.file}>
       {preview()}
       {kind === Preview.Audio && openable && (
-        // Another one once it is read: the browser would keep playing the old address.
-        <audio
-          key={url}
-          className={styles.audio}
-          src={url ?? undefined}
-          aria-label={name}
-          controls
-          inert={!url}
-          onClick={keepTap}
-        />
+        <PartBoundary>
+          <Later file={playerFile} wait={<div className={styles.sound} />}>
+            {({ SoundPlayer }) => <SoundPlayer url={url} name={name} />}
+          </Later>
+        </PartBoundary>
       )}
       <div className={styles.info}>
         {openable

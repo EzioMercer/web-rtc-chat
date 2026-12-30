@@ -177,6 +177,13 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   an Android phone: a tap on the file opens a picture, video (an iPhone's .mov too), sound or PDF in a new tab and
   downloads anything else (HTML and SVG never run) and a video that can't be played, a tap beside it, the right button or a long press opens the menu (Open, Download, Reply, Forward,
   Delete), playing a video doesn't; screenshots.
+- `scripts/e2e-player.mjs`: the player for video and sound files. `works` (Chromium, Firefox, WebKit): by click, button
+  and keys, the timeline pressed, dragged and by arrows, the frame pointed at (over the dot, or the mouse's mark),
+  volume, speed, one heard at a time, full screen (WebKit: our own over the window), no menu or reaction of the
+  message's from it, one that can't be played;
+  `tab`: in its tab, also after a reload; `phone`: by finger; `drawn`: every state and look as screenshots, and whether
+  its buttons are big enough and clear of each other. Its files: `lib/makeFilm.mjs`, `lib/makeWav.mjs`,
+  `lib/putFiles.mjs` (into a chat without a sender).
 - `scripts/e2e-previews.mjs`: what files show in a chat. `read` (Chromium, Firefox, WebKit; saved, after a reload): a
   picture and a sound read only near the screen, let go of far from it with their place kept, read again on the way
   back, one being played or stopped halfway kept; a zip and a PDF never read for being on screen, one whose content is

@@ -14,8 +14,8 @@
 //   fed from that port, one piece per pull.
 // - Plays a big saved video or sound without all of it in memory: the page gives it an address, saved-file/<id> (see
 //   src/core/worker/giveAddress.ts), the player asks that address for the parts it needs, and this gets their pieces
-//   from the page, which decrypts them one by one. Nothing about it is kept here, so the browser may stop this worker
-//   at any time.
+//   from the page, which decrypts them one by one. A tab that goes there gets an empty page, which the app draws its
+//   player in. Nothing about it is kept here, so the browser may stop this worker at any time.
 // - Hears a tap on a notification the page has shown (see src/core/notifications/), and brings the app to the front.
 
 // The app's files, relative to this worker, each language's files by its code, and the build they belong to: its name
@@ -500,6 +500,11 @@ self.addEventListener('fetch', (event) => {
 
     downloads.delete(id);
     event.respondWith(download ? downloaded(download) : new Response(null, { status: 404 }));
+  } else if (kind === 'saved-file' && request.mode === 'navigate') {
+    // A tab for it: an empty page, which the app draws its player in (see src/features/player/playInTab.tsx).
+    event.respondWith(new Response('<!doctype html><meta charset="utf-8">', {
+      headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
+    }));
   } else if (kind === 'saved-file') {
     event.respondWith(savedFile(id, request.headers.get('range')));
   } else if (FILES && isAppFile(request)) {

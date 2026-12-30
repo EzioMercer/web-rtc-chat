@@ -16,18 +16,10 @@ Only open items. Everything done is described in the README.
   Safari) takes them from memory. An MP4, MOV and WebM played and jumped that way in Firefox, with nothing on the disk
   (from an address Firefox puts all of it there, unencrypted), and in WebKit. What stays whole: what can't be repacked
   (AVI, WAV) and codecs the browser doesn't take that way.
-  - In Safari a video filmed upright lies on its side that way (WebKit doesn't read its turn): turned by us in the
-    chat, but probably not in the iPhone's own full screen, so those are better whole. Try it on a real iPhone.
+  - In Safari a video filmed upright lies on its side that way (WebKit doesn't read its turn): our player would have to
+    turn it. Its full screen is our own on an iPhone, so it could there too. Try it on a real iPhone.
   - Safari gives its player a folder on the disk for any address, a `blob:` too, so for today's way as well: look on a
     Mac at what ends up there.
-- [ ] A player of our own for video and sound files, in the chat and in their tab, instead of the browser's (voice and
-  round video messages have ours already).
-  - A small picture of the frame above the timeline while pointing at it or dragging (the browsers' players show it only
-    in the big picture, while dragging), read from the saved pieces as it is needed.
-  - Videos filmed upright turned by us, so they could play piece by piece in Safari too (see above), with a full screen
-    of our own that fills the app's window, as the iPhone's would probably show them on their side. Try it on a real
-    iPhone first.
-  - Everything the browser's has: play, timeline, volume, full screen, by keyboard and for screen readers too.
 - [ ] Link previews, if free: a server would fetch the page (and see the link). The sender makes the preview and sends
   it, so the receiver's browser never visits the site.
 - [ ] Threads: a message's replies on their own (each message already lists them, `replies`).

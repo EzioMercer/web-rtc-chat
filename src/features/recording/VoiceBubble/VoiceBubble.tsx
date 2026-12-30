@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { playOne } from '../../../core/media/playOne.ts';
 import { type FileMessage, FileStatus } from '../../../core/chat/types.ts';
+import { PlayMark } from '../../../ui/PlayMark/PlayMark.tsx';
 import { cx } from '../../../utils/cx.ts';
 import styles from './VoiceBubble.module.css';
 import { useT } from '../../../hooks/useT.ts';
@@ -145,9 +146,7 @@ export const VoiceBubble = ({ chat, file, room }: Props) => {
         aria-label={t(playing ? 'voice.pause' : 'voice.play')}
         onClick={toggle}
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d={playing ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4l14 8-14 8z'} />
-        </svg>
+        <PlayMark playing={playing} />
       </button>
       <div className={styles.body}>
         <div

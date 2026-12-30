@@ -40,11 +40,12 @@ export const Menu = ({ label, anchor, at, end = false, onClose, children }: Prop
     menu.style.maxHeight = '';
 
     const box = to.getBoundingClientRect();
-    const { offsetLeft: left, offsetTop: top, width, height } = window.visualViewport ?? {
+    const view = menu.ownerDocument.defaultView ?? window;
+    const { offsetLeft: left, offsetTop: top, width, height } = view.visualViewport ?? {
       offsetLeft: 0,
       offsetTop: 0,
-      width: window.innerWidth,
-      height: window.innerHeight,
+      width: view.innerWidth,
+      height: view.innerHeight,
     };
     const spot = placeMenu({
       anchor: box,
@@ -61,11 +62,13 @@ export const Menu = ({ label, anchor, at, end = false, onClose, children }: Prop
 
   useLayoutEffect(() => {
     const menu = ref.current;
-    const before = document.activeElement;
 
     if (!menu) {
       return undefined;
     }
+
+    const page = menu.ownerDocument;
+    const before = page.activeElement;
 
     menu.showPopover();
     place();
@@ -76,7 +79,7 @@ export const Menu = ({ label, anchor, at, end = false, onClose, children }: Prop
     (items.find(item => !item.closest('[role="group"]')) ?? items[0])?.focus({ preventScroll: true });
 
     return () => {
-      if (menu.contains(document.activeElement)) {
+      if (menu.contains(page.activeElement)) {
         giveFocusBack(before);
       }
 
@@ -93,6 +96,10 @@ export const Menu = ({ label, anchor, at, end = false, onClose, children }: Prop
   });
 
   useEffect(() => {
+    // Its own page: a player's menu can be in another tab.
+    const page = ref.current?.ownerDocument ?? document;
+    const view = page.defaultView ?? window;
+
     // Before anything on the page can stop it.
     const onDown = (e: PointerEvent) => pressed(e);
 
@@ -102,16 +109,16 @@ export const Menu = ({ label, anchor, at, end = false, onClose, children }: Prop
       }
     };
 
-    document.addEventListener('pointerdown', onDown, true);
-    document.addEventListener('scroll', onMove, true);
-    window.visualViewport?.addEventListener('resize', onMove);
-    window.addEventListener('resize', onMove);
+    page.addEventListener('pointerdown', onDown, true);
+    page.addEventListener('scroll', onMove, true);
+    view.visualViewport?.addEventListener('resize', onMove);
+    view.addEventListener('resize', onMove);
 
     return () => {
-      document.removeEventListener('pointerdown', onDown, true);
-      document.removeEventListener('scroll', onMove, true);
-      window.visualViewport?.removeEventListener('resize', onMove);
-      window.removeEventListener('resize', onMove);
+      page.removeEventListener('pointerdown', onDown, true);
+      page.removeEventListener('scroll', onMove, true);
+      view.visualViewport?.removeEventListener('resize', onMove);
+      view.removeEventListener('resize', onMove);
     };
   }, []);
 
@@ -131,7 +138,7 @@ export const Menu = ({ label, anchor, at, end = false, onClose, children }: Prop
     }
 
     const items = itemsOf(e.currentTarget);
-    const from = items.indexOf(document.activeElement as HTMLElement);
+    const from = items.indexOf(e.currentTarget.ownerDocument.activeElement as HTMLElement);
     const letter = e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey;
     let next: number | null;
 

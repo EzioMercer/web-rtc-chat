@@ -126,6 +126,15 @@ describe('a big saved video at an address of its own', () => {
     expect(read).toEqual([0, 1, 2, 3]);
   });
 
+  it('gives a tab that goes there an empty page, for our player to be drawn in', async () => {
+    const answer = await worker.ask(give().url, {}, 'navigate');
+
+    expect(answer?.status).toBe(200);
+    expect(answer?.headers.get('Content-Type')).toBe('text/html; charset=utf-8');
+    expect(await answer!.text()).toBe('<!doctype html><meta charset="utf-8">');
+    expect(read).toEqual([]);
+  });
+
   // Browsers stop an idle one after half a minute or so, and start it again when it is needed.
   it('is there for a worker started later too', async () => {
     const later = startWorker(event => listeners.forEach(hear => hear(event)));

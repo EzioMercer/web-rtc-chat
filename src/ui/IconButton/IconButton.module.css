@@ -98,6 +98,14 @@
   opacity: 0.4;
 }
 
+/* On a dark see-through bar over a video: white whatever the theme. */
+.media {
+  --back: transparent;
+  --back-hover: var(--media-cover);
+
+  color: var(--media-text);
+}
+
 /* Turned off: the other way round, so it stands out. */
 .off {
   --back: var(--text-main);

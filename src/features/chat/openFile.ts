@@ -1,9 +1,9 @@
 import { openFileUrl } from '../../core/history/openFileUrl.ts';
 import type { FileMessage } from '../../core/chat/types.ts';
 import { playableType } from '../../core/media/playableType.ts';
+import { playerFile } from '../player/playerFile.ts';
 import { canPlay } from './canPlay.ts';
 import { downloadFile } from './downloadFile.ts';
-import { playInTab } from './playInTab.ts';
 import { tabType } from './tabType.ts';
 import { viewableType } from './viewableType.ts';
 
@@ -28,10 +28,11 @@ const show = async (tab: Window, chat: string, file: FileMessage, type: string) 
   if (playable && !await canPlay(url)) {
     tab.close();
     download(chat, file);
-  } else if (playable && url.startsWith('blob:')) {
-    playInTab(tab, { name: file.name, url, sound: type.startsWith('audio/') });
+  } else if (playable) {
+    const { playInTab } = await playerFile.load();
+
+    await playInTab(tab, { name: file.name, url, sound: type.startsWith('audio/') });
   } else {
-    // A video read as it is played too: only a tab at its address gets it from the service worker (see giveAddress).
     tab.location.href = url;
   }
 };

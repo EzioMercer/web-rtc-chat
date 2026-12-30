@@ -1,0 +1,8 @@
+.time {
+  /* Where it is, then how long it is, in every language, as on the timeline. */
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-size: var(--font-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

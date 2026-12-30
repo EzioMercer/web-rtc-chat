@@ -1,22 +1,7 @@
-import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { filmPage } from './filmPage.mjs';
 
-const LIBRARY = join(import.meta.dirname, '../../node_modules/mediabunny/dist/bundles/mediabunny.min.mjs');
 const PLACE = '+40.4093+049.8671/';
-// Nobody answers there: only this page is asked for.
-const HERE = 'http://localhost/film/';
-
-// Browsers give their encoder only to pages like this one, not to an empty one.
-const openPage = async (browser) => {
-  const page = await browser.newPage();
-
-  await page.route(`${HERE}**`, route => (route.request().url() === HERE
-    ? route.fulfill({ contentType: 'text/html', body: '<!doctype html>' })
-    : route.fulfill({ contentType: 'text/javascript', path: LIBRARY })));
-  await page.goto(HERE);
-
-  return page;
-};
 
 // A video as a phone makes it, for the Send files window: 1920 × 1080, red on its left half and blue on its right, with
 // something moving and a sound, filmed with the phone held upright (it says to turn it a quarter, so its left is on
@@ -24,7 +9,7 @@ const openPage = async (browser) => {
 // big as `bytes`, whatever its pictures took: the rest is empty.
 export const makeVideo = async (name, { seconds = 3, bytes = 5 * 1024 * 1024 } = {}) => {
   const browser = await chromium.launch();
-  const page = await openPage(browser);
+  const page = await filmPage(browser);
   const base64 = await page.evaluate(async ({ seconds, place }) => {
     const {
       AudioBufferSource,

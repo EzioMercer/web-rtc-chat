@@ -281,7 +281,7 @@ const watch = (page, name) => page.evaluate((wanted) => {
 
   const look = () => {
     const bubbles = [...region.querySelectorAll('[data-id]')].filter(el => el.textContent.includes(wanted));
-    const place = bubbles[0]?.querySelector('[class*="_media_"]');
+    const place = bubbles[0]?.querySelector('[data-player], [class*="_media_"]');
     const last = [...region.querySelectorAll(':scope > section')].at(-1);
     const room = parseFloat(getComputedStyle(region).paddingBottom);
 

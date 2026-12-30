@@ -13,6 +13,14 @@ type Opened = { url: string | null; error: FileError | null };
 
 const CLOSED: Opened = { url: null, error: null };
 
+// One that never played was moved on if it is further than this (seconds): an iPhone's player waits a moment after the
+// start (see VideoPlayer).
+const BEGUN = 0.01;
+
+const stoppedHalfway = ({ currentTime, played, ended }: HTMLMediaElement) => (
+  !ended && currentTime > (played.length ? 0 : BEGUN)
+);
+
 // Something in the bubble is playing, was stopped halfway or shows in a small window over others, or the keyboard is
 // on it. A round video message's silent loop doesn't count: it starts again by itself.
 const inUse = (element: HTMLElement) => {
@@ -21,7 +29,7 @@ const inUse = (element: HTMLElement) => {
   return element.contains(document.activeElement) || (
     player !== null
     && !(player.loop && player.muted)
-    && (!player.paused || (player.currentTime > 0 && !player.ended) || document.pictureInPictureElement === player)
+    && (!player.paused || stoppedHalfway(player) || document.pictureInPictureElement === player)
   );
 };
 

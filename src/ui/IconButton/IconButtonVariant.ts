@@ -6,6 +6,8 @@ export enum IconButtonVariant {
   Neutral = 'neutral',
   // Over what scrolls under it (a chat's messages).
   Floating = 'floating',
+  // Over a picture or a video, or a bar on it.
+  Media = 'media',
   Off = 'off',
   Danger = 'danger',
   Success = 'success',

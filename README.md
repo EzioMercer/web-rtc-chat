@@ -23,6 +23,10 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   in a new tab, anything else is downloaded, also a video your browser can't play (a received web page or SVG picture
   never runs inside the app). A tap beside it, on the bubble, opens its menu: Open, Download, Reply, Forward, Delete.
   A very long file name is cut in the middle, so its end and type still show
+- ▶️ **A player for videos and sound**, the same in every browser, in the chat and in a tab of its own: a small picture
+  of the moment above the timeline while you point at it or drag, the speed from half to double, the volume, full
+  screen, and the browser's small window over your other programs where it has one. By keyboard too: Space, the
+  arrows, M for the sound, F for full screen
 - 💬 **Captions**: files chosen, pasted or dropped show in a window first, where any can be left out and a caption
   written (what you had typed already is in it). The caption goes with the first file, shown under it, and can be
   copied; a reply to that file quotes it

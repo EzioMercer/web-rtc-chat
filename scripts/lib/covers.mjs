@@ -21,7 +21,7 @@ const COVERS = {
   'src/core/download/': 'backup big-files',
   'src/core/emoji/': 'reaction profile',
   'src/core/failure/': 'failed',
-  'src/core/floating/': 'floating',
+  'src/core/floating/': 'floating player',
   'src/core/format/': 'formats time unread pages',
   'src/core/i18n/': 'language formats',
   'src/core/loading/': 'failed',
@@ -59,6 +59,7 @@ const COVERS = {
   'src/features/manual/': 'media batches dialog a11y',
   'src/features/notes/': 'notes a11y',
   'src/features/notifications/': 'a11y notifications snooze unread',
+  'src/features/player/': 'player file-open big-files a11y',
   'src/features/recording/': 'contact-page media notes forward',
   'src/features/search/': 'search a11y',
   'src/features/settings/': 'a11y backup color-file delete-everyone formats known-files language map '
@@ -70,7 +71,7 @@ const COVERS = {
   'src/features/chat/ChatHeader/': 'contact-page last-connected elsewhere notes a11y',
   'src/features/chat/DateDialog/': 'pages contact-page a11y',
   'src/features/chat/EditBar/': 'edit',
-  'src/features/chat/FileBubble/': 'previews file-open big-files caption contact-page long-text theme notes '
+  'src/features/chat/FileBubble/': 'player previews file-open big-files caption contact-page long-text theme notes '
     + 'performance smaller',
   'src/features/chat/ForwardDialog/': 'forward notes pick',
   'src/features/chat/PickBar/': 'pick delete-everyone',
@@ -119,7 +120,7 @@ const COVERS = {
   'src/ui/FailureHelp/': 'failed',
   'src/ui/Later/': 'failed',
   'src/ui/LaterWindow/': 'failed dialog',
-  'src/ui/Menu/': 'a11y archive file-open pin reaction',
+  'src/ui/Menu/': 'player a11y archive file-open pin reaction',
   'src/ui/PartBoundary/': 'failed',
   'src/ui/PartFailed/': 'failed',
   'src/ui/QrCode/': 'qr real-relays',

@@ -122,7 +122,7 @@ const FILE_MENU = 'Open,Download,Reply,Forward,Pin,Select,Delete';
 
 // What a tab shows: its address and type, or the player in it and what that has read of the file.
 const shownIn = tab => tab.evaluate(() => {
-  const player = document.querySelector('body[style] > :is(video, audio)');
+  const player = document.querySelector('[data-player] :is(video, audio)');
 
   return player
     ? { player: player.tagName, seconds: player.readyState && player.duration, title: document.title }
@@ -294,7 +294,8 @@ const computer = async (type) => {
 
   check('Reply starts a reply', replying === 'p.notes.txt');
 
-  await bubbleOf(page, 'clip.mp4').locator('video').click();
+  // Beside its play button.
+  await bubbleOf(page, 'clip.mp4').locator('video').click({ position: { x: 12, y: 12 } });
   // A tap's menu waits for a second tap first (see doubleTaps).
   await pause(700);
   check('playing a video doesn\'t open the menu', await page.getByRole('menu').count() === 0);

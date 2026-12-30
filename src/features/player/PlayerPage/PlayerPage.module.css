@@ -1,0 +1,27 @@
+.page {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-xl);
+  background: var(--surface-app);
+  color: var(--text-main);
+}
+
+.sound {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+  width: min(36rem, 100%);
+}
+
+.sound > [data-player] {
+  width: 100%;
+}
+
+.name {
+  margin: 0;
+  font-size: var(--font-xl);
+  overflow-wrap: anywhere;
+}

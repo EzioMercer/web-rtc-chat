@@ -1,0 +1,7 @@
+.frame {
+  display: block;
+  border: 1px solid var(--media-text);
+  border-radius: var(--radius-xs);
+  background: var(--media-back);
+  object-fit: cover;
+}

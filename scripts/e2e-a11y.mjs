@@ -14,6 +14,9 @@ import { shot } from './lib/shot.mjs';
 import { run } from './lib/run.mjs';
 import { newUser } from './lib/newUser.mjs';
 import { openApp } from './lib/openApp.mjs';
+import { makeFilm } from './lib/makeFilm.mjs';
+import { makeWav } from './lib/makeWav.mjs';
+import { putFiles } from './lib/putFiles.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
@@ -740,6 +743,44 @@ const screens = (type, scanScreens) => {
   return scanScreens(type);
 };
 
+// A video's and a sound's player in the chat: before Play, moved on, its menu, full screen.
+const playerScreens = async (type) => {
+  const { browser, page } = await open(type);
+  const size = { width: 640, height: 360 };
+
+  await seed(page);
+  await putFiles(page, 'anna', [
+    { ...await makeFilm('film.mp4', { ...size, seconds: 20 }), frame: size },
+    makeWav('song.wav'),
+  ]);
+
+  const film = page.getByRole('group', { name: 'film.mp4', exact: true });
+  const song = page.getByRole('group', { name: 'song.wav', exact: true });
+
+  const read = player => waitFor('the player ready', 15, () => player.locator('video, audio')
+    .evaluate(media => media.readyState >= 2 && media.duration > 0));
+
+  await film.waitFor();
+  await read(film);
+  await read(song);
+  await scan(page, 'Player');
+
+  for (const [player, name] of [[film, 'a video'], [song, 'a sound']]) {
+    await player.locator('video, audio').evaluate((media) => {
+      media.currentTime = 8;
+    });
+    await player.getByRole('button', { name: 'More' }).click();
+    await page.getByRole('menu').waitFor();
+    await scan(page, `Player: the menu of ${name}`);
+    await closeAll(page);
+  }
+
+  await film.getByRole('button', { name: 'Full screen' }).click();
+  await film.getByRole('button', { name: 'Exit full screen' }).waitFor();
+  await scan(page, 'Player: full screen');
+  await browser.close();
+};
+
 await runParts({
   'keyboard chromium': () => keyboard(chromium),
   'keyboard firefox': () => keyboard(firefox),
@@ -755,6 +796,9 @@ await runParts({
   'screens windows chromium': () => screens(chromium, windowScreens),
   'screens windows firefox': () => screens(firefox, windowScreens),
   'screens windows webkit': () => screens(webkit, windowScreens),
+  'screens player chromium': () => screens(chromium, playerScreens),
+  'screens player firefox': () => screens(firefox, playerScreens),
+  'screens player webkit': () => screens(webkit, playerScreens),
   'screens chats chromium': () => screens(chromium, chatScreens),
   'screens chats firefox': () => screens(firefox, chatScreens),
   'screens chats webkit': () => screens(webkit, chatScreens),

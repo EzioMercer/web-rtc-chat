@@ -1,12 +1,8 @@
-let playing: HTMLMediaElement | null = null;
+import { silenceOthers } from './silenceOthers.ts';
 
-// Only one voice or video message plays at a time: starting one pauses the other.
+// Plays it alone: what was heard before pauses.
 export const playOne = (media: HTMLMediaElement) => {
-  if (playing && playing !== media) {
-    playing.pause();
-  }
-
-  playing = media;
+  silenceOthers(media);
 
   return media.play();
 };
