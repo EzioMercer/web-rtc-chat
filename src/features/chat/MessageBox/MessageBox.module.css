@@ -1,25 +1,43 @@
+/* The text and its unseen placeholder in the same place: the higher one says how high it is. */
 .box {
+  display: grid;
   flex: 1;
   min-width: 0;
-  background: var(--surface-field);
+}
+
+.box::after {
+  content: attr(data-placeholder);
+  visibility: hidden;
+  overflow: hidden;
+  white-space: pre-wrap;
+}
+
+.text,
+.box::after {
+  grid-area: 1 / 1;
+  min-width: 0;
   border: 1px solid var(--stroke-control);
-  border-radius: var(--radius-xl);
   padding: var(--space-m) var(--space-xl);
-  /* One line to start; it grows with the text, up to about six lines. The component does it where field-sizing isn't
-     known. The most it can be: six lines, the padding, the border, and a pixel for what rounding takes, or six lines
-     would scroll. */
-  field-sizing: content;
+  /* Six lines, the padding, the border, and a pixel for what rounding takes, or six lines would scroll. */
   max-height: calc(6lh + 2 * var(--space-m) + 3px);
+}
+
+.text {
+  width: 100%;
+  background: var(--surface-field);
+  border-radius: var(--radius-xl);
+  /* One line to start; it grows with the text. The component does it where this isn't known. */
+  field-sizing: content;
   overflow-y: auto;
   resize: none;
   transition: border-color var(--motion-fast);
 }
 
-.box:focus {
+.text:focus {
   border-color: var(--stroke-focus);
 }
 
-.box:disabled {
+.text:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }

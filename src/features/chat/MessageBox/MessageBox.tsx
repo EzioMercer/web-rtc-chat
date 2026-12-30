@@ -18,10 +18,11 @@ type Props = {
 };
 
 // The box a message's text is written in: a chat text, or a file's caption. It grows with the text, up to about six
-// lines (then it scrolls). With a real keyboard Enter sends and Shift+Enter starts a new line; on a phone's keyboard
-// Enter is a new line and the window's own button sends, like other messengers. Not while a word is being composed
-// (Chinese, Japanese…). A textarea, not an input: it takes several lines, and Chrome on Android doesn't put its
-// password, card and address bar over the keyboard for it.
+// lines (then it scrolls). Empty, it is as high as its placeholder: Safari counts only the text, so the styles lay the
+// placeholder out once more, unseen. With a real keyboard Enter sends and Shift+Enter starts a new line; on a phone's
+// keyboard Enter is a new line and the window's own button sends, like other messengers. Not while a word is being
+// composed (Chinese, Japanese…). A textarea, not an input: it takes several lines, and Chrome on Android doesn't put
+// its password, card and address bar over the keyboard for it.
 export const MessageBox = (
   { value, onChange, onSend, placeholder, label, disabled, onPaste, onKeyDown, ref }: Props,
 ) => {
@@ -39,7 +40,7 @@ export const MessageBox = (
       element.style.height = 'auto';
       element.style.height = `${element.scrollHeight + element.offsetHeight - element.clientHeight + 2}px`;
     }
-  }, [box, value]);
+  }, [box, value, placeholder]);
 
   const keyDown = (e: KeyboardEvent) => {
     onKeyDown?.(e);
@@ -51,22 +52,24 @@ export const MessageBox = (
   };
 
   return (
-    <textarea
-      ref={box}
-      className={styles.box}
-      rows={1}
-      maxLength={MAX_TEXT_CHARS}
-      value={value}
-      placeholder={placeholder}
-      aria-label={label}
-      autoComplete="off"
-      dir="auto"
-      enterKeyHint={keyboard ? 'send' : 'enter'}
-      autoFocus={keyboard}
-      disabled={disabled}
-      onChange={e => onChange(e.target.value)}
-      onPaste={onPaste}
-      onKeyDown={keyDown}
-    />
+    <div className={styles.box} data-placeholder={value ? undefined : placeholder}>
+      <textarea
+        ref={box}
+        className={styles.text}
+        rows={1}
+        maxLength={MAX_TEXT_CHARS}
+        value={value}
+        placeholder={placeholder}
+        aria-label={label}
+        autoComplete="off"
+        dir="auto"
+        enterKeyHint={keyboard ? 'send' : 'enter'}
+        autoFocus={keyboard}
+        disabled={disabled}
+        onChange={e => onChange(e.target.value)}
+        onPaste={onPaste}
+        onKeyDown={keyDown}
+      />
+    </div>
   );
 };

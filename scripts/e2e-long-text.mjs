@@ -4,7 +4,7 @@
 // (no menu, the file not opened); a reply's quote of it cut too; the message box takes at most 16,384 characters, and
 // a text that long is sent whole. In Chromium, Firefox and WebKit, and as a phone. Then the message box on screens as
 // dense as phones' are: it grows with the text and can be scrolled (so shows a scrollbar) only past six lines, in the
-// three browsers and where the browser can't make it grow by itself.
+// three browsers and where the browser can't make it grow by itself; and empty it is as high as its placeholder.
 //   npm run e2e -- long-text [--shots=folder]
 import { chromium, devices, firefox, webkit } from 'playwright';
 import { SHOTS } from './lib/shots.mjs';
@@ -15,6 +15,7 @@ import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
 const WIDE = { width: 1000, height: 760 };
+const SMALL = { viewport: { width: 360, height: 700 } };
 
 const { section } = report;
 
@@ -234,6 +235,67 @@ const grows = async (type, scale, own = false) => {
   }
 };
 
+// Empty, the box shows the whole of its placeholder, however many lines that takes.
+const hint = async (type, options, own = false) => {
+  section(`The placeholder: ${type.name()}${own ? ', sized by the app' : ''}`);
+
+  const { browser, page } = await start(type, {
+    ...options,
+    ready: context => (own ? context.addInitScript(withoutFieldSizing) : undefined),
+  });
+
+  try {
+    const box = page.locator('form textarea');
+
+    // How high it is, and how high its placeholder is as a plain text of that width.
+    const measure = () => box.evaluate((element) => {
+      const probe = document.createElement('div');
+      const { font, padding, lineHeight } = getComputedStyle(element);
+
+      Object.assign(probe.style, {
+        position: 'absolute',
+        boxSizing: 'border-box',
+        width: `${element.offsetWidth}px`,
+        border: '1px solid',
+        whiteSpace: 'pre-wrap',
+        font,
+        padding,
+        lineHeight,
+      });
+      probe.textContent = element.placeholder;
+      document.body.append(probe);
+
+      const needs = probe.offsetHeight;
+
+      probe.remove();
+      element.scrollTop = 1000;
+
+      return { height: element.offsetHeight, needs, line: parseFloat(lineHeight), scrolled: element.scrollTop };
+    });
+
+    for (const size of [16, 24, 32]) {
+      await page.evaluate((px) => {
+        document.documentElement.style.fontSize = `${px}px`;
+      }, size);
+      await box.fill('a');
+
+      const one = await measure();
+
+      await box.fill('');
+
+      const empty = await measure();
+
+      check(`text of ${size}: its placeholder takes several lines`, empty.needs > one.height + size / 2);
+      check('all of it is seen', empty.height >= empty.needs - 1 && empty.height <= empty.needs + 3);
+      check('nothing to scroll', empty.scrolled === 0);
+      check('with a letter it is one line high', one.height < empty.height - one.line / 2);
+      await shot(page, `${type.name()}${own ? '-own' : ''}-placeholder-${size}`);
+    }
+  } finally {
+    await browser.close();
+  }
+};
+
 await runParts({
   'chromium': () => computer(chromium),
   'firefox': () => computer(firefox),
@@ -246,4 +308,8 @@ await runParts({
   'box webkit': () => grows(webkit, 3),
   'box own': () => grows(chromium, 3.25, true),
   'box own sparse': () => grows(chromium, 2.625, true),
+  'placeholder chromium': () => hint(chromium, SMALL),
+  'placeholder firefox': () => hint(firefox, SMALL),
+  'placeholder iphone': () => hint(webkit, devices['iPhone 13']),
+  'placeholder own': () => hint(chromium, SMALL, true),
 });
