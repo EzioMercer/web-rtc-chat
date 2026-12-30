@@ -5,8 +5,11 @@
   border: 1px solid var(--stroke-control);
   border-radius: var(--radius-xl);
   padding: var(--space-m) var(--space-xl);
-  /* One line to start; the component sets the height as the text grows, up to about six lines. */
-  max-height: calc(6lh + 2 * var(--space-m) + 2px);
+  /* One line to start; it grows with the text, up to about six lines. The component does it where field-sizing isn't
+     known. The most it can be: six lines, the padding, the border, and a pixel for what rounding takes, or six lines
+     would scroll. */
+  field-sizing: content;
+  max-height: calc(6lh + 2 * var(--space-m) + 3px);
   overflow-y: auto;
   resize: none;
   transition: border-color var(--motion-fast);

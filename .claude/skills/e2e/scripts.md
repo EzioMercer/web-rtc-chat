@@ -215,7 +215,9 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   long text (many lines or many words) showing 20 lines and Show more, which shows the rest without opening the menu,
   a short one without it, a file name over 100 characters cut in the middle (its end, extension and icon kept, the
   whole name in its title and shown by its Show more, which opens no menu and no file), a reply's quote of it, and the
-  message box stopping at 16,384 characters (`MAX_TEXT_CHARS`), a text that long sent whole; screenshots.
+  message box stopping at 16,384 characters (`MAX_TEXT_CHARS`), a text that long sent whole; the box growing with its
+  text and scrolling only past six lines, on dense screens in many text sizes, sized by the browser and by the app;
+  screenshots.
 - `scripts/e2e-caption.mjs`: captions between Chromium and Chromium and WebKit: the Send files
   window (chosen, pasted and dropped files, one left out, the typed text as the caption and given back on closing,
   Enter and Shift+Enter, only spaces), the caption on the first file only, under it, Copy text, a reply's quote, none

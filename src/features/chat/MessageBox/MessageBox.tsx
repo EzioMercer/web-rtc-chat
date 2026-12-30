@@ -29,12 +29,15 @@ export const MessageBox = (
   const box = ref ?? own;
   const keyboard = useHasKeyboard();
 
+  // Only for browsers whose CSS can't do it (field-sizing in the styles: Firefox before 152, Safari before 26.2).
+  // A box even a part of a pixel too short can be scrolled and shows its scrollbar. The three sizes are each rounded to
+  // whole pixels, up to half of one away from the real ones: hence two more.
   useLayoutEffect(() => {
     const element = box.current;
 
-    if (element) {
+    if (element && !CSS.supports('field-sizing', 'content')) {
       element.style.height = 'auto';
-      element.style.height = `${element.scrollHeight + element.offsetHeight - element.clientHeight}px`;
+      element.style.height = `${element.scrollHeight + element.offsetHeight - element.clientHeight + 2}px`;
     }
   }, [box, value]);
 
