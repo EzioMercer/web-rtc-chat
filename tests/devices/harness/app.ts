@@ -51,6 +51,7 @@ export { loadShelfOlder } from '../../../src/store/thunks/pages/loadShelfOlder.t
 export { loadShelfUntil } from '../../../src/store/thunks/pages/loadShelfUntil.ts';
 export { loadOlder } from '../../../src/store/thunks/pages/loadOlder.ts';
 export { pauseUnseenVideoChosen } from '../../../src/store/settings/settingsSlice.ts';
+export { keepSpeech } from '../../../src/store/thunks/speech/keepSpeech.ts';
 export { data } from '../../../src/core/storage/data.ts';
 export { fileIndex } from '../../../src/core/history/fileIndex.ts';
 export { fileStore } from '../../../src/core/storage/fileStore.ts';

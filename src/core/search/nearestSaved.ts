@@ -1,4 +1,5 @@
 import type { StoredMessage } from '../history/types.ts';
+import { unpackSpeech } from '../speech/unpackSpeech.ts';
 import { askedPieces } from './askedPieces.ts';
 import { FEW_FOUND, LAST_GROUP, MAX_SEARCH_READ, SEARCH_READ_GROWTH } from './config.ts';
 import { foundAs } from './foundAs.ts';
@@ -6,16 +7,23 @@ import { groupOf } from './groupOf.ts';
 import { nearMatch } from './nearMatch.ts';
 import { phraseOf } from './phraseOf.ts';
 import { pointsOf } from './pointsOf.ts';
-import { searchedText } from './searchedText.ts';
+import { searchedIn } from './searchedIn.ts';
 import { searchMatch } from './searchMatch.ts';
+import type { SearchScope } from './SearchScope.ts';
 import type { Found } from './types.ts';
-import { wordsIn } from './wordsIn.ts';
 
-// A saved message: its number, its chat and itself as saved (its JSON).
-type Row = { num: number; chat: string; data: string };
+// A saved message: its number, its chat, itself as saved (its JSON), and what is said in it (see packSpeech).
+type Row = { num: number; chat: string; data: string; speech?: string };
 
-// SQLite's word list. `has`: whether anything fits a question. `read`: the newest `most` messages that fit it, of those
-// numbered below `before` (null: of all); null once nobody waits for the search any more.
+// What a row has, to be looked through.
+const read = ({ data, speech }: Row) => ({
+  message: JSON.parse(data) as StoredMessage,
+  speech: speech === undefined ? null : unpackSpeech(speech),
+});
+
+// SQLite's word list, asked about one scope. `has`: whether anything fits a question. `read`: the newest `most`
+// messages that fit it, of those numbered below `before` (null: of all); null once nobody waits for the search any
+// more.
 type WordList = {
   has: (match: string) => Promise<boolean>;
   read: (match: string, before: number | null, most: number) => Promise<Row[] | null>;
@@ -25,7 +33,12 @@ type WordList = {
 // list can't count points, so messages found are read for that, but as few as can be: it is asked for the narrowest
 // first (all of it together, word for word), then wider, until nothing that is left could be better. Between two reads
 // messages may come and go: what is found stays right but for those. Nothing when nobody waits for it any more.
-export const nearestSaved = async (typed: string, limit: number, { has, read }: WordList): Promise<Found[]> => {
+export const nearestSaved = async (
+  typed: string,
+  scope: SearchScope,
+  limit: number,
+  { has, read: readList }: WordList,
+): Promise<Found[]> => {
   const pieces = askedPieces(typed);
 
   if (!pieces.length) {
@@ -34,10 +47,11 @@ export const nearestSaved = async (typed: string, limit: number, { has, read }: 
 
   const whole = await Promise.all(pieces.map(({ words }) => has(phraseOf(words, false))));
 
-  const groupFor = (data: string): number => {
-    const text = searchedText(JSON.parse(data) as StoredMessage);
+  const groupFor = (row: Row): number => {
+    const { message, speech } = read(row);
+    const { text, words } = searchedIn(message, speech, scope);
 
-    return groupOf(pointsOf(text, wordsIn(text), pieces, whole) ?? Infinity);
+    return groupOf(pointsOf(text, words, pieces, whole) ?? Infinity);
   };
 
   const all = searchMatch(pieces);
@@ -62,9 +76,13 @@ export const nearestSaved = async (typed: string, limit: number, { has, read }: 
   const isEnough = (last: number) => groups.slice(0, from).flat().length
     + groups[from].filter(({ num }) => num >= last).length >= limit;
 
-  const best = () => groups.flatMap((rows, group) => rows.map(({ chat, data }) => ({ group, chat, data })))
+  const best = () => groups.flatMap((rows, group) => rows.map(row => ({ group, row })))
     .slice(0, limit)
-    .map(({ group, chat, data }) => foundAs(chat, JSON.parse(data) as StoredMessage, typed, group));
+    .map(({ group, row }) => {
+      const { message, speech } = read(row);
+
+      return foundAs(row.chat, message, speech, { typed, scope, group });
+    });
 
   for (const { match, upTo, few } of questions) {
     // Leaving out what was read takes its time too: only when it was much.
@@ -76,7 +94,7 @@ export const nearestSaved = async (typed: string, limit: number, { has, read }: 
     while (!isOver && most > 0) {
       most = Math.min(most, MAX_SEARCH_READ);
 
-      const rows = await read(asked, before, most);
+      const rows = await readList(asked, before, most);
 
       if (!rows) {
         return [];
@@ -84,7 +102,7 @@ export const nearestSaved = async (typed: string, limit: number, { has, read }: 
 
       rows.filter(({ num }) => !seen.has(num)).forEach((row) => {
         seen.add(row.num);
-        groups[groupFor(row.data)].push(row);
+        groups[groupFor(row)].push(row);
       });
       groups.forEach(group => group.sort((a, b) => b.num - a.num).splice(limit));
       isOver = rows.length < most;

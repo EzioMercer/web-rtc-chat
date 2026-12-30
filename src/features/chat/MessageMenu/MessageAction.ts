@@ -24,4 +24,7 @@ export enum MessageAction {
   Unpin,
   // One pinned on this device only goes to the shared pins too.
   PinEveryone,
+  // A voice or round video message: writes out what is said in it, or takes that text away (see core/speech).
+  ShowText,
+  RemoveText,
 }

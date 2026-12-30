@@ -54,7 +54,7 @@ paths:
 - **The backup file** (`core/backup`): magic, format (`BACKUP_FORMAT`; any other is refused), a plain header (Argon2id
   salt, the backup key encrypted with the password), then records, each encrypted with its index and type bound in. All
   text first: Info (its random `id`, how long the text is), Contact… (Notes have none), per chat Page…, Pins and Files…
-  (which content each message has), then Contents… (each one's size and fingerprint), `TextEnd`; then the files' bytes,
+  (which content each message has), then Speech… (what is said in a content, or that its text was removed), Contents… (each one's size and fingerprint), `TextEnd`; then the files' bytes,
   newest first (Content + Chunk…, or Lost for one that couldn't be read), if ticked the map (Map, MapPiece +
   Chunk…), End. A content is in the file once, under a number.
 - **Making one** (`exportBackup`) goes on in the background, online, one job at a time (`backupRun`, `state.backup.job`,

@@ -6,6 +6,7 @@ import { nearestOf } from '../../src/core/search/nearestOf.ts';
 import { nearMatch } from '../../src/core/search/nearMatch.ts';
 import { pointsOf } from '../../src/core/search/pointsOf.ts';
 import { wordsIn } from '../../src/core/search/wordsIn.ts';
+import { SearchScope } from '../../src/core/search/SearchScope.ts';
 
 const points = (text: string, typed: string, whole?: boolean[]) => {
   const pieces = askedPieces(typed);
@@ -90,8 +91,11 @@ describe('a search of messages in memory', () => {
     message: { kind: MessageKind.Text, id: `${i}`, from: MessageAuthor.Me, text, at: 1_000 - i } as Message,
   }));
 
-  const find = async (typed: string, limit: number, ...texts: string[]) => (
-    await nearestOf(messages(...texts), typed, limit, new AbortController().signal)).map(({ text }) => text);
+  const find = async (typed: string, limit: number, ...texts: string[]) => {
+    const { signal } = new AbortController();
+
+    return (await nearestOf(messages(...texts), typed, SearchScope.All, limit, signal)).map(({ text }) => text);
+  };
 
   it('gives the best first, of those alike the newest', async () => {
     const texts = ['Tom, meet Anna', 'Meet with Tom', 'Buy milk', 'Meet Tom', 'Meet my Tom', 'Now meet Tom'];

@@ -1,5 +1,6 @@
 import type { Span } from '../../../core/search/types.ts';
 import type { DeletedMessage, Message, ReplyPart } from '../../../core/chat/types.ts';
+import type { TimeRange } from '../../../core/speech/types.ts';
 
 // Where something was pressed on the page.
 export type Point = { x: number; y: number };
@@ -12,8 +13,9 @@ export type ShownMessage = Exclude<Message, DeletedMessage>;
 // window, whose own is gone).
 export type Goal = { id: string; part?: ReplyPart; words?: string; stays?: boolean; focus?: true };
 
-// The places in a message's words that are lit up.
-export type Lit = { spans: Span[]; stays: boolean };
+// The places in a message's words that are lit up, or in what is said in it; then `range` is when the first of them is
+// said, which its sound shows too (also when this device has no text of it: no `spans`).
+export type Lit = { spans: Span[]; range?: TimeRange; stays: boolean };
 
 // What a message's line does in the list (see useRowPress, useMessageMenu). The same functions from one drawing of the
 // list to the next, so a line is drawn again only when something of its own changes.

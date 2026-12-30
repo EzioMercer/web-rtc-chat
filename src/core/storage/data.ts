@@ -1,4 +1,5 @@
 import type { Shelf } from '../chat/Shelf.ts';
+import type { SearchScope } from '../search/SearchScope.ts';
 import { bytesToHex } from '../crypto/bytesToHex.ts';
 import { randomBytes } from '../crypto/randomBytes.ts';
 import { seal } from '../crypto/seal.ts';
@@ -176,10 +177,20 @@ export const data = {
   attachments: () => engine().attachments(),
   blobs: () => engine().blobs(),
   thumb: (blob: string) => engine().thumb(blob),
+  speech: (blob: string) => engine().speech(blob),
+  unwritten: (languages: string[], videos: boolean, before: number | null, limit: number) => (
+    engine().unwritten(languages, videos, before, limit)
+  ),
+  speechCounts: () => engine().speechCounts(),
+  speechLanguages: (chat: string) => engine().speechLanguages(chat),
   mapPieceIds: () => engine().mapPieceIds(),
   mapPiece: (id: string) => engine().mapPiece(id),
-  search: (typed: string, limit: number, signal: AbortSignal) => engine().search(typed, limit, signal),
-  searchChat: (chat: string, typed: string, limit: number) => engine().searchChat(chat, typed, limit),
+  search: (typed: string, scope: SearchScope, limit: number, signal: AbortSignal) => (
+    engine().search(typed, scope, limit, signal)
+  ),
+  searchChat: (chat: string, typed: string, scope: SearchScope, limit: number) => (
+    engine().searchChat(chat, typed, scope, limit)
+  ),
   write: (changes: Change[]) => enqueue(opened => opened.write(changes)),
   // Lets go of it (a failed restore's new identity, or going temporary).
   close,

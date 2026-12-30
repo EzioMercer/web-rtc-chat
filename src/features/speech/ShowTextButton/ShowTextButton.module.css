@@ -1,0 +1,25 @@
+/* Quiet beside the sound, and still big enough for a finger. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-m);
+  background: none;
+  color: var(--text-soft);
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--surface-hover);
+  color: var(--text-main);
+}
+
+.button[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}

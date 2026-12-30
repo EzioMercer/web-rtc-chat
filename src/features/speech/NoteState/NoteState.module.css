@@ -1,0 +1,43 @@
+.line {
+  font-size: var(--font-s);
+  color: var(--text-soft);
+}
+
+.button {
+  min-height: 1.5rem;
+  /* Two of them after another are told apart. */
+  margin-inline-end: var(--space-s);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-accent);
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+
+.button:hover {
+  text-decoration: underline;
+}
+
+/* A word, not a button to be seen: only a mouse or the keyboard on it shows that it does something. */
+.language {
+  min-height: 1.5rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: var(--font-xs);
+  cursor: pointer;
+}
+
+.language:hover {
+  color: var(--text-accent);
+  text-decoration: underline;
+}
+
+.failed {
+  color: var(--text-danger);
+}

@@ -9,11 +9,14 @@ import { historySaver } from '../history/historySaver.ts';
 import type { ProfileState } from '../profile/types.ts';
 import { now } from '../time/now.ts';
 import { collectChat } from './collectChat.ts';
-import type { JsonRecord } from './jsonRecord.ts';
+import { SPEECH_PER_RECORD } from './config.ts';
+import { type JsonRecord, jsonRecord } from './jsonRecord.ts';
 import { type CollectedContent, numberContents } from './numberContents.ts';
 import { ourKey } from './ourKey.ts';
+import { RecordType } from './RecordType.ts';
+import { slices } from './slices.ts';
 import { snapshotContents } from './snapshotContents.ts';
-import type { BackupChat, BackupInfo, ChatChoice, ContactRecord } from './types.ts';
+import type { BackupChat, BackupInfo, ChatChoice, ContactRecord, SpeechRecord } from './types.ts';
 
 export type BackupSource = {
   contacts: Contact[];
@@ -29,7 +32,7 @@ export type BackupSource = {
 export type CollectedBackup = {
   info: BackupInfo;
   contacts: ContactRecord[];
-  // Every chat's records.
+  // Every chat's records, then what is said in their files.
   chats: JsonRecord[];
   contents: CollectedContent[];
 };
@@ -63,6 +66,12 @@ export const collectBackup = async (take: () => BackupSource): Promise<Collected
 
       chat.records.forEach(record => chats.push(record));
       sizes.set(choice.id, chat.size);
+    }
+
+    for (const part of slices(await contents.speech(), SPEECH_PER_RECORD)) {
+      const record: SpeechRecord = { speech: part };
+
+      chats.push(await jsonRecord(RecordType.Speech, record));
     }
 
     const info: BackupInfo = {

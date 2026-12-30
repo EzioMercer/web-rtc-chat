@@ -5,8 +5,7 @@ import { Later } from '../../../ui/Later/Later.tsx';
 import { PartBoundary } from '../../../ui/PartBoundary/PartBoundary.tsx';
 import { Picture } from '../../../ui/Picture/Picture.tsx';
 import { playerFile } from '../../player/playerFile.ts';
-import { VideoNoteBubble } from '../../recording/VideoNoteBubble/VideoNoteBubble.tsx';
-import { VoiceBubble } from '../../recording/VoiceBubble/VoiceBubble.tsx';
+import { NoteFile } from '../../recording/NoteFile/NoteFile.tsx';
 import { parseFrame } from '../../../core/chat/parseFrame.ts';
 import styles from './FileBubble.module.css';
 import { useT } from '../../../hooks/useT.ts';
@@ -14,6 +13,7 @@ import { useRestoringText } from '../../../hooks/useRestoringText.ts';
 import { frameSeen } from '../../../store/chat/chatSlice.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { fileStateText } from '../fileStateText.ts';
+import type { Lit } from '../MessageRow/types.ts';
 import { useFormat } from '../../../hooks/useFormat.ts';
 import { cx } from '../../../utils/cx.ts';
 import { openFile } from '../openFile.ts';
@@ -28,6 +28,8 @@ type Props = {
   file: FileMessage;
   // Keeps a voice message's words clear of the time in the corner.
   room: ReactNode;
+  // What of a voice or round video message was gone to.
+  lit?: Lit;
 };
 
 // Voice and video messages have their own player, video and sound files another (see features/player), images are
@@ -35,7 +37,7 @@ type Props = {
 // which can also download it. A very long name is cut in the middle, with Show more under it for the whole name (not
 // kept, like a long text's). A saved file with something to show is opened from storage near the screen (see
 // useFileUrl).
-export const FileBubble = ({ chat, file: message, room }: Props) => {
+export const FileBubble = ({ chat, file: message, room, lit }: Props) => {
   const t = useT();
   const dispatch = useAppDispatch();
   const format = useFormat();
@@ -107,12 +109,8 @@ export const FileBubble = ({ chat, file: message, room }: Props) => {
     return null;
   };
 
-  if (kind === Preview.Voice) {
-    return <div ref={ref}><VoiceBubble chat={chat} file={file} room={room} /></div>;
-  }
-
-  if (kind === Preview.VideoNote) {
-    return <div ref={ref}><VideoNoteBubble chat={chat} file={file} /></div>;
+  if (kind === Preview.Voice || kind === Preview.VideoNote) {
+    return <div ref={ref}><NoteFile chat={chat} file={file} room={room} lit={lit} /></div>;
   }
 
   const shownName = wholeName ? name : shortFileName(name);

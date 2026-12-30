@@ -19,7 +19,7 @@ Folders without a CLAUDE.md of their own:
 - `backup/` the .p2pchat file. Making: collectBackup (the chats as they are now), writeBackup (writeText,
   writeContents, writeMap) through createBackupWriter, ahead (a few pieces prepared at once), scanChats and
   measureBackup (each chat's count, files and a sample of text, read from the saved data, for the plan and the
-  estimate). Restoring: createRecordReader and
+  estimate); what is said in a content goes with it (Speech records). Restoring: createRecordReader and
   openRecords, readBackupPreview, then restoreText (readText, chooseChats, mergeContacts, saveText or keepText), then
   restoreFiles (readParts, restoreContent, restoreMap); skipText for only the missing files
 - `download/` what goes to the disk piece by piece (a backup, a big file): openDownload (openStreamDownload, through
@@ -32,7 +32,8 @@ Folders without a CLAUDE.md of their own:
 - `worker/` registerWorker: public/sw.js keeps each version of the app as one whole set in a cache of its own (the page
   put there last, so page and files are always of one version; vite.config.ts writes the file list, the version and
   when it was built into it), with the downloaded languages' files (their texts and emoji words; keepLanguages tells it
-  which, at start and on a change) and MapLibre's while the real map is on (keepMapFiles), and streams backups. The
+  which, at start and on a change), MapLibre's while the real map is on (keepMapFiles) and TinyASR's once speech is
+  written out (keepSpeechFiles), and streams backups. The
   page opens from the newest whole set, asking nothing. A new version's worker downloads its set and waits; once its
   page runs, appStarted has it take over and drop the older sets (not while another tab is open). `?fresh` in the
   address (reloadApp, index.html's Reload) opens the app from the site instead: the way out of a kept one that can't
@@ -50,8 +51,8 @@ Folders without a CLAUDE.md of their own:
   from our colours: chosenColors makes them from one colour (followingColors: our core colours in its hue, as bright as
   ours; exactColors: what stands on the colour itself), readColors from a colour file (writeColors writes one); partsCss
   makes the styles, partsOf reads them back; weakPairs finds what is hard to see
-- `turn/, update/, map/fetchMapFile.ts, time/askSource.ts, places/searchPlaces.ts` the only modules allowed to fetch
-  (lint enforces it)
+- `turn/, update/, map/fetchMapFile.ts, time/askSource.ts, places/searchPlaces.ts, speech/fetchSpeechFile.ts` (and the
+  speech worker, its engine from our site) the only modules allowed to fetch (lint enforces it)
 - `places/` finding a place by its address: searchPlaces (Nominatim, one search at a time at least SEARCH_GAP_MS apart,
   answers kept in memory by search, the site's address as referrer as its policy asks), roughArea (the area sent: a box
   around the map's centre snapped to a grid), parsePlaces (its answer checked, anything odd left out), config.ts

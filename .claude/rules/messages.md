@@ -19,7 +19,8 @@ paths:
   draws the quote from its own chat. A reply to some of a message's words (of a text or a caption) also has `part`
   (`ReplyPart`: a copy of the words and where they start, `at`, in UTF-16 units; it travels next to `replyTo`,
   `replyField`): the words are chosen by selecting them (`SelectionReply`, trimmed; all of it is a reply to the whole
-  message), and its quote shows the copy. The chat slice links them as a message joins (`linked`: if the original
+  message), and its quote shows the copy. Of a voice or video message `part` is a stretch of its sound (`TimePart`, ms),
+  never words (see speech.md). The chat slice links them as a message joins (`linked`: if the original
   isn't there, it joins as a normal message; a part stays only if `fitsPart`: exactly there in our copy and not all of
   it, else it answers the whole message) and `unlink`s them when either is deleted (the part goes with the link). The
   reply being written is `ui.replying` (`Replying`: the id and the part); whatever is sent next takes it

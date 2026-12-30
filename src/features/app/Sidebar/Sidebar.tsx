@@ -10,7 +10,6 @@ import { IconButton } from '../../../ui/IconButton/IconButton.tsx';
 import { Logo } from '../../../ui/Logo/Logo.tsx';
 import { useAnyUnread } from '../../contacts/useAnyUnread.ts';
 import { SearchField } from '../../search/SearchField/SearchField.tsx';
-import { SearchResults } from '../../search/SearchResults/SearchResults.tsx';
 import { BackupJob } from '../../backup/BackupJob/BackupJob.tsx';
 import { BackupNotice } from '../../backup/BackupNotice/BackupNotice.tsx';
 import { UpdateNotice } from '../UpdateNotice/UpdateNotice.tsx';
@@ -19,6 +18,7 @@ import styles from './Sidebar.module.css';
 import { useT } from '../../../hooks/useT.ts';
 import { cx } from '../../../utils/cx.ts';
 import { laterWindows } from '../../later/laterWindows.ts';
+import { Later } from '../../../ui/Later/Later.tsx';
 import { LaterWindow } from '../../../ui/LaterWindow/LaterWindow.tsx';
 
 enum SidebarDialog {
@@ -81,7 +81,9 @@ export const Sidebar = ({ className, main }: Props) => {
         </div>
       )}
       <BackupJob />
-      {searching ? <SearchResults typed={search} /> : <ContactList />}
+      {searching
+        ? <Later file={laterWindows}>{({ SearchResults }) => <SearchResults typed={search} />}</Later>
+        : <ContactList />}
       <BackupNotice />
       <ClockNotice />
       <UpdateNotice />

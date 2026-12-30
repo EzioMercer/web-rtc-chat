@@ -1,6 +1,10 @@
 import { newChat } from '../chat/newChat.ts';
 import { type ChatState, FileStatus, MessageAuthor, MessageKind } from '../chat/types.ts';
+import { packSpeech } from '../speech/packSpeech.ts';
+import { SpeechState } from '../speech/SpeechState.ts';
 import { data } from '../storage/data.ts';
+import { ChangeType } from '../storage/engineTypes.ts';
+import { fileIndex } from './fileIndex.ts';
 import { historySaver } from './historySaver.ts';
 import { keepAwaited } from './keepAwaited.ts';
 import { memoryFileKey } from './memoryFileKey.ts';
@@ -25,6 +29,16 @@ export const saveAllChats = async (chats: ChatState) => {
       if (message.kind === MessageKind.File && blob
         && (message.status === FileStatus.Done || message.from === MessageAuthor.Me)) {
         await saveFileBytes(key, message.id, blob);
+
+        const content = fileIndex.of(key, message.id);
+
+        // What is said in it goes along.
+        if (content && message.speech) {
+          const { language } = message.speech;
+          const speech = { state: SpeechState.Written, language, data: packSpeech(message.speech) };
+
+          await data.write([{ type: ChangeType.PutSpeech, blob: content.id, speech }]);
+        }
       }
     }
   }

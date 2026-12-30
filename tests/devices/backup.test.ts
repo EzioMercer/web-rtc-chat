@@ -11,6 +11,10 @@ import { RecordType } from '../../src/core/backup/RecordType.ts';
 import { NOTES_KEY } from '../../src/core/chat/config.ts';
 import { ProtectionMode } from '../../src/core/identity/types.ts';
 import { Permission } from '../../src/core/privacy/types.ts';
+import { SearchScope } from '../../src/core/search/SearchScope.ts';
+import { SpeechState } from '../../src/core/speech/SpeechState.ts';
+import type { Speech } from '../../src/core/speech/types.ts';
+import { ChangeType } from '../../src/core/storage/engineTypes.ts';
 import { AppPhase } from '../../src/store/app/types.ts';
 import { SessionStatus } from '../../src/store/sessions/types.ts';
 import { backupRecords } from '../unit/helpers/backupRecords.ts';
@@ -22,7 +26,14 @@ import { chatOf } from '../../src/core/chat/chatOf.ts';
 const PASSWORD = 'a long password';
 const PHOTO = Uint8Array.from({ length: 50_000 }, (_, i) => (i * 7) ^ (i >> 5));
 
-const last = (device: Device, chat: string) => device.messages(chat).at(-1)?.id ?? '';
+// The last message of a chat, or the last file of this name.
+const last = (device: Device, chat: string, name?: string) => device.messages(chat).findLast(message => (
+  name === undefined || (message.kind === MessageKind.File && message.name === name)))?.id ?? '';
+
+const SPEECH: Speech = { language: 'en', text: 'Hello there', words: [
+  { at: 0, length: 5, from: 100, to: 600 },
+  { at: 6, length: 5, from: 700, to: 1_200 },
+] };
 
 const settled = (pair: Pair) => pair.eventually('nothing waits', () => (
   !stillWaits(pair.anna) && !stillWaits(pair.boris)));
@@ -301,6 +312,72 @@ describe('a backup', () => {
     await next.reload();
     expect(next.state.settings).toMatchObject({ tellSeen: false, letDelete: false });
     expect(next.state.contacts.list[0].allowed).toEqual([ReadMarks]);
+  });
+
+  it('brings what is said in voice messages, and what of it was taken away', async () => {
+    const pair = await createPair();
+    const { anna, world } = pair;
+
+    await talk(pair);
+
+    const voice = last(anna, anna.chat, 'voice.webm');
+    const photo = last(anna, NOTES_KEY, 'photo.jpg');
+
+    const say = (speech: Speech) => anna.finish(app => app.keepSpeech(
+      { chat: anna.chat, id: voice },
+      { state: SpeechState.Written, speech },
+    ));
+
+    await say(SPEECH);
+    await anna.finish(app => app.keepSpeech({ chat: NOTES_KEY, id: photo }, { state: SpeechState.Removed }));
+
+    const file = await makeBackup(anna, everything(anna));
+    const without = await makeBackup(anna, [{ id: anna.chat, media: false }]);
+
+    const spoken = (device: Device) => (
+      device.messages(anna.chat).find(({ id }) => id === voice) as FileMessage).speech;
+
+    const stateOf = (device: Device, chat: string, id: string) => device.wait(
+      device.app.data.speech(device.app.fileIndex.of(chat, id)?.id ?? ''),
+    );
+
+    // Over a text written out since: that one stays, as its sound does.
+    await say({ ...SPEECH, text: 'Yello there' });
+    expect(await restore(anna, file)).toBeNull();
+    expect(spoken(anna)?.text).toBe('Yello there');
+
+    // Over nothing known.
+    await anna.wait(anna.app.data.write([{ type: ChangeType.ClearSpeech }]));
+    expect(await restore(anna, file)).toBeNull();
+    expect(spoken(anna)).toEqual(SPEECH);
+    anna.close();
+
+    const next = await world.device('new', 77);
+
+    expect(await restore(next, file, { fresh: true })).toBeNull();
+
+    for (let i = 0; i < 2; i += 1) {
+      expect(spoken(next)).toEqual(SPEECH);
+      expect(await stateOf(next, NOTES_KEY, photo)).toMatchObject({ state: SpeechState.Removed });
+
+      const { signal } = new AbortController();
+      const found = await next.finish(app => app.searchMessages('hell', SearchScope.Voice, 5, signal));
+
+      expect(found.map(({ id }) => id)).toEqual([voice]);
+      await next.reload();
+    }
+
+    // Kept in memory only.
+    const guest = await world.device('guest', 78);
+
+    expect(await restore(guest, file, { fresh: true, mode: ProtectionMode.Temporary })).toBeNull();
+    expect(spoken(guest)).toEqual(SPEECH);
+
+    // Without the sound there is no text of it.
+    const bare = await world.device('bare', 79);
+
+    expect(await restore(bare, without, { fresh: true })).toBeNull();
+    expect(spoken(bare)).toBeUndefined();
   });
 
   it('without media keeps the messages of files, which say that the file isn\'t here', async () => {

@@ -2,8 +2,10 @@
   display: flex;
   align-items: center;
   gap: var(--space-m);
-  width: 240px;
-  max-width: 100%;
+  /* As wide as the words under it, when there are any, but not as a whole screen. */
+  width: 100%;
+  min-width: min(260px, 100%);
+  max-width: 420px;
 }
 
 .play {
@@ -37,17 +39,33 @@
 .wave {
   /* Like any player's timeline, played from left to right in every language. */
   direction: ltr;
+  position: relative;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-3xs);
   height: 28px;
   cursor: pointer;
   touch-action: manipulation;
 }
 
+/* The part with the words selected, or gone to: behind its bars, a little higher than they are. */
+.mark {
+  position: absolute;
+  inset-block: -3px;
+  min-width: 3px;
+  border-radius: var(--radius-xs);
+  background: var(--fill-lit);
+  outline: 1px solid var(--stroke-accent);
+}
+
 .bar {
+  position: relative;
   flex: 1;
-  min-width: 2px;
+  /* In a narrow bubble they get thinner, never wider than their place; in a wide one they stand further apart,
+     instead of becoming blocks. */
+  min-width: 1px;
+  max-width: 4px;
   border-radius: 1px;
   background: var(--text-main);
   opacity: 0.55;
@@ -62,8 +80,4 @@
   color: var(--text-soft);
   font-size: var(--font-xs);
   font-variant-numeric: tabular-nums;
-}
-
-.failed {
-  color: var(--text-danger);
 }

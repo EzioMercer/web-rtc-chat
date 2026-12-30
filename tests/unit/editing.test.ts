@@ -149,7 +149,7 @@ describe('an edit of ours', () => {
     const reply = byId(state, 'p.r1') as TextMessage;
 
     expect(reply.part).toEqual({ text: 'near the park', at: 19 });
-    expect(fitsPart(textOfId(state, 'm'), reply.part!)).toBe(true);
+    expect(fitsPart(byId(state, 'm')!, reply.part!)).toBe(true);
     expect((byId(state, 'p.r2') as TextMessage).part).toBeUndefined();
   });
 

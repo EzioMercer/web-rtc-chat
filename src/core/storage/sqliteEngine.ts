@@ -2,7 +2,16 @@ import { MissingFile } from '../failure/MissingFile.ts';
 import { AppError } from '../i18n/AppError.ts';
 import type { Found } from '../search/types.ts';
 import { SQLITE_START_MS } from './config.ts';
-import type { BlobRow, ChatInfoRow, Engine, MessageRow, SavedAttachment } from './engineTypes.ts';
+import type { SpeechRow } from '../speech/types.ts';
+import type {
+  BlobRow,
+  ChatInfoRow,
+  Engine,
+  MessageRow,
+  SavedAttachment,
+  SpeechCount,
+  UnwrittenRow,
+} from './engineTypes.ts';
 import {
   type SqliteAnswer,
   type SqliteFailure,
@@ -121,10 +130,23 @@ export const sqliteEngine = {
       attachments: () => ask<SavedAttachment[]>({ op: SqliteOp.Attachments }),
       blobs: () => ask<BlobRow[]>({ op: SqliteOp.Blobs }),
       thumb: blob => ask<Uint8Array<ArrayBuffer> | null>({ op: SqliteOp.Thumb, blob }),
+      speech: blob => ask<SpeechRow | null>({ op: SqliteOp.Speech, blob }),
+      unwritten: (languages, videos, before, limit) => ask<UnwrittenRow[]>({
+        op: SqliteOp.Unwritten,
+        languages,
+        videos,
+        before,
+        limit,
+      }),
+      speechCounts: () => ask<SpeechCount[]>({ op: SqliteOp.SpeechCounts }),
+      speechLanguages: async chat => ({
+        inChat: await ask<Record<string, number>>({ op: SqliteOp.SpeechLanguages, chat }),
+        inAll: await ask<Record<string, number>>({ op: SqliteOp.SpeechLanguages, chat: null }),
+      }),
       mapPieceIds: () => ask<string[]>({ op: SqliteOp.MapPieceIds }),
       mapPiece: id => ask<Uint8Array<ArrayBuffer> | null>({ op: SqliteOp.MapPiece, id }),
-      search: (typed, limit, signal) => ask<Found[]>({ op: SqliteOp.Search, typed, limit }, signal),
-      searchChat: (chat, typed, limit) => ask<string[]>({ op: SqliteOp.SearchChat, chat, typed, limit }),
+      search: (typed, scope, limit, signal) => ask<Found[]>({ op: SqliteOp.Search, typed, scope, limit }, signal),
+      searchChat: (chat, typed, scope, limit) => ask<string[]>({ op: SqliteOp.SearchChat, chat, typed, scope, limit }),
       write: async (changes) => {
         if (changes.length) {
           await ask({ op: SqliteOp.Write, changes });

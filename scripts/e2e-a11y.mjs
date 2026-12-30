@@ -14,9 +14,11 @@ import { shot } from './lib/shot.mjs';
 import { run } from './lib/run.mjs';
 import { newUser } from './lib/newUser.mjs';
 import { openApp } from './lib/openApp.mjs';
+import { fakeSpeech } from './lib/fakeSpeech.mjs';
 import { makeFilm } from './lib/makeFilm.mjs';
 import { makeWav } from './lib/makeWav.mjs';
 import { putFiles } from './lib/putFiles.mjs';
+import { sendNotes } from './lib/sendNotes.mjs';
 import { runParts } from './lib/runParts.mjs';
 import { report } from './report.mjs';
 
@@ -511,6 +513,7 @@ const SETTINGS = [
   'Language',
   'Formats',
   'Maps',
+  'Voice to text',
   'Legal',
 ];
 
@@ -781,6 +784,49 @@ const playerScreens = async (type) => {
   await browser.close();
 };
 
+// Voice messages as text: before the first one, the question, the texts, a language that is missing, the windows.
+const speechScreens = async (type) => {
+  const { browser, page } = await newUser(type, type.name(), {
+    device: { width: 1100, height: 820 },
+    serviceWorkers: 'block',
+    ready: context => fakeSpeech(context, {
+      4: { language: 'en', words: 'Let us meet at seven near the old station.' },
+      6: { language: 'az', words: 'Sabah saat on birdə görüşək.' },
+    }),
+  });
+
+  await page.getByRole('button', { name: /^Notes/ }).first().click();
+  await sendNotes(page, 'notes', [4, 6].map(seconds => ({ ...makeWav(`v${seconds}.wav`, { seconds }), seconds })));
+
+  const show = page.getByRole('button', { name: 'Show text' });
+
+  await show.first().waitFor();
+  await scan(page, 'Voice messages without a text');
+  await show.first().click();
+  await page.getByRole('alertdialog').waitFor();
+  await scan(page, 'Show text, the first time');
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Download' }).click();
+  await page.locator('[data-id] [data-text]').waitFor();
+  await show.click();
+  await page.getByText('This sounds like Azerbaijani').waitFor();
+  await scan(page, 'A text, and a language that is missing');
+  await page.getByRole('button', { name: /^English/ }).click();
+  await page.getByRole('dialog', { name: 'Language of this message' }).waitFor();
+  await scan(page, 'The language of a message');
+  await closeAll(page);
+  await page.getByRole('searchbox', { name: 'Search all chats' }).fill('station');
+  await page.getByRole('radiogroup', { name: 'Search in' }).waitFor();
+  await scan(page, 'What was said, found');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: /^Voice to text/ }).click();
+  await page.getByRole('button', { name: /^Remove .*English/ }).waitFor();
+  await scan(page, 'Voice to text, in use');
+  await page.getByRole('button', { name: 'Add a language' }).click();
+  await page.getByRole('button', { name: /^German/ }).waitFor();
+  await scan(page, 'Add a language');
+  await browser.close();
+};
+
 await runParts({
   'keyboard chromium': () => keyboard(chromium),
   'keyboard firefox': () => keyboard(firefox),
@@ -799,6 +845,9 @@ await runParts({
   'screens player chromium': () => screens(chromium, playerScreens),
   'screens player firefox': () => screens(firefox, playerScreens),
   'screens player webkit': () => screens(webkit, playerScreens),
+  'screens speech chromium': () => screens(chromium, speechScreens),
+  'screens speech firefox': () => screens(firefox, speechScreens),
+  'screens speech webkit': () => screens(webkit, speechScreens),
   'screens chats chromium': () => screens(chromium, chatScreens),
   'screens chats firefox': () => screens(firefox, chatScreens),
   'screens chats webkit': () => screens(webkit, chatScreens),

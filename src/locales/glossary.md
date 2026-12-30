@@ -59,6 +59,8 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | higher contrast | повышенная контрастность | підвищена контрастність | większy kontrast | höherer Kontrast | contraste élevé | mayor contraste | maior contraste | contrasto elevato |
 | Appearance (the setting) | Оформление | Оформлення | Wygląd | Darstellung | Apparence | Apariencia | Aparência | Aspetto |
 | animations | Анимация | Анімація | Animacje | Animationen | Animations | Animaciones | Animações | Animazioni |
+| Show text (a voice message's) | Показать текст | Показати текст | Pokaż tekst | Text anzeigen | Afficher le texte | Mostrar texto | Mostrar texto | Mostra testo |
+| Voice to text (the setting) | Голос в текст | Голос у текст | Głos na tekst | Sprache als Text | Voix en texte | Voz a texto | Voz em texto | Voce in testo |
 
 | English | tr | az | ja | ko | zh-Hans | hi | bn | ar |
 |---|---|---|---|---|---|---|---|---|
@@ -113,3 +115,5 @@ Passkey follows what Google calls it in that language (its Password Manager is w
 | higher contrast | yüksek kontrast | yüksək kontrast | コントラストを上げる | 고대비 | 更高对比度 | ज़्यादा कंट्रास्ट | বেশি কনট্রাস্ট | تباين أعلى |
 | Appearance (the setting) | Görünüm | Görünüş | 外観 | 화면 스타일 | 外观 | दिखावट | চেহারা | المظهر |
 | animations | Animasyonlar | Animasiyalar | アニメーション | 애니메이션 | 动画 | एनिमेशन | অ্যানিমেশন | الحركة |
+| Show text (a voice message's) | Metni göster | Mətni göstər | 文字を表示 | 텍스트 보기 | 显示文字 | टेक्स्ट दिखाएँ | লেখা দেখান | إظهار النص |
+| Voice to text (the setting) | Sesten metne | Səsdən mətnə | 音声の文字起こし | 음성을 텍스트로 | 语音转文字 | आवाज़ से टेक्स्ट | কণ্ঠ থেকে লেখা | الصوت إلى نص |

@@ -1,4 +1,5 @@
 import type { TextRef } from '../i18n/types.ts';
+import type { Speech, TimeRange } from '../speech/types.ts';
 import type { Unsure } from '../time/types.ts';
 
 // Strings: they are also the CSS class names of the message bubbles.
@@ -60,12 +61,16 @@ export enum FileError {
   NotSmaller = 12,
 }
 
-// The words of the answered message a reply answers, when it answers only some of them: a copy of them and where they
+// The part of the answered message a reply answers, when it answers only a part. Of a voice or round video message, a
+// stretch of its sound: never the words said there, which each device writes out for itself, or doesn't (see
+// core/speech). Of any other, some of its words: a copy of them and where they
 // start in its text or caption (in UTF-16 units, as the text box counts them). Only there, exactly, and never all of
 // it (see fitsPart). The copy stays as it was: the quote shows what was answered. An edit of the message moves `at`
 // with the words (see movePart); one that changed those words, or a reply to an earlier version of it, has no `at`:
 // its quote still shows the words, and a tap only goes to the message.
-export type ReplyPart = {
+export type ReplyPart = WordsPart | TimeRange;
+
+export type WordsPart = {
   text: string;
   at?: number;
 };
@@ -188,6 +193,9 @@ export type FileMessage = ReplyLinks & ForwardMark & Edits & Reacted & SeenMark 
   // A picture's or video's own size, once known: read when it was chosen, sent with it, and what it turned out to be
   // when shown (see frameSeen). Its place in the chat is as big from the start (see mediaBox).
   frame?: Frame;
+  // What is said in it, if this device wrote it out (see core/speech): saved with its content, not with the message,
+  // and never sent.
+  speech?: Speech;
   // Text sent with the file, shown under it (see isMessageText). Voice and video messages have none.
   caption?: string;
   // Sent zipped: this many bytes travel (and count toward the TURN limit) instead of `size`.

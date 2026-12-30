@@ -1,0 +1,16 @@
+.text,
+.note {
+  margin: 0;
+}
+
+.note {
+  font-size: var(--font-s);
+  color: var(--text-soft);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-s);
+}

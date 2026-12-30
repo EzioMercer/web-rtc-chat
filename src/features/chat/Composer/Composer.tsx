@@ -79,7 +79,7 @@ export const Composer = ({ convKey, connected, ref }: Props) => {
     ? undefined
     : messageById(chatOf(state.chat, convKey).messages, replying.id)));
   const replyTo = canReply(answering) ? answering : undefined;
-  const part = replyTo && replying?.part && fitsPart(textOf(replyTo), replying.part) ? replying.part : undefined;
+  const part = replyTo && replying?.part && fitsPart(replyTo, replying.part) ? replying.part : undefined;
   // One of our messages being edited (see Editing), while it still can be: its words are the box's text meanwhile.
   const editing = useAppSelector(state => state.ui.editing[convKey]);
   const editedMessage = useAppSelector(state => (editing === undefined
@@ -232,7 +232,9 @@ export const Composer = ({ convKey, connected, ref }: Props) => {
   return (
     <div className={styles.composer}>
       {edited && <EditBar text={editedText ?? ''} onCancel={cancelEdit} />}
-      {!edited && replyTo && <ReplyBar message={replyTo} part={part} peerName={peerName} onCancel={cancelReply} />}
+      {!edited && replyTo && (
+        <ReplyBar chat={convKey} message={replyTo} part={part} peerName={peerName} onCancel={cancelReply} />
+      )}
       <form className={styles.row} onSubmit={submit}>
         <input ref={fileInputRef} type="file" multiple hidden onChange={pickFiles} />
         <div className={styles.field}>

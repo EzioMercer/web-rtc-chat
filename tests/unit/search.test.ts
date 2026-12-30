@@ -20,6 +20,8 @@ import {
   uiReducer,
 } from '../../src/store/ui/uiSlice.ts';
 import { plainText } from '../../src/utils/plainText.ts';
+import { SearchScope } from '../../src/core/search/SearchScope.ts';
+import { toSpeech } from '../../src/core/speech/toSpeech.ts';
 
 const words = (text: string) => wordsIn(text).map(({ word }) => word);
 
@@ -164,7 +166,9 @@ describe('what of a message is searched', () => {
   });
 
   it('is shown whole when short, with the words found', () => {
-    expect(foundAs('c', file({ caption: 'for Anna' }), 'anna rep', 4)).toEqual({
+    const asked = { typed: 'anna rep', scope: SearchScope.All, group: 4 };
+
+    expect(foundAs('c', file({ caption: 'for Anna' }), null, asked)).toEqual({
       group: 4,
       chat: 'c',
       id: 'f',
@@ -172,26 +176,48 @@ describe('what of a message is searched', () => {
       at: 5,
       text: 'Report 2024.pdf\nfor Anna',
       spans: [{ at: 0, length: 3 }, { at: 20, length: 4 }],
+      mime: '',
     });
+  });
+
+  it('has when the words were said, and only what is asked for', () => {
+    const note = file({ name: 'v.webm', mime: 'audio/webm', note: { type: NoteType.Voice, duration: 3_000 } });
+    const speech = toSpeech('en', [
+      { text: 'Bring', start: 0.2, end: 0.6 },
+      { text: 'tickets', start: 1.5, end: 2 },
+    ]);
+
+    expect(foundAs('c', note, speech, { typed: 'tick', scope: SearchScope.All, group: 0 })).toMatchObject({
+      text: 'Bring tickets',
+      spans: [{ at: 6, length: 4 }],
+      time: 1_500,
+      note: NoteType.Voice,
+    });
+    expect(foundAs('c', note, speech, { typed: 'tick', scope: SearchScope.Text, group: 0 }).spans).toEqual([]);
+
+    const spoken = { typed: 'tick', scope: SearchScope.Voice, group: 0 };
+
+    expect(foundAs('c', text('tickets'), null, spoken).spans).toEqual([]);
   });
 
   it('a long one only around the first word found, cut between words', () => {
     const long = `${'before '.repeat(50)}needle ${'after '.repeat(50)}`;
-    const found = foundAs('c', text(long), 'needle', 0);
+    const found = foundAs('c', text(long), null, { typed: 'needle', scope: SearchScope.All, group: 0 });
     const [span] = found.spans;
 
     expect(found.text).toMatch(/^…before (before )+needle after .*after…$/);
     expect(found.text.length).toBeLessThanOrEqual(SNIPPET_LENGTH + 2);
     expect(found.text.slice(span.at, span.at + span.length)).toBe('needle');
 
-    const start = foundAs('c', text(long), 'before', 0);
+    const start = foundAs('c', text(long), null, { typed: 'before', scope: SearchScope.All, group: 0 });
 
     expect(start.text).toMatch(/^before before .*before…$/);
     expect(start.spans.every(({ at, length }) => start.text.slice(at, at + length) === 'before')).toBe(true);
   });
 
   it('the beginning of a very long word found', () => {
-    const found = foundAs('c', text(`${'a '.repeat(500)}${'x'.repeat(1000)}`), 'xx', 2);
+    const long = text(`${'a '.repeat(500)}${'x'.repeat(1000)}`);
+    const found = foundAs('c', long, null, { typed: 'xx', scope: SearchScope.All, group: 2 });
 
     expect(found.text).toMatch(/^…(a )+x{100,}…$/);
     expect(found.text.length).toBeLessThanOrEqual(SNIPPET_LENGTH + 2);

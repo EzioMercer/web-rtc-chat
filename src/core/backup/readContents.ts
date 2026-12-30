@@ -1,6 +1,9 @@
 import { DAMAGED } from './config.ts';
-import type { BackupContent, ContentsRecord, FilesRecord } from './types.ts';
+import { isKeptSpeech } from './isKeptSpeech.ts';
+import type { BackupContent, ContentsRecord, FilesRecord, SpeechRecord } from './types.ts';
 import { AppError } from '../i18n/AppError.ts';
+import { SpeechState } from '../speech/SpeechState.ts';
+import type { SpeechRow } from '../speech/types.ts';
 
 const HASH = /^[0-9a-f]{64}$/;
 const ID = /^[\w.-]{1,70}$/;
@@ -13,10 +16,13 @@ export const readContents = () => {
   const contents = new Map<number, BackupContent>();
   // Each chat's file messages with content, and its number.
   const files = new Map<string, Map<string, number>>();
+  // What is said in some of them.
+  const speech = new Map<number, SpeechRow>();
 
   return {
     contents,
     files,
+    speech,
     addContents: (record: Partial<ContentsRecord>) => {
       if (!Array.isArray(record.contents)) {
         throw new AppError(DAMAGED);
@@ -46,9 +52,24 @@ export const readContents = () => {
       });
       files.set(chat, ofChat);
     },
-    // Once the text is complete: every file's content is one of those listed.
+    addSpeech: (record: Partial<SpeechRecord>) => {
+      if (!Array.isArray(record.speech)) {
+        throw new AppError(DAMAGED);
+      }
+
+      record.speech.forEach(([id, row]) => {
+        if (!isCount(id) || speech.has(id) || !isKeptSpeech(row)) {
+          throw new AppError(DAMAGED);
+        }
+
+        speech.set(id, row.state === SpeechState.Written ? row : { state: row.state, language: '', data: '' });
+      });
+    },
+    // Once the text is complete: every file's content, and every text's, is one of those listed.
     check: () => {
-      if ([...files.values()].some(ofChat => [...ofChat.values()].some(content => !contents.has(content)))) {
+      const used = [...speech.keys(), ...[...files.values()].flatMap(ofChat => [...ofChat.values()])];
+
+      if (used.some(content => !contents.has(content))) {
         throw new AppError(DAMAGED);
       }
     },

@@ -31,7 +31,7 @@ export const MessageContent = ({ convKey, message, room, lit }: Props) => {
     case MessageKind.File:
       return (
         <>
-          <FileBubble chat={convKey} file={message} room={message.caption === undefined && room} />
+          <FileBubble chat={convKey} file={message} room={message.caption === undefined && room} lit={lit} />
           {message.caption !== undefined && (
             <div className={styles.caption}>
               {words(message.caption)}

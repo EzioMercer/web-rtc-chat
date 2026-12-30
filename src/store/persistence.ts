@@ -65,6 +65,7 @@ import {
   sendSmallerChosen,
   settingsLoaded,
   skipKnownFilesChosen,
+  speechChosen,
   tellSeenChosen,
 } from './settings/settingsSlice.ts';
 import { MapChoice, type SettingsState } from '../core/settings/types.ts';
@@ -124,6 +125,7 @@ persistence.startListening({
     pauseUnseenVideoChosen,
     sendSmallerChosen,
     skipKnownFilesChosen,
+    speechChosen,
     tellSeenChosen,
   ),
   effect: async (_action, api) => {

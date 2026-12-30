@@ -30,7 +30,8 @@
   which one is shown (`lookFor`, `motionFor`, `index.html`'s script), animations all
   stopping when off, where arrows go (`nextByArrow`) and menus open (`placeMenu`), which messages are said
   (`arrivedSince`), what a failure says and that its report has nothing private (`failureOf`, `failureReport`), when a new version is said (`findUpdate`), files loaded when needed (`onDemand`), the size of these
-  notes (`projectNotes`), searching (`search`: `wordsIn`, `searchMatch`, `foundAs`, `litOf`; `points`: what comes first), going back (`backLayers`). Run it before and after a
+  notes (`projectNotes`), searching (`search`: `wordsIn`, `searchMatch`, `foundAs`, `litOf`; `points`: what comes first), speech as text (`speech`: words and
+  their time, which model, language and how many workers), going back (`backLayers`). Run it before and after a
   change; when a change of behaviour is meant, change the test with it. Commits and the deploy run it too.
 - Files that don't use `vi.mock` share the modules they load (`vitest.config.ts`): put back what you change in one
   (`vi.unstubAllEnvs`, `vi.useRealTimers`, `sessions.clear()`).
@@ -47,7 +48,7 @@
   sent before their smaller copy is made (`smaller`; `drawIn` and `filmIn` say how long that takes, and whether a video
   breaks on the way: `standins/startVideoWorker` takes the encoder's place), what waits, Delete chat, blocking, live locations and read marks
   (`chats`), letting contacts delete our messages (`letDelete`: heard, refused, turned off meanwhile, only one, all but one), backups through the app's own functions (`backup`: used while one is made or its files come, damaged and cut
-  anywhere, stopped, a full device), the saved data itself (`saving`: a full device, the app killed, lost), searching it (`searching`; its list of words asked directly: `words`), what is deleted leaving its file (`wiping`), that two contacts find each other again wherever the swap of their mailbox secret
+  anywhere, stopped, a full device), the saved data itself (`saving`: a full device, the app killed, lost), searching it (`searching`; its list of words asked directly: `words`, and with what is said in files: `spoken`), what is deleted leaving its file (`wiping`), that two contacts find each other again wherever the swap of their mailbox secret
   broke (`reaching`).
 - `random`: two people do random things while connections break and apps close, and their chats must agree in the end
   (`harness/disagreements.ts` says what that means). A few short runs each time; after a change of how things are sent or

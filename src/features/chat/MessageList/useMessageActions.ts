@@ -9,6 +9,7 @@ import { deleteMessage } from '../../../store/thunks/chat/deleteMessage.ts';
 import { findMessage } from '../../../store/thunks/chat/findMessage.ts';
 import { sendAgain } from '../../../store/thunks/chat/sendAgain.ts';
 import { pinMessage } from '../../../store/thunks/pin/pinMessage.ts';
+import { speechFile } from '../../../store/thunks/speech/speechFile.ts';
 import { unpinMessage } from '../../../store/thunks/pin/unpinMessage.ts';
 import { editStarted, pickStarted, replyStarted } from '../../../store/ui/uiSlice.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
@@ -79,6 +80,12 @@ export const useMessageActions = (key: string, reach: ChatReach, pins: Pins | un
     }
   };
 
+  const speak = async (id: string, show: boolean) => {
+    const { showText, removeText } = await speechFile.load();
+
+    await dispatch(show ? showText({ chat: key, id }) : removeText({ chat: key, id }));
+  };
+
   const act = (id: string, action: MessageAction) => {
     switch (action) {
       case MessageAction.Reply:
@@ -114,6 +121,12 @@ export const useMessageActions = (key: string, reach: ChatReach, pins: Pins | un
       case MessageAction.Open:
       case MessageAction.Download:
         withFile(id, action === MessageAction.Open);
+        break;
+      case MessageAction.ShowText:
+      case MessageAction.RemoveText:
+        speak(id, action === MessageAction.ShowText).catch((err: unknown) => {
+          console.warn('The text of a voice message could not be shown or removed', err);
+        });
         break;
       // Copy is the menu's own (see MessageMenu).
       default:

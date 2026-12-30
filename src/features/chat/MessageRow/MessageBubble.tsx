@@ -8,7 +8,7 @@ import { MessageMeta } from '../../../ui/MessageMeta/MessageMeta.tsx';
 import { cx } from '../../../utils/cx.ts';
 import { Reactions } from '../Reactions/Reactions.tsx';
 import { ReplyQuote } from '../ReplyQuote/ReplyQuote.tsx';
-import { isRoundVideo } from './isRoundVideo.ts';
+import { isBare } from './isBare.ts';
 import { MessageContent } from './MessageContent.tsx';
 import { metaFor } from './metaFor.ts';
 import { MetaPlace, metaPlace } from './metaPlace.ts';
@@ -45,7 +45,7 @@ export const MessageBubble = ({
   acts,
 }: Props) => {
   const t = useT();
-  const round = isRoundVideo(message);
+  const bare = isBare(message);
   const place = metaPlace(message);
   const meta = metaFor(message, reach);
   // The room for the time in the corner, at the end of the reactions when there are any, else of the words.
@@ -61,12 +61,13 @@ export const MessageBubble = ({
       inert={inert}
       className={cx(
         styles.bubble,
-        round ? styles.bare : message.from === MessageAuthor.Me && styles.mine,
+        bare ? styles.bare : message.from === MessageAuthor.Me && styles.mine,
         message.kind === MessageKind.Location && styles.card,
       )}
     >
       {original && (
         <ReplyQuote
+          chat={convKey}
           message={original}
           peerName={peerName}
           part={message.part}
@@ -93,7 +94,7 @@ export const MessageBubble = ({
         <MessageContent convKey={convKey} message={message} room={!message.reactions && room} lit={lit} />
       </ErrorBoundary>
       {message.reactions && (
-        <div className={cx(styles.reactionLine, round && styles.bareReactions)}>
+        <div className={cx(styles.reactionLine, bare && styles.bareReactions)}>
           <Reactions
             reactions={message.reactions}
             onReact={reactable ? emoji => acts.react(message.id, emoji) : undefined}
@@ -104,7 +105,7 @@ export const MessageBubble = ({
       {place === MetaPlace.Corner && <MessageMeta {...meta} className={styles.corner} />}
       {place === MetaPlace.Line && (
         <div className={styles.metaLine}>
-          <MessageMeta {...meta} overlay={round} />
+          <MessageMeta {...meta} overlay={bare} />
         </div>
       )}
     </div>

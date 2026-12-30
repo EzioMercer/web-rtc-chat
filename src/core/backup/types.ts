@@ -1,6 +1,7 @@
 import type { Contact } from '../contacts/types.ts';
 import type { StoredMessage } from '../history/types.ts';
 import type { ProfileState } from '../profile/types.ts';
+import type { SpeechRow } from '../speech/types.ts';
 
 // Readable without the password: only what is needed to open the rest.
 export type BackupHeader = {
@@ -67,6 +68,9 @@ export type FilesRecord = {
 export type BackupContent = { id: number; size: number; hash: string };
 
 export type ContentsRecord = { contents: BackupContent[] };
+
+// What is said in contents of this backup, each by its content's number, as it is saved (see SpeechRow).
+export type SpeechRecord = { speech: [number, SpeechRow][] };
 
 export type ContentRecord = { id: number };
 

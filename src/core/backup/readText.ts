@@ -2,6 +2,7 @@ import { NOTES_KEY } from '../chat/config.ts';
 import type { Pins } from '../chat/types.ts';
 import type { StoredMessage } from '../history/types.ts';
 import { AppError } from '../i18n/AppError.ts';
+import type { SpeechRow } from '../speech/types.ts';
 import { DAMAGED } from './config.ts';
 import type { RecordReader } from './createRecordReader.ts';
 import { readContents } from './readContents.ts';
@@ -16,6 +17,7 @@ import type {
   FilesRecord,
   PageRecord,
   PinsRecord,
+  SpeechRecord,
 } from './types.ts';
 import { validMessages } from './validMessages.ts';
 
@@ -27,6 +29,8 @@ export type BackupText = {
   pins: Map<string, Pins>;
   files: Map<string, Map<string, number>>;
   contents: Map<number, BackupContent>;
+  // What is said in some of the contents.
+  speech: Map<number, SpeechRow>;
 };
 
 const damaged = () => new AppError(DAMAGED);
@@ -84,6 +88,9 @@ export const readText = async (
       case RecordType.Contents:
         list.addContents(await record.json<ContentsRecord>());
         break;
+      case RecordType.Speech:
+        list.addSpeech(await record.json<SpeechRecord>());
+        break;
       case RecordType.TextEnd:
         if ((await record.json<EndRecord>()).records !== before) {
           throw damaged();
@@ -91,7 +98,15 @@ export const readText = async (
 
         list.check();
 
-        return { info, contacts, messages, pins, files: list.files, contents: list.contents };
+        return {
+          info,
+          contacts,
+          messages,
+          pins,
+          files: list.files,
+          contents: list.contents,
+          speech: list.speech,
+        };
       default:
         throw damaged();
     }

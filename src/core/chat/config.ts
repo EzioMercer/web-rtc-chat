@@ -10,6 +10,11 @@ export const MAX_TEXT_CHARS = 16_384;
 // the last change counts as replaced: right, only less exact for replies to some of its words.
 export const EDIT_COMPARE_LIMIT = 4_000_000;
 
+// How far past its length the end of a stretch of a sound may be (see fitsPart): a recording's length and the last
+// word's end are measured apart. And the longest sound such a stretch is believed of: a day.
+export const SOUND_SLACK_MS = 2_000;
+export const MAX_SOUND_MS = 24 * 60 * 60_000;
+
 // Notes: the chat with yourself. It has a key of its own, as the manual connection has, and is no contact: it never
 // connects, nothing in it is ever sent, and what is added is there at once. Saved and backed up like any chat.
 export const NOTES_KEY = 'notes';

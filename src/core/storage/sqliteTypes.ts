@@ -1,6 +1,17 @@
 import type { Shelf } from '../chat/Shelf.ts';
-import type { BlobRow, Change, ChatInfoRow, MessageRow, SavedAttachment, ValueName } from './engineTypes.ts';
+import type { SearchScope } from '../search/SearchScope.ts';
 import type { Found } from '../search/types.ts';
+import type { SpeechRow } from '../speech/types.ts';
+import type {
+  BlobRow,
+  Change,
+  ChatInfoRow,
+  MessageRow,
+  SavedAttachment,
+  SpeechCount,
+  UnwrittenRow,
+  ValueName,
+} from './engineTypes.ts';
 import type { StorePlace } from './StorePlace.ts';
 
 // What the page asks the SQLite worker (see sqliteWorker). Sent as numbers between the page and the worker only.
@@ -28,6 +39,10 @@ export enum SqliteOp {
   Search = 20,
   SearchChat = 21,
   StopSearch = 22,
+  Speech = 23,
+  Unwritten = 24,
+  SpeechCounts = 25,
+  SpeechLanguages = 26,
 }
 
 export type SqliteRequest =
@@ -44,13 +59,18 @@ export type SqliteRequest =
   | { op: SqliteOp.MessagesById; chat: string; ids: string[] }
   | { op: SqliteOp.MessageFrom; chat: string; at: number }
   | { op: SqliteOp.MessageCount; chat: string }
-  | { op: SqliteOp.Search; typed: string; limit: number }
-  | { op: SqliteOp.SearchChat; chat: string; typed: string; limit: number }
+  | { op: SqliteOp.Search; typed: string; scope: SearchScope; limit: number }
+  | { op: SqliteOp.SearchChat; chat: string; typed: string; scope: SearchScope; limit: number }
   // Nobody waits any more for the search that has the same number as this message. Not answered itself.
   | { op: SqliteOp.StopSearch }
   | { op: SqliteOp.Attachments }
   | { op: SqliteOp.Blobs }
   | { op: SqliteOp.Thumb; blob: string }
+  | { op: SqliteOp.Speech; blob: string }
+  | { op: SqliteOp.Unwritten; languages: string[]; videos: boolean; before: number | null; limit: number }
+  | { op: SqliteOp.SpeechCounts }
+  // `chat` null: of all.
+  | { op: SqliteOp.SpeechLanguages; chat: string | null }
   | { op: SqliteOp.MapPieceIds }
   | { op: SqliteOp.MapPiece; id: string }
   | { op: SqliteOp.Write; changes: Change[] }
@@ -58,7 +78,8 @@ export type SqliteRequest =
   | { op: SqliteOp.ChatInfo };
 
 export type SqliteAnswer = null | boolean | number | string | string[] | MessageRow | MessageRow[] | ChatInfoRow[]
-  | SavedAttachment[] | BlobRow[] | Found[] | Uint8Array<ArrayBuffer>;
+  | SavedAttachment[] | BlobRow[] | Found[] | SpeechRow | UnwrittenRow[] | SpeechCount[] | Record<string, number>
+  | Uint8Array<ArrayBuffer>;
 
 export type SqliteMessage = { id: number; request: SqliteRequest };
 

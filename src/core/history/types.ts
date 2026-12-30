@@ -9,7 +9,7 @@ import type {
 // A message as saved (as JSON, one row each: see writeMessages), without what only matters in this tab: whether the
 // open connection took it (`sent`), and a file's object URL and progress.
 export type StoredMessage = Omit<TextMessage, 'sent'> | Omit<LocationMessage, 'sent'> | DeletedMessage
-  | Omit<FileMessage, 'url' | 'transferred' | 'packed'>;
+  | Omit<FileMessage, 'url' | 'transferred' | 'packed' | 'speech'>;
 
 // A chat's own record, beside its messages (see ChatInfoRow): what of it isn't any one message's. Empty parts are left
 // out.

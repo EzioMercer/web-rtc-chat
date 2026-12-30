@@ -2,6 +2,7 @@ import { data } from '../storage/data.ts';
 import { type BlobRow, ChangeType } from '../storage/engineTypes.ts';
 import { fileStore } from '../storage/fileStore.ts';
 import { contentArrivals } from './contentArrivals.ts';
+import { contentAttached } from './contentAttached.ts';
 import { fileIndex } from './fileIndex.ts';
 import { fileWrites } from './fileWrites.ts';
 import { historyState } from './historyState.ts';
@@ -31,6 +32,7 @@ export const attachRestored = (row: BlobRow): Promise<void> => fileWrites(async 
 
     newContent.settled(row.id);
     contentArrivals.tell(wanted.files);
+    wanted.files.forEach(contentAttached.tell);
   }
 
   if (known || !wanted?.files.length) {

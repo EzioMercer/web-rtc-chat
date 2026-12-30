@@ -8,7 +8,8 @@ import { Composer, type ComposerHandle } from '../Composer/Composer.tsx';
 import { MessageList } from '../MessageList/MessageList.tsx';
 import { SelectionReply } from '../SelectionReply/SelectionReply.tsx';
 import { PickBar } from '../PickBar/PickBar.tsx';
-import { FindBar } from '../../search/FindBar/FindBar.tsx';
+import { Later } from '../../../ui/Later/Later.tsx';
+import { laterWindows } from '../../later/laterWindows.ts';
 import styles from './Conversation.module.css';
 import { CallStatus } from '../../../store/call/types.ts';
 import { useT } from '../../../hooks/useT.ts';
@@ -66,7 +67,13 @@ export const Conversation = ({ convKey, connected, header, children, closed }: P
   return (
     <section className={styles.conversation} onDragOver={dragOver} onDragLeave={dragLeave} onDrop={drop}>
       {picking && <PickBar convKey={convKey} />}
-      {finding && <FindBar convKey={convKey} hidden={picking} arrowSlot={arrowSlot} />}
+      {finding && (
+        <PartBoundary keep={header}>
+          <Later file={laterWindows} wait={!picking && header}>
+            {({ FindBar }) => <FindBar convKey={convKey} hidden={picking} arrowSlot={arrowSlot} />}
+          </Later>
+        </PartBoundary>
+      )}
       {!picking && !finding && header}
       <div ref={setPinSlot} />
       {children}

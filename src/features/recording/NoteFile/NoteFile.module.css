@@ -1,0 +1,12 @@
+/* As big as a voice message, and as a round video message with its time under it. */
+.voice {
+  width: 240px;
+  max-width: 100%;
+  min-height: 3rem;
+}
+
+.round {
+  width: min(var(--note-size, 220px), 60vw);
+  aspect-ratio: 1;
+  margin-bottom: 1.25rem;
+}

@@ -1,7 +1,7 @@
 # store
 
 Redux: one folder per slice (app, contacts, sessions, chat, call, invites, manual, ui, settings, profile, backup,
-theme), thunks/<area>/ for everything with side effects (thunks/pin/: pinMessage, unpinMessage, receivePin;
+theme, speech: what writes speech out has here and is doing), thunks/<area>/ for everything with side effects (thunks/pin/: pinMessage, unpinMessage, receivePin;
 thunks/reaction/: reactToMessage, receiveReaction; thunks/seen/: seeMessages, markChatsRead, tellSince, receiveSeen,
 stopTelling; thunks/privacy/: setEveryoneMay, setExceptions, both through changeWhoMay; privacy/: contactMay,
 everyoneMay;
@@ -17,4 +17,4 @@ thunks/pages/: reading more of a chat (readSaved, loadOlder, loadNewer, loadArou
 lists: loadShelfOlder, loadShelfNewer, loadShelfUntil, a month gone to) and the questions about a whole chat, or one of
 its lists (chatPeriods, chatSpan), findDay, partlyLoaded. thunks/chat/showInChat: to a
 message from outside its chat, a search's or a contact page's (`ui.goal`). thunks/search/: searchMessages (all chats),
-searchChat (one), showFound.
+searchChat (one), showFound. thunks/speech/: see .claude/rules/speech.md.

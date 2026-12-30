@@ -10,6 +10,7 @@ import { persistence } from './persistence.ts';
 import { profileReducer } from './profile/profileSlice.ts';
 import { sessionsReducer } from './sessions/sessionsSlice.ts';
 import { settingsReducer } from './settings/settingsSlice.ts';
+import { speechReducer } from './speech/speechSlice.ts';
 import { themeReducer } from './theme/themeSlice.ts';
 import { uiReducer } from './ui/uiSlice.ts';
 
@@ -27,6 +28,7 @@ export const store = configureStore({
     theme: themeReducer,
     profile: profileReducer,
     backup: backupReducer,
+    speech: speechReducer,
   },
   middleware: getDefault => getDefault().prepend(persistence.middleware),
   // The store holds messages and mailbox secrets: no inspection by browser extensions in production.

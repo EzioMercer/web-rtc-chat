@@ -14,6 +14,7 @@ import { newUser } from './lib/newUser.mjs';
 import { pause } from './lib/pause.mjs';
 import { putFiles } from './lib/putFiles.mjs';
 import { runParts } from './lib/runParts.mjs';
+import { setLanguage } from './lib/setLanguage.mjs';
 import { shot } from './lib/shot.mjs';
 import { SHOTS } from './lib/shots.mjs';
 import { soon } from './lib/soon.mjs';
@@ -688,12 +689,7 @@ const drawnChat = async (label, type, { theme, bigText, language, ...options }) 
 
   try {
     if (language) {
-      await page.evaluate(async (code) => {
-        const { store } = await import('/web-rtc-chat/src/store/store.ts');
-        const { setLanguage } = await import('/web-rtc-chat/src/store/thunks/app/setLanguage.ts');
-
-        await store.dispatch(setLanguage(code));
-      }, language);
+      await setLanguage(page, language);
     }
 
     if (theme) {

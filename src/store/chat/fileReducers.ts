@@ -10,6 +10,7 @@ import {
   MessageAuthor,
   MessageKind,
 } from '../../core/chat/types.ts';
+import type { Speech } from '../../core/speech/types.ts';
 import { changeFile } from './changeFile.ts';
 import { chatIn } from './chatIn.ts';
 import { messageIndex } from '../../core/chat/messageIndex.ts';
@@ -53,6 +54,21 @@ export const fileReducers = {
     removeMessage(chat, index);
     untrack(chat, file.id);
   },
+  // What is said in these files was written out on this device, or taken away (null).
+  speechWritten: (
+    state: ChatState,
+    { payload: { files, speech } }: PayloadAction<{ files: { chat: string; id: string }[]; speech: Speech | null }>,
+  ) => files.forEach(({ chat, id }) => {
+    const file = messageById(state[chat]?.messages, id);
+
+    if (file?.kind === MessageKind.File) {
+      if (speech) {
+        file.speech = speech;
+      } else {
+        delete file.speech;
+      }
+    }
+  }),
   // Ours: how far its smaller copy is.
   fileMaking: (state: ChatState, { payload }: PayloadAction<Keyed<{ id: string; percent: number }>>) => {
     const file = messageById(state[payload.key]?.messages, payload.id);

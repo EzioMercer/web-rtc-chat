@@ -6,6 +6,7 @@ import type {
   MapChoice,
   NotificationSettings,
   SettingsState,
+  SpeechSettings,
 } from '../../core/settings/types.ts';
 
 const settingsSlice = createSlice({
@@ -41,6 +42,9 @@ const settingsSlice = createSlice({
     sendSmallerChosen: (state, { payload }: PayloadAction<boolean>) => {
       state.sendSmaller = payload;
     },
+    speechChosen: (state, { payload }: PayloadAction<Partial<SpeechSettings>>) => {
+      state.speech = { ...state.speech, ...payload };
+    },
   },
 });
 
@@ -55,6 +59,7 @@ export const {
   letDeleteChosen,
   notificationsChosen,
   sendSmallerChosen,
+  speechChosen,
 } = settingsSlice.actions;
 
 export const settingsReducer = settingsSlice.reducer;

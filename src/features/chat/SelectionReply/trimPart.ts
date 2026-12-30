@@ -1,8 +1,6 @@
-import type { ReplyPart } from '../../../core/chat/types.ts';
-
 // The words from `start` to `end` of `text` (a message's text or caption), without the spaces and new lines at their
 // ends, as a part a reply can answer; null when only those were chosen.
-export const trimPart = (text: string, start: number, end: number): ReplyPart | null => {
+export const trimPart = (text: string, start: number, end: number): { text: string; at: number } | null => {
   const chosen = text.slice(start, end);
   const words = chosen.trim();
 

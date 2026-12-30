@@ -216,8 +216,8 @@ const slowly = async (page) => {
     const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
     const { search } = data;
     window.searches = [];
-    data.search = (typed, limit, signal) => new Promise((resolve) => {
-      window.searches.push({ typed, signal, go: () => resolve(search(typed, limit, signal)) });
+    data.search = (typed, scope, limit, signal) => new Promise((resolve) => {
+      window.searches.push({ typed, signal, go: () => resolve(search(typed, scope, limit, signal)) });
     });
   `);
   await search(page, 'word');
@@ -268,8 +268,9 @@ const many = async () => {
 
   const took = await run(page, `
     const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
+    const { SearchScope } = await import('/web-rtc-chat/src/core/search/SearchScope.ts');
     const start = performance.now();
-    await data.search('w', 50, new AbortController().signal);
+    await data.search('w', SearchScope.All, 50, new AbortController().signal);
     return performance.now() - start;
   `);
 
@@ -279,9 +280,11 @@ const many = async () => {
   // Every message is read for this one: all have both, the other way round or only begun.
   const order = await run(page, `
     const { data } = await import('/web-rtc-chat/src/core/storage/data.ts');
+    const { SearchScope } = await import('/web-rtc-chat/src/core/search/SearchScope.ts');
     const typing = new AbortController();
     const order = [];
-    const searching = data.search('w 1', 50, typing.signal).then(found => order.push('found ' + found.length));
+    const searching = data.search('w 1', SearchScope.All, 50, typing.signal)
+      .then(found => order.push('found ' + found.length));
     await data.messageCount('boris');
     order.push('counted');
     typing.abort();

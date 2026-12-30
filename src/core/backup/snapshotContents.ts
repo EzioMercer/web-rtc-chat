@@ -10,6 +10,8 @@ import { fileStore } from '../storage/fileStore.ts';
 export type HeldFile = {
   size: number;
   hash: string | null;
+  // The id it is saved under.
+  saved?: string;
   // In this session's memory only.
   memory?: Blob;
   read: (n: number) => Promise<Uint8Array<ArrayBuffer>>;
@@ -31,7 +33,8 @@ export const snapshotContents = (chats: string[]): Map<string, HeldFile> => {
       }
 
       const shape = { blob: row.id, size: row.size, count: row.count };
-      const file = saved.get(row.id) ?? { size: row.size, hash: row.hash, read: n => fileStore.read(shape, n) };
+      const file = saved.get(row.id)
+        ?? { size: row.size, hash: row.hash, saved: row.id, read: n => fileStore.read(shape, n) };
 
       saved.set(row.id, file);
       byMessage.set(memoryFileKey(chat, id), file);

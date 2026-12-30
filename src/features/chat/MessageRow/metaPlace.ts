@@ -7,8 +7,9 @@ export enum MetaPlace {
   Line,
 }
 
-// Where a message's time and mark go: in the corner of a text, a file's caption or a voice message; on a line of its
-// own under a file or round video; a location draws its own (null). The app's own notes have none.
+// Where a message's time and mark go: in the corner of a text, a file's caption, a voice message or what is said in a
+// round video; on a line of its own under a file or a round video without that; a location draws its own (null). The
+// app's own notes have none.
 export const metaPlace = (message: Message): MetaPlace | null => {
   if (message.from === MessageAuthor.System) {
     return null;
@@ -16,7 +17,12 @@ export const metaPlace = (message: Message): MetaPlace | null => {
 
   const file = message.kind === MessageKind.File ? message : null;
 
-  if (message.kind === MessageKind.Text || file?.caption !== undefined || file?.note?.type === NoteType.Voice) {
+  if (
+    message.kind === MessageKind.Text
+    || file?.caption !== undefined
+    || file?.note?.type === NoteType.Voice
+    || (file?.note && file.speech)
+  ) {
     return MetaPlace.Corner;
   }
 

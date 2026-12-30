@@ -222,14 +222,17 @@ export default tseslint.config(
   },
   {
     // Fetches TURN credentials, the site's own version number (from GitHub Pages, which serves the app anyway), the
-    // real map's pieces (from OpenFreeMap, only with the real map on), the world's time (see core/time/config.ts) and
-    // the address search (Nominatim, only when Search is pressed: see core/places/config.ts).
+    // real map's pieces (from OpenFreeMap, only with the real map on), the world's time (see core/time/config.ts), the
+    // address search (Nominatim, only when Search is pressed: see core/places/config.ts), and what writes out speech
+    // (its engine from the site itself, its languages from Hugging Face, only once wanted: core/speech/config.ts).
     files: [
       'src/core/turn/**',
       'src/core/update/**',
       'src/core/map/fetchMapFile.ts',
       'src/core/time/askSource.ts',
       'src/core/places/searchPlaces.ts',
+      'src/core/speech/fetchSpeechFile.ts',
+      'src/core/speech/speechWorker.ts',
     ],
     rules: {
       'no-restricted-globals': banGlobals(['fetch']),

@@ -15,12 +15,13 @@ a file there. A feature usually spans `core/` (rules), `store/` (state, thunks) 
 src/
   ui/         Reusable building blocks (Button, Dialog, Menu, TextField, Icon, ...). Look here before writing a new one.
   features/   Screens, one folder per feature: app, setup, settings, backup, contacts, chat, player, search, recording, calls,
-              notes, notifications, manual, location, language. later/: the windows that aren't in the app's first download.
+              speech, notes, notifications, manual, location, language. later/: the windows that aren't in the app's first download.
   core/       Engine code, no React, no Redux; never imports store/, features/, ui/ or hooks/ (lint). chat, contacts, search,
               settings, webrtc, signaling, nostr, identity, history, backup, tab, worker, crypto, i18n, format, theme,
               storage (the ONLY one that touches browser storage), time (the ONLY one that reads the clock), places,
-              map, media, compression, download, emoji, profile, privacy, location, sound, floating. Fetching only
-              in turn/, update/, map/fetchMapFile.ts, time/askSource.ts, places/searchPlaces.ts.
+              map, media, speech, compression, download, emoji, profile, privacy, location, sound, floating. Fetching only
+              in turn/, update/, map/fetchMapFile.ts, time/askSource.ts, places/searchPlaces.ts,
+              speech/fetchSpeechFile.ts.
   store/      Redux: a folder per slice; thunks/<area>/ for side effects; persistence.ts saves what changes.
   locales/    en.json (the keys' source), one file per language, glossary.md.
   hooks/ utils/ styles/ vendor/
@@ -45,8 +46,8 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
   `watchPaths`, which moves to a better path or rescues a broken one.
 - **Nothing a user writes is ever stored on a server or relay.** The device may store anything the app needs,
   encrypted with the vault key (`core/identity`, through `core/storage/data.ts`; SQLite's file under its own key
-  sealed with the vault key): the contacts, our key for each contact, device settings, the profile, the map and the
-  chats (`core/history`: messages, files, what is unread). Temporary identities
+  sealed with the vault key): the contacts, our key for each contact, device settings, the profile, the map, the
+  chats (`core/history`: messages, files, what is unread) and what is said in voice messages (`core/speech`). Temporary identities
   and the manual connection save nothing. Settings are per device: never synced, never in backups, but for
   `tellSeen` (see Read marks).
 - **Keys:** there is no single identity key. Every contact gets its own key pair (`contactKeys`, private halves
@@ -56,7 +57,7 @@ Imports are relative (`../../ui/Button/Button.tsx`), with the file extension.
 
 This file holds what every task needs. The rest loads by itself when you read a file it is about: a CLAUDE.md in a
 folder says what is in it, `.claude/rules/*.md` how the parts work together (sending, calls, messages, reading,
-contacts, storage, languages, styles). Read the one you need first when you plan across folders. Keep them true: change
+contacts, storage, languages, styles, speech). Read the one you need first when you plan across folders. Keep them true: change
 the note with the code, in the place closest to it.
 
 Every session pays for what is in this file, so keep it short: only what every task needs goes here. What is about one

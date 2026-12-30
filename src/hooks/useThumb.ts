@@ -1,8 +1,11 @@
 import { type RefObject, useEffect, useState } from 'react';
-import type { FileMessage } from '../../../core/chat/types.ts';
-import { loadThumb } from '../../../core/history/loadThumb.ts';
-import { scrollParent } from '../../../utils/scrollParent.ts';
-import { THUMBS_NEAR } from './config.ts';
+import type { FileMessage } from '../core/chat/types.ts';
+import { loadThumb } from '../core/history/loadThumb.ts';
+import { scrollParent } from '../utils/scrollParent.ts';
+
+// A photo's or video's small picture is read, or made, once it is this near the screen (px), and let go of once it is
+// farther.
+export const THUMBS_NEAR = 1500;
 
 // The address of a photo's or video's small picture (see loadThumb) while `ref`'s element is near the screen; null: not
 // read yet, or it has none. `here`: its file is on this device.

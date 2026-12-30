@@ -5,8 +5,9 @@ import { RecordType } from './RecordType.ts';
 import { slices } from './slices.ts';
 import type { BackupInfo, ContentsRecord, EndRecord } from './types.ts';
 
-// The first part of a backup: what is in it, the contacts, every chat's messages, pins and files' numbers, the list of
-// the contents that follow, and the mark that this part is complete. A restore needs nothing else before the app opens.
+// The first part of a backup: what is in it, the contacts, every chat's messages, pins and files' numbers, what is said
+// in the files, the list of the contents that follow, and the mark that this part is complete. A restore needs nothing
+// else before the app opens.
 export const writeText = async (
   writer: Awaited<ReturnType<typeof createBackupWriter>>,
   { info, contacts, chats, contents }: CollectedBackup,

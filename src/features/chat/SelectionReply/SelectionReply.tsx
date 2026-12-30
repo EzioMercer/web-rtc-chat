@@ -1,6 +1,4 @@
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { fitsPart } from '../../../core/chat/fitsPart.ts';
-import { textOf } from '../../../core/chat/textOf.ts';
 import { canReply } from '../../../store/chat/canReply.ts';
 import { findMessage } from '../../../store/thunks/chat/findMessage.ts';
 import type { Replying } from '../../../store/ui/types.ts';
@@ -9,8 +7,9 @@ import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
 import { useT } from '../../../hooks/useT.ts';
 import { SELECTION_GAP, SELECTION_PRESS_MS } from '../config.ts';
-import { selectedWords } from './selectedWords.ts';
-import { trimPart } from './trimPart.ts';
+import { selectedWords } from '../selectedWords.ts';
+import { chosenPart } from './chosenPart.ts';
+import { samePart } from './samePart.ts';
 import styles from './SelectionReply.module.css';
 
 type Props = {
@@ -19,8 +18,7 @@ type Props = {
   listRef: RefObject<HTMLDivElement | null>;
 };
 
-const same = (a: Replying | null, b: Replying | null) => a?.id === b?.id && a?.part?.at === b?.part?.at
-  && a?.part?.text === b?.part?.text;
+const same = (a: Replying | null, b: Replying | null) => a?.id === b?.id && samePart(a?.part, b?.part);
 
 // Above the message field while words of one message that can be answered are selected: a reply to those words (or to
 // the whole message, when all of it is selected). The same on phones and computers, and the phone's or browser's own
@@ -43,9 +41,11 @@ export const SelectionReply = ({ convKey, listRef }: Props) => {
       const list = listRef.current;
       const words = list ? selectedWords(list, document.getSelection()) : null;
       const message = words ? dispatch(findMessage(convKey, words.id)) : undefined;
-      const text = message && canReply(message) ? textOf(message) : undefined;
-      const part = words && text !== undefined ? trimPart(text, words.start, words.end) : null;
-      const next = words && part ? { id: words.id, ...(fitsPart(text, part) ? { part } : {}) } : null;
+      // Several places selected at once are no part a reply can answer.
+      const chosen = words?.spans.length === 1 && message && canReply(message)
+        ? chosenPart(message, words.spans[0])
+        : null;
+      const next = words && chosen ? { id: words.id, ...chosen } : null;
 
       setChosen(current => (same(current, next) ? current : next));
     };

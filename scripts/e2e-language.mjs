@@ -411,7 +411,10 @@ const run = async (type, name) => {
   let smallLanguage = 'en';
 
   for (const code of Object.keys(LOCALES).filter(code => code !== 'en')) {
-    await smallPage.getByRole('button', { name: new RegExp(`^${LOCALES[smallLanguage]['language.label']}`) }).click();
+    // By the whole of its label: another one may begin with it ("Sprache als Text").
+    await smallPage.getByRole('button')
+      .filter({ has: smallPage.getByText(LOCALES[smallLanguage]['language.label'], { exact: true }) })
+      .click();
     await languageRow(smallPage, code).click();
     await smallPage.getByRole('heading', { name: LOCALES[code]['language.label'], exact: true }).waitFor();
     check(
@@ -474,8 +477,8 @@ const run = async (type, name) => {
     .filter(transform => transform.startsWith('matrix(-1')).length);
 
   check(
-    flips === 12,
-    `${name}: Arabic: every row's arrow points left (${flips} of 12 turned round)`,
+    flips === 13,
+    `${name}: Arabic: every row's arrow points left (${flips} of 13 turned round)`,
   );
   await shoot(arPage, `${name}-settings-desktop-ar`);
   await arContext.close();

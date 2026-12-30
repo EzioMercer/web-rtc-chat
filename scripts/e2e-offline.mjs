@@ -159,9 +159,13 @@ const languageFiles = version => JSON.parse(readFileSync(join(builds[version], '
 const mapFiles = version => JSON.parse(readFileSync(join(builds[version], 'sw.js'), 'utf8')
   .match(/const MAP = (\[.*\]);/)[1]);
 
-// What the worker keeps: the files, the page, its notes of the languages on the device and whether the real map is
-// on, and those languages' files.
-const keptCount = (version, languages = []) => keptFiles(version).length + 3
+// The speech engine's, kept only once voice messages are written out here.
+const speechFiles = version => JSON.parse(readFileSync(join(builds[version], 'sw.js'), 'utf8')
+  .match(/const SPEECH = (\[.*\]);/)[1]);
+
+// What the worker keeps: the files, the page, its notes of the languages on the device, whether the real map is on and
+// whether speech is written out here, and those languages' files.
+const keptCount = (version, languages = []) => keptFiles(version).length + 4
   + languages.flatMap(code => languageFiles(version)[code]).length;
 
 // Opens Settings, then its language window.
@@ -407,6 +411,24 @@ const run = async (type, name) => {
     `${name}: back to the drawn map, they are dropped (${JSON.stringify(await kept(page))})`,
   );
   await page.getByRole('button', { name: 'Close' }).last().click();
+
+  // The speech engine's the same way, as keepSpeechFiles says it.
+  const speech = on => page.evaluate(async (value) => {
+    (await navigator.serviceWorker.ready).active.postMessage({ speech: value });
+  }, on);
+
+  await speech(true);
+  check(
+    await soon(() => onlySet(page, 'v2', keptCount('v2') + speechFiles('v2').length), 10000)
+    && speechFiles('v2').length >= 3,
+    `${name}: with voice messages as text, the engine's ${speechFiles('v2').length} files are kept (${
+      JSON.stringify(await kept(page))})`,
+  );
+  await speech(false);
+  check(
+    await soon(() => onlySet(page, 'v2', keptCount('v2')), 10000),
+    `${name}: without them, they are dropped (${JSON.stringify(await kept(page))})`,
+  );
   network();
 
   if (type === chromium) {

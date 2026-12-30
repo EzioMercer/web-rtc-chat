@@ -5,7 +5,3 @@ export const SHELF_AHEAD = 600;
 // gone through for years draws no more than one just opened. Well over SHELF_AHEAD, or what is let go of would be read
 // again at once.
 export const SHELF_KEPT = 3000;
-
-// A photo's or video's small picture is read, or made, once it is this near the screen (px), and let go of once it is
-// farther.
-export const THUMBS_NEAR = 1500;

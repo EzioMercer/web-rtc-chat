@@ -18,6 +18,8 @@ export const takeAwaited = (row: BlobRow): { changes: Change[]; files: FileRef[]
 
   taken.forEach(({ row: before, files }) => {
     point(files, row, false);
+    // It came with the text, before the bytes (see saveText). First, so the messages are found by it all along.
+    changes.push({ type: ChangeType.CopySpeech, from: before.id, to: row.id });
     files.forEach(({ chat, id }) => changes.push({
       type: ChangeType.Attach,
       attachment: { chat, message: id, blob: row.id },

@@ -12,6 +12,7 @@ import { useAppSelector } from '../../../store/useAppSelector.ts';
 import { Avatar } from '../../../ui/Avatar/Avatar.tsx';
 import type { IconName } from '../../../ui/Icon/paths.ts';
 import { Marked } from '../../../ui/Marked/Marked.tsx';
+import { FoundKind } from './FoundKind.tsx';
 import styles from './FoundRow.module.css';
 
 type Props = {
@@ -68,6 +69,7 @@ export const FoundRow = ({ found, typed, today }: Props) => {
             {found.from === MessageAuthor.Me && found.chat !== NOTES_KEY && (
               <span className={styles.mine}>{t('search.mine')}</span>
             )}
+            <FoundKind found={found} />
             <bdi><Marked text={found.text} spans={found.spans} className={styles.lit} /></bdi>
           </span>
         </span>

@@ -9,6 +9,7 @@ import { data } from '../storage/data.ts';
 import { type Change, ChangeType } from '../storage/engineTypes.ts';
 import { kv } from '../storage/kv.ts';
 import type { ChosenChats } from './chooseChats.ts';
+import { isKeptSpeech } from './isKeptSpeech.ts';
 import { messagesByTime } from './messagesByTime.ts';
 import { placeContents } from './placeContents.ts';
 import type { BackupText } from './readText.ts';
@@ -31,6 +32,14 @@ export const saveText = (
     contents: placed.filter(({ here }) => !here).map(({ number, row }) => [number, row.id]),
   };
 
+  // What is said in them, unless this device knows that already.
+  const said = await Promise.all(placed.map(async ({ number, row, here }): Promise<Change[]> => {
+    const speech = text.speech.get(number);
+    const known = here ? await data.speech(row.id) : null;
+
+    return speech && !(known && isKeptSpeech(known)) ? [{ type: ChangeType.PutSpeech, blob: row.id, speech }] : [];
+  }));
+
   await data.write([
     ...[...replaced].map((chat): Change => ({ type: ChangeType.DeleteChat, chat })),
     ...messagesByTime(messages),
@@ -42,6 +51,7 @@ export const saveText = (
         attachment: { chat, message: id, blob: row.id },
       })),
     ]),
+    ...said.flat(),
     ...contactsWrites(contacts),
     restores.adding(info.id, toCome),
   ]);

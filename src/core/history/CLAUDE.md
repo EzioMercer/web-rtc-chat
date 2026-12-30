@@ -17,4 +17,4 @@ loadThumb (a photo's or video's small picture: saved, else made, one at a time, 
 For backups: readSavedChat, heldContent (contents a backup being made still reads), restores (which files of which
 backup are still to come), attachRestored / keepRestored / dropAwaited / takeAwaited (one of them came, for good or in
 memory, never will, came another way), keepAwaited (they stay through a change of protection), contentArrivals (tells
-the store)
+the store). contentAttached: tells who writes speech out that a message got its content

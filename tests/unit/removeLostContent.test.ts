@@ -7,15 +7,20 @@ import { historyState } from '../../src/core/history/historyState.ts';
 import { isSaving } from '../../src/core/history/isSaving.ts';
 import { removeLostContent } from '../../src/core/history/removeLostContent.ts';
 import { saveFileBytes } from '../../src/core/history/saveFileBytes.ts';
-import { type BlobRow, type Change, ChangeType } from '../../src/core/storage/engineTypes.ts';
+import { type BlobRow, type Change, ChangeType, ValueName } from '../../src/core/storage/engineTypes.ts';
 
 // The device: content by id, and the rows that name it.
-const saved = vi.hoisted(() => ({ content: new Set<string>(), rows: new Map<string, BlobRow>() }));
+const saved = vi.hoisted(() => ({
+  content: new Set<string>(),
+  rows: new Map<string, BlobRow>(),
+  values: new Map<ValueName, string>(),
+}));
 
 vi.mock('../../src/core/history/isSaving.ts', () => ({ isSaving: vi.fn(() => true) }));
 vi.mock('../../src/core/storage/data.ts', () => ({
   data: {
     blobs: () => Promise.resolve([...saved.rows.values()]),
+    value: (name: ValueName) => Promise.resolve(saved.values.get(name) ?? null),
     write: (changes: Change[]) => {
       changes.forEach((change) => {
         if (change.type === ChangeType.PutBlob) {
@@ -54,6 +59,7 @@ vi.mock('../../src/core/storage/fileStore.ts', () => ({
 beforeEach(() => {
   saved.content.clear();
   saved.rows.clear();
+  saved.values.clear();
   fileIndex.clear();
   historyState.loaded = true;
   vi.mocked(isSaving).mockReturnValue(true);
@@ -65,6 +71,15 @@ describe('removeLostContent', () => {
     saved.rows.set('kept', { id: 'kept', size: 1, count: 1, hash: 'h' });
     await removeLostContent();
     expect([...saved.content]).toEqual(['kept']);
+  });
+
+  it('leaves the files that write out speech, which no message names', async () => {
+    saved.content.add('model').add('lost');
+    saved.values.set(ValueName.SpeechModels, JSON.stringify({
+      files: { 'tr-az.tzf.gz': { id: 'model', name: 'tr-az.tzf.gz', size: 1, hash: 'h' } },
+    }));
+    await removeLostContent();
+    expect([...saved.content]).toEqual(['model']);
   });
 
   it('leaves a file being saved at the same time', async () => {

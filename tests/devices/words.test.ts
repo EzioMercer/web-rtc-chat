@@ -6,6 +6,7 @@ import { type Change, ChangeType, type MessageRow } from '../../src/core/storage
 import { SqliteOp } from '../../src/core/storage/sqliteTypes.ts';
 import { createStore } from './harness/createStore.ts';
 import { textRow } from './harness/textRow.ts';
+import { SearchScope } from '../../src/core/search/SearchScope.ts';
 
 const KEY = '7'.repeat(64);
 
@@ -88,7 +89,7 @@ describe('what is found first', () => {
     }
 
     for (const one of typed) {
-      const wanted = (await nearestOf(messages, one, rows.length, new AbortController().signal))
+      const wanted = (await nearestOf(messages, one, SearchScope.All, rows.length, new AbortController().signal))
         .map(({ id, group }) => `${id} ${group}`);
 
       for (const limit of [1, 7, 50, 300, 700, 1_500, rows.length]) {
@@ -124,7 +125,9 @@ describe('a long search', () => {
 
     await store.write(put('anna', ...rows));
 
-    return { ...store, begin: () => store.start({ op: SqliteOp.Search, typed: 'zalpha zbeta', limit: 50 }) };
+    const search = { op: SqliteOp.Search, typed: 'zalpha zbeta', scope: SearchScope.All, limit: 50 } as const;
+
+    return { ...store, begin: () => store.start(search) };
   };
 
   it('lets what is saved and read meanwhile go first, and finds the rest as it was', async () => {

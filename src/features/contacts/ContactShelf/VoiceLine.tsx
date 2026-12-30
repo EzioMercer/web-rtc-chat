@@ -1,8 +1,6 @@
 import { type FileMessage, FileStatus } from '../../../core/chat/types.ts';
-import { Preview, previewOf } from '../../chat/previewOf.ts';
 import { useFileUrl } from '../../chat/FileBubble/useFileUrl.ts';
-import { VideoNoteBubble } from '../../recording/VideoNoteBubble/VideoNoteBubble.tsx';
-import { VoiceBubble } from '../../recording/VoiceBubble/VoiceBubble.tsx';
+import { NoteFile } from '../../recording/NoteFile/NoteFile.tsx';
 import { ShelfLine } from './ShelfLine.tsx';
 import type { LineProps } from './types.ts';
 
@@ -19,9 +17,7 @@ export const VoiceLine = ({ file: message, ...line }: Props) => {
 
   return (
     <ShelfLine {...line} message={file} ref={ref}>
-      {previewOf(file) === Preview.VideoNote
-        ? <VideoNoteBubble chat={line.chat} file={file} />
-        : <VoiceBubble chat={line.chat} file={file} room={null} />}
+      <NoteFile chat={line.chat} file={file} soundOnly />
     </ShelfLine>
   );
 };

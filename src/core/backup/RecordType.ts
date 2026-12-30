@@ -29,4 +29,6 @@ export enum RecordType {
   TextEnd = 14,
   // The content announced last couldn't be read when the backup was made: it isn't in it (ContentRecord).
   Lost = 15,
+  // What is said in some of the contents, written out (SpeechRecord).
+  Speech = 16,
 }

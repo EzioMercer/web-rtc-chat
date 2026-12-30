@@ -1,7 +1,7 @@
 import { chatOf } from '../../../core/chat/chatOf.ts';
+import { wordsOf } from '../../../core/chat/wordsOf.ts';
 import { Fragment, useLayoutEffect, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { textOf } from '../../../core/chat/textOf.ts';
 import { type Message, MessageAuthor, MessageKind } from '../../../core/chat/types.ts';
 import { useFormat } from '../../../hooks/useFormat.ts';
 import { useT } from '../../../hooks/useT.ts';
@@ -171,7 +171,7 @@ export const MessageList = ({ convKey, listRef, pinSlot }: Props) => {
           anchor={() => inList(menu.id)}
           at={menu.at}
           actions={menu.actions}
-          text={textOf(menuOf) ?? null}
+          text={wordsOf(menuOf) ?? null}
           mine={menuOf.from === MessageAuthor.Me}
           reaction={reactable(menuOf) ? menuOf.reactions?.mine ?? '' : null}
           onReact={emoji => react(menu.id, emoji)}

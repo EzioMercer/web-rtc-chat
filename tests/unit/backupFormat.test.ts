@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { ByteSink } from '../../src/core/download/ByteSink.ts';
 import type { CollectedBackup } from '../../src/core/backup/collectBackup.ts';
-import { PIECES_AHEAD } from '../../src/core/backup/config.ts';
+import { BACKUP_FORMAT, PIECES_AHEAD } from '../../src/core/backup/config.ts';
 import { jsonRecord } from '../../src/core/backup/jsonRecord.ts';
 import type { CollectedContent } from '../../src/core/backup/numberContents.ts';
 import { openBackup } from '../../src/core/backup/openBackup.ts';
@@ -15,6 +15,7 @@ import { writeBackup } from '../../src/core/backup/writeBackup.ts';
 import { NOTES_KEY } from '../../src/core/chat/config.ts';
 import { MessageAuthor, MessageKind } from '../../src/core/chat/types.ts';
 import { FILE_CHUNK } from '../../src/core/history/config.ts';
+import { SpeechState } from '../../src/core/speech/SpeechState.ts';
 import { backupRecords } from './helpers/backupRecords.ts';
 
 const PASSWORD = 'a long password';
@@ -40,6 +41,8 @@ const TEXT = new Uint8Array(new TextEncoder().encode('the same words again and a
 
 const text = (id: string) => ({ id, kind: MessageKind.Text, from: MessageAuthor.Me, text: `text ${id}`, at: 1 });
 
+const SPEECH = { state: SpeechState.Written, language: 'en', data: '{"l":"en","t":"hi","w":[0,2,0,5]}' };
+
 const makeBackup = async (contents: CollectedContent[]): Promise<CollectedBackup> => ({
   info: {
     id: 'backup-0123456789',
@@ -56,6 +59,7 @@ const makeBackup = async (contents: CollectedContent[]): Promise<CollectedBackup
     await jsonRecord(RecordType.Page, { chat: NOTES_KEY, messages: [text('c')] }),
     await jsonRecord(RecordType.Pins, { chat: NOTES_KEY, mine: ['a'] }),
     await jsonRecord(RecordType.Files, { chat: NOTES_KEY, files: contents.map(({ id }) => [`f${id}`, id]) }),
+    await jsonRecord(RecordType.Speech, { speech: contents.slice(0, 1).map(({ id }) => [id, SPEECH]) }),
   ],
   contents,
 });
@@ -128,7 +132,7 @@ describe('a backup file', () => {
   });
 
   it('has all the text first, then the contents, then the end', () => {
-    const { Info, Page, Pins, Files, Contents, TextEnd, Content, Chunk, ZippedChunk, End } = RecordType;
+    const { Info, Page, Pins, Files, Speech, Contents, TextEnd, Content, Chunk, ZippedChunk, End } = RecordType;
 
     expect(backupRecords(file).map(({ type }) => type)).toEqual([
       Info,
@@ -136,6 +140,7 @@ describe('a backup file', () => {
       Page,
       Pins,
       Files,
+      Speech,
       Contents,
       TextEnd,
       Content,
@@ -162,6 +167,7 @@ describe('a backup file', () => {
     expect(read.pins.get(NOTES_KEY)).toEqual({ mine: ['a'], shared: undefined });
     expect(read.files.get(NOTES_KEY)?.get('f2')).toBe(2);
     expect(read.contents.get(2)).toEqual({ id: 2, size: BIG.length, hash: HASH });
+    expect([...read.speech]).toEqual([[2, SPEECH]]);
 
     const { contents, failed } = await readAll(file, key);
 
@@ -263,9 +269,9 @@ describe('a backup file', () => {
   it('of another layout is not read', async () => {
     const other = file.slice();
 
-    other[9] = 4;
+    other[9] = BACKUP_FORMAT - 1;
     await expect(openBackup(new Blob([other]))).rejects.toThrow('errors.notBackup');
-    other[9] = 6;
+    other[9] = BACKUP_FORMAT + 1;
     await expect(openBackup(new Blob([other]))).rejects.toThrow('errors.backupNewer');
   });
 

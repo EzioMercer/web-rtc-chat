@@ -7,7 +7,8 @@
 //   downloads its whole set beside the one in use, and the next opening or reload shows it.
 //   A language's files (LANGUAGES: its texts and its emoji words) are kept only for the languages the page says are
 //   on this device; a new version downloads its own files for those. The map engine's files (MAP) are kept the same
-//   way, only while the page says the real map is on.
+//   way, only while the page says the real map is on, and the speech engine's (SPEECH) only once voice messages are
+//   written out on this device.
 // - Turns a backup or a big file the page writes piece by piece into a download that goes straight to disk, so it
 //   never has to fit in memory. The page sends a MessagePort per download (see
 //   src/core/download/openStreamDownload.ts), then opens download/<id> in a hidden frame; this answers with a stream
@@ -23,6 +24,7 @@
 const FILES = null;
 const LANGUAGES = null;
 const MAP = null;
+const SPEECH = null;
 const VERSION = 'dev';
 const BUILT = 0;
 
@@ -35,6 +37,8 @@ const PAGE = new URL('./', self.location.href).href;
 const LANGUAGE_NOTE = new URL('./languages-on-device', self.location.href).href;
 // Where it is noted whether the real map is on, the same way.
 const MAP_NOTE = new URL('./map-on-device', self.location.href).href;
+// And whether voice messages are written out here.
+const SPEECH_NOTE = new URL('./speech-on-device', self.location.href).href;
 const BASE_PATH = new URL('./', self.location.href).pathname;
 // The way out when the kept page can't run: in the page's address, it asks for the app as the site has it now (see
 // src/core/update/reloadApp.ts and index.html).
@@ -57,7 +61,8 @@ const cacheNames = async () => (await caches.keys())
   .filter(name => name.startsWith('app-'))
   .sort((a, b) => builtAt(b) - builtAt(a));
 
-// What the page last said (LANGUAGE_NOTE, MAP_NOTE): as noted in this version's cache, else in the newest that has it.
+// What the page last said (LANGUAGE_NOTE, MAP_NOTE, SPEECH_NOTE): as noted in this version's cache, else in the newest
+// that has it.
 const noted = async (note) => {
   for (const cacheName of [CACHE, ...await cacheNames()]) {
     const found = await caches.match(note, { cacheName });
@@ -95,16 +100,18 @@ const download = async (url) => {
   return response;
 };
 
-// Keeps this version's whole set: its files, the map engine's while the real map is on, and the files of the languages
-// on this device; the map engine's with the real map off and the languages no longer on the device are dropped. Throws
+// Keeps this version's whole set: its files, the map engine's while the real map is on, the speech engine's while voice
+// messages are written out, and the files of the languages on this device; those no longer used are dropped. Throws
 // when something couldn't be downloaded; what is there already is left for the next try.
 const keepSet = async () => {
   const cache = await caches.open(CACHE);
   const languages = await languagesOnDevice();
   const map = await noted(MAP_NOTE) === true;
+  const speech = await noted(SPEECH_NOTE) === true;
   const kept = new Set((await cache.keys()).map(request => request.url));
   const unused = [
     ...(map ? [] : MAP),
+    ...(speech ? [] : SPEECH),
     ...Object.entries(LANGUAGES).flatMap(([code, files]) => (languages.includes(code) ? [] : files)),
   ];
 
@@ -113,13 +120,18 @@ const keepSet = async () => {
   }
 
   // The notes come along from the version before.
-  for (const [note, value] of [[LANGUAGE_NOTE, languages], [MAP_NOTE, map]]) {
+  for (const [note, value] of [[LANGUAGE_NOTE, languages], [MAP_NOTE, map], [SPEECH_NOTE, speech]]) {
     if (!await cache.match(note)) {
       await cache.put(note, Response.json(value));
     }
   }
 
-  const wanted = [...FILES, ...(map ? MAP : []), ...languages.flatMap(code => LANGUAGES[code])].map(fileUrl);
+  const wanted = [
+    ...FILES,
+    ...(map ? MAP : []),
+    ...(speech ? SPEECH : []),
+    ...languages.flatMap(code => LANGUAGES[code]),
+  ].map(fileUrl);
 
   for (const url of [...wanted, PAGE].filter(url => !kept.has(url))) {
     await cache.put(url, await download(url));
@@ -279,6 +291,8 @@ const MESSAGES = {
   languages: codes => take(LANGUAGE_NOTE, codes.filter(code => typeof code === 'string')),
   // Whether the real map is on.
   map: on => take(MAP_NOTE, on === true),
+  // Whether voice messages are written out on this device.
+  speech: on => take(SPEECH_NOTE, on === true),
 };
 
 self.addEventListener('message', (event) => {
@@ -350,7 +364,7 @@ const isAppFile = (request) => {
     && url.pathname.startsWith(BASE_PATH)
     && (request.mode === 'navigate'
       || url.pathname.startsWith(`${BASE_PATH}assets/`)
-      || [...FILES, ...MAP].some(file => new URL(file, self.location.href).pathname === url.pathname));
+      || [...FILES, ...MAP, ...SPEECH].some(file => new URL(file, self.location.href).pathname === url.pathname));
 };
 
 // A file's name for the browser's download, in any language (RFC 8187), and its plain letters for one that can't read

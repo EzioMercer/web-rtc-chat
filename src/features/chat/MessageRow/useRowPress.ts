@@ -24,10 +24,10 @@ const pointOf = (e: MouseEvent | PointerEvent): Point => ({ x: e.clientX, y: e.c
 const textSelected = () => !(window.getSelection()?.isCollapsed ?? true);
 
 // What presses on a message do: `row` goes on its whole line, `bubble` on the message itself, in it.
-//
 // Chat text opens its menu with a tap; voice and video messages and locations, whose tap plays or opens them, with a
-// long press; a file (see isFileCard) with either. With a mouse the right button opens it. A swipe answers (see
-// useSwipeReply), a double tap reacts, and a press beside the bubble starts selecting messages.
+// long press; a file (see isFileCard) with either. What is said in a voice message, under it, is chat text too. With a
+// mouse the right button opens it. A swipe answers (see useSwipeReply), a double tap reacts, and a press beside the
+// bubble starts selecting messages.
 export const useRowPress = ({ message, answerable, reactable, picking, acts }: Options) => {
   const { id } = message;
   const words = message.kind === MessageKind.Text;
@@ -86,16 +86,26 @@ export const useRowPress = ({ message, answerable, reactable, picking, acts }: O
     }
   };
 
+  // Under a voice or round video message: what is said in it is a text, the sound itself isn't.
+  const saidClick = (e: MouseEvent) => {
+    if (isOnCaption(e)) {
+      wordsClick(e);
+    }
+  };
+
+  // Where a double tap reacts: on a text or a file, but not on something of its own in it.
+  const isTapped = (e: MouseEvent) => !isOnControl(e) && (words || card || isOnCaption(e));
+
   // A double-click selects a word, which would offer Reply to selected words: on what reacts to it, it doesn't.
   // Dragging over words still selects them.
   const keepWords = (e: MouseEvent) => {
-    if (e.detail >= 2 && reactable && !isOnControl(e)) {
+    if (e.detail >= 2 && reactable && isTapped(e)) {
       e.preventDefault();
     }
   };
 
   const doubleClick = (e: MouseEvent) => {
-    if (!picking && !doubled.current && !isOnControl(e)) {
+    if (!picking && !doubled.current && isTapped(e)) {
       acts.doubleClick(id);
     }
   };
@@ -167,9 +177,9 @@ export const useRowPress = ({ message, answerable, reactable, picking, acts }: O
       },
     },
     bubble: {
-      onMouseDown: words || card ? keepWords : undefined,
-      onDoubleClick: words || card ? doubleClick : undefined,
-      onClick: words ? wordsClick : card ? cardClick : undefined,
+      onMouseDown: keepWords,
+      onDoubleClick: doubleClick,
+      onClick: words ? wordsClick : card ? cardClick : saidClick,
       onContextMenu: contextMenu,
     },
   };

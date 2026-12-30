@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { NOTES_KEY } from '../../src/core/chat/config.ts';
 import { ProtectionMode } from '../../src/core/identity/types.ts';
 import { createPair, MINUTE, type Pair, type Side } from './harness/createPair.ts';
+import { SearchScope } from '../../src/core/search/SearchScope.ts';
 
 // What a search on a device finds, in its order, with the words found in brackets.
 const find = async (side: Side, typed: string, limit = 50) => (
-  await side.finish(app => app.searchMessages(typed, limit, new AbortController().signal))
+  await side.finish(app => app.searchMessages(typed, SearchScope.All, limit, new AbortController().signal))
 ).map(({ text, spans }) => spans.reduceRight(
   (whole, { at, length }) => `${whole.slice(0, at)}[${whole.slice(at, at + length)}]${whole.slice(at + length)}`,
   text,
@@ -70,7 +71,7 @@ describe('searching the messages', () => {
     ]);
 
     // One chat goes by time, as its arrows do.
-    const inChat = await anna.finish(app => app.searchChat(anna.chat, 'meet tom', 50));
+    const inChat = await anna.finish(app => app.searchChat(anna.chat, 'meet tom', SearchScope.All, 50));
 
     expect(inChat).toEqual(['Sure, tomorrow we meet at the station then', 'Meeting tomorrow', 'Meet Tom at six']
       .map(text => idOf(anna, anna.chat, text)));
@@ -83,7 +84,7 @@ describe('searching the messages', () => {
 
     await write(pair, anna, NOTES_KEY, 'plums');
 
-    const running = anna.do(app => app.searchMessages('plum', 50, typing.signal));
+    const running = anna.do(app => app.searchMessages('plum', SearchScope.All, 50, typing.signal));
 
     typing.abort();
     expect(await anna.wait(running)).toEqual([]);
@@ -160,7 +161,7 @@ describe('searching the messages', () => {
     await write(pair, anna, anna.chat, 'one apple', 'two pears', 'three apples');
     await write(pair, anna, NOTES_KEY, 'apple of mine');
 
-    const found = await anna.finish(app => app.searchChat(anna.chat, 'apple', 50));
+    const found = await anna.finish(app => app.searchChat(anna.chat, 'apple', SearchScope.All, 50));
 
     expect(found).toEqual([idOf(anna, anna.chat, 'three apples'), idOf(anna, anna.chat, 'one apple')]);
   });
@@ -176,6 +177,6 @@ describe('searching the messages', () => {
     expect(anna.app.data.isOpen()).toBe(false);
     expect(await find(anna, 'plum')).toEqual(['a new [plum]', 'an old [plum]', '[plum]s for you']);
     expect(await find(anna, 'plum', 1)).toEqual(['a new [plum]']);
-    expect(await anna.finish(app => app.searchChat(NOTES_KEY, 'plum', 50))).toHaveLength(2);
+    expect(await anna.finish(app => app.searchChat(NOTES_KEY, 'plum', SearchScope.All, 50))).toHaveLength(2);
   });
 });

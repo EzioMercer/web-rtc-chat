@@ -1,0 +1,22 @@
+.voice,
+.round {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.round {
+  align-items: center;
+}
+
+/* What is said: its words can be selected, as a text's, though the bubble can't (see MessageRow's .holdable). */
+.lines {
+  align-self: stretch;
+  -webkit-touch-callout: default;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.failed {
+  color: var(--text-danger);
+}

@@ -115,8 +115,33 @@ const CHANGES: Change[] = [
       const answer = found(to, from, id) as TextMessage | undefined;
       const answered = to.messages(to.chat).find(message => message.id === answer?.replyTo) as TextMessage | undefined;
 
-      return answered?.text === 'Their words, to be answered' && answer?.part?.at === 6
+      return answered?.text === 'Their words, to be answered'
+        && answer?.part !== undefined && 'at' in answer.part && answer.part.at === 6
         && answered.replies?.length === 1;
+    },
+  },
+  {
+    name: 'a reply to a part of a voice message',
+    type: ControlType.Text,
+    before: async ({ pair, from, to }) => {
+      const id = await sendFile(to, to.file('voice.webm', 'said', 'audio/webm'), {
+        note: { type: NoteType.Voice, duration: 9_000 },
+      });
+
+      await pair.eventually('their voice message', () => isDone(from, to, id) && !stillWaits(to));
+
+      return id;
+    },
+    act: ({ from }, id) => {
+      from.do(app => app.replyStarted({ key: from.chat, id: p(id), part: { from: 2_000, to: 3_500 } }));
+
+      return write(from, 'An answer');
+    },
+    there: ({ to, from }, id) => {
+      const answer = found(to, from, id) as TextMessage | undefined;
+
+      return answer?.part !== undefined && 'from' in answer.part
+        && answer.part.from === 2_000 && answer.part.to === 3_500;
     },
   },
   {

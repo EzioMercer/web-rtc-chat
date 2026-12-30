@@ -31,12 +31,15 @@ const listFiles = (dir: string): string[] => readdirSync(dir, { withFileTypes: t
 // The map engine's files (MapLibre and its worker): kept by the worker only while the real map is on.
 const MAP_FILE = /^assets\/maplibre-/;
 
+// The speech engine (TinyASR), as big as the rest of the app: kept only once voice messages are written out here.
+const SPEECH_FILE = /^assets\/tinyasr/;
+
 // A language's texts or emoji words, by its code: src/locales/de.json, src/locales/emoji/de.json.
 const LANGUAGE_FILE = /[\\/]src[\\/]locales[\\/](?:emoji[\\/])?([\w-]+)\.json$/;
 
-// Writes the build's file list, its language files, the map engine's files and its version into the service worker
-// (public/sw.js), so it keeps exactly these files (a language's only once it is downloaded, the map's only while the
-// real map is on) and a new build is a new worker.
+// Writes the build's file list, its language files, the map and speech engines' files and its version into the service
+// worker (public/sw.js), so it keeps exactly these files (a language's only once it is downloaded, the map's only while
+// the real map is on, the speech engine's only once it is used) and a new build is a new worker.
 const workerFiles = (): Plugin => {
   let outDir = '';
   // Each language's built files, by language code: its texts (src/locales/de.json -> assets/de-<hash>.js) and its
@@ -70,19 +73,21 @@ const workerFiles = (): Plugin => {
         .map(file => relative(outDir, file).split('\\').join('/'))
         .filter(file => !NOT_KEPT.has(file) && !languageFiles.has(file))
         .sort();
-      const files = built.filter(file => !MAP_FILE.test(file));
+      const files = built.filter(file => !MAP_FILE.test(file) && !SPEECH_FILE.test(file));
       const mapFiles = built.filter(file => MAP_FILE.test(file));
+      const speechFiles = built.filter(file => SPEECH_FILE.test(file));
       const worker = join(outDir, 'sw.js');
       const source = readFileSync(worker, 'utf8');
       const written = source
         .replace('const FILES = null;', `const FILES = ${JSON.stringify(files)};`)
         .replace('const LANGUAGES = null;', `const LANGUAGES = ${JSON.stringify(languages)};`)
         .replace('const MAP = null;', `const MAP = ${JSON.stringify(mapFiles)};`)
+        .replace('const SPEECH = null;', `const SPEECH = ${JSON.stringify(speechFiles)};`)
         .replace('const VERSION = \'dev\';', `const VERSION = ${JSON.stringify(version)};`)
         .replace('const BUILT = 0;', `const BUILT = ${builtAt};`);
 
-      if (/^const (FILES|LANGUAGES|MAP) = null;|^const (VERSION = 'dev'|BUILT = 0);/m.test(written)) {
-        throw new Error('sw.js: FILES, LANGUAGES, MAP, VERSION and BUILT not found');
+      if (/^const (FILES|LANGUAGES|MAP|SPEECH) = null;|^const (VERSION = 'dev'|BUILT = 0);/m.test(written)) {
+        throw new Error('sw.js: FILES, LANGUAGES, MAP, SPEECH, VERSION and BUILT not found');
       }
 
       writeFileSync(worker, written);

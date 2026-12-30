@@ -24,8 +24,9 @@ import { serveApp } from './lib/serveApp.mjs';
 const ROOT = resolve(import.meta.dirname, '..');
 const TIMES = join(ROOT, 'scripts/lib/times.json');
 
-// These load the real map or go through the public relays, so what they say also depends on those.
-const INTERNET = ['map', 'place-search', 'real-relays'];
+// These load the real map or the real speech engine, or go through the public relays, so what they say also depends on
+// those.
+const INTERNET = ['map', 'place-search', 'real-relays', 'speech-model'];
 
 // A part still running after this long is stopped, and has failed.
 const PART_MS = 10 * 60_000;

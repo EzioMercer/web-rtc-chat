@@ -7,6 +7,7 @@ import type { AppThunk } from '../../store.ts';
 import { openInvite } from '../invite/openInvite.ts';
 import { refreshMailboxes } from '../signal/refreshMailboxes.ts';
 import { refreshOnNewDay } from '../signal/refreshOnNewDay.ts';
+import { startSpeech } from '../speech/startSpeech.ts';
 import { pendingInvite } from './pendingInvite.ts';
 import { settleTimes } from '../time/settleTimes.ts';
 import { now } from '../../../core/time/now.ts';
@@ -46,6 +47,7 @@ export const afterUnlock = (): AppThunk => (dispatch) => {
   dispatch(connectWaiting(0));
 
   void dispatch(refreshMailboxes());
+  void dispatch(startSpeech());
 
   if (pendingInvite.text) {
     dispatch(openInvite(pendingInvite.text));

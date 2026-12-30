@@ -11,13 +11,18 @@ import sqlite3InitModule, {
   type Statement,
 } from '../../vendor/sqlite3mc/sqlite3.mjs';
 import { SHELVES } from '../chat/config.ts';
-import type { Shelf } from '../chat/Shelf.ts';
+import { Shelf } from '../chat/Shelf.ts';
+import { NoteType } from '../chat/types.ts';
 import { askedPieces } from '../search/askedPieces.ts';
 import { MAX_SEARCH } from '../search/config.ts';
 import { nearestSaved } from '../search/nearestSaved.ts';
+import { saidWords } from '../search/saidWords.ts';
 import { savedWords } from '../search/savedWords.ts';
 import { searchMatch } from '../search/searchMatch.ts';
+import { SearchScope } from '../search/SearchScope.ts';
 import type { Found } from '../search/types.ts';
+import { SpeechState } from '../speech/SpeechState.ts';
+import type { SpeechRow } from '../speech/types.ts';
 import { pause } from '../../utils/pause.ts';
 import {
   MAX_READ_ROWS,
@@ -37,6 +42,8 @@ import {
   ValueName,
   type ChatInfoRow,
   type SavedAttachment,
+  type SpeechCount,
+  type UnwrittenRow,
 } from './engineTypes.ts';
 import { installIdbVfs } from './installIdbVfs.ts';
 import { type IdbFile, openIdbFile } from './openIdbFile.ts';
@@ -51,6 +58,40 @@ import {
 } from './sqliteTypes.ts';
 import { StorePlace } from './StorePlace.ts';
 import { whileHeld } from './whileHeld.ts';
+
+// What is said in a message's file (see SpeechRow), where it is written out. Asked only of files.
+const SPEECH = `CASE WHEN shelves & ${1 << Shelf.Media | 1 << Shelf.Files | 1 << Shelf.Voice} THEN (
+    SELECT texts.data FROM attachments JOIN texts ON texts.blob = attachments.blob
+    WHERE attachments.chat = messages.chat AND attachments.message = messages.id
+      AND texts.state = ${SpeechState.Written}
+  ) END`;
+// A message as it is read (see messageRows).
+const MESSAGE = `id, pos, at, shelves, data, ${SPEECH}`;
+
+// Takes the words of messages out of the list of words, or puts them in. It keeps only the words of a row, not the row,
+// so all of them are named again to take them out: what is written in the message, and what is said in its file, as
+// it was (`said`; NULL: nothing).
+const takeWords = (said: string, from: string) => `INSERT INTO words (words, rowid, text, said)
+  SELECT 'delete', num, saved_words(messages.data), ${said} FROM ${from};`;
+
+const putWords = (said: string, from: string) => `INSERT INTO words (rowid, text, said)
+  SELECT num, saved_words(messages.data), ${said} FROM ${from};`;
+
+// What is said in the content that row `row` of a trigger (of attachments or texts) names.
+const saidIn = (row: string) => `(SELECT said_words(data) FROM texts WHERE blob = ${row}.blob)`;
+
+const hasText = (row: string) => `EXISTS (SELECT 1 FROM texts WHERE blob = ${row}.blob AND data <> '')`;
+
+// What is said in the file of the message that row `row` of a trigger is.
+const saidBy = (row: string) => `(SELECT said_words(texts.data) FROM attachments
+  JOIN texts ON texts.blob = attachments.blob
+  WHERE attachments.chat = ${row}.chat AND attachments.message = ${row}.id)`;
+
+// The message a row of attachments ties to its content, and all those that have the content a row of texts is about.
+const messageOf = (row: string) => `messages WHERE chat = ${row}.chat AND id = ${row}.message`;
+
+const messagesWith = (row: string) => `attachments CROSS JOIN messages
+  ON messages.chat = attachments.chat AND messages.id = attachments.message WHERE attachments.blob = ${row}.blob`;
 
 const SQL = {
   // The key can't be bound in a PRAGMA: it is written in only after checking it is exactly 64 hex digits.
@@ -68,11 +109,12 @@ const SQL = {
   schemaVersion: 'PRAGMA user_version',
   // A message's `num` is its time (ms) with three more digits, which tell apart those of the same moment (see
   // putMessage): the word list has nothing else of a message, so what it finds is in the order of time by itself.
-  // `words` has the words of every message (see savedWords): SQLite's own sorted list of words with the rows that have
-  // each (FTS5), inside the same encrypted file. It keeps only the words, not the texts again. They come to it as they
-  // are to be found, so its own reading only cuts them at the spaces. The triggers keep it in step with the messages,
-  // in the same transaction, whatever writes them. Words are taken out by naming them again, and really are
-  // (secure-delete).
+  // `words` has the words of every message (see savedWords) and what is said in its file (see saidWords), each in a
+  // column of its own: SQLite's own sorted list of words with the rows that have each (FTS5), inside the same encrypted
+  // file. It keeps only the words, not the texts again. They come to it as they are to be found, so its own reading
+  // only cuts them at the spaces. The triggers keep it in step with the messages, their files and what is said in
+  // those, in the same transaction, whatever writes them. Words are taken out by naming them again, and really are
+  // (secure-delete). `texts`: what is said in a content (see SpeechRow).
   create: `CREATE TABLE vals (name INTEGER PRIMARY KEY, value TEXT NOT NULL);
     CREATE TABLE messages (
       num INTEGER PRIMARY KEY,
@@ -92,22 +134,51 @@ const SQL = {
     CREATE INDEX attachments_blob ON attachments (blob);
     CREATE TABLE blobs (id TEXT NOT NULL UNIQUE, size INTEGER NOT NULL, count INTEGER NOT NULL, hash TEXT NOT NULL);
     CREATE TABLE thumbs (blob TEXT NOT NULL UNIQUE, bytes BLOB NOT NULL);
+    CREATE TABLE texts (blob TEXT NOT NULL UNIQUE, state INTEGER NOT NULL, language TEXT NOT NULL, data TEXT NOT NULL);
     CREATE TABLE map (id TEXT NOT NULL UNIQUE, bytes BLOB NOT NULL);
     CREATE TABLE chat_info (chat TEXT NOT NULL UNIQUE, data TEXT NOT NULL);
-    CREATE VIRTUAL TABLE words USING fts5(text, content = '',
+    CREATE VIRTUAL TABLE words USING fts5(text, said, content = '',
       tokenize = "unicode61 remove_diacritics 0 categories 'L* N* Co M* So'");
     INSERT INTO words (words, rank) VALUES ('secure-delete', 1);
     CREATE TRIGGER words_put AFTER INSERT ON messages BEGIN
-      INSERT INTO words (rowid, text) VALUES (new.num, saved_words(new.data));
+      INSERT INTO words (rowid, text, said) VALUES (new.num, saved_words(new.data), ${saidBy('new')});
     END;
     CREATE TRIGGER words_change AFTER UPDATE OF num, data ON messages
     WHEN old.num <> new.num OR saved_words(old.data) <> saved_words(new.data)
     BEGIN
-      INSERT INTO words (words, rowid, text) VALUES ('delete', old.num, saved_words(old.data));
-      INSERT INTO words (rowid, text) VALUES (new.num, saved_words(new.data));
+      INSERT INTO words (words, rowid, text, said)
+        VALUES ('delete', old.num, saved_words(old.data), ${saidBy('old')});
+      INSERT INTO words (rowid, text, said) VALUES (new.num, saved_words(new.data), ${saidBy('new')});
     END;
     CREATE TRIGGER words_delete AFTER DELETE ON messages BEGIN
-      INSERT INTO words (words, rowid, text) VALUES ('delete', old.num, saved_words(old.data));
+      INSERT INTO words (words, rowid, text, said)
+        VALUES ('delete', old.num, saved_words(old.data), ${saidBy('old')});
+    END;
+    CREATE TRIGGER said_tied AFTER INSERT ON attachments WHEN ${hasText('new')} BEGIN
+      ${takeWords('NULL', messageOf('new'))}
+      ${putWords(saidIn('new'), messageOf('new'))}
+    END;
+    CREATE TRIGGER said_moved AFTER UPDATE OF blob ON attachments
+    WHEN old.blob <> new.blob AND (${hasText('old')} OR ${hasText('new')})
+    BEGIN
+      ${takeWords(saidIn('old'), messageOf('new'))}
+      ${putWords(saidIn('new'), messageOf('new'))}
+    END;
+    CREATE TRIGGER said_untied AFTER DELETE ON attachments WHEN ${hasText('old')} BEGIN
+      ${takeWords(saidIn('old'), messageOf('old'))}
+      ${putWords('NULL', messageOf('old'))}
+    END;
+    CREATE TRIGGER said_put AFTER INSERT ON texts WHEN new.data <> '' BEGIN
+      ${takeWords('NULL', messagesWith('new'))}
+      ${putWords('said_words(new.data)', messagesWith('new'))}
+    END;
+    CREATE TRIGGER said_change AFTER UPDATE OF data ON texts WHEN old.data <> new.data BEGIN
+      ${takeWords('said_words(old.data)', messagesWith('new'))}
+      ${putWords('said_words(new.data)', messagesWith('new'))}
+    END;
+    CREATE TRIGGER said_delete AFTER DELETE ON texts WHEN old.data <> '' BEGIN
+      ${takeWords('said_words(old.data)', messagesWith('old'))}
+      ${putWords('NULL', messagesWith('old'))}
     END;
     PRAGMA user_version = ${SQLITE_SCHEMA}`,
   // Around the deleting of whole chats: taking their words out one message after another takes seconds in a long one,
@@ -117,7 +188,7 @@ const SQL = {
   wipeWords: `INSERT INTO words (words, rank) VALUES ('secure-delete', 1)`,
   hasWords: 'SELECT 1 FROM words WHERE words MATCH ? LIMIT 1',
   // From the newest message back (CROSS JOIN: the word list leads, in the order of `num`).
-  withWords: `SELECT num, chat, data FROM words CROSS JOIN messages ON num = words.rowid
+  withWords: `SELECT num, chat, data, ${SPEECH} FROM words CROSS JOIN messages ON num = words.rowid
     WHERE words MATCH ? AND words.rowid < ? ORDER BY words.rowid DESC`,
   // The + keeps SQLite from reading every message found just to sort them.
   searchChat: `SELECT id FROM messages INDEXED BY messages_order
@@ -125,29 +196,29 @@ const SQL = {
   value: 'SELECT value FROM vals WHERE name = ?',
   setValue: 'INSERT INTO vals (name, value) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value',
   chats: 'SELECT chat FROM messages UNION SELECT chat FROM attachments UNION SELECT chat FROM chat_info',
-  lastMessages: 'SELECT id, pos, at, shelves, data FROM messages WHERE chat = ? ORDER BY pos DESC LIMIT ?',
-  messagesBefore: `SELECT id, pos, at, shelves, data FROM messages WHERE chat = ? AND pos < ?
+  lastMessages: `SELECT ${MESSAGE} FROM messages WHERE chat = ? ORDER BY pos DESC LIMIT ?`,
+  messagesBefore: `SELECT ${MESSAGE} FROM messages WHERE chat = ? AND pos < ?
     ORDER BY pos DESC LIMIT ?`,
-  messagesAfter: 'SELECT id, pos, at, shelves, data FROM messages WHERE chat = ? AND pos > ? ORDER BY pos LIMIT ?',
-  firstMessages: 'SELECT id, pos, at, shelves, data FROM messages WHERE chat = ? ORDER BY pos LIMIT ?',
+  messagesAfter: `SELECT ${MESSAGE} FROM messages WHERE chat = ? AND pos > ? ORDER BY pos LIMIT ?`,
+  firstMessages: `SELECT ${MESSAGE} FROM messages WHERE chat = ? ORDER BY pos LIMIT ?`,
   // Each list through an index of its own, which holds only the messages on it: as quick in a chat of any length. By
   // list, written out beforehand.
-  shelfBefore: Object.fromEntries(SHELVES.map(shelf => [shelf, `SELECT id, pos, at, shelves, data
+  shelfBefore: Object.fromEntries(SHELVES.map(shelf => [shelf, `SELECT ${MESSAGE}
     FROM messages INDEXED BY messages_shelf_${shelf}
     WHERE chat = ? AND shelves & ${1 << shelf} AND pos < ? ORDER BY pos DESC LIMIT ?`])),
-  shelfLast: Object.fromEntries(SHELVES.map(shelf => [shelf, `SELECT id, pos, at, shelves, data
+  shelfLast: Object.fromEntries(SHELVES.map(shelf => [shelf, `SELECT ${MESSAGE}
     FROM messages INDEXED BY messages_shelf_${shelf}
     WHERE chat = ? AND shelves & ${1 << shelf} ORDER BY pos DESC LIMIT ?`])),
   // No place (null): from the list's start (9e999 is more than any number), up to its end.
-  shelfAfter: Object.fromEntries(SHELVES.map(shelf => [shelf, `SELECT id, pos, at, shelves, data
+  shelfAfter: Object.fromEntries(SHELVES.map(shelf => [shelf, `SELECT ${MESSAGE}
     FROM messages INDEXED BY messages_shelf_${shelf}
     WHERE chat = ? AND shelves & ${1 << shelf} AND pos > ifnull(?, -9e999) ORDER BY pos LIMIT ?`])),
   shelfCount: Object.fromEntries(SHELVES.map(shelf => [shelf, `SELECT count(*)
     FROM messages INDEXED BY messages_shelf_${shelf}
     WHERE chat = ? AND shelves & ${1 << shelf} AND pos > ? AND pos < ifnull(?, 9e999)`])),
-  messageById: 'SELECT id, pos, at, shelves, data FROM messages WHERE chat = ? AND id = ?',
+  messageById: `SELECT ${MESSAGE} FROM messages WHERE chat = ? AND id = ?`,
   // Through messages_time: straight to the time, however long the chat.
-  messageFrom: 'SELECT id, pos, at, shelves, data FROM messages WHERE chat = ? AND at >= ? ORDER BY at, pos LIMIT 1',
+  messageFrom: `SELECT ${MESSAGE} FROM messages WHERE chat = ? AND at >= ? ORDER BY at, pos LIMIT 1`,
   messageCount: 'SELECT count(*) FROM messages WHERE chat = ?',
   // Its number is the one after the last of the same moment, or that moment's first. When a moment's thousand are all
   // taken, they go on into the next one's: the first that is free. A message keeps its number until its time changes.
@@ -180,6 +251,32 @@ const SQL = {
   thumb: 'SELECT bytes FROM thumbs WHERE blob = ?',
   putThumb: 'INSERT INTO thumbs (blob, bytes) VALUES (?, ?) ON CONFLICT (blob) DO UPDATE SET bytes = excluded.bytes',
   deleteThumb: 'DELETE FROM thumbs WHERE blob = ?',
+  speech: 'SELECT state, language, data FROM texts WHERE blob = ?',
+  putSpeech: `INSERT INTO texts (blob, state, language, data) VALUES (?, ?, ?, ?)
+    ON CONFLICT (blob) DO UPDATE SET state = excluded.state, language = excluded.language, data = excluded.data`,
+  deleteSpeech: 'DELETE FROM texts WHERE blob = ?',
+  clearSpeech: 'DELETE FROM texts',
+  copySpeech: `INSERT OR IGNORE INTO texts (blob, state, language, data)
+    SELECT ?, state, language, data FROM texts WHERE blob = ?`,
+  // Through the voice messages' own index, which has their numbers too: messages themselves are read only for whether
+  // they are round videos.
+  unwritten: `SELECT num, messages.chat, id FROM messages INDEXED BY messages_shelf_${Shelf.Voice}
+    JOIN attachments ON attachments.chat = messages.chat AND attachments.message = messages.id
+    LEFT JOIN texts ON texts.blob = attachments.blob
+    WHERE shelves & ${1 << Shelf.Voice} AND num < ?
+      AND (state IS NULL OR (state = ${SpeechState.Missing} AND language IN (SELECT value FROM json_each(?))))
+      AND (? OR json_extract(messages.data, '$.note.type') = ${NoteType.Voice})
+    ORDER BY num DESC LIMIT ?`,
+  speechCounts: `SELECT state, ifnull(language, '') AS spoken,
+      json_extract(messages.data, '$.note.type') = ${NoteType.Video} AS video, count(*)
+    FROM messages INDEXED BY messages_shelf_${Shelf.Voice}
+    JOIN attachments ON attachments.chat = messages.chat AND attachments.message = messages.id
+    LEFT JOIN texts ON texts.blob = attachments.blob
+    WHERE shelves & ${1 << Shelf.Voice} GROUP BY state, spoken, video`,
+  speechLanguages: `SELECT language, count(*) FROM texts
+    WHERE state = ${SpeechState.Written} AND language <> '' GROUP BY language`,
+  chatSpeechLanguages: `SELECT language, count(*) FROM attachments JOIN texts ON texts.blob = attachments.blob
+    WHERE chat = ? AND state = ${SpeechState.Written} AND language <> '' GROUP BY language`,
   mapPieceIds: 'SELECT id FROM map',
   mapPiece: 'SELECT bytes FROM map WHERE id = ?',
   putMapPiece: 'INSERT INTO map (id, bytes) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET bytes = excluded.bytes',
@@ -196,6 +293,15 @@ const FINGERPRINT = /^[0-9a-f]{64}$/;
 // when they arrive).
 const MAX_NAME = 64;
 const MAX_ID = 256;
+const SPEECH_STATES = new Set(Object.values(SpeechState).filter(value => typeof value === 'number'));
+// Asks the list of words for what fits `match` in the columns a search looks in.
+const SCOPES: Record<SearchScope, (match: string) => string> = {
+  [SearchScope.All]: match => match,
+  [SearchScope.Text]: match => `{text} : (${match})`,
+  [SearchScope.Voice]: match => `{said} : (${match})`,
+};
+// The most languages one question names.
+const MAX_LANGUAGES = 500;
 const VALUE_NAMES = new Set(Object.values(ValueName).filter(value => typeof value === 'number'));
 
 let sqlite3: Sqlite3 | null = null;
@@ -252,6 +358,19 @@ const time = (value: unknown): number => (Number.isSafeInteger(value) ? value as
 const valueName = (value: unknown): number => (VALUE_NAMES.has(value as number) ? value as number : fail('value'));
 
 const shelfOf = (value: unknown): Shelf => (SHELVES.includes(value as Shelf) ? value as Shelf : fail('list'));
+
+const scopeOf = (value: unknown): SearchScope => (Object.hasOwn(SCOPES, value as number)
+  ? value as SearchScope
+  : fail('scope'));
+
+// A language's code, or '' for none.
+const languageOf = (value: unknown): string => (value === '' ? '' : name(value));
+
+const speechRow = ({ state, language, data }: SpeechRow): SqlValue[] => [
+  SPEECH_STATES.has(state) ? state : fail('state'),
+  languageOf(language),
+  typeof data === 'string' ? data : fail('text'),
+];
 
 // What was typed to search for.
 const search = (value: unknown): string => (isText(value, MAX_SEARCH) ? value : fail('search'));
@@ -359,6 +478,10 @@ const open = async (key: string, place: StorePlace, fresh: boolean): Promise<Sql
     opened.exec(SQL.check);
     opened.exec(SQL.settings[place]);
     opened.exec(SQL.wipe);
+    opened.createFunction('said_words', (_context, data) => saidWords(String(data ?? '')), {
+      deterministic: true,
+      innocuous: true,
+    });
     opened.createFunction('saved_words', (_context, data) => savedWords(String(data)), {
       deterministic: true,
       innocuous: true,
@@ -426,9 +549,19 @@ const statements = (change: Change): [string, SqlValue[]][] => {
       return [[SQL.putBlob, [name(blob.id), count(blob.size), count(blob.count), fingerprint(blob.hash)]]];
     }
     case ChangeType.DeleteBlob:
-      return [[SQL.deleteBlob, [name(change.id)]], [SQL.deleteThumb, [name(change.id)]]];
+      return [
+        [SQL.deleteBlob, [name(change.id)]],
+        [SQL.deleteThumb, [name(change.id)]],
+        [SQL.deleteSpeech, [name(change.id)]],
+      ];
     case ChangeType.PutThumb:
       return [[SQL.putThumb, [name(change.blob), bytes(change.bytes)]]];
+    case ChangeType.PutSpeech:
+      return [[SQL.putSpeech, [name(change.blob), ...speechRow(change.speech ?? fail('speech'))]]];
+    case ChangeType.ClearSpeech:
+      return [[SQL.clearSpeech, []]];
+    case ChangeType.CopySpeech:
+      return [[SQL.copySpeech, [name(change.to), name(change.from)]]];
     case ChangeType.PutMapPiece:
       return [[SQL.putMapPiece, [name(change.id), bytes(change.bytes)]]];
     case ChangeType.DeleteMapPieces:
@@ -479,12 +612,13 @@ const change = async (changes: Change[]) => {
 };
 
 const messageRows = (sql: string, bind: SqlValue[]): MessageRow[] => rows(sql, bind)
-  .map(([message, pos, at, shelves, data]): MessageRow => ({
+  .map(([message, pos, at, shelves, data, speech]): MessageRow => ({
     id: String(message),
     pos: Number(pos),
     at: Number(at),
     shelves: Number(shelves),
     data: String(data),
+    ...(speech === null ? {} : { speech: String(speech) }),
   }));
 
 const firstColumn = (sql: string, bind: SqlValue[] = []) => rows(sql, bind).map(([value]) => String(value));
@@ -524,13 +658,18 @@ const readOn = (match: string, before: number | null, most: number) => {
   }
 
   const { statement } = reading;
-  const found: { num: number; chat: string; data: string }[] = [];
+  const found: { num: number; chat: string; data: string; speech?: string }[] = [];
 
   try {
     while (found.length < most && statement.step()) {
-      const [num, chat, data] = statement.get([]);
+      const [num, chat, data, speech] = statement.get([]);
 
-      found.push({ num: Number(num), chat: String(chat), data: String(data) });
+      found.push({
+        num: Number(num),
+        chat: String(chat),
+        data: String(data),
+        ...(speech === null ? {} : { speech: String(speech) }),
+      });
     }
   } catch (err) {
     endReading();
@@ -544,18 +683,20 @@ const readOn = (match: string, before: number | null, most: number) => {
 
 // Reads a piece at a time, each in its turn, so a long search holds nothing else up: whatever was asked for meanwhile
 // goes first.
-const searchAll = async (number: number, typed: string, most: number): Promise<Found[]> => {
+const searchAll = async (number: number, typed: string, scope: SearchScope, most: number): Promise<Found[]> => {
+  const within = SCOPES[scopeOf(scope)];
+
   searches.add(number);
 
   try {
-    return await nearestSaved(search(typed), limit(most), {
-      has: match => inTurn(() => rows(SQL.hasWords, [match]).length > 0),
+    return await nearestSaved(search(typed), scope, limit(most), {
+      has: match => inTurn(() => rows(SQL.hasWords, [within(match)]).length > 0),
       read: async (match, before, size) => {
         if (before !== null) {
           await pause();
         }
 
-        return inTurn(() => (searches.has(number) ? readOn(match, before, size) : null));
+        return inTurn(() => (searches.has(number) ? readOn(within(match), before, size) : null));
       },
     });
   } finally {
@@ -564,10 +705,11 @@ const searchAll = async (number: number, typed: string, most: number): Promise<F
   }
 };
 
-const searchChat = (chat: string, typed: string, most: number): string[] => {
+const searchChat = (chat: string, typed: string, scope: SearchScope, most: number): string[] => {
   const pieces = askedPieces(search(typed));
+  const match = SCOPES[scopeOf(scope)](searchMatch(pieces));
 
-  return pieces.length ? firstColumn(SQL.searchChat, [name(chat), searchMatch(pieces), limit(most)]) : [];
+  return pieces.length ? firstColumn(SQL.searchChat, [name(chat), match, limit(most)]) : [];
 };
 
 const blobOf = (sql: string, bind: SqlValue[]): Uint8Array<ArrayBuffer> | null => {
@@ -645,12 +787,45 @@ const handle = async (request: SqliteRequest): Promise<SqliteAnswer> => {
       }));
     case SqliteOp.Thumb:
       return blobOf(SQL.thumb, [name(request.blob)]);
+    case SqliteOp.Speech: {
+      const [found] = rows(SQL.speech, [name(request.blob)]);
+
+      return found
+        ? { state: Number(found[0]), language: String(found[1]), data: String(found[2]) } satisfies SpeechRow
+        : null;
+    }
+    case SqliteOp.Unwritten: {
+      const languages = list<string>(request.languages).slice(0, MAX_LANGUAGES).map(name);
+
+      return rows(SQL.unwritten, [
+        request.before === null ? Number.MAX_SAFE_INTEGER : time(request.before),
+        JSON.stringify(languages),
+        request.videos ? 1 : 0,
+        limit(request.limit),
+      ]).map(([num, chat, message]): UnwrittenRow => ({
+        num: Number(num),
+        chat: String(chat),
+        id: String(message),
+      }));
+    }
+    case SqliteOp.SpeechCounts:
+      return rows(SQL.speechCounts).map(([state, language, video, total]): SpeechCount => ({
+        state: state === null ? null : Number(state),
+        language: String(language),
+        video: Number(video) === 1,
+        count: Number(total),
+      }));
+    case SqliteOp.SpeechLanguages:
+      return Object.fromEntries((request.chat === null
+        ? rows(SQL.speechLanguages)
+        : rows(SQL.chatSpeechLanguages, [name(request.chat)])
+      ).map(([language, total]) => [String(language), Number(total)]));
     case SqliteOp.MapPieceIds:
       return firstColumn(SQL.mapPieceIds);
     case SqliteOp.MapPiece:
       return blobOf(SQL.mapPiece, [name(request.id)]);
     case SqliteOp.SearchChat:
-      return searchChat(request.chat, request.typed, request.limit);
+      return searchChat(request.chat, request.typed, request.scope, request.limit);
     case SqliteOp.Write:
       return change(list<Change>(request.changes));
     case SqliteOp.Close:
@@ -690,7 +865,7 @@ scope.onmessage = ({ data: { id: number, request } }) => {
       searches.delete(number);
       break;
     case SqliteOp.Search:
-      void reply(number, searchAll(number, request.typed, request.limit));
+      void reply(number, searchAll(number, request.typed, request.scope, request.limit));
       break;
     default:
       void reply(number, inTurn(() => {

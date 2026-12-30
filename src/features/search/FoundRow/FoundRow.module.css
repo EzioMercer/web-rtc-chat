@@ -62,6 +62,15 @@
   margin-inline-end: 0.35em;
 }
 
+.kind {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  margin-inline-end: 0.35em;
+  font-variant-numeric: tabular-nums;
+  vertical-align: text-bottom;
+}
+
 /* Darker and bolder too, not only another colour behind. */
 .lit {
   border-radius: var(--radius-xs);

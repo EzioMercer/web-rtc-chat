@@ -4,6 +4,7 @@ import { StorePlace } from '../../../src/core/storage/StorePlace.ts';
 import { createClock } from './createClock.ts';
 import { createDatabases } from './createDatabases.ts';
 import { createWorkers } from './createWorkers.ts';
+import { SearchScope } from '../../../src/core/search/SearchScope.ts';
 
 type Reply = { id: number; answer?: SqliteAnswer; error?: string };
 
@@ -60,8 +61,8 @@ export const createStore = async (key: string) => {
     storage,
     start,
     write: (...changes: Change[]) => ask({ op: SqliteOp.Write, changes }),
-    search: (typed: string, limit = 50) => (
-      ask({ op: SqliteOp.Search, typed, limit }) as ReturnType<Engine['search']>
+    search: (typed: string, limit = 50, scope = SearchScope.All) => (
+      ask({ op: SqliteOp.Search, typed, scope, limit }) as ReturnType<Engine['search']>
     ),
   };
 };

@@ -1,6 +1,7 @@
 import { data } from '../storage/data.ts';
 import { type BlobRow, ChangeType } from '../storage/engineTypes.ts';
 import { contentArrivals } from './contentArrivals.ts';
+import { contentAttached } from './contentAttached.ts';
 import { detachFiles } from './detachFiles.ts';
 import { fileIndex } from './fileIndex.ts';
 import { newContent } from './newContent.ts';
@@ -32,5 +33,6 @@ export const attachContent = async (chat: string, id: string, row: BlobRow, fres
   });
   newContent.settled(row.id);
   contentArrivals.tell([...(awaited ? [{ chat, id }] : []), ...waiting.files]);
+  [{ chat, id }, ...waiting.files].forEach(contentAttached.tell);
   await removeContent(old.freed.filter(blob => blob !== row.id));
 };

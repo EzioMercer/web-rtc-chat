@@ -3,6 +3,7 @@ import { type FileMessage, FileStatus, MessageAuthor } from '../../../core/chat/
 import { useFormat } from '../../../hooks/useFormat.ts';
 import { useRestoringText } from '../../../hooks/useRestoringText.ts';
 import { useT } from '../../../hooks/useT.ts';
+import { useThumb } from '../../../hooks/useThumb.ts';
 import { showInChat } from '../../../store/thunks/chat/showInChat.ts';
 import { useAppDispatch } from '../../../store/useAppDispatch.ts';
 import { Icon } from '../../../ui/Icon/Icon.tsx';
@@ -14,7 +15,6 @@ import { openFile } from '../../chat/openFile.ts';
 import { Preview, previewOf } from '../../chat/previewOf.ts';
 import styles from './MediaGrid.module.css';
 import type { LineProps } from './types.ts';
-import { useThumb } from './useThumb.ts';
 
 type Props = LineProps & {
   file: FileMessage;

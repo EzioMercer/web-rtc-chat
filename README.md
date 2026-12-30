@@ -19,6 +19,16 @@ Live: https://eziomercer.github.io/web-rtc-chat/
 - 🖥️ **Screen sharing**
 - 🎙️ **Voice and round video messages**: hold the microphone to record, let go to send. Without holding: a click on it
   with a mouse, or Voice message and Video message under the paper clip, then Send
+- 📝 **Voice messages as text**: **Show text** (the small T beside a voice or round video message) writes out what is
+  said in it, on your device: the sound goes nowhere. The language is recognized by itself, first among those you and
+  that contact usually speak; if it is wrong, tap the language under the text and choose another. The first time, the
+  app asks before it downloads what it needs (about 40 MB); each further language is one download of about 35 MB, then
+  all of it works offline. The text is like any other: select, copy, search, reply. While you listen, the word being
+  said is lit up; click a word (with a mouse) or select some, and the sound goes there, never playing by itself.
+  **Remove text** takes it away again. The other voice messages are then written out too, newest first, while the app
+  is open and nobody is in a call; Settings → **Voice to text** shows how far it is and can pause it, limit it to voice
+  messages, turn it off or make it spare the battery, and has the languages. A text is made by a computer: it can be
+  wrong
 - 📎 **Files of any size**: photos, videos, documents. A tap on the file opens it: photos, videos, sound and PDFs
   in a new tab, anything else is downloaded, also a video your browser can't play (a received web page or SVG picture
   never runs inside the app). A tap beside it, on the bubble, opens its menu: Open, Download, Reply, Forward, Delete.
@@ -50,7 +60,9 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   on the quote shows the message answered. To answer only some of a message's words (or of a file's caption), select
   them: **Reply to selected words** shows above the message field, and the quote shows just those words, on up to
   three lines with a quote mark. A tap on it lights them up in the message, opening Show more if they are under it.
-  The phone's or browser's own menu for the selection (Copy, Share…) stays as it is
+  The phone's or browser's own menu for the selection (Copy, Share…) stays as it is. Select words in the text of a
+  voice message, and the reply goes to that part of the sound: your contact gets only its time ("0:42–0:47"), sees
+  their own text for it, if they have one, and a tap brings the sound there
 - ✏️ **Edit** your texts and your files' captions, from the message's menu, at any time: the bubble says "edited"
   and when, on both sides. A reply to some of its words keeps them and follows them to their new place (a tap still
   lights them up), unless the edit changed those words; a reply to the whole message written before the edit says
@@ -103,7 +115,8 @@ Live: https://eziomercer.github.io/web-rtc-chat/
   go to the message in the chat. A tap on a month's name opens a calendar to go straight to any other month or year. A link shows which site it really goes to; nothing is asked of that site until you tap it
 - 🔎 **Search** in all your chats, above the list: contacts by name or number, then messages with what you typed lit up in
   them; a tap opens the chat there. It looks in texts, captions and file names, in Notes, archived and blocked chats
-  too. Type the words or how they begin, in any order: "meet tom" finds "Tomorrow we have a meeting" (but "eeting"
+  too, and in what is said in voice messages written out here (then **All**, **Text** and **Voice** choose where to
+  look, and a tap also brings the sound to the word found). Type the words or how they begin, in any order: "meet tom" finds "Tomorrow we have a meeting" (but "eeting"
   doesn't). Capitals and accents don't matter, and in Chinese and Japanese any character will do. The messages nearest
   to what you typed come first, however old: whole words, in your order, close together, with the accents you typed;
   of those alike the newest. **Search this chat**, in a chat's header (on a phone under ⋯), goes from one message found
@@ -422,7 +435,8 @@ says the map is drawn, with a link to the real one.
   them, and only encrypted.
   - What is saved: your contact list (names, their profiles, both public keys, mailbox secrets), your private key for
     each contact, your settings, your profile (name, picture, mood, phone number, description, birthday, and which
-    of them are hidden), your messages, the files of your chats (files, voice and video messages), what is unread,
+    of them are hidden), your messages, the files of your chats (files, voice and video messages), the texts of voice
+    messages and the languages downloaded to write them, what is unread,
     which messages are pinned, the reactions, which messages still wait to be sent or confirmed and, with the real map on, the map pieces you looked at (each
     under a random name, so storage doesn't show which places).
   - Where: in one SQLite database in the browser's private file storage (OPFS), its whole file encrypted, 4 KB at a
@@ -431,8 +445,8 @@ says the map is drawn, with a link to the real one.
     byte makes that part unreadable instead of wrong. The app sends it only fixed queries: what a message or a contact
     contains is always passed as a value, never written into a query. Where the browser gives no file storage (private
     windows of Safari and Firefox), the same encrypted file is kept in IndexedDB, 4 KB at a time.
-  - For the search, the same encrypted file has a list of the words in your messages, in alphabetical order, with which
-    messages have each. Searching happens only on your device, and nothing you search for is saved or sent.
+  - For the search, the same encrypted file has a list of the words in your messages, and in the texts of voice
+    messages, in alphabetical order, with which messages have each. Searching happens only on your device, and nothing you search for is saved or sent.
   - What you delete, and the words an edit takes out, are wiped from that file at once, and from its list of words too.
   - Files are saved apart from the rows, in 1 MB encrypted pieces: one file per content in the private file storage,
     named by a random id, or in IndexedDB. A content's fingerprint (a hash, to find a file already kept) is saved only
@@ -502,6 +516,15 @@ says the map is drawn, with a link to the real one.
   asks, so a busy copy of the app can be told apart from others), but not who you send the place to. Its answers are
   kept only in the open tab, so the same search isn't asked twice; searches go at most one a second. Its
   [privacy policy](https://osmfoundation.org/wiki/Privacy_Policy) applies.
+- **Voice messages are written out as text only on your device.** Neither the sound nor the text is ever sent, also
+  not to the person you talk to. What does it is downloaded once you agreed: the engine from the app's own site, and
+  its files (which language is spoken, where somebody speaks, and one per language or a few) from
+  [Hugging Face](https://huggingface.co/TelegramMessenger/TinyASR). They can see your IP address and which languages
+  you download, not a word of your messages; no cookie and no address of the page goes with it. They are asked again
+  only when you add a language or look at the list of them. The app checks each file against the fingerprint in their
+  list, which finds a damaged download; that the list itself is right, it has to believe. The files and the texts are
+  saved encrypted, like your chats, and "Remove text", "Delete all texts" and the bin beside a language delete them.
+  Their [privacy policy](https://huggingface.co/privacy) applies.
 - **No accounts, analytics, trackers or third-party scripts.**
 
 ## Backups
@@ -521,6 +544,8 @@ them, your own profile and your chats (with their pins and reactions). Restore t
 - **Nothing can be changed unnoticed.** Every piece of the file is encrypted together with its place in it, and both
   its text and the whole file end with a mark. A file whose text part is changed, reordered or cut off is refused; damage
   further on costs only the files it is in, and the app says which aren't here.
+- **The texts of voice messages** come along with the sound they are of. The languages don't: a restored device
+  downloads the ones it needs.
 - **Small.** Messages and text-like files are zipped before they are encrypted. Photos, videos and voice are
   compressed already, so they go in as they are.
 - **Big backups don't fill the memory.** The app's service worker streams the file to disk piece by piece. Without
@@ -556,8 +581,8 @@ them, your own profile and your chats (with their pins and reactions). Restore t
 - **A compromised device.** Malware that can read your screen, keyboard or memory can read anything while the app
   is unlocked. With "no protection", it can also copy your keys from disk. No app can defend against that.
 - **IP addresses.** The other person sees your IP address when the connection is direct. Relays, the STUN server
-  and the TURN relay see it too, as any website would, and so does OpenFreeMap with the real map on, and Nominatim
-  when you search for an address. So do the time
+  and the TURN relay see it too, as any website would, and so does OpenFreeMap with the real map on, Nominatim
+  when you search for an address, and Hugging Face when you download a language for voice messages as text. So do the time
   services (Cloudflare, jsDelivr's Fastly, G-Core and Cloudflare, and timeapi.io) when the app asks them the time:
   the request carries nothing else. Relays can also see *when* your app is online.
 - **Availability.** If all 4 relays are down or block the app, contacts can't find each other. The manual mode

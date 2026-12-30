@@ -1,5 +1,8 @@
 import type { Shelf } from '../chat/Shelf.ts';
+import type { SearchScope } from '../search/SearchScope.ts';
 import type { Found } from '../search/types.ts';
+import type { SpeechState } from '../speech/SpeechState.ts';
+import type { SpeechRow } from '../speech/types.ts';
 
 // What the app saves after unlock, behind one interface (see `data`), in SQLite. Callers never write SQL or touch
 // storage: they read with the engine's fixed reads and write with Change lists, each list all or nothing.
@@ -20,16 +23,20 @@ export enum ValueName {
   Clock = 6,
   // The backups whose files are still to come (see core/history/restores).
   Restores = 7,
+  // What writes out speech: which of its files are here, and what there is (see core/speech/speechModels).
+  SpeechModels = 8,
 }
 
 // A message of a chat: `pos` sorts it among the chat's others, `at` is its time, `shelves` the lists it is on (one bit
-// each: 1 << Shelf), `data` the message as JSON.
+// each: 1 << Shelf), `data` the message as JSON. `speech`: only as read, what is said in its sound, if it is written
+// out (see packSpeech): that is saved with its content.
 export type MessageRow = {
   id: string;
   pos: number;
   at: number;
   shelves: number;
   data: string;
+  speech?: string;
 };
 
 // A file message's saved content.
@@ -60,6 +67,14 @@ export type BlobRow = {
   hash: string;
 };
 
+// A voice or round video message whose sound isn't written out: `num` is its number (see sqliteWorker), for going on
+// from it.
+export type UnwrittenRow = { num: number; chat: string; id: string };
+
+// How many voice and round video messages (`video`) have a text of this state and language; state null: nothing is
+// known of theirs.
+export type SpeechCount = { state: SpeechState | null; language: string; video: boolean; count: number };
+
 // Saved as numbers only in memory, between the app and a worker: still written out, like every enum.
 export enum ChangeType {
   SetValue = 0,
@@ -70,7 +85,7 @@ export enum ChangeType {
   Attach = 4,
   Detach = 5,
   PutBlob = 6,
-  // The row and its small picture: its content goes after it (see Engine).
+  // The row, its small picture and what is said in it: its content goes after it (see Engine).
   DeleteBlob = 7,
   PutMapPiece = 8,
   DeleteMapPieces = 9,
@@ -79,6 +94,12 @@ export enum ChangeType {
   SetChatInfo = 11,
   // A picture's or video's small picture (a JPEG), under its content's id.
   PutThumb = 12,
+  // What is said in a content (see SpeechRow), in place of what was saved before.
+  PutSpeech = 13,
+  // Every content's.
+  ClearSpeech = 14,
+  // What is said in content `from` is said in `to` too, unless something is known of that already.
+  CopySpeech = 15,
 }
 
 export type Change =
@@ -94,7 +115,10 @@ export type Change =
   | { type: ChangeType.DeleteMapPieces; ids: string[] }
   | { type: ChangeType.ClearMap }
   | { type: ChangeType.SetChatInfo; chat: string; data: string | null }
-  | { type: ChangeType.PutThumb; blob: string; bytes: Uint8Array<ArrayBuffer> };
+  | { type: ChangeType.PutThumb; blob: string; bytes: Uint8Array<ArrayBuffer> }
+  | { type: ChangeType.PutSpeech; blob: string; speech: SpeechRow }
+  | { type: ChangeType.ClearSpeech }
+  | { type: ChangeType.CopySpeech; from: string; to: string };
 
 // The storage engine (see sqliteEngine). Rows change only through `write`, a transaction. A file's content is saved
 // apart (see fileStore), before its row, and deleted after it, so a closed tab leaves at most content that no row
@@ -128,13 +152,22 @@ export type Engine = {
   blobs: () => Promise<BlobRow[]>;
   // The small picture of a content, if one was made.
   thumb: (blob: string) => Promise<Uint8Array<ArrayBuffer> | null>;
+  // What is said in a content, or why that isn't known; null: nobody asked yet.
+  speech: (blob: string) => Promise<SpeechRow | null>;
+  // The last `limit` messages with a sound still to be written out, from the one numbered below `before` on (null: from
+  // the newest): those nothing is known of, and those in one of these `languages`. `videos`: round video messages too.
+  unwritten: (languages: string[], videos: boolean, before: number | null, limit: number) => Promise<UnwrittenRow[]>;
+  // How far the writing out of all voice and round video messages is.
+  speechCounts: () => Promise<SpeechCount[]>;
+  // How many texts there are in each language, in one chat and in all of them.
+  speechLanguages: (chat: string) => Promise<{ inChat: Record<string, number>; inAll: Record<string, number> }>;
   mapPieceIds: () => Promise<string[]>;
   mapPiece: (id: string) => Promise<Uint8Array<ArrayBuffer> | null>;
   // The best `limit` messages of all chats that have every word of `typed` (see askedPieces, nearestSaved). Other reads
   // and writes go on meanwhile; aborted, it stops and finds nothing.
-  search: (typed: string, limit: number, signal: AbortSignal) => Promise<Found[]>;
+  search: (typed: string, scope: SearchScope, limit: number, signal: AbortSignal) => Promise<Found[]>;
   // The ids of the last `limit` that have them in one chat, the last one first.
-  searchChat: (chat: string, typed: string, limit: number) => Promise<string[]>;
+  searchChat: (chat: string, typed: string, scope: SearchScope, limit: number) => Promise<string[]>;
   write: (changes: Change[]) => Promise<void>;
   close: () => void;
 };

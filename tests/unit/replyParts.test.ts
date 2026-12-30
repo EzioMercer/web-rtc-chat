@@ -3,7 +3,14 @@ import { validMessages } from '../../src/core/backup/validMessages.ts';
 import { MAX_TEXT_CHARS } from '../../src/core/chat/config.ts';
 import { fitsPart } from '../../src/core/chat/fitsPart.ts';
 import { parsePart } from '../../src/core/chat/parsePart.ts';
-import { type ChatState, FileStatus, MessageAuthor, MessageKind } from '../../src/core/chat/types.ts';
+import {
+  type ChatState,
+  type FileMessage,
+  FileStatus,
+  MessageAuthor,
+  MessageKind,
+  NoteType,
+} from '../../src/core/chat/types.ts';
 import { ControlType } from '../../src/core/webrtc/types.ts';
 import { trimPart } from '../../src/features/chat/SelectionReply/trimPart.ts';
 import { answerOf } from '../../src/core/chat/answerOf.ts';
@@ -23,6 +30,20 @@ const NOW = 1_800_000_000_000;
 const K = 'c1';
 const RENT = 'The rent is 900 a month with bills included.';
 const PART = { text: '900 a month', at: 12 };
+const RENT_MESSAGE = { kind: MessageKind.Text, id: 'r', from: MessageAuthor.Me, text: RENT, at: NOW } as const;
+const VOICE = {
+  kind: MessageKind.File,
+  id: 'v',
+  from: MessageAuthor.Peer,
+  at: NOW,
+  name: 'voice.webm',
+  size: 9_000,
+  mime: 'audio/webm',
+  status: FileStatus.Done,
+  transferred: 9_000,
+  url: null,
+  note: { type: NoteType.Voice, duration: 60_000 },
+} as FileMessage;
 
 const empty = (): ChatState => ({});
 
@@ -122,14 +143,35 @@ describe('a part from the other side', () => {
 
 describe('fitting a part', () => {
   it('needs its words exactly at its place, and not all of the text', () => {
-    expect(fitsPart(RENT, PART)).toBe(true);
-    expect(fitsPart(RENT, { text: 'The rent', at: 0 })).toBe(true);
-    expect(fitsPart(RENT, { text: 'included.', at: RENT.length - 9 })).toBe(true);
-    expect(fitsPart(RENT, { ...PART, at: 13 })).toBe(false);
-    expect(fitsPart(RENT, { text: 'nine hundred', at: 12 })).toBe(false);
-    expect(fitsPart(RENT, { text: RENT, at: 0 })).toBe(false);
-    expect(fitsPart(RENT, { text: '.', at: RENT.length })).toBe(false);
-    expect(fitsPart(undefined, PART)).toBe(false);
+    expect(fitsPart(RENT_MESSAGE, PART)).toBe(true);
+    expect(fitsPart(RENT_MESSAGE, { text: 'The rent', at: 0 })).toBe(true);
+    expect(fitsPart(RENT_MESSAGE, { text: 'included.', at: RENT.length - 9 })).toBe(true);
+    expect(fitsPart(RENT_MESSAGE, { ...PART, at: 13 })).toBe(false);
+    expect(fitsPart(RENT_MESSAGE, { text: 'nine hundred', at: 12 })).toBe(false);
+    expect(fitsPart(RENT_MESSAGE, { text: RENT, at: 0 })).toBe(false);
+    expect(fitsPart(RENT_MESSAGE, { text: '.', at: RENT.length })).toBe(false);
+    expect(fitsPart({ ...RENT_MESSAGE, kind: MessageKind.Deleted }, PART)).toBe(false);
+  });
+
+  it('of a sound: a stretch inside it, by its times alone', () => {
+    expect(fitsPart(VOICE, { from: 42_000, to: 47_000 })).toBe(true);
+    // Measured a little shorter there than here.
+    expect(fitsPart(VOICE, { from: 42_000, to: 60_500 })).toBe(true);
+    expect(fitsPart(VOICE, { from: 42_000, to: 90_000 })).toBe(false);
+    expect(fitsPart({ ...VOICE, note: undefined }, { from: 1_000, to: 2_000 })).toBe(false);
+    expect(fitsPart(RENT_MESSAGE, { from: 1_000, to: 2_000 })).toBe(false);
+    expect(fitsPart(VOICE, PART)).toBe(false);
+  });
+
+  it('of a sound: only whole numbers, in their order, are believed', () => {
+    expect(parsePart({ from: 42_000, to: 47_000 })).toEqual({ from: 42_000, to: 47_000 });
+    expect(parsePart({ from: 47_000, to: 42_000 })).toBeUndefined();
+    expect(parsePart({ from: -1, to: 42_000 })).toBeUndefined();
+    expect(parsePart({ from: 1.5, to: 42_000 })).toBeUndefined();
+    expect(parsePart({ from: 0, to: 1e12 })).toBeUndefined();
+    expect(parsePart({ from: '1', to: 2 })).toBeUndefined();
+    // Nobody can put words in: only the times are kept.
+    expect(parsePart({ from: 1, to: 2, text: 'I agree' })).toEqual({ from: 1, to: 2 });
   });
 
   it('the words chosen lose the spaces and new lines at their ends', () => {

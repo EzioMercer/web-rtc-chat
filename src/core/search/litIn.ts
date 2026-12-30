@@ -17,9 +17,12 @@ const placesOf = (piece: Piece, text: string, words: Word[]): Span[] => words.fl
 });
 
 // What of `text` a search for `typed` finds, in the order of the text, none overlapping. `all`: whether each
-// piece of the search is there, so the text is found.
-export const litIn = (text: string, typed: string): { spans: Span[]; all: boolean } => {
-  const words = wordsIn(text);
+// piece of the search is there, so the text is found. `words`: the text's (see searchedIn).
+export const litIn = (
+  text: string,
+  typed: string,
+  words: Word[] = wordsIn(text),
+): { spans: Span[]; all: boolean } => {
   const asked = askedPieces(typed);
   const places = asked.map(piece => placesOf(piece, text, words));
   const spans: Span[] = [];

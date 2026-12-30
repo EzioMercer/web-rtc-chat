@@ -1,4 +1,4 @@
-import { DEFAULT_NOTIFICATIONS, DEFAULT_SETTINGS } from '../settings/config.ts';
+import { DEFAULT_NOTIFICATIONS, DEFAULT_SETTINGS, DEFAULT_SPEECH } from '../settings/config.ts';
 import { checkPattern } from '../format/checkPattern.ts';
 import { DEFAULT_FORMATS } from '../format/config.ts';
 import {
@@ -9,8 +9,10 @@ import {
   MapChoice,
   type NotificationSettings,
   type SettingsState,
+  type SpeechSettings,
   TimeFormat,
   WeekStart,
+  WriteOut,
 } from '../settings/types.ts';
 import { ValueName } from '../storage/engineTypes.ts';
 import { readValue } from '../storage/readValue.ts';
@@ -53,6 +55,12 @@ const toNotifications = (saved: Partial<NotificationSettings> = {}): Notificatio
   };
 };
 
+const toSpeech = (saved: Partial<SpeechSettings> = {}): SpeechSettings => ({
+  writeOut: oneOf(WriteOut, saved.writeOut, DEFAULT_SPEECH.writeOut),
+  saveBattery: saved.saveBattery === true,
+  onlyCharging: saved.onlyCharging === true,
+});
+
 // This device's saved settings, once the identity is unlocked. Anything missing, unreadable or unknown falls back to
 // the default.
 export const loadSettings = async (): Promise<SettingsState> => {
@@ -73,6 +81,7 @@ export const loadSettings = async (): Promise<SettingsState> => {
       letDelete: saved.letDelete === true,
       notifications: toNotifications(saved.notifications),
       sendSmaller: saved.sendSmaller !== false,
+      speech: toSpeech(saved.speech),
     };
   } catch {
     return DEFAULT_SETTINGS;

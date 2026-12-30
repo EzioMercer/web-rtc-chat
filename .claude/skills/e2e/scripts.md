@@ -18,7 +18,7 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   and calendar, and where the focus is after each; what is said by itself (messages, notes, calls), the chat list's and
   messages' names, a field's error; every screen checked by axe-core (WCAG 2.2 A and AA, best practices), its colours in
   all four themes (AAA with higher contrast); a phone's messages taking no focus; parts `keyboard`,
-  `spoken`, `setup`, `windows`, `chats` and `calls`; screenshots.
+  `spoken`, `setup`, `windows`, `player`, `speech`, `chats` and `calls`; screenshots.
 - `scripts/e2e-camera.mjs`: an audio call with each camera turned on and off; a video call
   answered with audio only, then the camera turned on;
   switching between two (fake) cameras; the small picture moved and swapped, and full screen, by keyboard; the route shown from the other side's word about its end of the path.
@@ -71,7 +71,7 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   and no file, a downloaded language kept, offline, a new version downloaded in the background (only changed files, the
   language comes along), said, opened by its Reload and not said again, several versions in a row, another tab still on
   the old one, a version whose files aren't all there, a kept page that can't start (its Reload opens the site's), a
-  language removed, the map engine's files kept only while the real map is on, and in Chromium a full reload and
+  language removed, the map engine's files kept only while the real map is on (and the speech engine's only once it is used), and in Chromium a full reload and
   DevTools' "Disable cache"; `ENGINE=chromium` (or firefox, webkit) runs one browser.
 - `scripts/e2e-delete.mjs`: Delete (here only) / Don't send / Send again, the delivery marks, a text
   still waiting days later and going once connected, a late text joining the other side's chat where it comes, file
@@ -184,6 +184,12 @@ They all run through `npm run e2e` (see SKILL.md). "Screenshots": `--shots=folde
   `tab`: in its tab, also after a reload; `phone`: by finger; `drawn`: every state and look as screenshots, and whether
   its buttons are big enough and clear of each other. Its files: `lib/makeFilm.mjs`, `lib/makeWav.mjs`,
   `lib/putFiles.mjs` (into a chat without a sender).
+- `scripts/e2e-speech.mjs`: voice messages as text, with a made-up engine and Hugging Face (`lib/fakeSpeech.mjs`: it
+  knows each sound by its length; `lib/sendNotes.mjs` records nothing, it sends files). `works` (Chromium, Firefox,
+  WebKit): nothing asked before the user agrees, the others by themselves, a missing language, the language changed,
+  removed, after a reload, all deleted; `words`: the word being said, a click, selecting; `keyboard`; `pair`: a reply to
+  a part of one, for who has a text and who hasn't; `search`; `settings`; `trouble`; `drawn`: screenshots.
+- `scripts/e2e-speech-model.mjs` (real Hugging Face, 40 MB): the real engine writes out a real sentence.
 - `scripts/e2e-previews.mjs`: what files show in a chat. `read` (Chromium, Firefox, WebKit; saved, after a reload): a
   picture and a sound read only near the screen, let go of far from it with their place kept, read again on the way
   back, one being played or stopped halfway kept; a zip and a PDF never read for being on screen, one whose content is

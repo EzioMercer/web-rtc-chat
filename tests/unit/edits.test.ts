@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyEdit } from '../../src/core/chat/applyEdit.ts';
 import { makeEdit } from '../../src/core/chat/makeEdit.ts';
 import { movePart } from '../../src/core/chat/movePart.ts';
-import type { ReplyPart } from '../../src/core/chat/types.ts';
+import type { WordsPart } from '../../src/core/chat/types.ts';
 
 const roundTrip = (before: string, after: string) => applyEdit(before, makeEdit(before, after));
 
@@ -65,7 +65,7 @@ describe('movePart', () => {
   const PARK = 'Meet at 5 near the park';
   const near = { text: 'near the park', at: 10 };
 
-  const moved = (after: string, part: ReplyPart = near, before = PARK) => movePart(part, makeEdit(before, after));
+  const moved = (after: string, part: WordsPart = near, before = PARK) => movePart(part, makeEdit(before, after));
 
   it('words added before move it', () => {
     expect(moved('Meet tomorrow at 5 near the park')).toEqual({ text: 'near the park', at: 19 });

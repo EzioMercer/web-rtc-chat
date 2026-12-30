@@ -36,7 +36,27 @@ export type SettingsState = {
   // window. On by default.
   sendSmaller: boolean;
   notifications: NotificationSettings;
+  speech: SpeechSettings;
 };
+
+// How this device writes out what is said in voice messages (see core/speech). Nothing of it goes on before the user
+// first asked for a text and agreed to the download.
+export type SpeechSettings = {
+  // Which are written out by themselves.
+  writeOut: WriteOut;
+  // One at a time, however many this device could do at once (see workerLimit).
+  saveBattery: boolean;
+  // By themselves only while the device charges (only where the browser says whether it does).
+  onlyCharging: boolean;
+};
+
+// Which messages are written out without being asked for: none, voice messages, or round video messages too. Saved as
+// numbers, as above.
+export enum WriteOut {
+  Off = 0,
+  Voice = 1,
+  VoiceAndVideo = 2,
+}
 
 // How this device tells what is new while the app is open (see features/notifications). Looking at the app: its own
 // banner, while the chat list isn't on screen. In another tab or program: the system's notifications, never both.

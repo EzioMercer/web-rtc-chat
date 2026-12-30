@@ -8,6 +8,16 @@
   padding: var(--space-s);
 }
 
+.scope {
+  padding: 0 var(--space-xs) var(--space-s);
+}
+
+.unheard {
+  margin: var(--space-l);
+  font-size: var(--font-s);
+  color: var(--text-soft);
+}
+
 .title {
   margin: var(--space-xs) var(--space-l) var(--space-2xs);
   font-size: var(--font-xs);

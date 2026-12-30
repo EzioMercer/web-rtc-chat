@@ -1,0 +1,21 @@
+/* The box behind the word being said is between the bubble and the text. */
+.spoken {
+  position: relative;
+  isolation: isolate;
+}
+
+.said {
+  position: absolute;
+  z-index: -1;
+  inset-block-start: 0;
+  left: 0;
+  border-radius: var(--radius-xs);
+  background: var(--fill-lit);
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .said {
+    outline: 2px solid Highlight;
+  }
+}

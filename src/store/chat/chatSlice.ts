@@ -88,6 +88,7 @@ export const {
   fileProgress,
   fileCompleted,
   fileFailed,
+  speechWritten,
   frameSeen,
   messageDeleted,
   unreadArrived,

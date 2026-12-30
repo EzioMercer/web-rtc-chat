@@ -9,6 +9,7 @@ import { ChatsDialog } from '../ChatsDialog/ChatsDialog.tsx';
 import { CallsDialog } from '../CallsDialog/CallsDialog.tsx';
 import { NotificationsDialog } from '../NotificationsDialog/NotificationsDialog.tsx';
 import { ConnectionsDialog } from '../ConnectionsDialog/ConnectionsDialog.tsx';
+import { SpeechDialog } from '../SpeechDialog/SpeechDialog.tsx';
 import { MODE_KEYS } from './MODE_KEYS.ts';
 import styles from './SettingsDialog.module.css';
 import { Dialog } from '../../../ui/Dialog/Dialog.tsx';
@@ -44,6 +45,7 @@ enum Page {
   Notifications,
   Connections,
   Legal,
+  Speech,
 }
 
 // Settings: rows in groups, each opening its own window.
@@ -85,6 +87,8 @@ export const SettingsDialog = ({ onClose }: Props) => {
       return <NotificationsDialog onBack={back} onClose={onClose} />;
     case Page.Connections:
       return <ConnectionsDialog onBack={back} onClose={onClose} />;
+    case Page.Speech:
+      return <SpeechDialog onBack={back} onClose={onClose} />;
     case Page.Legal:
       return <LegalDialog onBack={back} onClose={onClose} />;
     case Page.Profile:
@@ -105,6 +109,7 @@ export const SettingsDialog = ({ onClose }: Props) => {
       </div>
       <div className={styles.group}>
         <SettingsLink title={t('storage.title')} onOpen={() => setPage(Page.Chats)} />
+        <SettingsLink title={t('speech.title')} onOpen={() => setPage(Page.Speech)} />
         <SettingsLink title={t('settings.calls.title')} onOpen={() => setPage(Page.Calls)} />
         <SettingsLink title={t('notifications.title')} onOpen={() => setPage(Page.Notifications)} />
         <SettingsLink title={t('settings.connections.title')} onOpen={() => setPage(Page.Connections)} />

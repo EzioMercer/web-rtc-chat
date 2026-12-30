@@ -1,7 +1,7 @@
 import { editedOf } from '../../core/chat/editedOf.ts';
 import { fitsPart } from '../../core/chat/fitsPart.ts';
+import { isTimePart } from '../../core/chat/isTimePart.ts';
 import { messageById } from '../../core/chat/messageById.ts';
-import { textOf } from '../../core/chat/textOf.ts';
 import type { Message } from '../../core/chat/types.ts';
 import { linkable } from './linkable.ts';
 
@@ -34,11 +34,11 @@ export const linked = <T extends Message>(list: Message[], message: T): T => {
     return message;
   }
 
-  if ((message.version ?? 0) < editedOf(original)) {
+  if (!isTimePart(part) && (message.version ?? 0) < editedOf(original)) {
     return { ...message, part: { text: part.text } };
   }
 
-  if (!fitsPart(textOf(original), part)) {
+  if (!fitsPart(original, part)) {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { part: dropped, ...rest } = message;
 

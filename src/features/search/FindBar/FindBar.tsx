@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { wordsOf } from '../../../core/chat/wordsOf.ts';
 import { MAX_FOUND } from '../../../core/search/config.ts';
+import { SearchScope } from '../../../core/search/SearchScope.ts';
 import { useFormat } from '../../../hooks/useFormat.ts';
 import { useT } from '../../../hooks/useT.ts';
 import { searchChat } from '../../../store/thunks/search/searchChat.ts';
@@ -33,7 +35,9 @@ export const FindBar = ({ convKey, hidden, arrowSlot }: Props) => {
   const format = useFormat();
   const dispatch = useAppDispatch();
   const [typed, setTyped] = useState('');
-  const answer = useAnswer(typed, MAX_FOUND, (words, limit) => searchChat(convKey, words, limit));
+  const answer = useAnswer(typed, SearchScope.All, MAX_FOUND, (words, scope, limit) => (
+    searchChat(convKey, words, scope, limit)
+  ));
   // What was searched for, and the message shown of it (null: it found nothing).
   const [shown, setShown] = useState<{ typed: string; id: string | null }>({ typed: '', id: null });
 
@@ -49,7 +53,7 @@ export const FindBar = ({ convKey, hidden, arrowSlot }: Props) => {
     dispatch(showFound(convKey, shown.id, shown.typed))
       .then((message) => {
         if (message) {
-          announce(quotePreview(t, message));
+          announce(wordsOf(message) ?? quotePreview(t, message));
         }
       })
       .catch((err: unknown) => console.warn('The chat could not be read', err));

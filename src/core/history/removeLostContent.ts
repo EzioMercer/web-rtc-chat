@@ -1,5 +1,6 @@
 import { data } from '../storage/data.ts';
 import { fileStore } from '../storage/fileStore.ts';
+import { modelContents } from '../speech/modelContents.ts';
 import { fileWrites } from './fileWrites.ts';
 import { heldContent } from './heldContent.ts';
 import { historyState } from './historyState.ts';
@@ -17,7 +18,7 @@ export const removeLostContent = (): Promise<void> => fileWrites(async () => {
 
   // In this order: content whose row is written meanwhile isn't in the list of owners, or has its row.
   const owners = await fileStore.owners();
-  const named = new Set((await data.blobs()).map(({ id }) => id));
+  const named = new Set([...(await data.blobs()).map(({ id }) => id), ...await modelContents()]);
 
   await fileStore.remove(owners.filter(id => !named.has(id) && !newContent.has(id) && !heldContent.has(id)));
 });
