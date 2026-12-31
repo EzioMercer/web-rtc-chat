@@ -851,11 +851,12 @@ const walk = (page, down) => page.evaluate(async (by) => {
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-// How far below the tabs the first month's name that shows is, and what it says.
+// How far below the tabs the first month's name that shows is, and what it says. Lines aren't whole pixels high, so a
+// part of one may be left of the name before it, which nobody sees.
 const monthOnTop = page => page.evaluate(() => {
   const tabs = document.querySelector('[role="tablist"]').parentElement.getBoundingClientRect();
   const name = [...document.querySelectorAll('[role="tabpanel"] h3')]
-    .find(heading => heading.getBoundingClientRect().bottom > tabs.bottom);
+    .find(heading => heading.getBoundingClientRect().bottom > tabs.bottom + 1);
 
   return { text: name?.innerText.trim(), below: name && Math.round(name.getBoundingClientRect().top - tabs.bottom) };
 });
@@ -874,8 +875,9 @@ const reopen = async (page, name) => {
 
 const LONG = 900;
 
-// Of a list of any length only this many are drawn at once.
-const DRAWN = 170;
+// Of a list of any length only this many are drawn at once: at most 173 photos, a page of 50 and the 41 rows of three
+// in SHELF_KEPT, the screen and SHELF_AHEAD, some fewer where months end.
+const DRAWN = 175;
 
 // Almost four years of a chat, a day and a half between two messages, every third with a link, but for one month:
 // only its newest page is loaded.
